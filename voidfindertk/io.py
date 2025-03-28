@@ -22,7 +22,7 @@
 import pandas as pd
 
 
-from ..core import box
+from .core import box
 
 
 def read_table(path_or_buffer, **kwargs):
