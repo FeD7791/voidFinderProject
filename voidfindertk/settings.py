@@ -92,6 +92,8 @@ class _Settings:
         Path to the ZOBOV executable
     popcorn_path : str
         Path to the POPCORN executable
+    cbl_path : str
+        Path to the CBL library
 
     Attributes
     ----------
@@ -110,6 +112,7 @@ class _Settings:
     created_at: str = attrs.field(metadata=_RO)
     zobov_path: str = attrs.field(default="")
     popcorn_path: str = attrs.field(default="")
+    cbl_path: str = attrs.field(default="")
 
     @created_at.default
     def _created_at_default(self):

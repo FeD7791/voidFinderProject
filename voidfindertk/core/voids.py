@@ -24,7 +24,7 @@ from . import radius_finder
 from .box import Box
 from ..core import cleaners
 from ..core import vgcf
-from ..utils import Bunch
+from ..utils import Bunch, box_to_grid
 
 
 @attrs.define(frozen=True, repr=False)
@@ -252,17 +252,23 @@ class Voids:
         """
         cleaner = cleaners.get_cleaner(cleaner_method=cleaner_method)
         centers_, radius_ = cleaner(**kwargs)
+
+        # Find the tracers within each void.
+        grid = box_to_grid.get_grispy_grid_from_box(box=self.box)
+        b_distdist, b_indx = grid.bubble_neighbors(
+            centers_, distance_upper_bound=radius_
+        )
+
         # Post cleaning
         idx = np.where(
             (radius_ < rad_min_max[1]) & (radius_ > rad_min_max[0])
         )[0]
+
         # Build new void
         parameters = {
             "method": self.method,
             "box": self.box,
-            "tracers_in_voids_": tuple(
-                [self.tracers_in_voids_[i] for i in idx]
-            ),
+            "tracers_in_voids_": tuple([b_indx[i] for i in idx]),
             "centers_": centers_[idx],
             "extra_": {"radius": radius_[idx]},
         }
