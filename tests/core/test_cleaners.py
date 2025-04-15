@@ -28,6 +28,8 @@ import pandas as pd
 
 import pytest
 
+import sh
+
 
 from voidfindertk.core import cleaners
 from voidfindertk.datasets import spherical_cloud
@@ -193,6 +195,12 @@ def test_overlap_cleaner():
 
 def test_get_cleaner():
 
+    # Paths needed for cbl testing
+    vfproject_path = pathlib.Path(
+        os.path.abspath(__file__)
+    ).parent.parent.parent
+    core_path = vfproject_path / "voidfindertk" / "core"
+
     with mock.patch(
         "voidfindertk.core.cleaners._overlap_cleaner"
     ) as mock_ov_cl:
@@ -200,7 +208,16 @@ def test_get_cleaner():
             "voidfindertk.core.cleaners._cbl_cleaner"
         ) as mock_cbl_cl:
             out1 = cleaners.get_cleaner(cleaner_method="overlap")
-            out2 = cleaners.get_cleaner(cleaner_method="cbl")
+
+            # For the cbl test you should have libcleaner.so, so we briefly
+            # fool the .so finder by creating a dummy:
+            if (core_path / "libcleaner.so").is_file():
+                pass
+            else:
+                sh.touch(core_path / "libcleaner.so")
+                out2 = cleaners.get_cleaner(cleaner_method="cbl")
+                sh.rm(core_path / "libcleaner.so")
+
 
     cleaner_method = "<fake_method>"
 
