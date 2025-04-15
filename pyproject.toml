@@ -60,6 +60,9 @@ dependencies = [
     # Multiprocessing
     "joblib",
 
+    # Makefile
+    "py-make",
+
 ]
 
 urls = { Repository = "https://github.com/FeD7791/voidFinderProject.git" }

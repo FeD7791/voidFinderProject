@@ -10,7 +10,7 @@
 # DOCS
 # =============================================================================
 
-"""Tests for the voidfindertk.core.voids."""
+"""Tests for the voidfindertk.core."""
 
 # =============================================================================
 # IMPORTS
@@ -24,7 +24,7 @@ import numpy as np
 import pytest
 
 
-from voidfindertk.core import voids
+from voidfindertk.core import Voids
 from voidfindertk.datasets import spherical_cloud
 
 
@@ -56,16 +56,14 @@ def test_find_radius_and_clean(
         rad=rad * np.ones(len(centers)),
     )
 
-    vds = voids.Voids(
+    vds = Voids(
         method="VoidFinderMethod",
         box=box,
         tracers_in_voids_=tuple(idx),
         centers_=centers,
         extra_={
             "radius": rad * np.ones(len(centers)),
-            "properties": {
-                "VoidVol": (4 / 3) * np.pi * (rad * np.ones(len(centers))) ** 3
-            },
+            "volume": (4 / 3) * np.pi * (rad * np.ones(len(centers))) ** 3,
         },
     )
 
@@ -94,7 +92,7 @@ def test_voids_create_new_instance(
         rad=rad * np.ones(len(centers)),
     )
 
-    vds = voids.Voids(
+    vds = Voids(
         method="VoidFinderMethod",
         box=box,
         tracers_in_voids_=tuple(idx),
@@ -166,7 +164,7 @@ def test_find_centers(build_box_with_eq_voids, find_bubble_neighbors):
         rad=rad * np.ones(len(centers)),
     )
 
-    vds = voids.Voids(
+    vds = Voids(
         method="VoidFinderMethod",
         box=box,
         tracers_in_voids_=tuple(idx),
@@ -191,7 +189,7 @@ def test_voids_chain_methods(build_box_with_eq_voids, find_bubble_neighbors):
         rad=rad * np.ones(len(centers)),
     )
 
-    vds = voids.Voids(
+    vds = Voids(
         method="VoidFinderMethod",
         box=box,
         tracers_in_voids_=tuple(idx),
@@ -201,7 +199,7 @@ def test_voids_chain_methods(build_box_with_eq_voids, find_bubble_neighbors):
 
     vds.find_centers()
     vds3 = vds.find_radius_and_clean(eventual_parameter="param")
-    vds3.find_radius_and_clean()
+    vds3.find_radius_and_clean(rad_min_max=[0.0, 20.0])
     # This should work for any eventual parameter a radius finder and cleaner
     # could have.
     vds3.void_galaxy_corr()
