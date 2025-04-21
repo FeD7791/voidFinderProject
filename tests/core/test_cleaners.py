@@ -212,12 +212,11 @@ def test_get_cleaner():
             # For the cbl test you should have libcleaner.so, so we briefly
             # fool the .so finder by creating a dummy:
             if (core_path / "libcleaner.so").is_file():
-                pass
+                out2 = cleaners.get_cleaner(cleaner_method="cbl")
             else:
                 sh.touch(core_path / "libcleaner.so")
                 out2 = cleaners.get_cleaner(cleaner_method="cbl")
                 sh.rm(core_path / "libcleaner.so")
-
 
     cleaner_method = "<fake_method>"
 
