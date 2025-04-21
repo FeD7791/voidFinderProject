@@ -256,16 +256,20 @@ def _sigle_void_eradius(idx, n_neighbors, crit_density, distance, nn):
         )
 
     else:
-        # From the values that fulfill the latter condition find the index
-        # of the value with max radii
+        # dens_values : {rho / rho < crit_density}
+        # distance[dens_values] : distances asociated to the dens_values
+        # dist_max_index : array index of max max(distance[dens_values])
         dist_max_index = np.where(distance == np.max(distance[dens_values]))[
             0
         ][0]
 
-        # This would mean that the biggest
-        # radius is asociated to a density
-        # that has yet not crosed the crit density You either have to
-        # increase n_neighbors or assume this is a 'noisy' void
+        # distance[dist_max_index] is asociated with:
+        # rho[dist_max_index] < crit_density
+
+        # distance[-1] : biggest value of distance
+        # distance[dist_max_index] == distance[-1] implies that:
+        # you have not crossed crit_density threshold yet.
+
         if distance[dist_max_index] == distance[-1]:
             # void_error, void_radius, void_tracers, void_density
             return (
@@ -278,7 +282,7 @@ def _sigle_void_eradius(idx, n_neighbors, crit_density, distance, nn):
         # Final radii is half distance between distk_max_index and
         # dist_max_index +1
         else:
-            # void_error, void_radius, void_tracers, void_density
+
             radius = (
                 distance[dist_max_index + 1] + distance[dist_max_index]
             ) / 2

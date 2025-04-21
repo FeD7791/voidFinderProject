@@ -44,20 +44,65 @@ def _get_xyz_tracers_from_indx(*, box, tracers_idx):
 
 
 def _single_center_search(*, tracers, box_size, threshold, n_neighbors, grid):
+    """
+    Estimate the density-weighted center of a region based on tracer positions.
 
+    This function calculates the density around each tracer by computing the
+    distance to its `n_neighbors` nearest neighbors, and then estimates a
+    center using a density-weighted average of the tracer positions. It also
+    applies a boundary correction if tracers are close to the box edges.
+
+    Parameters
+    ----------
+    tracers : ndarray of shape (N, 3)
+        Coordinates of tracer particles in 3D space.
+
+    box_size : float
+        The size of the (assumed cubic) simulation box.
+
+    threshold : float
+        Threshold used for determining proximity to the box boundaries. Tracers
+        beyond `threshold * box_size` are wrapped around for continuity.
+
+    n_neighbors : int
+        Number of nearest neighbors to consider for local density estimation.
+
+    grid : object
+        A spatial indexing structure with a `nearest_neighbors(centres, n)`
+        method that returns distances and indices of nearest neighbors for
+        given centres.
+
+    Returns
+    -------
+    center : ndarray of shape (3,)
+        The density-weighted center coordinates, wrapped within the bounds of
+        the box.
+
+    Notes
+    -----
+    - This function assumes periodic boundary conditions and performs a simple
+      correction for tracers near the box boundary.
+    - The density is estimated using the volume enclosed by the distance to
+      the farthest of the `n_neighbors` for each tracer.
+    """
     # Calculate the distances to n_neighbors to each of the tracers in the
-    # array
-    distances_, nn = grid.nearest_neighbors(centres=tracers, n=n_neighbors)
+    # array. n = n_neighbors+1 since first distance is to the center itself.
+
+    distances_, nn = grid.nearest_neighbors(centres=tracers, n=n_neighbors + 1)
     # Get the fartest distance and make it as radius. This is an array of
     # fartest radius to each tracer in the void
-    radius = np.array([d[-1] for d in distances_])
+
+    radius = np.array(list(map(np.max, distances_)))
+
     # Using that radius calculate as density.
     density = 1 / (n_neighbors / ((4 / 3) * np.pi * radius**3))
 
+    # Compute bin width
+    bin_width = np.abs(box_size - threshold * box_size)
+
     counts = np.histogram(
-        tracers,
-        range=[0, box_size],
-        bins=np.arange(0, box_size, np.abs(box_size - threshold * box_size)),
+        np.ravel(tracers),
+        bins=np.arange(0, box_size + bin_width, bin_width),
     )[0]
 
     if (counts[0] > 0) & (counts[-1] > 0):
