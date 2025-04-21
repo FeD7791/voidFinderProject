@@ -51,7 +51,9 @@ def _dens_gen(*, seed=2, center, rad, n_points):
     """
     # generate_random_tracers_on_spherical_volume
     rng = np.random.default_rng(seed=seed)
+
     theta = rng.uniform(0, 2 * np.pi, size=(n_points, 1))
+
     phi = rng.uniform(0, np.pi, size=(n_points, 1))
     radii = rng.uniform(0, rad, size=(n_points, 1))
     x = np.ravel(center[0] + radii * np.sin(theta) * np.cos(phi))
@@ -124,10 +126,7 @@ def add_mass_to_cloud(*, cloud, seed=2, log_mass_min=10, log_mass_max=12):
 
 
 def build_spherical_void(
-    delta,
-    centers: np.ndarray,
-    radii: float,
-    cloud,
+    delta, centers: np.ndarray, radii: float, cloud, seed=2
 ):
     """
     Takes a cloud of tracers and removes tracers inside an spherical shell \
@@ -152,12 +151,97 @@ def build_spherical_void(
             Collection of tracers of cloud input, minus some tracers around
             each void so that these have the desired density contrast.
     """
-    # Remove mass from cloud:
-    cloud_volume = round(np.max(cloud) - np.min(cloud)) ** 3
-    cloud_density = len(cloud) / cloud_volume
-    density_voids = (1 + delta) * cloud_density
+    # Preserve max, min values of cloud
+    max_cloud, min_cloud = np.max(cloud), np.min(cloud)
+    # Set random seed
+    rng = np.random.default_rng(seed=seed)
 
-    # Build Grid
+    # Calculate right number of tracers so the void gets at the desired
+    # density
+    tracers = find_tracers_in_spherical_region(
+        cloud=cloud, centers=centers, radii=radii, sorted=True
+    )
+    add_remove = _tracers_to_remove_calculator(
+        cloud=cloud, delta=delta, radii=radii, tracers=tracers
+    )
+
+    to_remove = np.array([], dtype=int)
+    for m, cent, idx in zip(add_remove, [c for c in centers], tracers):
+        if m > 0:
+            tracers_ = rng.uniform(
+                cent - radii * np.cos(np.pi / 4),
+                cent + radii * np.cos(np.pi / 4),
+                size=(m, 3),
+            )
+            cloud = np.vstack((cloud, tracers_))
+        if m < 0:
+            # Remove elements after otherwise this causes errors
+            to_remove = np.concatenate((to_remove, idx[:-m]), dtype=int)
+
+    # Now remove the desired elements.
+    cloud = np.delete(cloud, to_remove, axis=0)
+
+    cloud = np.where(cloud < min_cloud, cloud + (max_cloud - min_cloud), cloud)
+    cloud = np.where(cloud > max_cloud, cloud - (max_cloud - min_cloud), cloud)
+    tracers = find_tracers_in_spherical_region(
+        cloud=cloud, centers=centers, radii=radii
+    )
+
+    return cloud
+
+
+def find_tracers_in_spherical_region(cloud, centers, radii, **kwargs):
+    """
+    Find tracers (points) within spherical regions defined by given centers \
+    and radii.
+
+    This function uses the `GriSPy` library to set periodic boundaries for a
+    3D grid and then finds the nearest neighbors (tracers) for each center
+    point, where the distance between the tracers and centers is bounded by the
+    specified radii. The function returns the indices of the tracers found
+    within the spherical regions.
+
+    Parameters
+    ----------
+    cloud : array_like, shape (N, 3)
+        The 3D coordinates of points in the cloud. The shape should be (N, 3)
+        where N is the number of points in the cloud, and each point has x, y,
+        and z coordinates.
+
+    centers : array_like, shape (M, 3)
+        The 3D coordinates of the centers of the spherical regions where the
+        tracers will be searched for. The shape should be (M, 3), where M is
+        the number of spherical regions.
+
+    radii : array_like, shape (M,)
+        The radii of the spherical regions. The shape should be (M,) where M
+        is the number of spherical regions, with each radius corresponding to
+        the region centered at the respective entry in `centers`.
+
+    **kwargs : keyword arguments, optional
+        Additional keyword arguments passed to the `bubble_neighbors` method
+        of the `GriSPy` object, such as distance metrics or other options
+        related to neighbor search.
+
+    Returns
+    -------
+    index : array_like, shape (M, K)
+        The indices of the points in `cloud` that lie within each of the
+        spherical regions defined by the centers and radii. The shape of the
+        returned array is (M, K), where M is the number of centers, and K is
+        the number of neighbors found within each region.
+
+    Notes
+    -----
+    The `GriSPy` object uses the minimum and maximum values of the `cloud`
+    points to define the periodicity of the grid, ensuring that the spherical
+    regions are checked in a periodic manner across the grid.
+
+    The periodic boundaries are set in all three dimensions (x, y, and z).
+
+    This method assumes that the `cloud` points and `centers` are provided in
+    3D space and that the distance calculation will be done in Euclidean space.
+    """
     grid = gsp.GriSPy(cloud)
     # Set periodicity
     periodic = {
@@ -168,23 +252,20 @@ def build_spherical_void(
     grid.set_periodicity(periodic, inplace=True)
 
     # Find nearest neighbors
-    dist, index = grid.bubble_neighbors(centers, distance_upper_bound=radii)
+    dist, index = grid.bubble_neighbors(
+        centers, distance_upper_bound=radii, **kwargs
+    )
 
-    # Calculate right number of tracers so the void gets at the desired
-    # density
-    n = int(round(density_voids * (4 / 3) * np.pi * (radii**3), 0))
+    return index
 
-    new_index = [i[: len(i) - int(n - 1)] for i in index]
-    # dens_voids
 
-    # Remove from cloud the indicated indexes
-    mask = np.ones(len(cloud), dtype=bool)
-    for i in new_index:
-        mask[i] = False
-
-    cloud_with_voids = cloud[mask]
-
-    return cloud_with_voids
+def _tracers_to_remove_calculator(*, cloud, delta, radii, tracers):
+    cloud_volume = round(np.max(cloud) - np.min(cloud)) ** 3
+    cloud_density = len(cloud) / cloud_volume
+    density_voids = (1 + delta) * cloud_density
+    n_tracers = int(round(density_voids * (4 / 3) * np.pi * (radii**3), 0))
+    n_tinv = list(map(len, tracers))
+    return n_tracers - np.array(n_tinv)
 
 
 def build_spherical_overdensity(delta, centers, radii, cloud):
@@ -239,7 +320,8 @@ def build_spherical_overdensity(delta, centers, radii, cloud):
 
     # Calculate number of tracers that should be added
     add_n = n_ideal_tracers_in_void - n_actual_tracers_in_void
-
+    # If negative number of pints are provided then switch them to zero
+    add_n = np.where(add_n < 0, 0, add_n)
     # Calculate tracers xyz positions
     new_tracers = [
         _dens_gen(center=e[0], rad=radii, n_points=int(e[1]))
