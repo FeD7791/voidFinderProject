@@ -156,8 +156,8 @@ def _cbl_cleaner(
     delta_r_min=10.0,
     delta_r_max=100.0,
     threshold=0.2,
-    ol_crit="density_contrast",
-    rescale=True,
+    ol_crit="central_density",
+    rescale=False,
     checkoverlap=True,
     **kwargs,
 ):
@@ -189,8 +189,13 @@ def _cbl_cleaner(
         function completes. Default is True.
 
     ratio : float, optional
-        The ratio parameter passed to the CBL cleaning interface. Controls how
-        the cleaning is performed. Default is 1.5.
+        Variable of compute_densityContrast(tracers_catalogue, ChM, ratio), it
+        allows to get r_in, r_out.
+            Forbiden values:
+                ratio=1 : r_in = r_out
+                ratio>3
+                ratio=0
+        Default is 1.5.
 
     initial_radius : bool, optional
         If True, the initial radius will be considered during the cleaning
@@ -205,17 +210,17 @@ def _cbl_cleaner(
         Default is 100.0.
 
     threshold : float, optional
-        A threshold parameter controlling the cleaning procedure.
+        Variable for compute_centralDensity and Radius Rescaling step.
         Default is 0.2.
 
-    ol_crit : str
-        Criterion for the overlap step. Valid values are:
-        [density_contrast, central_density]
-        Default is density_contrast.
+    ol_crit : {density_contrast, central_density} , default = central_density
+        Criterion for removing Overlapping voids.
+        Only used when checkoverlap = True
+
 
     rescale : bool, optional
         If True, rescaling is applied during the cleaning process.
-        Default is True.
+        Default is False.
 
     checkoverlap : bool, optional
         If True, overlap checks will be performed during the cleaning.

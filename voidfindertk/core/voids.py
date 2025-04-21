@@ -233,10 +233,6 @@ class Voids:
 
         Parameters
         ----------
-        centers : array-like
-            The coordinates of the centers of the voids.
-        radius : array-like
-            The radii of the voids.
         cleaner_method : {'overlap', 'cbl'}, default='overlap'
             The method used to clean the voids.
         rad_min_max : list, optional
