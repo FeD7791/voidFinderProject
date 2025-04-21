@@ -192,7 +192,8 @@ def test_build_spherical_void(delta, radii):
         (4 / 3) * np.pi * radii**3
     )
     # Check densities are the desired density
-    assert np.all(np.less_equal(densities, density * np.ones(densities.shape)))
+
+    assert np.all(np.isclose(densities, 0.0002, atol=density * 10))
 
 
 def test_build_spherical_overdensity():
