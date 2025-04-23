@@ -3,4 +3,4 @@ ipython
 Sphinx
 sphinx_rtd_theme
 pandoc
-
+nbsphinx
