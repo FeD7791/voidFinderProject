@@ -8,30 +8,27 @@ The code integrates three cosmic void detection algorithms, implemented in C/C++
 
 The current status of VFT integrates 3 public algorithms:
 
-- Zobov [(Neyrinck, 2008)](https://academic.oup.com/mnras/article/386/4/2101/1462587): ZOBOV works in analogy with a watershed method with water filling basins in a density field. It looks for voids as density minima with surrounding depressions and requires no free parameters. Each Void grows in density starting from a local minimum up to a link density where particles start falling into a deeper minimum.
-- Spherical [Ruiz et al., 2015]: This method searches regions of low density in a Voronoi tessellation. For each minimum density region the algorithm then grows a sphere around each candidate until the average density inside reaches a specific threshold.
-- Popcorn [Paz et al., 2023]: The algorithm targets low-density regions by adding layers on spherical void shapes. Each layer strategically places seeds that expand while maintaining density. Only the best seed merges, and a refined process ensures full coverage. This continues until small spheres can’t be added, capturing the entire void effectively.
+- ZOBOV [(Neyrinck, 2008)](https://academic.oup.com/mnras/article/386/4/2101/1462587): ZOBOV works in analogy with a watershed method with water filling basins in a density field. It looks for voids as density minima with surrounding depressions and requires no free parameters. Each Void grows in density starting from a local minimum up to a link density where particles start falling into a deeper minimum.
+- Spherical (POPCORN)[(Paz et al., 2023)](https://arxiv.org/abs/2212.06849): This method searches regions of low density in a Voronoi tessellation. For each minimum density region the algorithm then grows a sphere around each candidate until the average density inside reaches a specific threshold.
+- POPCORN [(Paz et al., 2023)](https://arxiv.org/abs/2212.06849): The algorithm targets low-density regions by adding layers on spherical void shapes. Each layer strategically places seeds that expand while maintaining density. Only the best seed merges, and a refined process ensures full coverage. This continues until small spheres can’t be added, capturing the entire void effectively.
 
 ## Installation:
 Follow this steps:
 
-### 1 Install Zobov
-GCC is needed
 ```bash
-$ cd voidFinderProject
-$ cd .voidfindertk/zobov/src
-$ make
+$ pip install voidfindertk
 ```
 
-### 2 dev Installation
+You can find the package here, alongside with the installing instructions:
 
-Clone this repo and then inside the local directory execute
+### 1 Install ZOBOV
+[(ZOBOV)](http://skysrv.pha.jhu.edu/~neyrinck/voboz/zobovhelp.html)
 
-```bash
-$ git clone https://github.com/FeD7791/voidFinderProject.git
-$ cd voidFinderProject
-$ pip install -e .
-```
+### 2 Install POPCORN
+[(POPCORN)](https://gitlab.com/dante.paz/popcorn_void_finder)
+
+### 3 (OPTIONAL) Install Cosmobolognia Lib
+[(CBL)](https://federicomarulli.github.io/CosmoBolognaLib/Doc/html/index.html)
 
 ## About our dependencies
 
