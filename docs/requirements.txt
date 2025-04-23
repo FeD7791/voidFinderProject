@@ -4,3 +4,6 @@ Sphinx
 sphinx_rtd_theme
 pandoc
 nbsphinx
+sphinx_mdinclude
+sphinx-nested-apidoc
+sphinx_copybutton
