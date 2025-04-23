@@ -1,3 +1,9 @@
+
+
+![Build Status](https://github.com/FeD7791/voidFinderProject/actions/workflows/ci.yml/badge.svg)
+[![codecov](https://codecov.io/gh/FeD7791/voidFinderProject/graph/badge.svg?token=VYCG6SSNPA)](https://codecov.io/gh/FeD7791/voidFinderProject)
+[![Documentation Status](https://readthedocs.org/projects/voidfindertk/badge/?version=latest)](https://voidfindertk .readthedocs.io/en/latest/?badge=latest)
+
 # VoidFinder Toolkit
 The Void Finder Toolkit VFTK is a Python software package that integrates various publicly available algorithms to characterize voids and represent them in a standardized and comparable manner, irrespective of their geometry. The implementation includes a common interface inspired by the popular Scikit-Learn architecture [(Buitinck et al., 2013)](https://arxiv.org/abs/1309.0238).
 

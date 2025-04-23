@@ -256,21 +256,23 @@
 <span class="sd">        the density contrast.</span>
 <span class="sd">        &quot;&quot;&quot;</span>
         <span class="n">vsf_inputs</span> <span class="o">=</span> <span class="p">[</span>
-            <span class="s1">&#39;radius&#39;</span><span class="p">,</span>
-            <span class="s1">&#39;delta&#39;</span><span class="p">,</span>
-            <span class="s1">&#39;box&#39;</span><span class="p">,</span>
-            <span class="s1">&#39;n_step1&#39;</span><span class="p">,</span>
-            <span class="s1">&#39;n_step2&#39;</span><span class="p">,</span>
-            <span class="s1">&#39;scale_1_num_samples&#39;</span><span class="p">,</span>
-            <span class="s1">&#39;scale_2_num_samples&#39;</span>
-            <span class="p">]</span>
+            <span class="s2">&quot;radius&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;delta&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;box&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;n_step1&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;n_step2&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;scale_1_num_samples&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;scale_2_num_samples&quot;</span><span class="p">,</span>
+        <span class="p">]</span>
         <span class="c1"># confs</span>
         <span class="n">vsf_kws</span> <span class="o">=</span> <span class="p">{</span>
-            <span class="n">key</span><span class="p">:</span><span class="n">value</span> <span class="k">for</span> <span class="n">key</span><span class="p">,</span><span class="n">value</span> <span class="ow">in</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">vsf_inputs</span>
-            <span class="p">}</span>
-        
+            <span class="n">key</span><span class="p">:</span> <span class="n">value</span> <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">vsf_inputs</span>
+        <span class="p">}</span>
+
         <span class="n">plot_kws</span> <span class="o">=</span> <span class="p">{</span>
-            <span class="n">key</span><span class="p">:</span><span class="n">value</span> <span class="k">for</span> <span class="n">key</span><span class="p">,</span><span class="n">value</span> <span class="ow">in</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">key</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">vsf_inputs</span>
+            <span class="n">key</span><span class="p">:</span> <span class="n">value</span>
+            <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+            <span class="k">if</span> <span class="n">key</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">vsf_inputs</span>
         <span class="p">}</span>
 
         <span class="c1"># if no axis get the default</span>
@@ -330,20 +332,22 @@
 
 <span class="sd">        &quot;&quot;&quot;</span>
         <span class="c1"># conf</span>
-        <span class="n">vgc_inputs</span> <span class="o">=</span> <span class="p">[</span><span class="s1">&#39;centers&#39;</span><span class="p">,</span> <span class="s1">&#39;box&#39;</span><span class="p">,</span> <span class="s1">&#39;max_rad&#39;</span><span class="p">,</span> <span class="s1">&#39;delta_r&#39;</span><span class="p">,</span> <span class="s1">&#39;n_jobs&#39;</span><span class="p">]</span>
+        <span class="n">vgc_inputs</span> <span class="o">=</span> <span class="p">[</span><span class="s2">&quot;centers&quot;</span><span class="p">,</span> <span class="s2">&quot;box&quot;</span><span class="p">,</span> <span class="s2">&quot;max_rad&quot;</span><span class="p">,</span> <span class="s2">&quot;delta_r&quot;</span><span class="p">,</span> <span class="s2">&quot;n_jobs&quot;</span><span class="p">]</span>
         <span class="n">vgc_kws</span> <span class="o">=</span> <span class="p">{</span>
-            <span class="n">key</span><span class="p">:</span><span class="n">value</span> <span class="k">for</span> <span class="n">key</span><span class="p">,</span><span class="n">value</span> <span class="ow">in</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">vgc_inputs</span>
-            <span class="p">}</span>
+            <span class="n">key</span><span class="p">:</span> <span class="n">value</span> <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">vgc_inputs</span>
+        <span class="p">}</span>
         <span class="n">plot_kws</span> <span class="o">=</span> <span class="p">{</span>
-            <span class="n">key</span><span class="p">:</span><span class="n">value</span> <span class="k">for</span> <span class="n">key</span><span class="p">,</span><span class="n">value</span> <span class="ow">in</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">key</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">vgc_inputs</span>
-            <span class="p">}</span>
+            <span class="n">key</span><span class="p">:</span> <span class="n">value</span>
+            <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+            <span class="k">if</span> <span class="n">key</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">vgc_inputs</span>
+        <span class="p">}</span>
         <span class="n">plot_kws</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="s2">&quot;marker&quot;</span><span class="p">,</span> <span class="s2">&quot;o&quot;</span><span class="p">)</span>
         <span class="n">voids</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_voids</span>
         <span class="n">ax</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">gca</span><span class="p">()</span> <span class="k">if</span> <span class="n">ax</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">ax</span>
 
         <span class="n">vgcf</span> <span class="o">=</span> <span class="n">voids</span><span class="o">.</span><span class="n">void_galaxy_corr</span><span class="p">(</span><span class="o">**</span><span class="n">vgc_kws</span><span class="p">)</span>
 
-        <span class="n">rad</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">vgc_kws</span><span class="p">[</span><span class="s1">&#39;max_rad&#39;</span><span class="p">],</span> <span class="mi">1</span><span class="p">)</span>
+        <span class="n">rad</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">vgc_kws</span><span class="p">[</span><span class="s2">&quot;max_rad&quot;</span><span class="p">],</span> <span class="mi">1</span><span class="p">)</span>
         <span class="n">sns</span><span class="o">.</span><span class="n">lineplot</span><span class="p">(</span><span class="n">x</span><span class="o">=</span><span class="n">rad</span><span class="p">[</span><span class="mi">1</span><span class="p">:],</span> <span class="n">y</span><span class="o">=</span><span class="n">vgcf</span><span class="p">,</span> <span class="n">ax</span><span class="o">=</span><span class="n">ax</span><span class="p">,</span> <span class="o">**</span><span class="n">plot_kws</span><span class="p">)</span>
         <span class="n">ax</span><span class="o">.</span><span class="n">set_xlabel</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;radius[</span><span class="si">{</span><span class="n">voids</span><span class="o">.</span><span class="n">box</span><span class="o">.</span><span class="n">x</span><span class="o">.</span><span class="n">unit</span><span class="si">}</span><span class="s2">]&quot;</span><span class="p">)</span>
         <span class="n">ax</span><span class="o">.</span><span class="n">set_ylabel</span><span class="p">(</span><span class="s2">&quot;vgcf&quot;</span><span class="p">)</span>

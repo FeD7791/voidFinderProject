@@ -401,9 +401,9 @@ class Voids:
 
         Parameters
         ----------
-        max_radius_search : float
+        max_rad : float
             Maximum radius of the search.
-        delta_rad : float, default=1
+        delta_r : float, default=1
             Width in r of the concentric shells.
         n_jobs : int , default=1
             Measure of the number of cores used to perform a parallel search.
