@@ -17,7 +17,13 @@ release = '0.0.1'
 # -- General configuration ---------------------------------------------------
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#general-configuration
 
-extensions = ['sphinx.ext.autodoc']
+extensions = [
+    'sphinx.ext.autodoc', # Automatically generates documentation from your Python docstrings
+    'sphinx.ext.viewcode', # Adds links to the source code of the documented Python objects.
+    'sphinx.ext.napoleon', # Supports Google-style and NumPy-style docstrings in your code.
+    'nbsphinx', # Enables inclusion of Jupyter Notebooks (.ipynb) in your Sphinx docs.
+    'sphinx_mdinclude' # Allows you to include Markdown (.md) files in your Sphinx project using .. mdinclude::.
+    ]
 autodoc_default_options = {
     'private-members': True,  # Include private members (single underscore)
 }

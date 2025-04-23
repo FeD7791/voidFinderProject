@@ -1,0 +1,266 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../../../">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>voidfindertk.core.vgcf &mdash; voidfindertk 0.0.1 documentation</title>
+      <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=80d5e7a1" />
+      <link rel="stylesheet" type="text/css" href="../../../_static/css/theme.css?v=e59714d7" />
+
+  
+      <script src="../../../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../../../_static/documentation_options.js?v=d45e8c67"></script>
+      <script src="../../../_static/doctools.js?v=9bcbadda"></script>
+      <script src="../../../_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
+    <script src="../../../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../../../genindex.html" />
+    <link rel="search" title="Search" href="../../../search.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../../../index.html" class="icon icon-home">
+            voidfindertk
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../../../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Contents:</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../reference/modules.html">voidfindertk</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Tutorials</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../notebooks/installation.html">Installation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../notebooks/installation.html#Setting-path-files">Setting path files</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../notebooks/installation.html#Installation-assistant-for-cbl-interface.">Installation assistant for cbl interface.</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../notebooks/application_tutorial.html">Bulding input object Box</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../notebooks/application_tutorial.html#Building-the-Void-Finder-model">Building the Void Finder model</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../notebooks/application_tutorial.html#Persist-and-recover-data-from-a-past-search">Persist and recover data from a past search</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../notebooks/application_tutorial.html#Model-exploration">Model exploration</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../notebooks/application_tutorial.html#Perform-Statistics-with-the-found-voids">Perform Statistics with the found voids</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../notebooks/application_tutorial.html#Finding-radius-and-cleaning-in-a-sophisticated-way.">Finding radius and cleaning in a sophisticated way.</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../../../index.html">voidfindertk</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../../../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="../../index.html">Module code</a></li>
+      <li class="breadcrumb-item active">voidfindertk.core.vgcf</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <h1>Source code for voidfindertk.core.vgcf</h1><div class="highlight"><pre>
+<span></span><span class="ch">#!/usr/bin/env python3</span>
+<span class="c1"># -*- coding: utf-8 -*-</span>
+<span class="c1"># Copyright (c) 2023 - 2024, Bustillos Federico, Gualpa Sebastian, Cabral Juan,</span>
+<span class="c1">#                            Paz Dante, Ruiz Andres, Correa Carlos</span>
+<span class="c1"># License: MIT</span>
+<span class="c1"># Full Text: https://github.com/FeD7791/voidFinderProject/blob/dev/LICENSE.txt</span>
+<span class="c1"># All rights reserved.</span>
+
+<span class="c1"># =============================================================================</span>
+<span class="c1"># DOCS</span>
+<span class="c1"># =============================================================================</span>
+
+<span class="sd">&quot;&quot;&quot;Void-Galaxy Correlation Function Module.&quot;&quot;&quot;</span>
+
+<span class="c1"># =============================================================================</span>
+<span class="c1"># IMPORTS</span>
+<span class="c1"># =============================================================================</span>
+
+<span class="kn">from</span> <span class="nn">joblib</span> <span class="kn">import</span> <span class="n">Parallel</span><span class="p">,</span> <span class="n">delayed</span>
+
+<span class="kn">import</span> <span class="nn">numpy</span> <span class="k">as</span> <span class="nn">np</span>
+
+
+<span class="kn">from</span> <span class="nn">..utils</span> <span class="kn">import</span> <span class="n">box_to_grid</span>
+
+
+<span class="c1"># =============================================================================</span>
+<span class="c1"># FUNCTIONS</span>
+<span class="c1"># =============================================================================</span>
+
+
+<div class="viewcode-block" id="_single_vgcf">
+<a class="viewcode-back" href="../../../reference/voidfindertk.core.vgcf.html#voidfindertk.core.vgcf._single_vgcf">[docs]</a>
+<span class="k">def</span> <span class="nf">_single_vgcf</span><span class="p">(</span><span class="n">centers</span><span class="p">,</span> <span class="n">r_in</span><span class="p">,</span> <span class="n">r_out</span><span class="p">,</span> <span class="n">box</span><span class="p">,</span> <span class="o">**</span><span class="n">grispy_kwargs</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Calculate the number density within a spherical shell of radius `r_in` \</span>
+<span class="sd">    and `r_out` for a given set of centers.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    centers : array_like, shape (N, 3)</span>
+<span class="sd">        An array of 3D coordinates representing the positions of tracer</span>
+<span class="sd">        particles. Each row represents a tracer&#39;s position in the form</span>
+<span class="sd">        (x, y, z).</span>
+
+<span class="sd">    r_in : float</span>
+<span class="sd">        The inner radius of the shell. Should be smaller than `r_out`.</span>
+
+<span class="sd">    r_out : float</span>
+<span class="sd">        The outer radius of the shell. Should be larger than `r_in`.</span>
+
+<span class="sd">    box : object</span>
+<span class="sd">        A box object with periodic boundary conditions containing tracers</span>
+<span class="sd">        properties.</span>
+
+<span class="sd">    **grispy_kwargs : keyword arguments</span>
+<span class="sd">        Additional keyword arguments passed to the `get_grispy_grid_from_box`</span>
+<span class="sd">        function for grid construction.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    np.ndarray, shape (M,)</span>
+<span class="sd">        The number density of tracers per unit volume for each shell.</span>
+
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="c1"># Check r_in &lt; r_out</span>
+    <span class="k">if</span> <span class="n">r_in</span> <span class="o">&gt;=</span> <span class="n">r_out</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;Bad relation between radii, should be r_in &lt; r_out&quot;</span><span class="p">)</span>
+
+    <span class="c1"># Build periodic grid from box</span>
+    <span class="n">grid</span> <span class="o">=</span> <span class="n">box_to_grid</span><span class="o">.</span><span class="n">get_grispy_grid_from_box</span><span class="p">(</span><span class="n">box</span><span class="o">=</span><span class="n">box</span><span class="p">,</span> <span class="o">**</span><span class="n">grispy_kwargs</span><span class="p">)</span>
+
+    <span class="c1"># Find tracers between the shells</span>
+    <span class="n">shell_dist</span><span class="p">,</span> <span class="n">shell_ind</span> <span class="o">=</span> <span class="n">grid</span><span class="o">.</span><span class="n">shell_neighbors</span><span class="p">(</span>
+        <span class="n">centers</span><span class="p">,</span> <span class="n">distance_lower_bound</span><span class="o">=</span><span class="n">r_in</span><span class="p">,</span> <span class="n">distance_upper_bound</span><span class="o">=</span><span class="n">r_out</span>
+    <span class="p">)</span>
+
+    <span class="c1"># Get number of tracers within each shell</span>
+    <span class="n">n_tracers</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="nb">list</span><span class="p">(</span><span class="nb">map</span><span class="p">(</span><span class="nb">len</span><span class="p">,</span> <span class="n">shell_ind</span><span class="p">)))</span>
+
+    <span class="c1"># Build Volumes</span>
+    <span class="n">v_arr</span> <span class="o">=</span> <span class="p">(</span><span class="mi">4</span> <span class="o">/</span> <span class="mi">3</span><span class="p">)</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">*</span> <span class="p">(</span><span class="n">r_out</span><span class="o">**</span><span class="mi">3</span> <span class="o">-</span> <span class="n">r_in</span><span class="o">**</span><span class="mi">3</span><span class="p">)</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">n_tracers</span><span class="p">))</span>
+
+    <span class="c1"># Data - Data value</span>
+    <span class="n">dd</span> <span class="o">=</span> <span class="n">n_tracers</span> <span class="o">/</span> <span class="n">v_arr</span>
+
+    <span class="c1"># Random - Random value</span>
+    <span class="n">rr</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">box</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="n">box</span><span class="o">.</span><span class="n">size</span><span class="p">())</span> <span class="o">**</span> <span class="mi">3</span>
+
+    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">dd</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">dd</span><span class="p">)</span> <span class="o">*</span> <span class="n">rr</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span></div>
+
+
+
+<div class="viewcode-block" id="vgcf_statistic">
+<a class="viewcode-back" href="../../../reference/voidfindertk.core.vgcf.html#voidfindertk.core.vgcf.vgcf_statistic">[docs]</a>
+<span class="k">def</span> <span class="nf">vgcf_statistic</span><span class="p">(</span><span class="n">centers</span><span class="p">,</span> <span class="n">box</span><span class="p">,</span> <span class="n">max_rad</span><span class="p">,</span> <span class="n">delta_r</span><span class="p">,</span> <span class="n">n_jobs</span><span class="o">=</span><span class="mi">1</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Calculates the Void-Galaxy Correlation Function.</span>
+
+<span class="sd">    The correlation function is obtained as: vgcf = DD/RR - 1. The calculation</span>
+<span class="sd">    is performed in concentric rings centered on void pre calculated centers.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    centers : array_like, shape (N, 3)</span>
+<span class="sd">        (x,y,z) coordinates of void centers.</span>
+
+<span class="sd">    box : object</span>
+<span class="sd">        A box object with periodic boundary conditions containing tracers</span>
+<span class="sd">        properties.</span>
+
+<span class="sd">    rad : array_like, shape (N,1)</span>
+<span class="sd">        Array or radius values of the concentric rings.</span>
+
+<span class="sd">    delta_r : float</span>
+<span class="sd">        Width of the concentric rings</span>
+
+<span class="sd">    n_jobs : int</span>
+<span class="sd">        joblib parameter. The maximum number of concurrently running jobs.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    vgcf : list</span>
+<span class="sd">        Values of the vgcf.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="c1"># Check reasonable values</span>
+    <span class="k">if</span> <span class="n">max_rad</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;Invalid max_rad value&quot;</span><span class="p">)</span>
+    <span class="k">elif</span> <span class="n">delta_r</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;Invalid delta_r value&quot;</span><span class="p">)</span>
+    <span class="k">elif</span> <span class="n">n_jobs</span> <span class="o">&lt;</span> <span class="o">-</span><span class="mi">1</span> <span class="ow">or</span> <span class="n">n_jobs</span> <span class="o">==</span> <span class="mi">0</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">n_jobs</span><span class="p">,</span> <span class="nb">int</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;Invalid n_jobs value&quot;</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+
+        <span class="n">rad</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">max_rad</span><span class="p">,</span> <span class="n">delta_r</span><span class="p">)</span>
+        <span class="n">r_min</span> <span class="o">=</span> <span class="n">rad</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+        <span class="n">r_max</span> <span class="o">=</span> <span class="n">rad</span><span class="p">[</span><span class="mi">1</span><span class="p">:]</span>
+
+        <span class="c1"># Set parallel mapping.</span>
+        <span class="n">parallel</span> <span class="o">=</span> <span class="n">Parallel</span><span class="p">(</span><span class="n">n_jobs</span><span class="o">=</span><span class="n">n_jobs</span><span class="p">,</span> <span class="n">return_as</span><span class="o">=</span><span class="s2">&quot;generator&quot;</span><span class="p">)</span>
+
+        <span class="n">vgcf</span> <span class="o">=</span> <span class="n">parallel</span><span class="p">(</span>
+            <span class="n">delayed</span><span class="p">(</span><span class="n">_single_vgcf</span><span class="p">)(</span>  <span class="c1"># Function</span>
+                <span class="n">centers</span><span class="o">=</span><span class="n">centers</span><span class="p">,</span>  <span class="c1"># Parameters</span>
+                <span class="n">box</span><span class="o">=</span><span class="n">box</span><span class="p">,</span>
+                <span class="n">r_in</span><span class="o">=</span><span class="n">rmin</span><span class="p">,</span>  <span class="c1"># loop variables</span>
+                <span class="n">r_out</span><span class="o">=</span><span class="n">rmax</span><span class="p">,</span>
+            <span class="p">)</span>
+            <span class="k">for</span> <span class="n">rmax</span><span class="p">,</span> <span class="n">rmin</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">r_max</span><span class="p">,</span> <span class="n">r_min</span><span class="p">)</span>
+        <span class="p">)</span>
+
+        <span class="k">return</span> <span class="nb">list</span><span class="p">(</span><span class="n">vgcf</span><span class="p">)</span></div>
+
+</pre></div>
+
+           </div>
+          </div>
+          <footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2025, Federico Bustillos.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

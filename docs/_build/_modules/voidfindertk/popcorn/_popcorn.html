@@ -1,0 +1,257 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../../../">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>voidfindertk.popcorn._popcorn &mdash; voidfindertk 0.0.1 documentation</title>
+      <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=80d5e7a1" />
+      <link rel="stylesheet" type="text/css" href="../../../_static/css/theme.css?v=e59714d7" />
+
+  
+      <script src="../../../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../../../_static/documentation_options.js?v=d45e8c67"></script>
+      <script src="../../../_static/doctools.js?v=9bcbadda"></script>
+      <script src="../../../_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
+    <script src="../../../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../../../genindex.html" />
+    <link rel="search" title="Search" href="../../../search.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../../../index.html" class="icon icon-home">
+            voidfindertk
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../../../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Contents:</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../reference/modules.html">voidfindertk</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Tutorials</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../notebooks/installation.html">Installation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../notebooks/installation.html#Setting-path-files">Setting path files</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../notebooks/installation.html#Installation-assistant-for-cbl-interface.">Installation assistant for cbl interface.</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../notebooks/application_tutorial.html">Bulding input object Box</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../notebooks/application_tutorial.html#Building-the-Void-Finder-model">Building the Void Finder model</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../notebooks/application_tutorial.html#Persist-and-recover-data-from-a-past-search">Persist and recover data from a past search</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../notebooks/application_tutorial.html#Model-exploration">Model exploration</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../notebooks/application_tutorial.html#Perform-Statistics-with-the-found-voids">Perform Statistics with the found voids</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../notebooks/application_tutorial.html#Finding-radius-and-cleaning-in-a-sophisticated-way.">Finding radius and cleaning in a sophisticated way.</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../../../index.html">voidfindertk</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../../../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="../../index.html">Module code</a></li>
+      <li class="breadcrumb-item active">voidfindertk.popcorn._popcorn</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <h1>Source code for voidfindertk.popcorn._popcorn</h1><div class="highlight"><pre>
+<span></span><span class="ch">#!/usr/bin/env python3</span>
+<span class="c1"># -*- coding: utf-8 -*-</span>
+<span class="c1"># Copyright (c) 2023 - 2024, Bustillos Federico, Gualpa Sebastian, Cabral Juan,</span>
+<span class="c1">#                            Paz Dante, Ruiz Andres, Correa Carlos</span>
+<span class="c1"># License: MIT</span>
+<span class="c1"># Full Text: https://github.com/FeD7791/voidFinderProject/blob/dev/LICENSE.txt</span>
+<span class="c1"># All rights reserved.</span>
+
+<span class="c1"># =============================================================================</span>
+<span class="c1"># DOCS</span>
+<span class="c1"># =============================================================================</span>
+
+<span class="sd">&quot;&quot;&quot;Module that holds functions and methods that are used to run the Popcorn \</span>
+<span class="sd">void finder.&quot;&quot;&quot;</span>
+
+<span class="c1"># =============================================================================</span>
+<span class="c1"># IMPORTS</span>
+<span class="c1"># =============================================================================</span>
+
+<span class="kn">import</span> <span class="nn">pathlib</span>
+
+<span class="kn">import</span> <span class="nn">attr</span>
+
+<span class="kn">import</span> <span class="nn">numpy</span> <span class="k">as</span> <span class="nn">np</span>
+
+<span class="kn">from</span> <span class="nn">.</span> <span class="kn">import</span> <span class="n">_pc_postprocessing</span><span class="p">,</span> <span class="n">_pc_wrapper</span>
+<span class="kn">from</span> <span class="nn">..svf_popcorn</span> <span class="kn">import</span> <span class="n">FileNames</span><span class="p">,</span> <span class="n">Paths</span><span class="p">,</span> <span class="n">SVFPopCorn</span>
+
+
+<span class="c1"># =============================================================================</span>
+<span class="c1"># VFINDER</span>
+<span class="c1"># =============================================================================</span>
+
+
+<div class="viewcode-block" id="PopCorn">
+<a class="viewcode-back" href="../../../reference/voidfindertk.popcorn.html#voidfindertk.popcorn.PopCorn">[docs]</a>
+<span class="nd">@attr</span><span class="o">.</span><span class="n">define</span>
+<span class="k">class</span> <span class="nc">PopCorn</span><span class="p">(</span><span class="n">SVFPopCorn</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    A class to represent a popcorn void finder which processes spatial data.</span>
+
+<span class="sd">    Attributes</span>
+<span class="sd">    ----------</span>
+<span class="sd">    _shot_noise_threshold : int</span>
+<span class="sd">        The threshold value for shot noise, default is 20.</span>
+
+<span class="sd">    Methods</span>
+<span class="sd">    -------</span>
+<span class="sd">    shot_noise_threshold</span>
+<span class="sd">        Property that returns the shot noise threshold.</span>
+<span class="sd">    build_voids(model_find_parameters)</span>
+<span class="sd">        Builds voids in the model using specified parameters and updates</span>
+<span class="sd">        configuration as necessary.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="n">_shot_noise_threshold</span> <span class="o">=</span> <span class="n">attr</span><span class="o">.</span><span class="n">field</span><span class="p">(</span>
+        <span class="n">default</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span> <span class="n">alias</span><span class="o">=</span><span class="s2">&quot;shot_noise_threshold&quot;</span>
+    <span class="p">)</span>
+
+    <span class="nd">@property</span>
+    <span class="k">def</span> <span class="nf">shot_noise_threshold</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Return the shot noise threshold value.&quot;&quot;&quot;</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_shot_noise_threshold</span>
+
+<div class="viewcode-block" id="PopCorn.model_find">
+<a class="viewcode-back" href="../../../reference/voidfindertk.popcorn.html#voidfindertk.popcorn.PopCorn.model_find">[docs]</a>
+    <span class="k">def</span> <span class="nf">model_find</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">box</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Performs PopCorn Search.&quot;&quot;&quot;</span>
+        <span class="n">model_find_parameters</span> <span class="o">=</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">model_find</span><span class="p">(</span><span class="n">box</span><span class="o">=</span><span class="n">box</span><span class="p">)</span>
+        <span class="n">model_find_parameters</span><span class="p">[</span><span class="s2">&quot;build_popcorn&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span>
+        <span class="k">return</span> <span class="n">model_find_parameters</span></div>
+
+
+<div class="viewcode-block" id="PopCorn.build_voids">
+<a class="viewcode-back" href="../../../reference/voidfindertk.popcorn.html#voidfindertk.popcorn.PopCorn.build_voids">[docs]</a>
+    <span class="k">def</span> <span class="nf">build_voids</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">model_find_parameters</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        Builds voids in the model based on provided parameters.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        model_find_parameters : dict</span>
+<span class="sd">            A dictionary of parameters used to locate model features.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        tuple</span>
+<span class="sd">            A tuple containing tracers, centers, and additional information</span>
+<span class="sd">            regarding the files directory and effective radii.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">if</span> <span class="n">model_find_parameters</span><span class="p">[</span><span class="s2">&quot;build_popcorn&quot;</span><span class="p">]:</span>
+            <span class="n">tracers_in_voids</span><span class="p">,</span> <span class="n">centers</span><span class="p">,</span> <span class="n">extra</span> <span class="o">=</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">build_voids</span><span class="p">(</span>
+                <span class="n">model_find_parameters</span>
+            <span class="p">)</span>
+            <span class="n">run_work_dir</span> <span class="o">=</span> <span class="n">pathlib</span><span class="o">.</span><span class="n">Path</span><span class="p">(</span><span class="n">extra</span><span class="p">[</span><span class="s2">&quot;files_directory_path&quot;</span><span class="p">])</span>
+
+            <span class="c1"># Before continuing minradius must be re-configured</span>
+            <span class="n">_pc_wrapper</span><span class="o">.</span><span class="n">read_and_modify_config</span><span class="p">(</span>
+                <span class="n">config_file_path</span><span class="o">=</span><span class="n">run_work_dir</span> <span class="o">/</span> <span class="n">FileNames</span><span class="o">.</span><span class="n">CONFIG</span><span class="p">,</span>
+                <span class="n">section</span><span class="o">=</span><span class="s2">&quot;INPUT_PARAMS&quot;</span><span class="p">,</span>
+                <span class="n">parameter</span><span class="o">=</span><span class="s2">&quot;MINRADIUS&quot;</span><span class="p">,</span>
+                <span class="n">new_value</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_shot_noise_threshold</span><span class="p">),</span>
+            <span class="p">)</span>
+            <span class="n">_pc_wrapper</span><span class="o">.</span><span class="n">popcorn_void_finder</span><span class="p">(</span>
+                <span class="n">bin_path</span><span class="o">=</span><span class="n">Paths</span><span class="o">.</span><span class="n">SVF</span><span class="p">,</span>
+                <span class="n">conf_file_path</span><span class="o">=</span><span class="n">run_work_dir</span> <span class="o">/</span> <span class="n">FileNames</span><span class="o">.</span><span class="n">CONFIG</span><span class="p">,</span>
+                <span class="n">work_dir_path</span><span class="o">=</span><span class="n">run_work_dir</span><span class="p">,</span>
+                <span class="n">cores</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_cores</span><span class="p">,</span>
+            <span class="p">)</span>
+            <span class="n">_pc_wrapper</span><span class="o">.</span><span class="n">compute_intersects</span><span class="p">(</span>
+                <span class="n">bin_path</span><span class="o">=</span><span class="n">Paths</span><span class="o">.</span><span class="n">SVF</span><span class="p">,</span>
+                <span class="n">conf_file_path</span><span class="o">=</span><span class="n">run_work_dir</span> <span class="o">/</span> <span class="n">FileNames</span><span class="o">.</span><span class="n">CONFIG</span><span class="p">,</span>
+                <span class="n">work_dir_path</span><span class="o">=</span><span class="n">run_work_dir</span><span class="p">,</span>
+            <span class="p">)</span>
+            <span class="n">_pc_wrapper</span><span class="o">.</span><span class="n">clean_duplicates</span><span class="p">(</span>
+                <span class="n">bin_path</span><span class="o">=</span><span class="n">Paths</span><span class="o">.</span><span class="n">SVF</span><span class="p">,</span>
+                <span class="n">conf_file_path</span><span class="o">=</span><span class="n">run_work_dir</span> <span class="o">/</span> <span class="n">FileNames</span><span class="o">.</span><span class="n">CONFIG</span><span class="p">,</span>
+                <span class="n">work_dir_path</span><span class="o">=</span><span class="n">run_work_dir</span><span class="p">,</span>
+            <span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">run_work_dir</span> <span class="o">=</span> <span class="n">pathlib</span><span class="o">.</span><span class="n">Path</span><span class="p">(</span><span class="n">model_find_parameters</span><span class="p">[</span><span class="s2">&quot;run_work_dir&quot;</span><span class="p">])</span>
+
+        <span class="c1"># Get popvoids</span>
+        <span class="n">voids</span><span class="p">,</span> <span class="n">spheres</span> <span class="o">=</span> <span class="n">_pc_postprocessing</span><span class="o">.</span><span class="n">get_properties</span><span class="p">(</span>
+            <span class="n">filename</span><span class="o">=</span><span class="n">run_work_dir</span> <span class="o">/</span> <span class="n">FileNames</span><span class="o">.</span><span class="n">POPFILE</span>
+        <span class="p">)</span>
+        <span class="c1"># Sort voids and spheres ascending in index</span>
+        <span class="n">voids</span><span class="o">.</span><span class="n">sort_values</span><span class="p">(</span><span class="n">by</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;id&quot;</span><span class="p">],</span> <span class="n">inplace</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="n">spheres</span><span class="o">.</span><span class="n">sort_values</span><span class="p">(</span><span class="n">by</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;id&quot;</span><span class="p">],</span> <span class="n">inplace</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+        <span class="c1"># Get Tracers</span>
+        <span class="n">tracers</span> <span class="o">=</span> <span class="n">voids</span><span class="o">.</span><span class="n">tracers</span>
+        <span class="c1"># Get centers of the first sphere</span>
+        <span class="n">class0_spheres</span> <span class="o">=</span> <span class="n">spheres</span><span class="p">[</span><span class="n">spheres</span><span class="p">[</span><span class="s2">&quot;level&quot;</span><span class="p">]</span> <span class="o">==</span> <span class="mf">0.0</span><span class="p">]</span>
+        <span class="n">extra</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="s2">&quot;files_directory_path&quot;</span><span class="p">:</span> <span class="n">run_work_dir</span><span class="p">,</span>
+            <span class="s2">&quot;voids&quot;</span><span class="p">:</span> <span class="n">voids</span><span class="p">,</span>
+            <span class="s2">&quot;spheres&quot;</span><span class="p">:</span> <span class="n">spheres</span><span class="p">,</span>
+        <span class="p">}</span>
+        <span class="n">popcorn_centers</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">class0_spheres</span><span class="p">[[</span><span class="s2">&quot;x&quot;</span><span class="p">,</span> <span class="s2">&quot;y&quot;</span><span class="p">,</span> <span class="s2">&quot;z&quot;</span><span class="p">]])</span>
+        <span class="k">return</span> <span class="n">tracers</span><span class="p">,</span> <span class="n">popcorn_centers</span><span class="p">,</span> <span class="n">extra</span></div>
+</div>
+
+</pre></div>
+
+           </div>
+          </div>
+          <footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2025, Federico Bustillos.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

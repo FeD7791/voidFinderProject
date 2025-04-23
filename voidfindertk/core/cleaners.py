@@ -150,15 +150,20 @@ def _cbl_cleaner(
     # temp directory
     temporal_dir_path=".",
     clean_directory=True,
-    # cbl parameters
-    ratio=1.5,
+    # cbl parameters:
+    # Initial radio pruning
     initial_radius=True,
     delta_r_min=10.0,
     delta_r_max=100.0,
+    # Density contrast
+    ratio=1.5,
+    # Central density
     threshold=0.2,
+    # Overlap
     ol_crit="central_density",
-    rescale=False,
     checkoverlap=True,
+    # Other
+    rescale=False,
     **kwargs,
 ):
     """Sets working directories and input files to perform the CBL cleaning \

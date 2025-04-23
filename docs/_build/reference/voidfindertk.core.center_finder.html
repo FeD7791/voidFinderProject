@@ -16,6 +16,7 @@
       <script src="../_static/documentation_options.js?v=d45e8c67"></script>
       <script src="../_static/doctools.js?v=9bcbadda"></script>
       <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
     <script src="../_static/js/theme.js"></script>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
@@ -65,6 +66,18 @@
 </ul>
 </li>
 </ul>
+<p class="caption" role="heading"><span class="caption-text">Tutorials</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../notebooks/installation.html">Installation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../notebooks/installation.html#Setting-path-files">Setting path files</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../notebooks/installation.html#Installation-assistant-for-cbl-interface.">Installation assistant for cbl interface.</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../notebooks/application_tutorial.html">Bulding input object Box</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../notebooks/application_tutorial.html#Building-the-Void-Finder-model">Building the Void Finder model</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../notebooks/application_tutorial.html#Persist-and-recover-data-from-a-past-search">Persist and recover data from a past search</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../notebooks/application_tutorial.html#Model-exploration">Model exploration</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../notebooks/application_tutorial.html#Perform-Statistics-with-the-found-voids">Perform Statistics with the found voids</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../notebooks/application_tutorial.html#Finding-radius-and-cleaning-in-a-sophisticated-way.">Finding radius and cleaning in a sophisticated way.</a></li>
+</ul>
 
         </div>
       </div>
@@ -98,65 +111,88 @@
 <p>Module to perform center calculatios based on tracers.</p>
 <dl class="py function">
 <dt class="sig sig-object py" id="voidfindertk.core.center_finder._get_xyz_tracers_from_indx">
-<span class="sig-prename descclassname"><span class="pre">voidfindertk.core.center_finder.</span></span><span class="sig-name descname"><span class="pre">_get_xyz_tracers_from_indx</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">box</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tracers_idx</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#voidfindertk.core.center_finder._get_xyz_tracers_from_indx" title="Link to this definition"></a></dt>
+<span class="sig-prename descclassname"><span class="pre">voidfindertk.core.center_finder.</span></span><span class="sig-name descname"><span class="pre">_get_xyz_tracers_from_indx</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">*</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">box</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tracers_idx</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/voidfindertk/core/center_finder.html#_get_xyz_tracers_from_indx"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#voidfindertk.core.center_finder._get_xyz_tracers_from_indx" title="Link to this definition"></a></dt>
 <dd><p>Find the (x,y,z) coordinates of tracer based on an index and the Box.</p>
-<section id="parameters">
-<h2>Parameters<a class="headerlink" href="#parameters" title="Link to this heading"></a></h2>
-<blockquote>
-<div><dl class="simple">
-<dt>box<span class="classifier">Box</span></dt><dd><p>Object with tracer properties.</p>
-</dd>
-<dt>tracers_idx<span class="classifier">list</span></dt><dd><p>Iterable with the indexes of the tracers</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>box</strong> (<a class="reference internal" href="voidfindertk.html#voidfindertk.Box" title="voidfindertk.Box"><em>Box</em></a>) – Object with tracer properties.</p></li>
+<li><p><strong>tracers_idx</strong> (<em>list</em>) – Iterable with the indexes of the tracers</p></li>
+</ul>
 </dd>
 </dl>
-</div></blockquote>
-</section>
 </dd></dl>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="voidfindertk.core.center_finder._single_center_search">
-<span class="sig-prename descclassname"><span class="pre">voidfindertk.core.center_finder.</span></span><span class="sig-name descname"><span class="pre">_single_center_search</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">tracers</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">box_size</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">threshold</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_neighbors</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">grid</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#voidfindertk.core.center_finder._single_center_search" title="Link to this definition"></a></dt>
-<dd></dd></dl>
+<span class="sig-prename descclassname"><span class="pre">voidfindertk.core.center_finder.</span></span><span class="sig-name descname"><span class="pre">_single_center_search</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">*</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tracers</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">box_size</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">threshold</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_neighbors</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">grid</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/voidfindertk/core/center_finder.html#_single_center_search"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#voidfindertk.core.center_finder._single_center_search" title="Link to this definition"></a></dt>
+<dd><p>Estimate the density-weighted center of a region based on tracer positions.</p>
+<p>This function calculates the density around each tracer by computing the
+distance to its <cite>n_neighbors</cite> nearest neighbors, and then estimates a
+center using a density-weighted average of the tracer positions. It also
+applies a boundary correction if tracers are close to the box edges.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>tracers</strong> (<em>ndarray</em><em> of </em><em>shape</em><em> (</em><em>N</em><em>, </em><em>3</em><em>)</em>) – Coordinates of tracer particles in 3D space.</p></li>
+<li><p><strong>box_size</strong> (<em>float</em>) – The size of the (assumed cubic) simulation box.</p></li>
+<li><p><strong>threshold</strong> (<em>float</em>) – Threshold used for determining proximity to the box boundaries. Tracers
+beyond <cite>threshold * box_size</cite> are wrapped around for continuity.</p></li>
+<li><p><strong>n_neighbors</strong> (<em>int</em>) – Number of nearest neighbors to consider for local density estimation.</p></li>
+<li><p><strong>grid</strong> (<em>object</em>) – A spatial indexing structure with a <cite>nearest_neighbors(centres, n)</cite>
+method that returns distances and indices of nearest neighbors for
+given centres.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><strong>center</strong> – The density-weighted center coordinates, wrapped within the bounds of
+the box.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>ndarray of shape (3,)</p>
+</dd>
+</dl>
+<p class="rubric">Notes</p>
+<ul class="simple">
+<li><p>This function assumes periodic boundary conditions and performs a simple
+correction for tracers near the box boundary.</p></li>
+<li><p>The density is estimated using the volume enclosed by the distance to
+the farthest of the <cite>n_neighbors</cite> for each tracer.</p></li>
+</ul>
+</dd></dl>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="voidfindertk.core.center_finder.center_calculator">
-<span class="sig-prename descclassname"><span class="pre">voidfindertk.core.center_finder.</span></span><span class="sig-name descname"><span class="pre">center_calculator</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">box</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tracers_in_voids</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_neighbors</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">threshold</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_jobs</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">batch_size</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#voidfindertk.core.center_finder.center_calculator" title="Link to this definition"></a></dt>
+<span class="sig-prename descclassname"><span class="pre">voidfindertk.core.center_finder.</span></span><span class="sig-name descname"><span class="pre">center_calculator</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">*</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">box</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tracers_in_voids</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_neighbors</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">threshold</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_jobs</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">batch_size</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/voidfindertk/core/center_finder.html#center_calculator"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#voidfindertk.core.center_finder.center_calculator" title="Link to this definition"></a></dt>
 <dd><p>Calculate the center of mass for multiple voids in parallel.</p>
 <p>This function computes the center of mass for each void region defined by
 tracers, using a density-weighted approach and accounting for periodic
 boundary conditions. The calculation is performed in parallel batches for
 efficiency.</p>
-<section id="id1">
-<h2>Parameters<a class="headerlink" href="#id1" title="Link to this heading"></a></h2>
-<dl class="simple">
-<dt>box<span class="classifier">Box</span></dt><dd><p>Simulation box object containing tracer positions and size information.
-Must have <cite>arr_.x</cite>, <cite>arr_.y</cite>, <cite>arr_.z</cite> attributes and <cite>size()</cite> method.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>box</strong> (<a class="reference internal" href="voidfindertk.html#voidfindertk.Box" title="voidfindertk.Box"><em>Box</em></a>) – Simulation box object containing tracer positions and size information.
+Must have <cite>arr_.x</cite>, <cite>arr_.y</cite>, <cite>arr_.z</cite> attributes and <cite>size()</cite> method.</p></li>
+<li><p><strong>tracers_in_voids</strong> (<em>list</em><em> of </em><em>lists</em>) – List where each element contains the indices of tracers belonging to
+a single void region.</p></li>
+<li><p><strong>n_neighbors</strong> (<em>int</em>) – Number of nearest neighbors to consider for local density estimation.</p></li>
+<li><p><strong>threshold</strong> (<em>float</em>) – Fraction of box size used to determine periodic boundary handling.
+Tracers beyond <cite>threshold * box_size</cite> are shifted.</p></li>
+<li><p><strong>n_jobs</strong> (<em>int</em>) – Number of parallel jobs to use for computation.</p></li>
+<li><p><strong>batch_size</strong> (<em>int</em>) – Number of voids to process in each parallel batch. Voids are grouped
+by similar tracer count for efficiency.</p></li>
+</ul>
 </dd>
-<dt>tracers_in_voids<span class="classifier">list of lists</span></dt><dd><p>List where each element contains the indices of tracers belonging to
-a single void region.</p>
-</dd>
-<dt>n_neighbors<span class="classifier">int</span></dt><dd><p>Number of nearest neighbors to consider for local density estimation.</p>
-</dd>
-<dt>threshold<span class="classifier">float</span></dt><dd><p>Fraction of box size used to determine periodic boundary handling.
-Tracers beyond <cite>threshold * box_size</cite> are shifted.</p>
-</dd>
-<dt>n_jobs<span class="classifier">int</span></dt><dd><p>Number of parallel jobs to use for computation.</p>
-</dd>
-<dt>batch_size<span class="classifier">int</span></dt><dd><p>Number of voids to process in each parallel batch. Voids are grouped
-by similar tracer count for efficiency.</p>
-</dd>
-</dl>
-</section>
-<section id="returns">
-<h2>Returns<a class="headerlink" href="#returns" title="Link to this heading"></a></h2>
-<dl class="simple">
-<dt>numpy.ndarray</dt><dd><p>Array of shape (n_voids, 3) containing the (x,y,z) coordinates of each
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Array of shape (n_voids, 3) containing the (x,y,z) coordinates of each
 void center, ordered to match the input <cite>tracers_in_voids</cite>.</p>
 </dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>numpy.ndarray</p>
+</dd>
 </dl>
-</section>
-<section id="notes">
-<h2>Notes<a class="headerlink" href="#notes" title="Link to this heading"></a></h2>
+<p class="rubric">Notes</p>
 <p>The center calculation:
 1. Estimates local density using the distance to the nth nearest neighbor
 2. Handles periodic boundaries by shifting tracers near box edges
@@ -164,7 +200,6 @@ void center, ordered to match the input <cite>tracers_in_voids</cite>.</p>
 4. Applies periodic boundary conditions to the final center position</p>
 <p>The computation is performed in parallel batches of voids with similar
 tracer counts for optimal performance.</p>
-</section>
 </dd></dl>
 
 </section>

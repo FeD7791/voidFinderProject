@@ -16,6 +16,7 @@
       <script src="../_static/documentation_options.js?v=d45e8c67"></script>
       <script src="../_static/doctools.js?v=9bcbadda"></script>
       <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
     <script src="../_static/js/theme.js"></script>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
@@ -65,6 +66,18 @@
 </ul>
 </li>
 </ul>
+<p class="caption" role="heading"><span class="caption-text">Tutorials</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../notebooks/installation.html">Installation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../notebooks/installation.html#Setting-path-files">Setting path files</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../notebooks/installation.html#Installation-assistant-for-cbl-interface.">Installation assistant for cbl interface.</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../notebooks/application_tutorial.html">Bulding input object Box</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../notebooks/application_tutorial.html#Building-the-Void-Finder-model">Building the Void Finder model</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../notebooks/application_tutorial.html#Persist-and-recover-data-from-a-past-search">Persist and recover data from a past search</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../notebooks/application_tutorial.html#Model-exploration">Model exploration</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../notebooks/application_tutorial.html#Perform-Statistics-with-the-found-voids">Perform Statistics with the found voids</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../notebooks/application_tutorial.html#Finding-radius-and-cleaning-in-a-sophisticated-way.">Finding radius and cleaning in a sophisticated way.</a></li>
+</ul>
 
         </div>
       </div>
@@ -97,114 +110,251 @@
 <p>Spherical PopCorn Void Finder Interface.</p>
 <dl class="py class">
 <dt class="sig sig-object py" id="voidfindertk.svf_popcorn.FileNames">
-<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">voidfindertk.svf_popcorn.</span></span><span class="sig-name descname"><span class="pre">FileNames</span></span><a class="headerlink" href="#voidfindertk.svf_popcorn.FileNames" title="Link to this definition"></a></dt>
+<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">voidfindertk.svf_popcorn.</span></span><span class="sig-name descname"><span class="pre">FileNames</span></span><a class="reference internal" href="../_modules/voidfindertk/svf_popcorn/_svf_popcorn.html#FileNames"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#voidfindertk.svf_popcorn.FileNames" title="Link to this definition"></a></dt>
 <dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
 <p>A class to hold the file names used in the Popcorn void finder project.</p>
-<section id="attributes">
-<h2>Attributes<a class="headerlink" href="#attributes" title="Link to this heading"></a></h2>
-<dl class="simple">
-<dt>CONFIG<span class="classifier">str</span></dt><dd><p>Name of the configuration file.</p>
-</dd>
-<dt>TRSFILE<span class="classifier">str</span></dt><dd><p>Name of the tracer file.</p>
-</dd>
-<dt>SPHFILE<span class="classifier">str</span></dt><dd><p>Name of the spherical voids catalogue file.</p>
-</dd>
-<dt>POPFILE<span class="classifier">str</span></dt><dd><p>Name of the popcorn voids catalogue file.</p>
-</dd>
-<dt>RAWPOPFILE<span class="classifier">str</span></dt><dd><p>Name of the raw popcorn voids file before cleaning.</p>
-</dd>
-<dt>PAIRSFILE<span class="classifier">str</span></dt><dd><p>Name of the file containing pairs of touching popcorn voids.</p>
-</dd>
-</dl>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="voidfindertk.svf_popcorn.FileNames.CONFIG">
-<span class="sig-name descname"><span class="pre">CONFIG</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'vars.conf'</span></em><a class="headerlink" href="#voidfindertk.svf_popcorn.FileNames.CONFIG" title="Link to this definition"></a></dt>
-<dd></dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="voidfindertk.svf_popcorn.FileNames.PAIRSFILE">
-<span class="sig-name descname"><span class="pre">PAIRSFILE</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'pairsfile.dat'</span></em><a class="headerlink" href="#voidfindertk.svf_popcorn.FileNames.PAIRSFILE" title="Link to this definition"></a></dt>
-<dd></dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="voidfindertk.svf_popcorn.FileNames.POPFILE">
-<span class="sig-name descname"><span class="pre">POPFILE</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'popfile.dat'</span></em><a class="headerlink" href="#voidfindertk.svf_popcorn.FileNames.POPFILE" title="Link to this definition"></a></dt>
-<dd></dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="voidfindertk.svf_popcorn.FileNames.RAWPOPFILE">
-<span class="sig-name descname"><span class="pre">RAWPOPFILE</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'rawpopfile.dat'</span></em><a class="headerlink" href="#voidfindertk.svf_popcorn.FileNames.RAWPOPFILE" title="Link to this definition"></a></dt>
-<dd></dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="voidfindertk.svf_popcorn.FileNames.SPHFILE">
-<span class="sig-name descname"><span class="pre">SPHFILE</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'sphfile.dat'</span></em><a class="headerlink" href="#voidfindertk.svf_popcorn.FileNames.SPHFILE" title="Link to this definition"></a></dt>
-<dd></dd></dl>
+<span class="sig-name descname"><span class="pre">CONFIG</span></span><a class="headerlink" href="#voidfindertk.svf_popcorn.FileNames.CONFIG" title="Link to this definition"></a></dt>
+<dd><p>Name of the configuration file.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>str</p>
+</dd>
+</dl>
+</dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="voidfindertk.svf_popcorn.FileNames.TRSFILE">
-<span class="sig-name descname"><span class="pre">TRSFILE</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'trsfile.dat'</span></em><a class="headerlink" href="#voidfindertk.svf_popcorn.FileNames.TRSFILE" title="Link to this definition"></a></dt>
+<span class="sig-name descname"><span class="pre">TRSFILE</span></span><a class="headerlink" href="#voidfindertk.svf_popcorn.FileNames.TRSFILE" title="Link to this definition"></a></dt>
+<dd><p>Name of the tracer file.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>str</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="voidfindertk.svf_popcorn.FileNames.SPHFILE">
+<span class="sig-name descname"><span class="pre">SPHFILE</span></span><a class="headerlink" href="#voidfindertk.svf_popcorn.FileNames.SPHFILE" title="Link to this definition"></a></dt>
+<dd><p>Name of the spherical voids catalogue file.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>str</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="voidfindertk.svf_popcorn.FileNames.POPFILE">
+<span class="sig-name descname"><span class="pre">POPFILE</span></span><a class="headerlink" href="#voidfindertk.svf_popcorn.FileNames.POPFILE" title="Link to this definition"></a></dt>
+<dd><p>Name of the popcorn voids catalogue file.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>str</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="voidfindertk.svf_popcorn.FileNames.RAWPOPFILE">
+<span class="sig-name descname"><span class="pre">RAWPOPFILE</span></span><a class="headerlink" href="#voidfindertk.svf_popcorn.FileNames.RAWPOPFILE" title="Link to this definition"></a></dt>
+<dd><p>Name of the raw popcorn voids file before cleaning.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>str</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="voidfindertk.svf_popcorn.FileNames.PAIRSFILE">
+<span class="sig-name descname"><span class="pre">PAIRSFILE</span></span><a class="headerlink" href="#voidfindertk.svf_popcorn.FileNames.PAIRSFILE" title="Link to this definition"></a></dt>
+<dd><p>Name of the file containing pairs of touching popcorn voids.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>str</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="id0">
+<span class="sig-name descname"><span class="pre">CONFIG</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'vars.conf'</span></em><a class="headerlink" href="#id0" title="Link to this definition"></a></dt>
 <dd></dd></dl>
 
-</section>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="id1">
+<span class="sig-name descname"><span class="pre">PAIRSFILE</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'pairsfile.dat'</span></em><a class="headerlink" href="#id1" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="id2">
+<span class="sig-name descname"><span class="pre">POPFILE</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'popfile.dat'</span></em><a class="headerlink" href="#id2" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="id3">
+<span class="sig-name descname"><span class="pre">RAWPOPFILE</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'rawpopfile.dat'</span></em><a class="headerlink" href="#id3" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="id4">
+<span class="sig-name descname"><span class="pre">SPHFILE</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'sphfile.dat'</span></em><a class="headerlink" href="#id4" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="id5">
+<span class="sig-name descname"><span class="pre">TRSFILE</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'trsfile.dat'</span></em><a class="headerlink" href="#id5" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
 </dd></dl>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="voidfindertk.svf_popcorn.Paths">
-<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">voidfindertk.svf_popcorn.</span></span><span class="sig-name descname"><span class="pre">Paths</span></span><a class="headerlink" href="#voidfindertk.svf_popcorn.Paths" title="Link to this definition"></a></dt>
+<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">voidfindertk.svf_popcorn.</span></span><span class="sig-name descname"><span class="pre">Paths</span></span><a class="reference internal" href="../_modules/voidfindertk/svf_popcorn/_svf_popcorn.html#Paths"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#voidfindertk.svf_popcorn.Paths" title="Link to this definition"></a></dt>
 <dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
 <p>A class to store paths used in the Popcorn void finder.</p>
-<section id="id1">
-<h2>Attributes<a class="headerlink" href="#id1" title="Link to this heading"></a></h2>
-<dl class="simple">
-<dt>SVF<span class="classifier">pathlib.Path</span></dt><dd><p>Path to the source folder of the Popcorn void finder.</p>
-</dd>
-<dt>CONFFILE<span class="classifier">pathlib.Path</span></dt><dd><p>Path to the configuration folder within the SVF directory.</p>
-</dd>
-</dl>
-<dl class="py attribute">
-<dt class="sig sig-object py" id="voidfindertk.svf_popcorn.Paths.CONFFILE">
-<span class="sig-name descname"><span class="pre">CONFFILE</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">PosixPath('/home/jorgefederico/updates/vftk_1109/vftk_updated/voidFinderProject/voidfindertk/svf_popcorn/popcorn_void_finder/Source/configuration')</span></em><a class="headerlink" href="#voidfindertk.svf_popcorn.Paths.CONFFILE" title="Link to this definition"></a></dt>
-<dd></dd></dl>
-
 <dl class="py attribute">
 <dt class="sig sig-object py" id="voidfindertk.svf_popcorn.Paths.SVF">
-<span class="sig-name descname"><span class="pre">SVF</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">PosixPath('/home/jorgefederico/updates/vftk_1109/vftk_updated/voidFinderProject/voidfindertk/svf_popcorn/popcorn_void_finder/Source')</span></em><a class="headerlink" href="#voidfindertk.svf_popcorn.Paths.SVF" title="Link to this definition"></a></dt>
+<span class="sig-name descname"><span class="pre">SVF</span></span><a class="headerlink" href="#voidfindertk.svf_popcorn.Paths.SVF" title="Link to this definition"></a></dt>
+<dd><p>Path to the source folder of the Popcorn void finder.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>pathlib.Path</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="voidfindertk.svf_popcorn.Paths.CONFFILE">
+<span class="sig-name descname"><span class="pre">CONFFILE</span></span><a class="headerlink" href="#voidfindertk.svf_popcorn.Paths.CONFFILE" title="Link to this definition"></a></dt>
+<dd><p>Path to the configuration folder within the SVF directory.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>pathlib.Path</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="id6">
+<span class="sig-name descname"><span class="pre">CONFFILE</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">PosixPath('/home/jorgefederico/updates/vftk_1109/vftk_updated/voidFinderProject/voidfindertk/svf_popcorn/popcorn_void_finder/Source/configuration')</span></em><a class="headerlink" href="#id6" title="Link to this definition"></a></dt>
 <dd></dd></dl>
 
-</section>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="id7">
+<span class="sig-name descname"><span class="pre">SVF</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">PosixPath('/home/jorgefederico/updates/vftk_1109/vftk_updated/voidFinderProject/voidfindertk/svf_popcorn/popcorn_void_finder/Source')</span></em><a class="headerlink" href="#id7" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
 </dd></dl>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="voidfindertk.svf_popcorn.SVFPopCorn">
-<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">voidfindertk.svf_popcorn.</span></span><span class="sig-name descname"><span class="pre">SVFPopCorn</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">auxfiles</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'true'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">boxsize</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1000.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">densth</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">-0.9</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">minradius</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">5</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">maxradius</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">100</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">svf_path</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cores</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">workdir</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">workdir_clean</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#voidfindertk.svf_popcorn.SVFPopCorn" title="Link to this definition"></a></dt>
+<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">voidfindertk.svf_popcorn.</span></span><span class="sig-name descname"><span class="pre">SVFPopCorn</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">auxfiles</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'true'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">boxsize</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1000.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">densth</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">-0.9</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">minradius</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">5</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">maxradius</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">100</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">svf_path</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cores</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">workdir</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">workdir_clean</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/voidfindertk/svf_popcorn/_svf_popcorn.html#SVFPopCorn"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#voidfindertk.svf_popcorn.SVFPopCorn" title="Link to this definition"></a></dt>
 <dd><p>Bases: <a class="reference internal" href="voidfindertk.core.vfinder_abc.html#voidfindertk.core.vfinder_abc.VoidFinderABC" title="voidfindertk.core.vfinder_abc.VoidFinderABC"><code class="xref py py-class docutils literal notranslate"><span class="pre">VoidFinderABC</span></code></a></p>
 <p>PopCornVF class for void finding and analysis.</p>
-<section id="id2">
-<h2>Attributes<a class="headerlink" href="#id2" title="Link to this heading"></a></h2>
-<dl class="simple">
-<dt>auxfiles<span class="classifier">str</span></dt><dd><p>Flag indicating the use of auxiliary files.</p>
-</dd>
-<dt>boxsize<span class="classifier">float</span></dt><dd><p>Length of the box in the same units as the tracer input file.</p>
-</dd>
-<dt>densth<span class="classifier">float</span></dt><dd><p>Density threshold for void identification.</p>
-</dd>
-<dt>minradius<span class="classifier">int</span></dt><dd><p>Minimum radius of a sphere in input units.</p>
-</dd>
-<dt>maxradius<span class="classifier">int</span></dt><dd><p>Maximum radius of a sphere in input units.</p>
-</dd>
-<dt>svf_path<span class="classifier">pathlib.Path</span></dt><dd><p>Path to the source directory of the SVF.</p>
-</dd>
-<dt>cores<span class="classifier">str or None</span></dt><dd><p>MPI flags for parallel computation.</p>
-</dd>
-<dt>workdir<span class="classifier">pathlib.Path</span></dt><dd><p>Path to the working directory.</p>
-</dd>
-<dt>workdir_clean<span class="classifier">bool</span></dt><dd><p>Flag to clean the working directory on deletion.</p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="voidfindertk.svf_popcorn.SVFPopCorn.auxfiles">
+<span class="sig-name descname"><span class="pre">auxfiles</span></span><a class="headerlink" href="#voidfindertk.svf_popcorn.SVFPopCorn.auxfiles" title="Link to this definition"></a></dt>
+<dd><p>Flag indicating the use of auxiliary files.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>str</p>
 </dd>
 </dl>
-</section>
-<section id="notes">
-<h2>Notes<a class="headerlink" href="#notes" title="Link to this heading"></a></h2>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="voidfindertk.svf_popcorn.SVFPopCorn.boxsize">
+<span class="sig-name descname"><span class="pre">boxsize</span></span><a class="headerlink" href="#voidfindertk.svf_popcorn.SVFPopCorn.boxsize" title="Link to this definition"></a></dt>
+<dd><p>Length of the box in the same units as the tracer input file.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>float</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="voidfindertk.svf_popcorn.SVFPopCorn.densth">
+<span class="sig-name descname"><span class="pre">densth</span></span><a class="headerlink" href="#voidfindertk.svf_popcorn.SVFPopCorn.densth" title="Link to this definition"></a></dt>
+<dd><p>Density threshold for void identification.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>float</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="voidfindertk.svf_popcorn.SVFPopCorn.minradius">
+<span class="sig-name descname"><span class="pre">minradius</span></span><a class="headerlink" href="#voidfindertk.svf_popcorn.SVFPopCorn.minradius" title="Link to this definition"></a></dt>
+<dd><p>Minimum radius of a sphere in input units.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>int</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="voidfindertk.svf_popcorn.SVFPopCorn.maxradius">
+<span class="sig-name descname"><span class="pre">maxradius</span></span><a class="headerlink" href="#voidfindertk.svf_popcorn.SVFPopCorn.maxradius" title="Link to this definition"></a></dt>
+<dd><p>Maximum radius of a sphere in input units.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>int</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="voidfindertk.svf_popcorn.SVFPopCorn.svf_path">
+<span class="sig-name descname"><span class="pre">svf_path</span></span><a class="headerlink" href="#voidfindertk.svf_popcorn.SVFPopCorn.svf_path" title="Link to this definition"></a></dt>
+<dd><p>Path to the source directory of the SVF.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>pathlib.Path</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="voidfindertk.svf_popcorn.SVFPopCorn.cores">
+<span class="sig-name descname"><span class="pre">cores</span></span><a class="headerlink" href="#voidfindertk.svf_popcorn.SVFPopCorn.cores" title="Link to this definition"></a></dt>
+<dd><p>MPI flags for parallel computation.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>str or None</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="voidfindertk.svf_popcorn.SVFPopCorn.workdir">
+<span class="sig-name descname"><span class="pre">workdir</span></span><a class="headerlink" href="#voidfindertk.svf_popcorn.SVFPopCorn.workdir" title="Link to this definition"></a></dt>
+<dd><p>Path to the working directory.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>pathlib.Path</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="voidfindertk.svf_popcorn.SVFPopCorn.workdir_clean">
+<span class="sig-name descname"><span class="pre">workdir_clean</span></span><a class="headerlink" href="#voidfindertk.svf_popcorn.SVFPopCorn.workdir_clean" title="Link to this definition"></a></dt>
+<dd><p>Flag to clean the working directory on deletion.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>bool</p>
+</dd>
+</dl>
+</dd></dl>
+
+<p class="rubric">Notes</p>
 <p>MASSMIN popcorns parameter in vars.conf file is always set to when using
 this interface. This way all the masses in the input file are considered.
 In order to constrain the mass of the input please use the box method:
@@ -231,15 +381,16 @@ box.mass_cutoff(mass_threshold=&lt;threshold&gt;).</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="voidfindertk.svf_popcorn.SVFPopCorn._create_run_work_dir">
-<span class="sig-name descname"><span class="pre">_create_run_work_dir</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#voidfindertk.svf_popcorn.SVFPopCorn._create_run_work_dir" title="Link to this definition"></a></dt>
+<span class="sig-name descname"><span class="pre">_create_run_work_dir</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/voidfindertk/svf_popcorn/_svf_popcorn.html#SVFPopCorn._create_run_work_dir"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#voidfindertk.svf_popcorn.SVFPopCorn._create_run_work_dir" title="Link to this definition"></a></dt>
 <dd><p>Creates and returns a temporary working directory.</p>
-<section id="returns">
-<h3>Returns<a class="headerlink" href="#returns" title="Link to this heading"></a></h3>
-<dl class="simple">
-<dt>pathlib.Path</dt><dd><p>The path to the created working directory.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>The path to the created working directory.</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p>pathlib.Path</p>
 </dd>
 </dl>
-</section>
 </dd></dl>
 
 <dl class="py attribute">
@@ -273,149 +424,128 @@ box.mass_cutoff(mass_threshold=&lt;threshold&gt;).</p>
 <dd></dd></dl>
 
 <dl class="py property">
-<dt class="sig sig-object py" id="voidfindertk.svf_popcorn.SVFPopCorn.auxfiles">
-<em class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">auxfiles</span></span><a class="headerlink" href="#voidfindertk.svf_popcorn.SVFPopCorn.auxfiles" title="Link to this definition"></a></dt>
+<dt class="sig sig-object py" id="id8">
+<em class="property"><span class="pre">property</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">auxfiles</span></span><a class="headerlink" href="#id8" title="Link to this definition"></a></dt>
 <dd><p>Returns the flag for auxiliary files.</p>
 </dd></dl>
 
 <dl class="py property">
-<dt class="sig sig-object py" id="voidfindertk.svf_popcorn.SVFPopCorn.boxsize">
-<em class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">boxsize</span></span><a class="headerlink" href="#voidfindertk.svf_popcorn.SVFPopCorn.boxsize" title="Link to this definition"></a></dt>
+<dt class="sig sig-object py" id="id9">
+<em class="property"><span class="pre">property</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">boxsize</span></span><a class="headerlink" href="#id9" title="Link to this definition"></a></dt>
 <dd><p>Returns the length of the box.</p>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="voidfindertk.svf_popcorn.SVFPopCorn.build_voids">
-<span class="sig-name descname"><span class="pre">build_voids</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">model_find_parameters</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#voidfindertk.svf_popcorn.SVFPopCorn.build_voids" title="Link to this definition"></a></dt>
+<span class="sig-name descname"><span class="pre">build_voids</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">model_find_parameters</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/voidfindertk/svf_popcorn/_svf_popcorn.html#SVFPopCorn.build_voids"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#voidfindertk.svf_popcorn.SVFPopCorn.build_voids" title="Link to this definition"></a></dt>
 <dd><p>Postprocess outputs from PopCorn Void Finder output files.</p>
 <p>Postprocesses the outputs of the POPCORN (spherical) void finder to get
 the list of tracers inside each void (if any) and properties found by
 this method.</p>
-<section id="parameters">
-<h3>Parameters<a class="headerlink" href="#parameters" title="Link to this heading"></a></h3>
-<blockquote>
-<div><dl class="simple">
-<dt>model_find_parameters<span class="classifier">Dict</span></dt><dd><p>Parameters obtained from the model_find step.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>model_find_parameters</strong> (<em>Dict</em>) – Parameters obtained from the model_find step.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><ul class="simple">
+<li><p><strong>tracers_in_voids</strong> (<em>tuple</em>) – List of indexes of tracers (relative to the Box object index)
+inside each void.</p></li>
+<li><p><strong>centers</strong> (<em>numpy 2D array</em>) – (x, y, z) coordinates of each center for each void.</p></li>
+<li><p><strong>extra</strong> (<em>Dict</em>) – Dictionary with extra parameters, varying from properties to
+directory paths.</p></li>
+</ul>
+</p>
 </dd>
 </dl>
-</div></blockquote>
-</section>
-<section id="id3">
-<h3>Returns<a class="headerlink" href="#id3" title="Link to this heading"></a></h3>
-<blockquote>
-<div><dl class="simple">
-<dt>tracers_in_voids<span class="classifier">tuple</span></dt><dd><p>List of indexes of tracers (relative to the Box object index)
-inside each void.</p>
-</dd>
-<dt>centers<span class="classifier">numpy 2D array</span></dt><dd><p>(x, y, z) coordinates of each center for each void.</p>
-</dd>
-<dt>extra<span class="classifier">Dict</span></dt><dd><p>Dictionary with extra parameters, varying from properties to
-directory paths.</p>
-</dd>
-</dl>
-</div></blockquote>
-</section>
 </dd></dl>
 
 <dl class="py property">
-<dt class="sig sig-object py" id="voidfindertk.svf_popcorn.SVFPopCorn.cores">
-<em class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">cores</span></span><a class="headerlink" href="#voidfindertk.svf_popcorn.SVFPopCorn.cores" title="Link to this definition"></a></dt>
+<dt class="sig sig-object py" id="id10">
+<em class="property"><span class="pre">property</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">cores</span></span><a class="headerlink" href="#id10" title="Link to this definition"></a></dt>
 <dd><p>Returns the MPI flags.</p>
 </dd></dl>
 
 <dl class="py property">
-<dt class="sig sig-object py" id="voidfindertk.svf_popcorn.SVFPopCorn.densth">
-<em class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">densth</span></span><a class="headerlink" href="#voidfindertk.svf_popcorn.SVFPopCorn.densth" title="Link to this definition"></a></dt>
+<dt class="sig sig-object py" id="id11">
+<em class="property"><span class="pre">property</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">densth</span></span><a class="headerlink" href="#id11" title="Link to this definition"></a></dt>
 <dd><p>Returns the density threshold.</p>
 </dd></dl>
 
 <dl class="py property">
-<dt class="sig sig-object py" id="voidfindertk.svf_popcorn.SVFPopCorn.maxradius">
-<em class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">maxradius</span></span><a class="headerlink" href="#voidfindertk.svf_popcorn.SVFPopCorn.maxradius" title="Link to this definition"></a></dt>
+<dt class="sig sig-object py" id="id12">
+<em class="property"><span class="pre">property</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">maxradius</span></span><a class="headerlink" href="#id12" title="Link to this definition"></a></dt>
 <dd><p>Returns the maximum radius for void detection.</p>
 </dd></dl>
 
 <dl class="py property">
-<dt class="sig sig-object py" id="voidfindertk.svf_popcorn.SVFPopCorn.minradius">
-<em class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">minradius</span></span><a class="headerlink" href="#voidfindertk.svf_popcorn.SVFPopCorn.minradius" title="Link to this definition"></a></dt>
+<dt class="sig sig-object py" id="id13">
+<em class="property"><span class="pre">property</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">minradius</span></span><a class="headerlink" href="#id13" title="Link to this definition"></a></dt>
 <dd><p>Returns the minimum radius for void detection.</p>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="voidfindertk.svf_popcorn.SVFPopCorn.model_find">
-<span class="sig-name descname"><span class="pre">model_find</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">box</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#voidfindertk.svf_popcorn.SVFPopCorn.model_find" title="Link to this definition"></a></dt>
+<span class="sig-name descname"><span class="pre">model_find</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">box</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/voidfindertk/svf_popcorn/_svf_popcorn.html#SVFPopCorn.model_find"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#voidfindertk.svf_popcorn.SVFPopCorn.model_find" title="Link to this definition"></a></dt>
 <dd><p>Performs Void Finding with PopCorn Void Finder.</p>
 <p>Runs the POPCORN void finder by creating the input file and the
 vars.conf parameter file and then running the binary using command line
 instructions.</p>
-<section id="id4">
-<h3>Parameters<a class="headerlink" href="#id4" title="Link to this heading"></a></h3>
-<blockquote>
-<div><dl class="simple">
-<dt>box<span class="classifier">Object</span></dt><dd><p>Box object that holds the tracer properties.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>box</strong> (<em>Object</em>) – Box object that holds the tracer properties.</p>
 </dd>
-</dl>
-</div></blockquote>
-</section>
-<section id="id5">
-<h3>Returns<a class="headerlink" href="#id5" title="Link to this heading"></a></h3>
-<blockquote>
-<div><dl class="simple">
-<dt>Dictionary with two parameters:</dt><dd><ul class="simple">
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><ul class="simple">
 <li><p>run_work_dir : path to the working directory.</p></li>
 <li><p>box : Box Object.</p></li>
 </ul>
+</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Dictionary with two parameters</p>
 </dd>
 </dl>
-</div></blockquote>
-</section>
-<section id="id6">
-<h3>Notes<a class="headerlink" href="#id6" title="Link to this heading"></a></h3>
+<p class="rubric">Notes</p>
 <p>To run the POPCORN void finder, an input tracer and a configuration
 file are needed. The input tracer file is built using the Box Object.
 The configuration file is built using the parameters of the class.</p>
-</section>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="voidfindertk.svf_popcorn.SVFPopCorn.preprocess">
-<span class="sig-name descname"><span class="pre">preprocess</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">box</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#voidfindertk.svf_popcorn.SVFPopCorn.preprocess" title="Link to this definition"></a></dt>
+<span class="sig-name descname"><span class="pre">preprocess</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">box</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/voidfindertk/svf_popcorn/_svf_popcorn.html#SVFPopCorn.preprocess"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#voidfindertk.svf_popcorn.SVFPopCorn.preprocess" title="Link to this definition"></a></dt>
 <dd><p>Placeholder for preprocessing the box object.</p>
-<section id="id7">
-<h3>Parameters<a class="headerlink" href="#id7" title="Link to this heading"></a></h3>
-<dl class="simple">
-<dt>box<span class="classifier">Object</span></dt><dd><p>The box object to preprocess.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>box</strong> (<em>Object</em>) – The box object to preprocess.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The processed box object.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Object</p>
 </dd>
 </dl>
-</section>
-<section id="id8">
-<h3>Returns<a class="headerlink" href="#id8" title="Link to this heading"></a></h3>
-<dl class="simple">
-<dt>Object</dt><dd><p>The processed box object.</p>
-</dd>
-</dl>
-</section>
 </dd></dl>
 
 <dl class="py property">
-<dt class="sig sig-object py" id="voidfindertk.svf_popcorn.SVFPopCorn.svf_path">
-<em class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">svf_path</span></span><a class="headerlink" href="#voidfindertk.svf_popcorn.SVFPopCorn.svf_path" title="Link to this definition"></a></dt>
+<dt class="sig sig-object py" id="id14">
+<em class="property"><span class="pre">property</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">svf_path</span></span><a class="headerlink" href="#id14" title="Link to this definition"></a></dt>
 <dd><p>Returns the path to the SVF directory.</p>
 </dd></dl>
 
 <dl class="py property">
-<dt class="sig sig-object py" id="voidfindertk.svf_popcorn.SVFPopCorn.workdir">
-<em class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">workdir</span></span><a class="headerlink" href="#voidfindertk.svf_popcorn.SVFPopCorn.workdir" title="Link to this definition"></a></dt>
+<dt class="sig sig-object py" id="id15">
+<em class="property"><span class="pre">property</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">workdir</span></span><a class="headerlink" href="#id15" title="Link to this definition"></a></dt>
 <dd><p>Returns the working directory path.</p>
 </dd></dl>
 
 <dl class="py property">
-<dt class="sig sig-object py" id="voidfindertk.svf_popcorn.SVFPopCorn.workdir_clean">
-<em class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">workdir_clean</span></span><a class="headerlink" href="#voidfindertk.svf_popcorn.SVFPopCorn.workdir_clean" title="Link to this definition"></a></dt>
+<dt class="sig sig-object py" id="id16">
+<em class="property"><span class="pre">property</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">workdir_clean</span></span><a class="headerlink" href="#id16" title="Link to this definition"></a></dt>
 <dd><p>Returns the flag for cleaning the working directory.</p>
 </dd></dl>
 
-</section>
 </dd></dl>
 
 </section>

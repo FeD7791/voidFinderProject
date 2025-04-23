@@ -16,6 +16,7 @@
       <script src="../_static/documentation_options.js?v=d45e8c67"></script>
       <script src="../_static/doctools.js?v=9bcbadda"></script>
       <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
     <script src="../_static/js/theme.js"></script>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
@@ -65,6 +66,18 @@
 </ul>
 </li>
 </ul>
+<p class="caption" role="heading"><span class="caption-text">Tutorials</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../notebooks/installation.html">Installation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../notebooks/installation.html#Setting-path-files">Setting path files</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../notebooks/installation.html#Installation-assistant-for-cbl-interface.">Installation assistant for cbl interface.</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../notebooks/application_tutorial.html">Bulding input object Box</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../notebooks/application_tutorial.html#Building-the-Void-Finder-model">Building the Void Finder model</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../notebooks/application_tutorial.html#Persist-and-recover-data-from-a-past-search">Persist and recover data from a past search</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../notebooks/application_tutorial.html#Model-exploration">Model exploration</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../notebooks/application_tutorial.html#Perform-Statistics-with-the-found-voids">Perform Statistics with the found voids</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../notebooks/application_tutorial.html#Finding-radius-and-cleaning-in-a-sophisticated-way.">Finding radius and cleaning in a sophisticated way.</a></li>
+</ul>
 
         </div>
       </div>
@@ -98,153 +111,202 @@
 <p>Class Box object constructor.</p>
 <dl class="py class">
 <dt class="sig sig-object py" id="voidfindertk.core.box.Box">
-<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">voidfindertk.core.box.</span></span><span class="sig-name descname"><span class="pre">Box</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">x</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">y</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">z</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">vx</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">vy</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">vz</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">m</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#voidfindertk.core.box.Box" title="Link to this definition"></a></dt>
+<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">voidfindertk.core.box.</span></span><span class="sig-name descname"><span class="pre">Box</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">x</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">y</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">z</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">vx</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">vy</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">vz</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">m</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/voidfindertk/core/box.html#Box"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#voidfindertk.core.box.Box" title="Link to this definition"></a></dt>
 <dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
 <p>Box Class.</p>
 <p>Class used to describe a set of points (x,y,z) alongside with its
 velocities (vx,vy,vz)</p>
-<section id="attributes">
-<h2>Attributes<a class="headerlink" href="#attributes" title="Link to this heading"></a></h2>
-<dl class="simple">
-<dt>x<span class="classifier">numpy.ndarray</span></dt><dd><p>(x,y,z) array of position elements</p>
-</dd>
-<dt>y<span class="classifier">numpy.ndarray</span></dt><dd><p>(x,y,z) array of position elements</p>
-</dd>
-<dt>z<span class="classifier">numpy.ndarray</span></dt><dd><p>(x,y,z) array of position elements</p>
-</dd>
-<dt>vx<span class="classifier">numpy.ndarray</span></dt><dd><p>(vx,vy,vz) array of velocity elements</p>
-</dd>
-<dt>vy<span class="classifier">numpy.ndarray</span></dt><dd><p>(vx,vy,vz) array of velocity elements</p>
-</dd>
-<dt>vz<span class="classifier">numpy.ndarray</span></dt><dd><p>(vx,vy,vz) array of velocity elements</p>
-</dd>
-<dt>m<span class="classifier">numpy.ndarray</span></dt><dd><p>array of masses</p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="voidfindertk.core.box.Box.x">
+<span class="sig-name descname"><span class="pre">x</span></span><a class="headerlink" href="#voidfindertk.core.box.Box.x" title="Link to this definition"></a></dt>
+<dd><p>(x,y,z) array of position elements</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>numpy.ndarray</p>
 </dd>
 </dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="voidfindertk.core.box.Box.y">
+<span class="sig-name descname"><span class="pre">y</span></span><a class="headerlink" href="#voidfindertk.core.box.Box.y" title="Link to this definition"></a></dt>
+<dd><p>(x,y,z) array of position elements</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>numpy.ndarray</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="voidfindertk.core.box.Box.z">
+<span class="sig-name descname"><span class="pre">z</span></span><a class="headerlink" href="#voidfindertk.core.box.Box.z" title="Link to this definition"></a></dt>
+<dd><p>(x,y,z) array of position elements</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>numpy.ndarray</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="voidfindertk.core.box.Box.vx">
+<span class="sig-name descname"><span class="pre">vx</span></span><a class="headerlink" href="#voidfindertk.core.box.Box.vx" title="Link to this definition"></a></dt>
+<dd><p>(vx,vy,vz) array of velocity elements</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>numpy.ndarray</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="voidfindertk.core.box.Box.vy">
+<span class="sig-name descname"><span class="pre">vy</span></span><a class="headerlink" href="#voidfindertk.core.box.Box.vy" title="Link to this definition"></a></dt>
+<dd><p>(vx,vy,vz) array of velocity elements</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>numpy.ndarray</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="voidfindertk.core.box.Box.vz">
+<span class="sig-name descname"><span class="pre">vz</span></span><a class="headerlink" href="#voidfindertk.core.box.Box.vz" title="Link to this definition"></a></dt>
+<dd><p>(vx,vy,vz) array of velocity elements</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>numpy.ndarray</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="voidfindertk.core.box.Box.m">
+<span class="sig-name descname"><span class="pre">m</span></span><a class="headerlink" href="#voidfindertk.core.box.Box.m" title="Link to this definition"></a></dt>
+<dd><p>array of masses</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>numpy.ndarray</p>
+</dd>
+</dl>
+</dd></dl>
+
 <dl class="py property">
 <dt class="sig sig-object py" id="voidfindertk.core.box.Box.arr_">
-<em class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">arr_</span></span><a class="headerlink" href="#voidfindertk.core.box.Box.arr_" title="Link to this definition"></a></dt>
+<em class="property"><span class="pre">property</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">arr_</span></span><a class="headerlink" href="#voidfindertk.core.box.Box.arr_" title="Link to this definition"></a></dt>
 <dd></dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="voidfindertk.core.box.Box.copy">
-<span class="sig-name descname"><span class="pre">copy</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#voidfindertk.core.box.Box.copy" title="Link to this definition"></a></dt>
+<span class="sig-name descname"><span class="pre">copy</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/voidfindertk/core/box.html#Box.copy"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#voidfindertk.core.box.Box.copy" title="Link to this definition"></a></dt>
 <dd><p>Method used to perform a deep copy of the class Box.</p>
-<section id="parameters">
-<h3>Parameters<a class="headerlink" href="#parameters" title="Link to this heading"></a></h3>
-<dl class="simple">
-<dt><a href="#id1"><span class="problematic" id="id2">**</span></a>kwargs<span class="classifier">dict</span></dt><dd><p>Keyword arguments to update the Box parameters.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>**kwargs</strong> (<em>dict</em>) – Keyword arguments to update the Box parameters.</p></li>
+<li><p><strong>Retruns</strong></p></li>
+<li><p><strong>-------</strong> – Box object with a copy of Box Parameters.</p></li>
+</ul>
 </dd>
 </dl>
-</section>
-<section id="retruns">
-<h3>Retruns<a class="headerlink" href="#retruns" title="Link to this heading"></a></h3>
-<blockquote>
-<div><p>Box object with a copy of Box Parameters.</p>
-</div></blockquote>
-</section>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="voidfindertk.core.box.Box.mass_cutoff">
-<span class="sig-name descname"><span class="pre">mass_cutoff</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">mass_threshold</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#voidfindertk.core.box.Box.mass_cutoff" title="Link to this definition"></a></dt>
+<span class="sig-name descname"><span class="pre">mass_cutoff</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">mass_threshold</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/voidfindertk/core/box.html#Box.mass_cutoff"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#voidfindertk.core.box.Box.mass_cutoff" title="Link to this definition"></a></dt>
 <dd><p>Filter the points by mass threshold.</p>
 <p>Returns a new <cite>Box</cite> object that only includes points with a mass
 greater than the given threshold.</p>
-<section id="id3">
-<h3>Parameters<a class="headerlink" href="#id3" title="Link to this heading"></a></h3>
-<dl class="simple">
-<dt>mass_threshold<span class="classifier">float</span></dt><dd><p>The mass threshold above which points will be included.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>mass_threshold</strong> (<em>float</em>) – The mass threshold above which points will be included.</p>
 </dd>
-</dl>
-</section>
-<section id="returns">
-<h3>Returns<a class="headerlink" href="#returns" title="Link to this heading"></a></h3>
-<dl class="simple">
-<dt>Box</dt><dd><p>A new <cite>Box</cite> object containing only points with mass greater
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>A new <cite>Box</cite> object containing only points with mass greater
 than the threshold.</p>
 </dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="#voidfindertk.core.box.Box" title="voidfindertk.core.box.Box">Box</a></p>
+</dd>
 </dl>
-</section>
 </dd></dl>
 
 <dl class="py property">
 <dt class="sig sig-object py" id="voidfindertk.core.box.Box.max_">
-<em class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">max_</span></span><a class="headerlink" href="#voidfindertk.core.box.Box.max_" title="Link to this definition"></a></dt>
+<em class="property"><span class="pre">property</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">max_</span></span><a class="headerlink" href="#voidfindertk.core.box.Box.max_" title="Link to this definition"></a></dt>
 <dd><p>Returns the maximun value, in length position of the box.</p>
 <p>This value is the same for the x,y,z coordinates since all tracers are
 aligned in a box.</p>
-<section id="id4">
-<h3>Returns<a class="headerlink" href="#id4" title="Link to this heading"></a></h3>
-<blockquote>
-<div><dl class="simple">
-<dt>int</dt><dd><p>The lenght maximun value of the box.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>The lenght maximun value of the box.</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p>int</p>
 </dd>
 </dl>
-</div></blockquote>
-</section>
 </dd></dl>
 
 <dl class="py property">
 <dt class="sig sig-object py" id="voidfindertk.core.box.Box.min_">
-<em class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">min_</span></span><a class="headerlink" href="#voidfindertk.core.box.Box.min_" title="Link to this definition"></a></dt>
+<em class="property"><span class="pre">property</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">min_</span></span><a class="headerlink" href="#voidfindertk.core.box.Box.min_" title="Link to this definition"></a></dt>
 <dd><p>Returns the minimun value, in length position of the box.</p>
 <p>This value is the same for the x,y,z coordinates since all tracers are
 aligned in a box.</p>
-<section id="id5">
-<h3>Returns<a class="headerlink" href="#id5" title="Link to this heading"></a></h3>
-<blockquote>
-<div><dl class="simple">
-<dt>int</dt><dd><p>The lenght minimun value of the box.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>The lenght minimun value of the box.</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p>int</p>
 </dd>
 </dl>
-</div></blockquote>
-</section>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="voidfindertk.core.box.Box.size">
-<span class="sig-name descname"><span class="pre">size</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#voidfindertk.core.box.Box.size" title="Link to this definition"></a></dt>
+<span class="sig-name descname"><span class="pre">size</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/voidfindertk/core/box.html#Box.size"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#voidfindertk.core.box.Box.size" title="Link to this definition"></a></dt>
 <dd><p>Returns the lenght of side of the box.</p>
-<section id="id6">
-<h3>Returns<a class="headerlink" href="#id6" title="Link to this heading"></a></h3>
-<blockquote>
-<div><p>int : Lenght of box.</p>
-</div></blockquote>
-</section>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>int</strong></p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p>Lenght of box.</p>
+</dd>
+</dl>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="voidfindertk.core.box.Box.to_dict">
-<span class="sig-name descname"><span class="pre">to_dict</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#voidfindertk.core.box.Box.to_dict" title="Link to this definition"></a></dt>
+<span class="sig-name descname"><span class="pre">to_dict</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/voidfindertk/core/box.html#Box.to_dict"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#voidfindertk.core.box.Box.to_dict" title="Link to this definition"></a></dt>
 <dd><p>Method used to convert the class Box to a dictionary.</p>
-<section id="id7">
-<h3>Returns<a class="headerlink" href="#id7" title="Link to this heading"></a></h3>
-<blockquote>
-<div><p>dict</p>
-</div></blockquote>
-</section>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>dict</p>
+</dd>
+</dl>
 </dd></dl>
 
-</section>
 </dd></dl>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="voidfindertk.core.box._box_converter">
-<span class="sig-prename descclassname"><span class="pre">voidfindertk.core.box.</span></span><span class="sig-name descname"><span class="pre">_box_converter</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">a</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#voidfindertk.core.box._box_converter" title="Link to this definition"></a></dt>
+<span class="sig-prename descclassname"><span class="pre">voidfindertk.core.box.</span></span><span class="sig-name descname"><span class="pre">_box_converter</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">a</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/voidfindertk/core/box.html#_box_converter"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#voidfindertk.core.box._box_converter" title="Link to this definition"></a></dt>
 <dd><p>Logic for attrs/uttrs converter.</p>
-<section id="id8">
-<h2>Parameters<a class="headerlink" href="#id8" title="Link to this heading"></a></h2>
-<blockquote>
-<div><p>a : array or None</p>
-</div></blockquote>
-</section>
-<section id="id9">
-<h2>Returns<a class="headerlink" href="#id9" title="Link to this heading"></a></h2>
-<blockquote>
-<div><p>a : np.array</p>
-</div></blockquote>
-</section>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>a</strong> (<em>array</em><em> or </em><em>None</em>)</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><strong>a</strong></p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>np.array</p>
+</dd>
+</dl>
 </dd></dl>
 
 </section>

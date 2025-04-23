@@ -3,8 +3,8 @@ voidfindertk.datasets package
 
 .. automodule:: voidfindertk.datasets
    :members:
-   :show-inheritance:
    :undoc-members:
+   :show-inheritance:
 
 Submodules
 ----------

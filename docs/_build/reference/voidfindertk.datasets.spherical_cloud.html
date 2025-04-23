@@ -16,6 +16,7 @@
       <script src="../_static/documentation_options.js?v=d45e8c67"></script>
       <script src="../_static/doctools.js?v=9bcbadda"></script>
       <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
     <script src="../_static/js/theme.js"></script>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
@@ -65,6 +66,18 @@
 </ul>
 </li>
 </ul>
+<p class="caption" role="heading"><span class="caption-text">Tutorials</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../notebooks/installation.html">Installation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../notebooks/installation.html#Setting-path-files">Setting path files</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../notebooks/installation.html#Installation-assistant-for-cbl-interface.">Installation assistant for cbl interface.</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../notebooks/application_tutorial.html">Bulding input object Box</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../notebooks/application_tutorial.html#Building-the-Void-Finder-model">Building the Void Finder model</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../notebooks/application_tutorial.html#Persist-and-recover-data-from-a-past-search">Persist and recover data from a past search</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../notebooks/application_tutorial.html#Model-exploration">Model exploration</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../notebooks/application_tutorial.html#Perform-Statistics-with-the-found-voids">Perform Statistics with the found voids</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../notebooks/application_tutorial.html#Finding-radius-and-cleaning-in-a-sophisticated-way.">Finding radius and cleaning in a sophisticated way.</a></li>
+</ul>
 
         </div>
       </div>
@@ -98,160 +111,178 @@
 <p>Cloud with voids builder utility.</p>
 <dl class="py function">
 <dt class="sig sig-object py" id="voidfindertk.datasets.spherical_cloud._dens_gen">
-<span class="sig-prename descclassname"><span class="pre">voidfindertk.datasets.spherical_cloud.</span></span><span class="sig-name descname"><span class="pre">_dens_gen</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">seed</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">2</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">center</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rad</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_points</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#voidfindertk.datasets.spherical_cloud._dens_gen" title="Link to this definition"></a></dt>
+<span class="sig-prename descclassname"><span class="pre">voidfindertk.datasets.spherical_cloud.</span></span><span class="sig-name descname"><span class="pre">_dens_gen</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">*</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">seed</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">2</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">center</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rad</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_points</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/voidfindertk/datasets/spherical_cloud.html#_dens_gen"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#voidfindertk.datasets.spherical_cloud._dens_gen" title="Link to this definition"></a></dt>
 <dd><p>Generate random points uniformly distributed within a spherical volume.</p>
-<section id="parameters">
-<h2>Parameters<a class="headerlink" href="#parameters" title="Link to this heading"></a></h2>
-<dl class="simple">
-<dt>seed<span class="classifier">int, optional</span></dt><dd><p>Seed for the random number generator. Default is 2.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>seed</strong> (<em>int</em><em>, </em><em>optional</em>) – Seed for the random number generator. Default is 2.</p></li>
+<li><p><strong>center</strong> (<em>array_like</em><em>, </em><em>shape</em><em> (</em><em>3</em><em>,</em><em>)</em>) – The x, y, z coordinates of the center of the spherical volume.</p></li>
+<li><p><strong>rad</strong> (<em>float</em>) – The radius of the spherical volume within which the points will be
+generated.</p></li>
+<li><p><strong>n_points</strong> (<em>int</em>) – The number of random points to generate.</p></li>
+</ul>
 </dd>
-<dt>center<span class="classifier">array_like, shape (3,)</span></dt><dd><p>The x, y, z coordinates of the center of the spherical volume.</p>
-</dd>
-<dt>rad<span class="classifier">float</span></dt><dd><p>The radius of the spherical volume within which the points will be
-generated.</p>
-</dd>
-<dt>n_points<span class="classifier">int</span></dt><dd><p>The number of random points to generate.</p>
-</dd>
-</dl>
-</section>
-<section id="returns">
-<h2>Returns<a class="headerlink" href="#returns" title="Link to this heading"></a></h2>
-<dl class="simple">
-<dt>xyz<span class="classifier">ndarray, shape (3, n_points)</span></dt><dd><p>An array of shape (3, n_points) where each column represents the
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><strong>xyz</strong> – An array of shape (3, n_points) where each column represents the
 x, y, z coordinates of a generated point.</p>
 </dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>ndarray, shape (3, n_points)</p>
+</dd>
 </dl>
-</section>
-<section id="notes">
-<h2>Notes<a class="headerlink" href="#notes" title="Link to this heading"></a></h2>
+<p class="rubric">Notes</p>
 <p>The generated points are uniformly distributed in a spherical shell with
 the specified radius and centered at the provided coordinates.</p>
-</section>
 </dd></dl>
 
 <dl class="py function">
+<dt class="sig sig-object py" id="voidfindertk.datasets.spherical_cloud._tracers_to_remove_calculator">
+<span class="sig-prename descclassname"><span class="pre">voidfindertk.datasets.spherical_cloud.</span></span><span class="sig-name descname"><span class="pre">_tracers_to_remove_calculator</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">*</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cloud</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">delta</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">radii</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tracers</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/voidfindertk/datasets/spherical_cloud.html#_tracers_to_remove_calculator"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#voidfindertk.datasets.spherical_cloud._tracers_to_remove_calculator" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
 <dt class="sig sig-object py" id="voidfindertk.datasets.spherical_cloud.add_mass_to_cloud">
-<span class="sig-prename descclassname"><span class="pre">voidfindertk.datasets.spherical_cloud.</span></span><span class="sig-name descname"><span class="pre">add_mass_to_cloud</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">cloud</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">seed</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">2</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">log_mass_min</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">10</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">log_mass_max</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">12</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#voidfindertk.datasets.spherical_cloud.add_mass_to_cloud" title="Link to this definition"></a></dt>
+<span class="sig-prename descclassname"><span class="pre">voidfindertk.datasets.spherical_cloud.</span></span><span class="sig-name descname"><span class="pre">add_mass_to_cloud</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">*</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cloud</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">seed</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">2</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">log_mass_min</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">10</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">log_mass_max</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">12</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/voidfindertk/datasets/spherical_cloud.html#add_mass_to_cloud"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#voidfindertk.datasets.spherical_cloud.add_mass_to_cloud" title="Link to this definition"></a></dt>
 <dd><p>Adds log of mass to a cloud of tracers.</p>
-<section id="id1">
-<h2>Parameters<a class="headerlink" href="#id1" title="Link to this heading"></a></h2>
-<dl class="simple">
-<dt>cloud<span class="classifier">array</span></dt><dd><p>Array of xyz positions of tracers</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>cloud</strong> (<em>array</em>) – Array of xyz positions of tracers</p></li>
+<li><p><strong>seed</strong> (<em>int</em>) – Seed for random number generator</p></li>
+<li><p><strong>log_mass_min</strong> (<em>float</em>) – Minimun log sun mass.</p></li>
+<li><p><strong>log_mass_max</strong> (<em>float</em>) – Maximun log sun mass.</p></li>
+</ul>
 </dd>
-<dt>seed<span class="classifier">int</span></dt><dd><p>Seed for random number generator</p>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Updated cloud with log mass.</p>
 </dd>
-<dt>log_mass_min<span class="classifier">float</span></dt><dd><p>Minimun log sun mass.</p>
-</dd>
-<dt>log_mass_max<span class="classifier">float</span></dt><dd><p>Maximun log sun mass.</p>
-</dd>
-</dl>
-</section>
-<section id="id2">
-<h2>Returns<a class="headerlink" href="#id2" title="Link to this heading"></a></h2>
-<dl class="simple">
-<dt>cloud :</dt><dd><p>Updated cloud with log mass.</p>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>cloud</p>
 </dd>
 </dl>
-</section>
 </dd></dl>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="voidfindertk.datasets.spherical_cloud.build_cloud">
-<span class="sig-prename descclassname"><span class="pre">voidfindertk.datasets.spherical_cloud.</span></span><span class="sig-name descname"><span class="pre">build_cloud</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">seed</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">2</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">lmin</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">lmax</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1000</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_points</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1000000</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#voidfindertk.datasets.spherical_cloud.build_cloud" title="Link to this definition"></a></dt>
+<span class="sig-prename descclassname"><span class="pre">voidfindertk.datasets.spherical_cloud.</span></span><span class="sig-name descname"><span class="pre">build_cloud</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">*</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">seed</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">2</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">lmin</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">lmax</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1000</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_points</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1000000</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/voidfindertk/datasets/spherical_cloud.html#build_cloud"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#voidfindertk.datasets.spherical_cloud.build_cloud" title="Link to this definition"></a></dt>
 <dd><p>Builds a cloud of n_points , where: lmin &lt; x,y,z &lt; lmax.</p>
-<section id="id3">
-<h2>Parameters<a class="headerlink" href="#id3" title="Link to this heading"></a></h2>
-<blockquote>
-<div><dl class="simple">
-<dt>seed: int</dt><dd><p>Seed for random number generator.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>seed</strong> (<em>int</em>) – Seed for random number generator.</p></li>
+<li><p><strong>lmin</strong> (<em>float</em>) – Low limit of random generated points.</p></li>
+<li><p><strong>lmax</strong> (<em>float</em>) – Max limit of random generated points.</p></li>
+<li><p><strong>n_points</strong> (<em>int</em>) – Number of points to be generated</p></li>
+</ul>
 </dd>
-<dt>lmin: float</dt><dd><p>Low limit of random generated points.</p>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><strong>cloud</strong> – Array of n_points with x,y,z coordinates between lmin and lmax</p>
 </dd>
-<dt>lmax: float</dt><dd><p>Max limit of random generated points.</p>
-</dd>
-<dt>n_points: int</dt><dd><p>Number of points to be generated</p>
-</dd>
-</dl>
-</div></blockquote>
-</section>
-<section id="id4">
-<h2>Returns<a class="headerlink" href="#id4" title="Link to this heading"></a></h2>
-<blockquote>
-<div><dl class="simple">
-<dt>cloud: array</dt><dd><p>Array of n_points with x,y,z coordinates between lmin and lmax</p>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>array</p>
 </dd>
 </dl>
-</div></blockquote>
-</section>
 </dd></dl>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="voidfindertk.datasets.spherical_cloud.build_spherical_overdensity">
-<span class="sig-prename descclassname"><span class="pre">voidfindertk.datasets.spherical_cloud.</span></span><span class="sig-name descname"><span class="pre">build_spherical_overdensity</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">delta</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">centers</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">radii</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cloud</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#voidfindertk.datasets.spherical_cloud.build_spherical_overdensity" title="Link to this definition"></a></dt>
+<span class="sig-prename descclassname"><span class="pre">voidfindertk.datasets.spherical_cloud.</span></span><span class="sig-name descname"><span class="pre">build_spherical_overdensity</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">delta</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">centers</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">radii</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cloud</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/voidfindertk/datasets/spherical_cloud.html#build_spherical_overdensity"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#voidfindertk.datasets.spherical_cloud.build_spherical_overdensity" title="Link to this definition"></a></dt>
 <dd><p>Build a new point cloud by adding tracers to regions of specified centers     with a desired overdensity.</p>
-<section id="id5">
-<h2>Parameters<a class="headerlink" href="#id5" title="Link to this heading"></a></h2>
-<dl class="simple">
-<dt>delta<span class="classifier">float</span></dt><dd><p>The overdensity factor to apply to the mean density of the cloud.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>delta</strong> (<em>float</em>) – The overdensity factor to apply to the mean density of the cloud.</p></li>
+<li><p><strong>centers</strong> (<em>array_like</em><em>, </em><em>shape</em><em> (</em><em>n_centers</em><em>, </em><em>3</em><em>)</em>) – An array of shape (n_centers, 3) containing the x, y, z coordinates
+of the centers where overdensity should be applied.</p></li>
+<li><p><strong>radii</strong> (<em>array_like</em><em>, </em><em>shape</em><em> (</em><em>n_centers</em><em>,</em><em>)</em>) – An array of shape (n_centers,) specifying the radii of the spherical
+regions around each center where tracers will be added.</p></li>
+<li><p><strong>cloud</strong> (<em>array_like</em><em>, </em><em>shape</em><em> (</em><em>n_points</em><em>, </em><em>3</em><em>)</em>) – The initial point cloud represented as an array of shape (n_points, 3),
+where each row corresponds to the x, y, z coordinates of a point.</p></li>
+</ul>
 </dd>
-<dt>centers<span class="classifier">array_like, shape (n_centers, 3)</span></dt><dd><p>An array of shape (n_centers, 3) containing the x, y, z coordinates
-of the centers where overdensity should be applied.</p>
-</dd>
-<dt>radii<span class="classifier">array_like, shape (n_centers,)</span></dt><dd><p>An array of shape (n_centers,) specifying the radii of the spherical
-regions around each center where tracers will be added.</p>
-</dd>
-<dt>cloud<span class="classifier">array_like, shape (n_points, 3)</span></dt><dd><p>The initial point cloud represented as an array of shape (n_points, 3),
-where each row corresponds to the x, y, z coordinates of a point.</p>
-</dd>
-</dl>
-</section>
-<section id="id6">
-<h2>Returns<a class="headerlink" href="#id6" title="Link to this heading"></a></h2>
-<dl class="simple">
-<dt>cloud_with_overdensities<span class="classifier">ndarray, shape (n_points + n_added_points, 3)</span></dt><dd><p>A new array containing the original points in <cite>cloud</cite> along with
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><strong>cloud_with_overdensities</strong> – A new array containing the original points in <cite>cloud</cite> along with
 additional tracers added to achieve the specified overdensity in
 the defined spherical regions.</p>
 </dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>ndarray, shape (n_points + n_added_points, 3)</p>
+</dd>
 </dl>
-</section>
-<section id="id7">
-<h2>Notes<a class="headerlink" href="#id7" title="Link to this heading"></a></h2>
+<p class="rubric">Notes</p>
 <p>This function assumes a periodic boundary condition for the point cloud
 and uses the Grispy library to find neighboring points within the given
 radii.</p>
-</section>
 </dd></dl>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="voidfindertk.datasets.spherical_cloud.build_spherical_void">
-<span class="sig-prename descclassname"><span class="pre">voidfindertk.datasets.spherical_cloud.</span></span><span class="sig-name descname"><span class="pre">build_spherical_void</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">delta</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">centers</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">radii</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cloud</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#voidfindertk.datasets.spherical_cloud.build_spherical_void" title="Link to this definition"></a></dt>
+<span class="sig-prename descclassname"><span class="pre">voidfindertk.datasets.spherical_cloud.</span></span><span class="sig-name descname"><span class="pre">build_spherical_void</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">delta</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">centers</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">radii</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cloud</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">seed</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">2</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/voidfindertk/datasets/spherical_cloud.html#build_spherical_void"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#voidfindertk.datasets.spherical_cloud.build_spherical_void" title="Link to this definition"></a></dt>
 <dd><p>Takes a cloud of tracers and removes tracers inside an spherical shell     around each void center so that each void has a desired density     density contrast.</p>
-<section id="id8">
-<h2>Parameters<a class="headerlink" href="#id8" title="Link to this heading"></a></h2>
-<blockquote>
-<div><dl class="simple">
-<dt>delta: float</dt><dd><p>Integrated density contrast of the void. -1 &lt; delta &lt; 0</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>delta</strong> (<em>float</em>) – Integrated density contrast of the void. -1 &lt; delta &lt; 0</p></li>
+<li><p><strong>centers</strong> (<em>array</em>) – Array of x,y,z positions of void centers.</p></li>
+<li><p><strong>radii</strong> (<em>float</em>) – Radius of void. (All void have same radius)</p></li>
+<li><p><strong>cloud</strong> (<em>array</em>) – Collection of tracers, each with positions x,y,z that constitu-
+te the universe (Box)</p></li>
+</ul>
 </dd>
-<dt>centers: array</dt><dd><p>Array of x,y,z positions of void centers.</p>
-</dd>
-<dt>radii: float</dt><dd><p>Radius of void. (All void have same radius)</p>
-</dd>
-<dt>cloud: array</dt><dd><p>Collection of tracers, each with positions x,y,z that constitu-
-te the universe (Box)</p>
-</dd>
-</dl>
-</div></blockquote>
-</section>
-<section id="id9">
-<h2>Returns<a class="headerlink" href="#id9" title="Link to this heading"></a></h2>
-<blockquote>
-<div><dl class="simple">
-<dt>cloud_with_voids<span class="classifier">array</span></dt><dd><p>Collection of tracers of cloud input, minus some tracers around
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><strong>cloud_with_voids</strong> – Collection of tracers of cloud input, minus some tracers around
 each void so that these have the desired density contrast.</p>
 </dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>array</p>
+</dd>
 </dl>
-</div></blockquote>
-</section>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="voidfindertk.datasets.spherical_cloud.find_tracers_in_spherical_region">
+<span class="sig-prename descclassname"><span class="pre">voidfindertk.datasets.spherical_cloud.</span></span><span class="sig-name descname"><span class="pre">find_tracers_in_spherical_region</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">cloud</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">centers</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">radii</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/voidfindertk/datasets/spherical_cloud.html#find_tracers_in_spherical_region"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#voidfindertk.datasets.spherical_cloud.find_tracers_in_spherical_region" title="Link to this definition"></a></dt>
+<dd><p>Find tracers (points) within spherical regions defined by given centers     and radii.</p>
+<p>This function uses the <cite>GriSPy</cite> library to set periodic boundaries for a
+3D grid and then finds the nearest neighbors (tracers) for each center
+point, where the distance between the tracers and centers is bounded by the
+specified radii. The function returns the indices of the tracers found
+within the spherical regions.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>cloud</strong> (<em>array_like</em><em>, </em><em>shape</em><em> (</em><em>N</em><em>, </em><em>3</em><em>)</em>) – The 3D coordinates of points in the cloud. The shape should be (N, 3)
+where N is the number of points in the cloud, and each point has x, y,
+and z coordinates.</p></li>
+<li><p><strong>centers</strong> (<em>array_like</em><em>, </em><em>shape</em><em> (</em><em>M</em><em>, </em><em>3</em><em>)</em>) – The 3D coordinates of the centers of the spherical regions where the
+tracers will be searched for. The shape should be (M, 3), where M is
+the number of spherical regions.</p></li>
+<li><p><strong>radii</strong> (<em>array_like</em><em>, </em><em>shape</em><em> (</em><em>M</em><em>,</em><em>)</em>) – The radii of the spherical regions. The shape should be (M,) where M
+is the number of spherical regions, with each radius corresponding to
+the region centered at the respective entry in <cite>centers</cite>.</p></li>
+<li><p><strong>**kwargs</strong> (<em>keyword arguments</em><em>, </em><em>optional</em>) – Additional keyword arguments passed to the <cite>bubble_neighbors</cite> method
+of the <cite>GriSPy</cite> object, such as distance metrics or other options
+related to neighbor search.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><strong>index</strong> – The indices of the points in <cite>cloud</cite> that lie within each of the
+spherical regions defined by the centers and radii. The shape of the
+returned array is (M, K), where M is the number of centers, and K is
+the number of neighbors found within each region.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>array_like, shape (M, K)</p>
+</dd>
+</dl>
+<p class="rubric">Notes</p>
+<p>The <cite>GriSPy</cite> object uses the minimum and maximum values of the <cite>cloud</cite>
+points to define the periodicity of the grid, ensuring that the spherical
+regions are checked in a periodic manner across the grid.</p>
+<p>The periodic boundaries are set in all three dimensions (x, y, and z).</p>
+<p>This method assumes that the <cite>cloud</cite> points and <cite>centers</cite> are provided in
+3D space and that the distance calculation will be done in Euclidean space.</p>
 </dd></dl>
 
 </section>

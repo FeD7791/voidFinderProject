@@ -1,0 +1,925 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bulding input object Box &mdash; voidfindertk 0.0.1 documentation</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=80d5e7a1" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=e59714d7" />
+      <link rel="stylesheet" type="text/css" href="../_static/nbsphinx-code-cells.css?v=2aa19091" />
+
+  
+      <script src="../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../_static/documentation_options.js?v=d45e8c67"></script>
+      <script src="../_static/doctools.js?v=9bcbadda"></script>
+      <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
+      <script>window.MathJax = {"tex": {"inlineMath": [["$", "$"], ["\\(", "\\)"]], "processEscapes": true}, "options": {"ignoreHtmlClass": "tex2jax_ignore|mathjax_ignore|document", "processHtmlClass": "tex2jax_process|mathjax_process|math|output_area"}}</script>
+      <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <script src="../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="prev" title="Installation" href="installation.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../index.html" class="icon icon-home">
+            voidfindertk
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Contents:</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../reference/modules.html">voidfindertk</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Tutorials</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="installation.html">Installation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="installation.html#Setting-path-files">Setting path files</a></li>
+<li class="toctree-l1"><a class="reference internal" href="installation.html#Installation-assistant-for-cbl-interface.">Installation assistant for cbl interface.</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Bulding input object Box</a></li>
+<li class="toctree-l1"><a class="reference internal" href="#Building-the-Void-Finder-model">Building the Void Finder model</a></li>
+<li class="toctree-l1"><a class="reference internal" href="#Persist-and-recover-data-from-a-past-search">Persist and recover data from a past search</a></li>
+<li class="toctree-l1"><a class="reference internal" href="#Model-exploration">Model exploration</a></li>
+<li class="toctree-l1"><a class="reference internal" href="#Perform-Statistics-with-the-found-voids">Perform Statistics with the found voids</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#Plots-for-VGCF-and-VSF">Plots for VGCF and VSF</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="#Finding-radius-and-cleaning-in-a-sophisticated-way.">Finding radius and cleaning in a sophisticated way.</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../index.html">voidfindertk</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">Bulding input object Box</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="../_sources/notebooks/application_tutorial.ipynb.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <div class="nbinput nblast docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[2]:
+</pre></div>
+</div>
+<div class="input_area highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># =============================================================================</span>
+<span class="c1"># PATH APPEND</span>
+<span class="c1"># =============================================================================</span>
+<span class="kn">import</span> <span class="nn">os</span><span class="o">,</span> <span class="nn">sys</span>
+<span class="n">sys</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">abspath</span><span class="p">(</span><span class="s1">&#39;./voidFinderProject&#39;</span><span class="p">))</span>
+</pre></div>
+</div>
+</div>
+<div class="nbinput nblast docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[3]:
+</pre></div>
+</div>
+<div class="input_area highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># =============================================================================</span>
+<span class="c1"># IMPORTS</span>
+<span class="c1"># =============================================================================</span>
+<span class="kn">import</span> <span class="nn">os</span>
+<span class="kn">import</span> <span class="nn">pathlib</span>
+
+<span class="kn">import</span> <span class="nn">numpy</span> <span class="k">as</span> <span class="nn">np</span>
+<br/></pre></div>
+</div>
+</div>
+<div class="nbinput nblast docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[4]:
+</pre></div>
+</div>
+<div class="input_area highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># =============================================================================</span>
+<span class="c1"># PATHS</span>
+<span class="c1"># =============================================================================</span>
+
+<span class="c1"># path_tng = pathlib.Path(os.path.abspath(&quot;./datasets/TNG.dat&quot;))</span>
+<span class="n">path_tng</span> <span class="o">=</span> <span class="n">pathlib</span><span class="o">.</span><span class="n">Path</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">abspath</span><span class="p">(</span><span class="s2">&quot;./datasets/halos_ascii_1000_1024_npmin_10_z0.51.dat&quot;</span><span class="p">))</span>
+<span class="n">path_workdir</span> <span class="o">=</span> <span class="n">pathlib</span><span class="o">.</span><span class="n">Path</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">abspath</span><span class="p">(</span><span class="s2">&quot;./workdir_analysis_2&quot;</span><span class="p">))</span>
+
+<span class="c1"># path_zobov_outputs = &#39;tmp4veyaj0g2025-04-21T15:58:54.476120+00:00&#39;</span>
+<span class="c1"># path_svf_outputs = &quot;tmp2nhtk9d22025-04-21T14:45:20.723890+00:00&quot;</span>
+
+<span class="n">path_zobov_outputs</span> <span class="o">=</span> <span class="s1">&#39;tmpfbdpzqgg2025-04-22T20:23:28.576077+00:00&#39;</span>
+<span class="n">path_svf_outputs</span> <span class="o">=</span> <span class="s2">&quot;tmp4yecx4pi2025-04-22T20:43:27.232553+00:00&quot;</span>
+</pre></div>
+</div>
+</div>
+<section id="Bulding-input-object-Box">
+<h1>Bulding input object Box<a class="headerlink" href="#Bulding-input-object-Box" title="Link to this heading"></a></h1>
+<p>Build the Box object importing the module <code class="docutils literal notranslate"><span class="pre">io.read_table</span></code>, this will allow for ascii input read (or any other pandas available format). Specify the column variables using names.</p>
+<div class="nbinput nblast docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[5]:
+</pre></div>
+</div>
+<div class="input_area highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># =============================================================================</span>
+<span class="c1"># BOX</span>
+<span class="c1"># =============================================================================</span>
+<span class="kn">from</span> <span class="nn">voidfindertk.io</span> <span class="kn">import</span> <span class="n">read_table</span>
+
+<span class="n">box</span> <span class="o">=</span> <span class="n">read_table</span><span class="p">(</span><span class="n">path_tng</span><span class="p">,</span> <span class="n">names</span><span class="o">=</span><span class="p">[</span><span class="s1">&#39;m&#39;</span><span class="p">,</span><span class="s1">&#39;x&#39;</span><span class="p">,</span><span class="s1">&#39;y&#39;</span><span class="p">,</span><span class="s1">&#39;z&#39;</span><span class="p">,</span><span class="s1">&#39;vx&#39;</span><span class="p">,</span><span class="s1">&#39;vy&#39;</span><span class="p">,</span><span class="s1">&#39;vz&#39;</span><span class="p">])</span>
+</pre></div>
+</div>
+</div>
+<div class="nbinput nblast docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[ ]:
+</pre></div>
+</div>
+<div class="input_area highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># We can build a box with any of the later attributes:</span>
+
+<span class="n">box</span> <span class="o">=</span> <span class="n">read_table</span><span class="p">(</span><span class="n">path_tng</span><span class="p">,</span> <span class="n">names</span><span class="o">=</span><span class="p">[</span><span class="s1">&#39;x&#39;</span><span class="p">,</span><span class="s1">&#39;y&#39;</span><span class="p">,</span><span class="s1">&#39;z&#39;</span><span class="p">])</span>
+</pre></div>
+</div>
+</div>
+</section>
+<section id="Building-the-Void-Finder-model">
+<h1>Building the Void Finder model<a class="headerlink" href="#Building-the-Void-Finder-model" title="Link to this heading"></a></h1>
+<p>Import the desired available void finders, and set the variables for their use. You can specify a directory that holds the directory with the output files in <code class="docutils literal notranslate"><span class="pre">workdir</span></code>.</p>
+<p>Perform the search over the <code class="docutils literal notranslate"><span class="pre">box</span></code> using the method <code class="docutils literal notranslate"><span class="pre">find</span></code>:</p>
+<div class="nbinput nblast docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[6]:
+</pre></div>
+</div>
+<div class="input_area highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># =============================================================================</span>
+<span class="c1"># BUILD MODELS</span>
+<span class="c1"># =============================================================================</span>
+<span class="kn">from</span> <span class="nn">voidfindertk</span> <span class="kn">import</span> <span class="n">zobov</span><span class="p">,</span> <span class="n">popcorn</span><span class="p">,</span> <span class="n">svf_popcorn</span>
+
+<span class="n">zbv</span> <span class="o">=</span> <span class="n">zobov</span><span class="o">.</span><span class="n">ZobovVF</span><span class="p">(</span><span class="n">density_threshold</span><span class="o">=</span><span class="mf">0.2</span><span class="p">,</span> <span class="n">workdir</span><span class="o">=</span><span class="n">path_workdir</span><span class="p">,</span> <span class="n">box_size</span><span class="o">=</span><span class="n">box</span><span class="o">.</span><span class="n">size</span><span class="p">())</span>
+<span class="n">spherical</span> <span class="o">=</span> <span class="n">svf_popcorn</span><span class="o">.</span><span class="n">SVFPopCorn</span><span class="p">(</span><span class="n">densth</span><span class="o">=-</span><span class="mf">0.8</span><span class="p">,</span> <span class="n">cores</span><span class="o">=</span><span class="mi">16</span><span class="p">,</span> <span class="n">workdir</span><span class="o">=</span><span class="n">path_workdir</span><span class="p">)</span>
+<span class="n">pop</span> <span class="o">=</span> <span class="n">popcorn</span><span class="o">.</span><span class="n">PopCorn</span><span class="p">(</span><span class="n">densth</span><span class="o">=-</span><span class="mf">0.8</span><span class="p">,</span> <span class="n">workdir</span><span class="o">=</span><span class="n">path_workdir</span><span class="p">,</span> <span class="n">shot_noise_threshold</span><span class="o">=</span><span class="mi">16</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="nbinput nblast docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[ ]:
+</pre></div>
+</div>
+<div class="input_area highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># =============================================================================</span>
+<span class="c1"># PERFORM SEARCH</span>
+<span class="c1"># =============================================================================</span>
+
+<span class="n">voids_zbv</span> <span class="o">=</span> <span class="n">zbv</span><span class="o">.</span><span class="n">find</span><span class="p">(</span><span class="n">box</span><span class="o">=</span><span class="n">box</span><span class="p">)</span>
+<span class="n">voids_spherical</span> <span class="o">=</span> <span class="n">spherical</span><span class="o">.</span><span class="n">find</span><span class="p">(</span><span class="n">box</span><span class="o">=</span><span class="n">box</span><span class="p">)</span>
+<span class="n">voids_pop</span> <span class="o">=</span> <span class="n">pop</span><span class="o">.</span><span class="n">find</span><span class="p">(</span><span class="n">box</span><span class="o">=</span><span class="n">box</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</section>
+<section id="Persist-and-recover-data-from-a-past-search">
+<h1>Persist and recover data from a past search<a class="headerlink" href="#Persist-and-recover-data-from-a-past-search" title="Link to this heading"></a></h1>
+<p>You can persist your void object using picke. Otherwise you can recover your past search with the method <code class="docutils literal notranslate"><span class="pre">build_voids</span></code>. This method recieves a dict object with instructions to perform your build, tipically options are:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">run_work_dir</span></code> : Path to the directory that holds the files of the past search.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">box</span></code> : The input catalogue</p></li>
+</ul>
+<p>The PopCorn method has also an extra input:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">build_popcorn</span></code> : If <code class="docutils literal notranslate"><span class="pre">True</span></code>, performs the build step from popcorn.</p></li>
+</ul>
+<p>The following functions use this to simplify the object re-build:</p>
+<div class="nbinput docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[7]:
+</pre></div>
+</div>
+<div class="input_area highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># Import the Void Class</span>
+<span class="kn">from</span> <span class="nn">voidfindertk.core</span> <span class="kn">import</span> <span class="n">Voids</span>
+
+<span class="c1"># Helper to read svf_popcorn and zobov files:</span>
+
+<span class="k">def</span> <span class="nf">reader_helper</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">box</span><span class="p">,</span> <span class="nb">dir</span><span class="p">):</span>
+    <span class="c1"># Set the model_find_parameters.</span>
+    <span class="n">model_find_parameters</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="s2">&quot;run_work_dir&quot;</span><span class="p">:</span> <span class="n">model</span><span class="o">.</span><span class="n">workdir</span> <span class="o">/</span> <span class="nb">dir</span><span class="p">,</span>
+        <span class="s2">&quot;box&quot;</span><span class="p">:</span><span class="n">box</span>
+    <span class="p">}</span>
+    <span class="c1"># Call the build_voids method from the model.</span>
+    <span class="n">tracers</span><span class="p">,</span> <span class="n">centers</span><span class="p">,</span> <span class="n">extra</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">build_voids</span><span class="p">(</span><span class="n">model_find_parameters</span><span class="o">=</span><span class="n">model_find_parameters</span><span class="p">)</span>
+    <span class="c1"># Use the outputs to build the final Void object.</span>
+    <span class="k">return</span> <span class="n">Voids</span><span class="p">(</span>
+        <span class="n">method</span><span class="o">=</span><span class="n">model</span><span class="o">.</span><span class="vm">__class__</span><span class="o">.</span><span class="vm">__name__</span><span class="p">,</span>
+        <span class="n">box</span><span class="o">=</span><span class="n">box</span><span class="p">,</span>
+        <span class="n">tracers_in_voids_</span><span class="o">=</span><span class="n">tracers</span><span class="p">,</span>
+        <span class="n">centers_</span><span class="o">=</span><span class="n">centers</span><span class="p">,</span>
+        <span class="n">extra_</span><span class="o">=</span><span class="n">extra</span><span class="p">,</span>
+        <span class="p">)</span>
+
+<span class="k">def</span> <span class="nf">reader_helper_popcorn</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">box</span><span class="p">,</span> <span class="nb">dir</span><span class="p">,</span> <span class="n">build</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
+    <span class="c1"># Set the model_find_parameters.</span>
+    <span class="n">model_find_parameters</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="s2">&quot;run_work_dir&quot;</span><span class="p">:</span> <span class="n">model</span><span class="o">.</span><span class="n">workdir</span> <span class="o">/</span> <span class="nb">dir</span><span class="p">,</span>
+        <span class="s2">&quot;box&quot;</span><span class="p">:</span> <span class="n">box</span><span class="p">,</span>
+        <span class="s2">&quot;build_popcorn&quot;</span><span class="p">:</span><span class="n">build</span>
+    <span class="p">}</span>
+    <span class="c1"># Call the build_voids method from the model.</span>
+    <span class="n">tracers</span><span class="p">,</span> <span class="n">centers</span><span class="p">,</span> <span class="n">extra</span> <span class="o">=</span>  <span class="n">model</span><span class="o">.</span><span class="n">build_voids</span><span class="p">(</span><span class="n">model_find_parameters</span><span class="o">=</span><span class="n">model_find_parameters</span><span class="p">)</span>
+    <span class="c1"># Use the outputs to build the final Void object.</span>
+    <span class="k">return</span> <span class="n">Voids</span><span class="p">(</span>
+        <span class="n">method</span><span class="o">=</span><span class="n">model</span><span class="o">.</span><span class="vm">__class__</span><span class="o">.</span><span class="vm">__name__</span><span class="p">,</span>
+        <span class="n">box</span><span class="o">=</span><span class="n">box</span><span class="p">,</span>
+        <span class="n">tracers_in_voids_</span><span class="o">=</span><span class="n">tracers</span><span class="p">,</span>
+        <span class="n">centers_</span><span class="o">=</span><span class="n">centers</span><span class="p">,</span>
+        <span class="n">extra_</span><span class="o">=</span><span class="n">extra</span><span class="p">,</span>
+        <span class="p">)</span>
+
+<span class="c1"># Recover the objects from the files:</span>
+
+<span class="n">svf_voids</span> <span class="o">=</span> <span class="n">reader_helper</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="n">spherical</span><span class="p">,</span> <span class="n">box</span><span class="o">=</span><span class="n">box</span><span class="p">,</span> <span class="nb">dir</span><span class="o">=</span><span class="n">path_svf_outputs</span><span class="p">)</span>
+<span class="n">zobov_voids</span> <span class="o">=</span> <span class="n">reader_helper</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="n">zbv</span><span class="p">,</span> <span class="n">box</span><span class="o">=</span><span class="n">box</span><span class="p">,</span> <span class="nb">dir</span><span class="o">=</span><span class="n">path_zobov_outputs</span><span class="p">)</span>
+<span class="n">popcorn_voids</span> <span class="o">=</span> <span class="n">reader_helper_popcorn</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="n">pop</span><span class="p">,</span> <span class="n">box</span><span class="o">=</span><span class="n">box</span><span class="p">,</span> <span class="nb">dir</span><span class="o">=</span><span class="n">path_svf_outputs</span><span class="p">,</span> <span class="n">build</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="nboutput nblast docutils container">
+<div class="prompt empty docutils container">
+</div>
+<div class="output_area docutils container">
+<div class="highlight"><pre>
+Datos guardados en /home/jorgefederico/updates/vftk_1109/vftk_updated/voidFinderProject/workdir_analysis_2/tmpfbdpzqgg2025-04-22T20:23:28.576077+00:00/part_vs_zone_ascii.txt
+Datos guardados correctamente en /home/jorgefederico/updates/vftk_1109/vftk_updated/voidFinderProject/workdir_analysis_2/tmpfbdpzqgg2025-04-22T20:23:28.576077+00:00/zones_vs_voids_ascii.txt
+</pre></div></div>
+</div>
+</section>
+<section id="Model-exploration">
+<h1>Model exploration<a class="headerlink" href="#Model-exploration" title="Link to this heading"></a></h1>
+<ul class="simple">
+<li><p>Models have information about the amunt of voids found.</p></li>
+<li><p>You can access original inputs from the model from the <code class="docutils literal notranslate"><span class="pre">extra_</span></code> attribute of the object</p></li>
+<li><p>If the Void Catalogue has additional properties you will find them in <code class="docutils literal notranslate"><span class="pre">Void.extra_.properties</span></code> , or else, as <code class="docutils literal notranslate"><span class="pre">pandas.DataFrame</span></code>.</p></li>
+<li><p>POPCORN voids have 2 set of properties correlated by index: <code class="docutils literal notranslate"><span class="pre">spheres</span></code>, and <code class="docutils literal notranslate"><span class="pre">voids</span></code></p></li>
+<li><p>Acces the center of the void as an array from <code class="docutils literal notranslate"><span class="pre">Void.centers</span></code>.</p></li>
+<li><p>Acces the tracer list (index based) from <code class="docutils literal notranslate"><span class="pre">Void.tracers</span></code></p></li>
+</ul>
+<div class="nbinput docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[11]:
+</pre></div>
+</div>
+<div class="input_area highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># Retrieve properties of ZOBOV</span>
+<span class="n">zobov_voids</span><span class="o">.</span><span class="n">extra_</span><span class="o">.</span><span class="n">properties</span><span class="o">.</span><span class="n">head</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+<div class="nboutput nblast docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[11]:
+</pre></div>
+</div>
+<div class="output_area rendered_html docutils container">
+<div>
+<style scoped>
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>Void#</th>
+      <th>FileVoid#</th>
+      <th>CoreParticle</th>
+      <th>CoreDens</th>
+      <th>ZoneVol</th>
+      <th>Zone#Part</th>
+      <th>Void#Zones</th>
+      <th>VoidVol</th>
+      <th>Void#Part</th>
+      <th>VoidDensContrast</th>
+      <th>VoidProb</th>
+      <th>Tracers_in_void</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>0</th>
+      <td>1</td>
+      <td>29182</td>
+      <td>5853504</td>
+      <td>0.024460</td>
+      <td>2899.596</td>
+      <td>2071</td>
+      <td>25</td>
+      <td>11172.46</td>
+      <td>10015</td>
+      <td>8.211967</td>
+      <td>1.510000e-104</td>
+      <td>[5720094, 5526898, 5530280, 5535112, 5535116, ...</td>
+    </tr>
+    <tr>
+      <th>1</th>
+      <td>2</td>
+      <td>27800</td>
+      <td>5504005</td>
+      <td>0.027375</td>
+      <td>1827.330</td>
+      <td>1160</td>
+      <td>10595</td>
+      <td>3881550.00</td>
+      <td>3416629</td>
+      <td>7.305856</td>
+      <td>5.020000e-75</td>
+      <td>[78656, 10479, 10480, 10481, 10484, 14586, 145...</td>
+    </tr>
+    <tr>
+      <th>2</th>
+      <td>3</td>
+      <td>11721</td>
+      <td>2419068</td>
+      <td>0.031486</td>
+      <td>3843.677</td>
+      <td>2839</td>
+      <td>310</td>
+      <td>116495.50</td>
+      <td>99375</td>
+      <td>5.896360</td>
+      <td>2.680000e-41</td>
+      <td>[521204, 464275, 477191, 478624, 493395, 50674...</td>
+    </tr>
+    <tr>
+      <th>3</th>
+      <td>4</td>
+      <td>16154</td>
+      <td>3280825</td>
+      <td>0.030940</td>
+      <td>1422.366</td>
+      <td>712</td>
+      <td>1334</td>
+      <td>542419.70</td>
+      <td>451554</td>
+      <td>5.842445</td>
+      <td>2.850000e-40</td>
+      <td>[107890, 17446, 17447, 17449, 25171, 25172, 25...</td>
+    </tr>
+    <tr>
+      <th>4</th>
+      <td>5</td>
+      <td>32370</td>
+      <td>6546154</td>
+      <td>0.032252</td>
+      <td>1176.252</td>
+      <td>673</td>
+      <td>190</td>
+      <td>75163.24</td>
+      <td>63200</td>
+      <td>5.701917</td>
+      <td>1.110000e-37</td>
+      <td>[1804782, 1775636, 1775637, 1800244, 1775635, ...</td>
+    </tr>
+  </tbody>
+</table>
+</div></div>
+</div>
+<div class="nbinput docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[14]:
+</pre></div>
+</div>
+<div class="input_area highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># Spheres from popcorn</span>
+<span class="n">popcorn_voids</span><span class="o">.</span><span class="n">extra_</span><span class="o">.</span><span class="n">spheres</span><span class="o">.</span><span class="n">head</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+<div class="nboutput nblast docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[14]:
+</pre></div>
+</div>
+<div class="output_area rendered_html docutils container">
+<div>
+<style scoped>
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>x</th>
+      <th>y</th>
+      <th>z</th>
+      <th>radius</th>
+      <th>fracvol</th>
+      <th>level</th>
+      <th>id</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>4</th>
+      <td>379.134888</td>
+      <td>7.765100</td>
+      <td>5.365120</td>
+      <td>17.627710</td>
+      <td>22944.390625</td>
+      <td>0.0</td>
+      <td>1</td>
+    </tr>
+    <tr>
+      <th>3</th>
+      <td>300.014099</td>
+      <td>25.474621</td>
+      <td>1.051236</td>
+      <td>22.598261</td>
+      <td>48340.769531</td>
+      <td>0.0</td>
+      <td>2</td>
+    </tr>
+    <tr>
+      <th>14</th>
+      <td>209.403107</td>
+      <td>15.710010</td>
+      <td>9.910415</td>
+      <td>16.590490</td>
+      <td>74667.007812</td>
+      <td>1.0</td>
+      <td>3</td>
+    </tr>
+    <tr>
+      <th>13</th>
+      <td>221.090897</td>
+      <td>36.862228</td>
+      <td>5.085893</td>
+      <td>24.643360</td>
+      <td>62688.570312</td>
+      <td>0.0</td>
+      <td>3</td>
+    </tr>
+    <tr>
+      <th>1</th>
+      <td>799.258118</td>
+      <td>34.712769</td>
+      <td>0.503005</td>
+      <td>18.398979</td>
+      <td>26089.759766</td>
+      <td>0.0</td>
+      <td>4</td>
+    </tr>
+  </tbody>
+</table>
+</div></div>
+</div>
+<div class="nbinput docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[15]:
+</pre></div>
+</div>
+<div class="input_area highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># POPCORN voids</span>
+<span class="n">popcorn_voids</span><span class="o">.</span><span class="n">extra_</span><span class="o">.</span><span class="n">voids</span><span class="o">.</span><span class="n">head</span><span class="p">()</span>
+<br/><br/></pre></div>
+</div>
+</div>
+<div class="nboutput nblast docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[15]:
+</pre></div>
+</div>
+<div class="output_area rendered_html docutils container">
+<div>
+<style scoped>
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>id</th>
+      <th>n_mem</th>
+      <th>volume</th>
+      <th>n_part</th>
+      <th>flag</th>
+      <th>tracers</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>4</th>
+      <td>1</td>
+      <td>1</td>
+      <td>22944.390625</td>
+      <td>30</td>
+      <td>-1.0</td>
+      <td>[119228, 131991, 140803, 180917, 191170, 19136...</td>
+    </tr>
+    <tr>
+      <th>3</th>
+      <td>2</td>
+      <td>1</td>
+      <td>48340.769531</td>
+      <td>64</td>
+      <td>-1.0</td>
+      <td>[134528, 148114, 159765, 162005, 169394, 21859...</td>
+    </tr>
+    <tr>
+      <th>13</th>
+      <td>3</td>
+      <td>2</td>
+      <td>74667.007812</td>
+      <td>101</td>
+      <td>-1.0</td>
+      <td>[70700, 70701, 70702, 74214, 116828, 126803, 1...</td>
+    </tr>
+    <tr>
+      <th>1</th>
+      <td>4</td>
+      <td>1</td>
+      <td>26089.759766</td>
+      <td>34</td>
+      <td>-1.0</td>
+      <td>[3491296, 3523914, 3554257, 3591532, 3633528, ...</td>
+    </tr>
+    <tr>
+      <th>0</th>
+      <td>5</td>
+      <td>1</td>
+      <td>16720.619141</td>
+      <td>21</td>
+      <td>-1.0</td>
+      <td>[3494751, 3496171, 3496172, 3513013, 3515294, ...</td>
+    </tr>
+  </tbody>
+</table>
+</div></div>
+</div>
+</section>
+<section id="Perform-Statistics-with-the-found-voids">
+<h1>Perform Statistics with the found voids<a class="headerlink" href="#Perform-Statistics-with-the-found-voids" title="Link to this heading"></a></h1>
+<p>Compute the Void Galaxy Cross Correlation Function (VGCF) and the Void Size Function (VSF) for our void samples.</p>
+<ul class="simple">
+<li><p>Compute the bare VGCF using: <code class="docutils literal notranslate"><span class="pre">Void.void_galaxy_corr</span></code> specifying a max radius for the search.</p></li>
+<li><p>Compute the bare VSF using: <code class="docutils literal notranslate"><span class="pre">Void.void_size_function</span></code>. This method requires a radius value, if the catalogue doesent have one it can be calculated using the <code class="docutils literal notranslate"><span class="pre">Void.effective_radius</span></code> for simple radius finding or the <code class="docutils literal notranslate"><span class="pre">find_radius_and_clean</span></code> for a more sophisticated search.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">Void.effective_radius</span></code> method, returns a value for each void in the catalogue, if it could not find a subdense region in the location of a void it will return nan, so it is advised to first clean this values before making statistical calculations.</p></li>
+</ul>
+<div class="nbinput docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[8]:
+</pre></div>
+</div>
+<div class="input_area highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span> <span class="nn">numpy</span> <span class="k">as</span> <span class="nn">np</span>
+
+<span class="c1"># Method with native radius</span>
+<span class="n">rad</span> <span class="o">=</span> <span class="n">svf_voids</span><span class="o">.</span><span class="n">extra_</span><span class="o">.</span><span class="n">radius</span>
+
+<span class="c1"># Methods wihout native radius:</span>
+<span class="n">rad_z</span> <span class="o">=</span> <span class="n">zobov_voids</span><span class="o">.</span><span class="n">effective_radius</span><span class="p">(</span><span class="n">method</span><span class="o">=</span><span class="s1">&#39;density&#39;</span><span class="p">)</span>
+<span class="n">rad_pop</span> <span class="o">=</span> <span class="n">popcorn_voids</span><span class="o">.</span><span class="n">effective_radius</span><span class="p">(</span><span class="n">method</span><span class="o">=</span><span class="s1">&#39;density&#39;</span><span class="p">)</span>
+
+<span class="c1"># Clean the nan values</span>
+<span class="n">rad_z_</span> <span class="o">=</span> <span class="n">rad_z</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">rad_z</span><span class="o">&gt;</span><span class="mi">0</span><span class="p">)[</span><span class="mi">0</span><span class="p">]]</span>
+<span class="n">rad_pop_</span> <span class="o">=</span> <span class="n">rad_pop</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">rad_pop</span><span class="o">&gt;</span><span class="mi">0</span><span class="p">)[</span><span class="mi">0</span><span class="p">]]</span>
+<br/><br/></pre></div>
+</div>
+</div>
+<div class="nboutput nblast docutils container">
+<div class="prompt empty docutils container">
+</div>
+<div class="output_area stderr docutils container">
+<div class="highlight"><pre>
+/home/jorgefederico/updates/vftk_1109/vftk_updated/voidFinderProject/voidfindertk/core/radius_finder.py:226: RuntimeWarning: divide by zero encountered in divide
+  density_n_nat_d = (3 * n_nat) / (4 * np.pi * distance**3)
+</pre></div></div>
+</div>
+<section id="Plots-for-VGCF-and-VSF">
+<h2>Plots for VGCF and VSF<a class="headerlink" href="#Plots-for-VGCF-and-VSF" title="Link to this heading"></a></h2>
+<p>Plot accessors exist for this methods, they can be used by: <code class="docutils literal notranslate"><span class="pre">Voids.plot.void_size_function</span></code> for the VSF and <code class="docutils literal notranslate"><span class="pre">Voids.plot.void_galaxy_corr</span></code> for the VGCF.</p>
+<ul class="simple">
+<li><p>As inputs for this methods provide two:</p>
+<ul>
+<li><p>Keywords for the method itself</p></li>
+<li><p>Keywords for the plot</p></li>
+</ul>
+</li>
+</ul>
+<div class="nbinput docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[15]:
+</pre></div>
+</div>
+<div class="input_area highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">ax1</span> <span class="o">=</span> <span class="n">svf_voids</span><span class="o">.</span><span class="n">plot</span><span class="o">.</span><span class="n">void_size_function</span><span class="p">(</span><span class="n">radius</span><span class="o">=</span><span class="n">rad</span><span class="p">,</span> <span class="n">n_step1</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">n_step2</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">scale_1_num_samples</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">scale_2_num_samples</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">c</span><span class="o">=</span><span class="s1">&#39;red&#39;</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s1">&#39;SVF&#39;</span><span class="p">)</span>
+
+<span class="n">ax2</span> <span class="o">=</span> <span class="n">zobov_voids</span><span class="o">.</span><span class="n">plot</span><span class="o">.</span><span class="n">void_size_function</span><span class="p">(</span><span class="n">radius</span><span class="o">=</span><span class="n">rad_z_</span><span class="p">,</span> <span class="n">n_step1</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">n_step2</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">scale_1_num_samples</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">scale_2_num_samples</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span><span class="n">c</span><span class="o">=</span><span class="s1">&#39;blue&#39;</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s1">&#39;ZOBOV&#39;</span><span class="p">)</span>
+
+<span class="n">ax3</span> <span class="o">=</span> <span class="n">popcorn_voids</span><span class="o">.</span><span class="n">plot</span><span class="o">.</span><span class="n">void_size_function</span><span class="p">(</span><span class="n">radius</span><span class="o">=</span><span class="n">rad_pop_</span><span class="p">,</span> <span class="n">n_step1</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">n_step2</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">scale_1_num_samples</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">scale_2_num_samples</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">c</span><span class="o">=</span><span class="s1">&#39;green&#39;</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s1">&#39;POPCORN&#39;</span><span class="p">)</span>
+<br/></pre></div>
+</div>
+</div>
+<div class="nboutput nblast docutils container">
+<div class="prompt empty docutils container">
+</div>
+<div class="output_area docutils container">
+<img alt="../_images/notebooks_application_tutorial_18_0.png" src="../_images/notebooks_application_tutorial_18_0.png" />
+</div>
+</div>
+<div class="nbinput docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[16]:
+</pre></div>
+</div>
+<div class="input_area highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">ax</span> <span class="o">=</span> <span class="n">zobov_voids</span><span class="o">.</span><span class="n">plot</span><span class="o">.</span><span class="n">void_galaxy_corr</span><span class="p">(</span><span class="n">max_rad</span><span class="o">=</span><span class="mi">30</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s1">&#39;ZOBOV&#39;</span><span class="p">)</span>
+<span class="n">ax</span> <span class="o">=</span> <span class="n">svf_voids</span><span class="o">.</span><span class="n">plot</span><span class="o">.</span><span class="n">void_galaxy_corr</span><span class="p">(</span><span class="n">max_rad</span><span class="o">=</span><span class="mi">30</span><span class="p">,</span> <span class="n">c</span><span class="o">=</span><span class="s1">&#39;red&#39;</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s1">&#39;SVF&#39;</span><span class="p">)</span>
+<span class="n">ax</span> <span class="o">=</span> <span class="n">popcorn_voids</span><span class="o">.</span><span class="n">plot</span><span class="o">.</span><span class="n">void_galaxy_corr</span><span class="p">(</span><span class="n">max_rad</span><span class="o">=</span><span class="mi">30</span><span class="p">,</span> <span class="n">c</span><span class="o">=</span><span class="s1">&#39;green&#39;</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s1">&#39;POPCORN&#39;</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="nboutput nblast docutils container">
+<div class="prompt empty docutils container">
+</div>
+<div class="output_area docutils container">
+<img alt="../_images/notebooks_application_tutorial_19_0.png" src="../_images/notebooks_application_tutorial_19_0.png" />
+</div>
+</div>
+</section>
+</section>
+<section id="Finding-radius-and-cleaning-in-a-sophisticated-way.">
+<h1>Finding radius and cleaning in a sophisticated way.<a class="headerlink" href="#Finding-radius-and-cleaning-in-a-sophisticated-way." title="Link to this heading"></a></h1>
+<p>The module <code class="docutils literal notranslate"><span class="pre">Void.find_radius_and_clean</span></code> allows both radius finding and cleaning the catalogue of voids. The output of this method will be a new <code class="docutils literal notranslate"><span class="pre">Void</span></code> with new parameteres.</p>
+<ul class="simple">
+<li><p>Available options for <code class="docutils literal notranslate"><span class="pre">cleaner_method</span></code> are:</p>
+<ul>
+<li><p><code class="docutils literal notranslate"><span class="pre">overlap</span></code> : Discards voids with lesser radius when overlapping</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">cbl</span></code> : Sophisticated cleaner allows for multiple cleaner options</p></li>
+</ul>
+</li>
+<li><p>Available options for <code class="docutils literal notranslate"><span class="pre">radius_method</span></code> are:</p>
+<ul>
+<li><p><code class="docutils literal notranslate"><span class="pre">extra</span></code> : Brings the native radius of the catalogue if it has it.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">density</span></code> : Perform radius search based on local density.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">volume</span></code> : Maps Void volume to radius if <code class="docutils literal notranslate"><span class="pre">volume</span></code> is available in extra. You can serch this property in the property catalogue of the method and add to extra.</p></li>
+</ul>
+</li>
+</ul>
+<div class="nbinput nblast docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[9]:
+</pre></div>
+</div>
+<div class="input_area highlight-bash notranslate"><div class="highlight"><pre><span></span>%%bash
+module<span class="w"> </span>load<span class="w"> </span>gcc<span class="w"> </span>gsl<span class="w"> </span>boost<span class="w"> </span>cfitsio<span class="w"> </span>fftw
+</pre></div>
+</div>
+</div>
+<div class="nbinput docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[10]:
+</pre></div>
+</div>
+<div class="input_area highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">new_svf_voids</span> <span class="o">=</span> <span class="n">svf_voids</span><span class="o">.</span><span class="n">find_radius_and_clean</span><span class="p">(</span><span class="n">cleaner_method</span><span class="o">=</span><span class="s1">&#39;cbl&#39;</span><span class="p">,</span> <span class="n">radius_method</span><span class="o">=</span><span class="s1">&#39;extra&#39;</span><span class="p">,</span> <span class="n">rescale</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">new_zobov_voids</span> <span class="o">=</span> <span class="n">zobov_voids</span><span class="o">.</span><span class="n">find_radius_and_clean</span><span class="p">(</span><span class="n">cleaner_method</span><span class="o">=</span><span class="s1">&#39;cbl&#39;</span><span class="p">,</span> <span class="n">radius_method</span><span class="o">=</span><span class="s1">&#39;density&#39;</span><span class="p">,</span> <span class="n">initial_radius</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">rescale</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">new_popcorn_voids</span> <span class="o">=</span> <span class="n">popcorn_voids</span><span class="o">.</span><span class="n">find_radius_and_clean</span><span class="p">(</span><span class="n">cleaner_method</span><span class="o">=</span><span class="s1">&#39;cbl&#39;</span><span class="p">,</span> <span class="n">radius_method</span><span class="o">=</span><span class="s1">&#39;density&#39;</span><span class="p">,</span> <span class="n">initial_radius</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">rescale</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<br/></pre></div>
+</div>
+</div>
+<div class="nboutput docutils container">
+<div class="prompt empty docutils container">
+</div>
+<div class="output_area docutils container">
+<div class="highlight"><pre>
+<span class="ansi-blue-fg">CBL &gt; </span>Reading the catalogue: /home/jorgefederico/updates/vftk_1109/vftk_updated/voidFinderProject/tmpqzu8ml4mcbl_cleaner/input_xyz_rad.txt
+<span class="ansi-blue-fg">CBL &gt; </span>Reading the catalogue: /home/jorgefederico/updates/vftk_1109/vftk_updated/voidFinderProject/tmpqzu8ml4mcbl_cleaner/input_tracers.txt
+
+<span class="ansi-blue-fg">CBL &gt; </span><span class="ansi-blue-fg">&gt; &gt; &gt; &gt; &gt; &gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt; CLEANING PROCEDURE STARTED  &lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt; &lt; &lt; &lt; &lt; &lt;</span>
+
+<span class="ansi-blue-fg">CBL &gt; </span>Voids in the initial Catalogue: 5225
+
+<span class="ansi-blue-fg">CBL &gt; </span><span class="ansi-green-fg"> --- Removing spurious voids --- </span>
+
+<span class="ansi-blue-fg">CBL &gt; </span>Removed voids:
+         r_min-r_max criterion: 0
+         High central density: 801
+<span class="ansi-blue-fg">CBL &gt; </span>Voids in the Catalogue: 4424
+<span class="ansi-blue-fg">CBL &gt; </span>Time spent by the spurious voids-checking procedure: 0.901 seconds
+
+<span class="ansi-blue-fg">CBL &gt; </span><span class="ansi-green-fg"> --- Rescaling radii ---
+</span>
+<span class="ansi-blue-fg">CBL &gt; </span>Removed voids:
+         Bad rescaled: 765
+         Out of range [10.00,100.00]: 1
+         Cloud-in-void: 0
+         Empty voids: 0
+<span class="ansi-blue-fg">CBL &gt; </span>Time spent by the rescaling procedure: 16.507 seconds
+<span class="ansi-blue-fg">CBL &gt; </span>Voids in the Catalogue: 3658
+
+<span class="ansi-blue-fg">CBL &gt; </span><span class="ansi-green-fg"> --- Checking for overlapping voids ---
+</span>
+<span class="ansi-blue-fg">CBL &gt; </span>Catalogue ordered according to the central density
+
+<span class="ansi-blue-fg">CBL &gt; </span>* * * Generating ChainMesh for void centres * * *
+
+<span class="ansi-blue-fg">CBL &gt; </span>Voids removed to avoid overlap: 34
+<span class="ansi-blue-fg">CBL &gt; </span>Time spent by the overlap-checking procedure: 0.034 seconds
+
+<span class="ansi-blue-fg">CBL &gt; </span>Voids in the final Catalogue: 3624
+
+<span class="ansi-blue-fg">CBL &gt; </span>Total time spent: 17.834 seconds
+
+<span class="ansi-blue-fg">CBL &gt; </span>Writing the file: /home/jorgefederico/updates/vftk_1109/vftk_updated/voidFinderProject/tmpqzu8ml4mcbl_cleaner/cleaned_catalogue.txt...
+</pre></div></div>
+</div>
+<div class="nboutput docutils container">
+<div class="prompt empty docutils container">
+</div>
+<div class="output_area stderr docutils container">
+<div class="highlight"><pre>
+/home/jorgefederico/updates/vftk_1109/vftk_updated/voidFinderProject/voidfindertk/core/radius_finder.py:226: RuntimeWarning: divide by zero encountered in divide
+  density_n_nat_d = (3 * n_nat) / (4 * np.pi * distance**3)
+</pre></div></div>
+</div>
+<div class="nboutput nblast docutils container">
+<div class="prompt empty docutils container">
+</div>
+<div class="output_area docutils container">
+<div class="highlight"><pre>
+<span class="ansi-blue-fg">CBL &gt; </span>Reading the catalogue: /home/jorgefederico/updates/vftk_1109/vftk_updated/voidFinderProject/tmpu03dhenccbl_cleaner/input_xyz_rad.txt
+<span class="ansi-blue-fg">CBL &gt; </span>Reading the catalogue: /home/jorgefederico/updates/vftk_1109/vftk_updated/voidFinderProject/tmpu03dhenccbl_cleaner/input_tracers.txt
+
+<span class="ansi-blue-fg">CBL &gt; </span><span class="ansi-blue-fg">&gt; &gt; &gt; &gt; &gt; &gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt; CLEANING PROCEDURE STARTED  &lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt; &lt; &lt; &lt; &lt; &lt;</span>
+
+<span class="ansi-blue-fg">CBL &gt; </span>Voids in the initial Catalogue: 7192
+
+<span class="ansi-blue-fg">CBL &gt; </span><span class="ansi-green-fg"> --- Removing spurious voids --- </span>
+
+<span class="ansi-blue-fg">CBL &gt; </span>Removed voids:
+         High central density: 2678
+<span class="ansi-blue-fg">CBL &gt; </span>Voids in the Catalogue: 4514
+<span class="ansi-blue-fg">CBL &gt; </span>Time spent by the spurious voids-checking procedure: 1.356 seconds
+
+<span class="ansi-blue-fg">CBL &gt; </span><span class="ansi-green-fg"> --- Rescaling radii ---
+</span>
+<span class="ansi-blue-fg">CBL &gt; </span>Removed voids:
+         Bad rescaled: 570
+         Out of range [10.00,100.00]: 23
+         Cloud-in-void: 5
+         Empty voids: 5
+<span class="ansi-blue-fg">CBL &gt; </span>Time spent by the rescaling procedure: 3.596 seconds
+<span class="ansi-blue-fg">CBL &gt; </span>Voids in the Catalogue: 3916
+
+<span class="ansi-blue-fg">CBL &gt; </span><span class="ansi-green-fg"> --- Checking for overlapping voids ---
+</span>
+<span class="ansi-blue-fg">CBL &gt; </span>Catalogue ordered according to the central density
+
+<span class="ansi-blue-fg">CBL &gt; </span>* * * Generating ChainMesh for void centres * * *
+
+<span class="ansi-blue-fg">CBL &gt; </span>Voids removed to avoid overlap: 242
+<span class="ansi-blue-fg">CBL &gt; </span>Time spent by the overlap-checking procedure: 0.033 seconds
+
+<span class="ansi-blue-fg">CBL &gt; </span>Voids in the final Catalogue: 3674
+
+<span class="ansi-blue-fg">CBL &gt; </span>Total time spent: 5.539 seconds
+
+<span class="ansi-blue-fg">CBL &gt; </span>Writing the file: /home/jorgefederico/updates/vftk_1109/vftk_updated/voidFinderProject/tmpu03dhenccbl_cleaner/cleaned_catalogue.txt...
+<span class="ansi-blue-fg">CBL &gt; </span>Reading the catalogue: /home/jorgefederico/updates/vftk_1109/vftk_updated/voidFinderProject/tmpaeh4u9zgcbl_cleaner/input_xyz_rad.txt
+<span class="ansi-blue-fg">CBL &gt; </span>Reading the catalogue: /home/jorgefederico/updates/vftk_1109/vftk_updated/voidFinderProject/tmpaeh4u9zgcbl_cleaner/input_tracers.txt
+
+<span class="ansi-blue-fg">CBL &gt; </span><span class="ansi-blue-fg">&gt; &gt; &gt; &gt; &gt; &gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt; CLEANING PROCEDURE STARTED  &lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt; &lt; &lt; &lt; &lt; &lt;</span>
+
+<span class="ansi-blue-fg">CBL &gt; </span>Voids in the initial Catalogue: 3457
+
+<span class="ansi-blue-fg">CBL &gt; </span><span class="ansi-green-fg"> --- Removing spurious voids --- </span>
+
+<span class="ansi-blue-fg">CBL &gt; </span>Removed voids:
+         High central density: 116
+<span class="ansi-blue-fg">CBL &gt; </span>Voids in the Catalogue: 3341
+<span class="ansi-blue-fg">CBL &gt; </span>Time spent by the spurious voids-checking procedure: 0.885 seconds
+
+<span class="ansi-blue-fg">CBL &gt; </span><span class="ansi-green-fg"> --- Rescaling radii ---
+</span>
+<span class="ansi-blue-fg">CBL &gt; </span>Removed voids:
+         Bad rescaled: 740
+         Out of range [10.00,100.00]: 0
+         Cloud-in-void: 0
+         Empty voids: 0
+<span class="ansi-blue-fg">CBL &gt; </span>Time spent by the rescaling procedure: 3.262 seconds
+<span class="ansi-blue-fg">CBL &gt; </span>Voids in the Catalogue: 2601
+
+<span class="ansi-blue-fg">CBL &gt; </span><span class="ansi-green-fg"> --- Checking for overlapping voids ---
+</span>
+<span class="ansi-blue-fg">CBL &gt; </span>Catalogue ordered according to the central density
+
+<span class="ansi-blue-fg">CBL &gt; </span>* * * Generating ChainMesh for void centres * * *
+
+<span class="ansi-blue-fg">CBL &gt; </span>Voids removed to avoid overlap: 14
+<span class="ansi-blue-fg">CBL &gt; </span>Time spent by the overlap-checking procedure: 0.018 seconds
+
+<span class="ansi-blue-fg">CBL &gt; </span>Voids in the final Catalogue: 2587
+
+<span class="ansi-blue-fg">CBL &gt; </span>Total time spent: 4.527 seconds
+
+<span class="ansi-blue-fg">CBL &gt; </span>Writing the file: /home/jorgefederico/updates/vftk_1109/vftk_updated/voidFinderProject/tmpaeh4u9zgcbl_cleaner/cleaned_catalogue.txt...
+</pre></div></div>
+</div>
+<p>Now each new Void has the attribute <code class="docutils literal notranslate"><span class="pre">radius</span></code>:</p>
+<div class="nbinput nblast docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[11]:
+</pre></div>
+</div>
+<div class="input_area highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">rad_svf</span> <span class="o">=</span> <span class="n">new_svf_voids</span><span class="o">.</span><span class="n">extra_</span><span class="o">.</span><span class="n">radius</span>
+<span class="n">rad_zobov</span> <span class="o">=</span> <span class="n">new_zobov_voids</span><span class="o">.</span><span class="n">extra_</span><span class="o">.</span><span class="n">radius</span>
+<span class="n">rad_popcorn</span> <span class="o">=</span> <span class="n">new_popcorn_voids</span><span class="o">.</span><span class="n">extra_</span><span class="o">.</span><span class="n">radius</span>
+</pre></div>
+</div>
+</div>
+<div class="nbinput docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[13]:
+</pre></div>
+</div>
+<div class="input_area highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">new_popcorn_voids</span><span class="o">.</span><span class="n">plot</span><span class="o">.</span><span class="n">void_size_function</span><span class="p">(</span><span class="n">radius</span><span class="o">=</span><span class="n">rad_svf</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s1">&#39;SBV&#39;</span><span class="p">,</span> <span class="n">c</span><span class="o">=</span><span class="s1">&#39;red&#39;</span> <span class="p">,</span><span class="n">n_step1</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">n_step2</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">scale_1_num_samples</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">scale_2_num_samples</span><span class="o">=</span><span class="mi">3</span><span class="p">)</span>
+<span class="n">new_zobov_voids</span><span class="o">.</span><span class="n">plot</span><span class="o">.</span><span class="n">void_size_function</span><span class="p">(</span><span class="n">radius</span><span class="o">=</span><span class="n">rad_zobov</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s1">&#39;ZOBOV&#39;</span><span class="p">,</span> <span class="n">c</span><span class="o">=</span><span class="s1">&#39;blue&#39;</span> <span class="p">,</span><span class="n">n_step1</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">n_step2</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">scale_1_num_samples</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">scale_2_num_samples</span><span class="o">=</span><span class="mi">3</span><span class="p">)</span>
+<span class="n">new_popcorn_voids</span><span class="o">.</span><span class="n">plot</span><span class="o">.</span><span class="n">void_size_function</span><span class="p">(</span><span class="n">radius</span><span class="o">=</span><span class="n">rad_popcorn</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s1">&#39;POPCORN&#39;</span><span class="p">,</span> <span class="n">c</span><span class="o">=</span><span class="s1">&#39;green&#39;</span> <span class="p">,</span><span class="n">n_step1</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">n_step2</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">scale_1_num_samples</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">scale_2_num_samples</span><span class="o">=</span><span class="mi">3</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="nboutput docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[13]:
+</pre></div>
+</div>
+<div class="output_area docutils container">
+<div class="highlight"><pre>
+&lt;Axes: title={&#39;center&#39;: &#39;Void Size Function\n Density Contrast -0.8&#39;}, xlabel=&#39;$log_{10}(R)$R in Mpc&#39;, ylabel=&#39;$\\frac{1}{V} \\frac{dN_v}{dlnR_v}$&#39;&gt;
+</pre></div></div>
+</div>
+<div class="nboutput nblast docutils container">
+<div class="prompt empty docutils container">
+</div>
+<div class="output_area docutils container">
+<img alt="../_images/notebooks_application_tutorial_25_1.png" src="../_images/notebooks_application_tutorial_25_1.png" />
+</div>
+</div>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="installation.html" class="btn btn-neutral float-left" title="Installation" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2025, Federico Bustillos.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

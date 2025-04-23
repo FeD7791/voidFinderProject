@@ -132,7 +132,7 @@ class VoidPlotter(accabc.AccessorABC):
         """Set state."""
         self.__dict__.update(state)
 
-    def void_size_function(self, *, ax=None, vsf_kws=None, **kwargs):
+    def void_size_function(self, *, ax=None, **kwargs):
         """
         Create a plot of the void size function.
 
@@ -161,8 +161,25 @@ class VoidPlotter(accabc.AccessorABC):
         the density of voids. The plot includes a grid and is titled with
         the density contrast.
         """
+        vsf_inputs = [
+            "radius",
+            "delta",
+            "box",
+            "n_step1",
+            "n_step2",
+            "scale_1_num_samples",
+            "scale_2_num_samples",
+        ]
         # confs
-        vsf_kws = {} if vsf_kws is None else vsf_kws
+        vsf_kws = {
+            key: value for key, value in kwargs.items() if key in vsf_inputs
+        }
+
+        plot_kws = {
+            key: value
+            for key, value in kwargs.items()
+            if key not in vsf_inputs
+        }
 
         # if no axis get the default
         ax = plt.gca() if ax is None else ax
@@ -170,9 +187,9 @@ class VoidPlotter(accabc.AccessorABC):
         # get the vsf
         x, y, delta = self._voids.vsf(**vsf_kws)
 
-        kwargs.setdefault("marker", "o")
-        kwargs.setdefault("label", "Void Size Function")
-        sns.lineplot(x=x, y=y, ax=ax, **kwargs)
+        plot_kws.setdefault("marker", "o")
+        plot_kws.setdefault("label", "Void Size Function")
+        sns.lineplot(x=x, y=y, ax=ax, **plot_kws)
 
         ax.set_xlabel(r"$log_{10}(R)$" f"R in {x.unit}")
         ax.set_ylabel(r"$\frac{1}{V} \frac{dN_v}{dlnR_v}$")
@@ -187,9 +204,7 @@ class VoidPlotter(accabc.AccessorABC):
 
     vsf = void_size_function
 
-    def void_galaxy_corr(
-        self, max_radius_search, delta_rad=1, n_jobs=1, ax=None
-    ):
+    def void_galaxy_corr(self, ax=None, **kwargs):
         """
         Compute the Void-Galaxy Correlation Function (VGCF) and plot the \
         result.
@@ -219,17 +234,25 @@ class VoidPlotter(accabc.AccessorABC):
             The axis with the Void-Galaxy Correlation Function plotted.
 
         """
+        # conf
+        vgc_inputs = ["centers", "box", "max_rad", "delta_r", "n_jobs"]
+        vgc_kws = {
+            key: value for key, value in kwargs.items() if key in vgc_inputs
+        }
+        plot_kws = {
+            key: value
+            for key, value in kwargs.items()
+            if key not in vgc_inputs
+        }
+        plot_kws.setdefault("marker", "o")
         voids = self._voids
         ax = plt.gca() if ax is None else ax
 
-        vgcf = voids.void_galaxy_corr(
-            max_radius_search=max_radius_search,
-            delta_rad=delta_rad,
-            n_jobs=n_jobs,
-        )
+        vgcf = voids.void_galaxy_corr(**vgc_kws)
 
-        rad = np.arange(0, max_radius_search, 1)
-        ax.scatter(rad[1:], vgcf, s=0.7, c="k")
+        rad = np.arange(0, vgc_kws["max_rad"], 1)
+        sns.lineplot(x=rad[1:], y=vgcf, ax=ax, **plot_kws)
         ax.set_xlabel(f"radius[{voids.box.x.unit}]")
         ax.set_ylabel("vgcf")
+        ax.grid(True)
         return ax
