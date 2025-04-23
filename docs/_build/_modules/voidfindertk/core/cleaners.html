@@ -1,0 +1,656 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../../../">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>voidfindertk.core.cleaners &mdash; voidfindertk 0.0.1 documentation</title>
+      <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=80d5e7a1" />
+      <link rel="stylesheet" type="text/css" href="../../../_static/css/theme.css?v=e59714d7" />
+
+  
+      <script src="../../../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../../../_static/documentation_options.js?v=d45e8c67"></script>
+      <script src="../../../_static/doctools.js?v=9bcbadda"></script>
+      <script src="../../../_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
+    <script src="../../../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../../../genindex.html" />
+    <link rel="search" title="Search" href="../../../search.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../../../index.html" class="icon icon-home">
+            voidfindertk
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../../../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Contents:</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../reference/modules.html">voidfindertk</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Tutorials</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../notebooks/installation.html">Installation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../notebooks/installation.html#Setting-path-files">Setting path files</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../notebooks/installation.html#Installation-assistant-for-cbl-interface.">Installation assistant for cbl interface.</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../notebooks/application_tutorial.html">Bulding input object Box</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../notebooks/application_tutorial.html#Building-the-Void-Finder-model">Building the Void Finder model</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../notebooks/application_tutorial.html#Persist-and-recover-data-from-a-past-search">Persist and recover data from a past search</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../notebooks/application_tutorial.html#Model-exploration">Model exploration</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../notebooks/application_tutorial.html#Perform-Statistics-with-the-found-voids">Perform Statistics with the found voids</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../notebooks/application_tutorial.html#Finding-radius-and-cleaning-in-a-sophisticated-way.">Finding radius and cleaning in a sophisticated way.</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../../../index.html">voidfindertk</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../../../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="../../index.html">Module code</a></li>
+      <li class="breadcrumb-item active">voidfindertk.core.cleaners</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <h1>Source code for voidfindertk.core.cleaners</h1><div class="highlight"><pre>
+<span></span><span class="ch">#!/usr/bin/env python3</span>
+<span class="c1"># -*- coding: utf-8 -*-</span>
+<span class="c1"># Copyright (c) 2023 - 2024, Bustillos Federico, Gualpa Sebastian, Cabral Juan,</span>
+<span class="c1">#                            Paz Dante, Ruiz Andres, Correa Carlos</span>
+<span class="c1"># License: MIT</span>
+<span class="c1"># Full Text: https://github.com/FeD7791/voidFinderProject/blob/dev/LICENSE.txt</span>
+<span class="c1"># All rights reserved.</span>
+
+<span class="sd">&quot;&quot;&quot;Module for performing void cleaning.&quot;&quot;&quot;</span>
+
+<span class="c1"># =============================================================================</span>
+<span class="c1"># IMPORTS</span>
+<span class="c1"># =============================================================================</span>
+
+
+<span class="kn">import</span> <span class="nn">ctypes</span>
+<span class="kn">import</span> <span class="nn">os</span>
+<span class="kn">import</span> <span class="nn">pathlib</span>
+<span class="kn">import</span> <span class="nn">shutil</span>
+<span class="kn">import</span> <span class="nn">tempfile</span>
+
+
+<span class="kn">import</span> <span class="nn">numpy</span> <span class="k">as</span> <span class="nn">np</span>
+
+<span class="kn">import</span> <span class="nn">pandas</span> <span class="k">as</span> <span class="nn">pd</span>
+
+<span class="kn">from</span> <span class="nn">scipy.spatial.distance</span> <span class="kn">import</span> <span class="n">cdist</span>
+
+<span class="kn">from</span> <span class="nn">..utils</span> <span class="kn">import</span> <span class="n">install_assistant</span>
+
+
+<span class="c1"># =============================================================================</span>
+<span class="c1"># CLEANER INTERFACE</span>
+<span class="c1"># =============================================================================</span>
+
+
+<div class="viewcode-block" id="get_cleaner">
+<a class="viewcode-back" href="../../../reference/voidfindertk.core.cleaners.html#voidfindertk.core.cleaners.get_cleaner">[docs]</a>
+<span class="k">def</span> <span class="nf">get_cleaner</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">cleaner_method</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Returns the appropriate cleaner function based on the specified method.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    cleaner_method : str</span>
+<span class="sd">        The cleaning method to use. Must be one of:</span>
+<span class="sd">        - `&quot;overlap&quot;`: Uses `_overlap_cleaner`.</span>
+<span class="sd">        - `&quot;cbl&quot;`: Uses `_cbl_cleaner`.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    function</span>
+<span class="sd">        The corresponding cleaner function.</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    ValueError</span>
+<span class="sd">        If an invalid `cleaner_method` is provided.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="k">if</span> <span class="n">cleaner_method</span> <span class="o">==</span> <span class="s2">&quot;overlap&quot;</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">_overlap_cleaner</span>
+    <span class="k">if</span> <span class="n">cleaner_method</span> <span class="o">==</span> <span class="s2">&quot;cbl&quot;</span><span class="p">:</span>
+        <span class="c1"># Verify if cbl is installed</span>
+        <span class="n">install_assistant</span><span class="o">.</span><span class="n">cbl_installation_assistant</span><span class="p">()</span>
+        <span class="k">return</span> <span class="n">_cbl_cleaner</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">cleaner_method</span><span class="si">}</span><span class="s2"> in not a valid cleaner method&quot;</span><span class="p">)</span></div>
+
+
+
+<span class="c1"># =============================================================================</span>
+<span class="c1"># DEFAULT CLEANER</span>
+<span class="c1"># =============================================================================</span>
+
+
+<div class="viewcode-block" id="_overlap_cleaner">
+<a class="viewcode-back" href="../../../reference/voidfindertk.core.cleaners.html#voidfindertk.core.cleaners._overlap_cleaner">[docs]</a>
+<span class="k">def</span> <span class="nf">_overlap_cleaner</span><span class="p">(</span><span class="n">center</span><span class="p">,</span> <span class="n">radius</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Removes overlapping voids based on their centers and radii by \</span>
+<span class="sd">    comparing the distances between void centers and their combined radii.</span>
+
+<span class="sd">    This function identifies pairs of voids that overlap (based on the sum of</span>
+<span class="sd">    their radii) and removes the void with the smaller radius from each</span>
+<span class="sd">    overlapping pair. If there are multiple overlaps, only the largest void is</span>
+<span class="sd">    retained in each pair.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    center : array_like, shape (n, 3)</span>
+<span class="sd">        A 2D array containing the (x, y, z) coordinates of the centers of the</span>
+<span class="sd">        voids. `n` represents the number of void centers.</span>
+
+<span class="sd">    radius : array_like, shape (n,)</span>
+<span class="sd">        A 1D array containing the radii of the voids. Each entry corresponds</span>
+<span class="sd">        to the radius of the void with the same index in the `center` array.</span>
+
+<span class="sd">    kwargs : keyword arguments, optional</span>
+<span class="sd">        Additional parameters that can be passed for further customization.</span>
+<span class="sd">        These are not currently used within the function, but they allow for</span>
+<span class="sd">        future extensions.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    tuple of (ndarray, ndarray)</span>
+<span class="sd">        - center : ndarray, shape (m, 3)</span>
+<span class="sd">            The coordinates of the void centers that do not overlap, where `m`</span>
+<span class="sd">            is the number of non-overlapping voids.</span>
+
+<span class="sd">        - radius : ndarray, shape (m,)</span>
+<span class="sd">            The radii of the voids that do not overlap, corresponding to the</span>
+<span class="sd">            void centers returned.</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    Warning</span>
+<span class="sd">        If all voids overlap and have the same radius, a warning is raised</span>
+<span class="sd">        stating that all voids overlap and none are retained.</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    This function computes a distance matrix between all pairs of void centers</span>
+<span class="sd">    and checks for overlaps by comparing the distance between the centers with</span>
+<span class="sd">    the sum of their radii. Voids with smaller radii in overlapping pairs are</span>
+<span class="sd">    removed from the results.</span>
+
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">size</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">center</span><span class="p">)</span>
+
+    <span class="c1"># This matrix has zeros at diagonals</span>
+    <span class="n">dist</span> <span class="o">=</span> <span class="n">cdist</span><span class="p">(</span><span class="n">center</span><span class="p">,</span> <span class="n">center</span><span class="p">)</span>
+
+    <span class="c1"># Matrix with entrances r[i]+r[j]</span>
+    <span class="n">matrix0</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">vstack</span><span class="p">([</span><span class="n">radius</span><span class="p">]</span> <span class="o">*</span> <span class="nb">len</span><span class="p">(</span><span class="n">center</span><span class="p">))</span>
+    <span class="c1"># np.eye(size)*2*radius will make diagonal elements zero in mat r[i]+r[j]</span>
+    <span class="n">matrix_</span> <span class="o">=</span> <span class="n">matrix0</span> <span class="o">+</span> <span class="n">matrix0</span><span class="o">.</span><span class="n">T</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">eye</span><span class="p">(</span><span class="n">size</span><span class="p">)</span> <span class="o">*</span> <span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="n">radius</span><span class="p">)</span> <span class="o">-</span> <span class="n">dist</span>
+    <span class="n">v_idx</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">unique</span><span class="p">(</span>
+        <span class="p">[</span>
+            <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">col</span> <span class="o">&gt;=</span> <span class="mi">0</span><span class="p">)[</span><span class="mi">0</span><span class="p">][</span><span class="n">np</span><span class="o">.</span><span class="n">argmax</span><span class="p">(</span><span class="n">radius</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">col</span> <span class="o">&gt;=</span> <span class="mi">0</span><span class="p">)[</span><span class="mi">0</span><span class="p">]])]</span>
+            <span class="k">for</span> <span class="n">col</span> <span class="ow">in</span> <span class="n">matrix_</span>
+        <span class="p">]</span>
+    <span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">center</span><span class="p">[</span><span class="n">v_idx</span><span class="p">],</span> <span class="n">radius</span><span class="p">[</span><span class="n">v_idx</span><span class="p">]</span></div>
+
+
+
+<span class="c1"># =============================================================================</span>
+<span class="c1"># CBL CLEANER</span>
+<span class="c1"># =============================================================================</span>
+
+
+<div class="viewcode-block" id="_cbl_cleaner">
+<a class="viewcode-back" href="../../../reference/voidfindertk.core.cleaners.html#voidfindertk.core.cleaners._cbl_cleaner">[docs]</a>
+<span class="k">def</span> <span class="nf">_cbl_cleaner</span><span class="p">(</span>
+    <span class="n">center</span><span class="p">,</span>
+    <span class="n">radius</span><span class="p">,</span>
+    <span class="n">box</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="c1"># temp directory</span>
+    <span class="n">temporal_dir_path</span><span class="o">=</span><span class="s2">&quot;.&quot;</span><span class="p">,</span>
+    <span class="n">clean_directory</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+    <span class="c1"># cbl parameters:</span>
+    <span class="c1"># Initial radio pruning</span>
+    <span class="n">initial_radius</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+    <span class="n">delta_r_min</span><span class="o">=</span><span class="mf">10.0</span><span class="p">,</span>
+    <span class="n">delta_r_max</span><span class="o">=</span><span class="mf">100.0</span><span class="p">,</span>
+    <span class="c1"># Density contrast</span>
+    <span class="n">ratio</span><span class="o">=</span><span class="mf">1.5</span><span class="p">,</span>
+    <span class="c1"># Central density</span>
+    <span class="n">threshold</span><span class="o">=</span><span class="mf">0.2</span><span class="p">,</span>
+    <span class="c1"># Overlap</span>
+    <span class="n">ol_crit</span><span class="o">=</span><span class="s2">&quot;central_density&quot;</span><span class="p">,</span>
+    <span class="n">checkoverlap</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+    <span class="c1"># Other</span>
+    <span class="n">rescale</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+    <span class="o">**</span><span class="n">kwargs</span><span class="p">,</span>
+<span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Sets working directories and input files to perform the CBL cleaning \</span>
+<span class="sd">    using the function _cbl_cleaner_interface.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    center : array_like</span>
+<span class="sd">        An array of shape (n, 3), where n is the number of void centers,</span>
+<span class="sd">        containing the (x, y, z) positions of the void centers.</span>
+
+<span class="sd">    radius : array_like</span>
+<span class="sd">        An array of shape (n,), where n is the number of void centers,</span>
+<span class="sd">        containing the radius of the voids.</span>
+
+<span class="sd">    box : object</span>
+<span class="sd">        An object representing the box that contains properties of tracers.</span>
+<span class="sd">        The structure of this object is assumed to be specific to the</span>
+<span class="sd">        implementation and is passed to other functions for saving tracers and</span>
+<span class="sd">        centers.</span>
+
+<span class="sd">    temporal_dir_path : str, optional</span>
+<span class="sd">        The path to the temporary directory where files will be stored during</span>
+<span class="sd">        the process. Default is the current directory (`&#39;.&#39;`).</span>
+
+<span class="sd">    clean_directory : bool, optional</span>
+<span class="sd">        If True, the temporary directory and files will be removed after the</span>
+<span class="sd">        function completes. Default is True.</span>
+
+<span class="sd">    ratio : float, optional</span>
+<span class="sd">        Variable of compute_densityContrast(tracers_catalogue, ChM, ratio), it</span>
+<span class="sd">        allows to get r_in, r_out.</span>
+<span class="sd">            Forbiden values:</span>
+<span class="sd">                ratio=1 : r_in = r_out</span>
+<span class="sd">                ratio&gt;3</span>
+<span class="sd">                ratio=0</span>
+<span class="sd">        Default is 1.5.</span>
+
+<span class="sd">    initial_radius : bool, optional</span>
+<span class="sd">        If True, the initial radius will be considered during the cleaning</span>
+<span class="sd">        process. Default is True.</span>
+
+<span class="sd">    delta_r_min : float, optional</span>
+<span class="sd">        Minimum delta radius for void cleaning.</span>
+<span class="sd">        Default is 10.0.</span>
+
+<span class="sd">    delta_r_max : float, optional</span>
+<span class="sd">        Maximum delta radius for void cleaning.</span>
+<span class="sd">        Default is 100.0.</span>
+
+<span class="sd">    threshold : float, optional</span>
+<span class="sd">        Variable for compute_centralDensity and Radius Rescaling step.</span>
+<span class="sd">        Default is 0.2.</span>
+
+<span class="sd">    ol_crit : {density_contrast, central_density} , default = central_density</span>
+<span class="sd">        Criterion for removing Overlapping voids.</span>
+<span class="sd">        Only used when checkoverlap = True</span>
+
+
+<span class="sd">    rescale : bool, optional</span>
+<span class="sd">        If True, rescaling is applied during the cleaning process.</span>
+<span class="sd">        Default is False.</span>
+
+<span class="sd">    checkoverlap : bool, optional</span>
+<span class="sd">        If True, overlap checks will be performed during the cleaning.</span>
+<span class="sd">        Default is True.</span>
+
+<span class="sd">    kwargs : keyword arguments, optional</span>
+<span class="sd">        Additional parameters passed to other functions in the workflow,</span>
+<span class="sd">        typically to control additional options in the cleaning process. The</span>
+<span class="sd">        exact parameters depend on the implementation of the specific cleaning</span>
+<span class="sd">        functions.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    tuple of (ndarray, ndarray)</span>
+<span class="sd">        - centers : ndarray</span>
+<span class="sd">            The cleaned (x, y, z) positions of the void centers, sorted by the</span>
+<span class="sd">            norm of their positions.</span>
+<span class="sd">        - radius : ndarray</span>
+<span class="sd">            The cleaned radius values of the voids, sorted in the same order</span>
+<span class="sd">            as the centers.</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    This function creates a temporary working directory, where it saves input</span>
+<span class="sd">    files and calls the CBL cleaning interface to process the void centers and</span>
+<span class="sd">    radii. After the cleaning is completed, the function reads the cleaned</span>
+<span class="sd">    catalogue, removes the temporary directory (if requested), and returns the</span>
+<span class="sd">    cleaned and sorted void centers and radii.</span>
+
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="c1"># Temporal Directory</span>
+    <span class="n">directory_path</span> <span class="o">=</span> <span class="n">pathlib</span><span class="o">.</span><span class="n">Path</span><span class="p">(</span>
+        <span class="n">tempfile</span><span class="o">.</span><span class="n">mkdtemp</span><span class="p">(</span><span class="n">suffix</span><span class="o">=</span><span class="s2">&quot;cbl_cleaner&quot;</span><span class="p">,</span> <span class="nb">dir</span><span class="o">=</span><span class="n">temporal_dir_path</span><span class="p">)</span>
+    <span class="p">)</span>
+    <span class="n">cleaned_catalogue_path</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="n">pathlib</span><span class="o">.</span><span class="n">Path</span><span class="p">(</span><span class="n">directory_path</span><span class="p">)</span> <span class="o">/</span> <span class="s2">&quot;cleaned_catalogue.txt&quot;</span>
+    <span class="p">)</span>
+    <span class="c1"># Setting variables</span>
+    <span class="n">input_tracers_path</span> <span class="o">=</span> <span class="n">directory_path</span> <span class="o">/</span> <span class="s2">&quot;input_tracers.txt&quot;</span>
+    <span class="n">input_centers_path</span> <span class="o">=</span> <span class="n">directory_path</span> <span class="o">/</span> <span class="s2">&quot;input_xyz_rad.txt&quot;</span>
+
+    <span class="c1"># Overlap criterion</span>
+    <span class="k">if</span> <span class="n">ol_crit</span> <span class="o">==</span> <span class="s2">&quot;density_contrast&quot;</span><span class="p">:</span>
+        <span class="n">_crit</span> <span class="o">=</span> <span class="kc">True</span>
+    <span class="k">elif</span> <span class="n">ol_crit</span> <span class="o">==</span> <span class="s2">&quot;central_density&quot;</span><span class="p">:</span>
+        <span class="n">_crit</span> <span class="o">=</span> <span class="kc">False</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;Not a valid overlap Criterion variable&quot;</span><span class="p">)</span>
+
+    <span class="n">_save_xyz_tracers</span><span class="p">(</span><span class="n">box</span><span class="o">=</span><span class="n">box</span><span class="p">,</span> <span class="n">path</span><span class="o">=</span><span class="n">input_tracers_path</span><span class="p">)</span>
+    <span class="n">_save_r_eff_center</span><span class="p">(</span><span class="n">centers</span><span class="o">=</span><span class="n">center</span><span class="p">,</span> <span class="n">r_eff</span><span class="o">=</span><span class="n">radius</span><span class="p">,</span> <span class="n">path</span><span class="o">=</span><span class="n">input_centers_path</span><span class="p">)</span>
+    <span class="n">_cbl_cleaner_interface</span><span class="p">(</span>
+        <span class="n">file_voids</span><span class="o">=</span><span class="n">input_centers_path</span><span class="p">,</span>
+        <span class="n">file_tracers</span><span class="o">=</span><span class="n">input_tracers_path</span><span class="p">,</span>
+        <span class="n">ratio</span><span class="o">=</span><span class="n">ratio</span><span class="p">,</span>
+        <span class="n">initial_radius</span><span class="o">=</span><span class="n">initial_radius</span><span class="p">,</span>
+        <span class="n">delta_r_min</span><span class="o">=</span><span class="n">delta_r_min</span><span class="p">,</span>
+        <span class="n">delta_r_max</span><span class="o">=</span><span class="n">delta_r_max</span><span class="p">,</span>
+        <span class="n">threshold</span><span class="o">=</span><span class="n">threshold</span><span class="p">,</span>
+        <span class="n">output_path</span><span class="o">=</span><span class="n">cleaned_catalogue_path</span><span class="p">,</span>
+        <span class="n">ol_crit</span><span class="o">=</span><span class="n">_crit</span><span class="p">,</span>
+        <span class="n">rescale</span><span class="o">=</span><span class="n">rescale</span><span class="p">,</span>
+        <span class="n">checkoverlap</span><span class="o">=</span><span class="n">checkoverlap</span><span class="p">,</span>
+    <span class="p">)</span>
+
+    <span class="n">centers</span><span class="p">,</span> <span class="n">radius</span> <span class="o">=</span> <span class="n">_read_cleaned_catalogue</span><span class="p">(</span>
+        <span class="n">cleaned_catalogue_path</span><span class="o">=</span><span class="n">cleaned_catalogue_path</span>
+    <span class="p">)</span>
+    <span class="n">centers_norm</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">centers</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+    <span class="c1"># Remove temporal dir and files?</span>
+    <span class="k">if</span> <span class="n">clean_directory</span><span class="p">:</span>
+        <span class="n">shutil</span><span class="o">.</span><span class="n">rmtree</span><span class="p">(</span><span class="n">directory_path</span><span class="p">)</span>
+    <span class="c1"># Return arrays sorted ascending</span>
+    <span class="k">return</span> <span class="n">centers</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">argsort</span><span class="p">(</span><span class="n">centers_norm</span><span class="p">)],</span> <span class="n">radius</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">argsort</span><span class="p">(</span><span class="n">centers_norm</span><span class="p">)]</span></div>
+
+
+
+<div class="viewcode-block" id="_cbl_cleaner_interface">
+<a class="viewcode-back" href="../../../reference/voidfindertk.core.cleaners.html#voidfindertk.core.cleaners._cbl_cleaner_interface">[docs]</a>
+<span class="k">def</span> <span class="nf">_cbl_cleaner_interface</span><span class="p">(</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">file_voids</span><span class="p">,</span>
+    <span class="n">file_tracers</span><span class="p">,</span>
+    <span class="n">ratio</span><span class="p">,</span>
+    <span class="n">initial_radius</span><span class="p">,</span>
+    <span class="n">delta_r_min</span><span class="p">,</span>
+    <span class="n">delta_r_max</span><span class="p">,</span>
+    <span class="n">threshold</span><span class="p">,</span>
+    <span class="n">output_path</span><span class="p">,</span>
+    <span class="n">ol_crit</span><span class="p">,</span>
+    <span class="n">rescale</span><span class="p">,</span>
+    <span class="n">checkoverlap</span><span class="p">,</span>
+<span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Performs the CBL cleaning over a void catalogue.</span>
+
+<span class="sd">    The cleaning is done by providing radius and center coordinates of a</span>
+<span class="sd">    void catalogue provided by a void finder method.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    file_voids : str</span>
+<span class="sd">    Path to the file that holds a void catalogue. By default</span>
+<span class="sd">    the first 4 columns are going to be considered as inputs for</span>
+<span class="sd">    x,y,z,r_eff where x,y,z are the barycentre of the void (see</span>
+<span class="sd">    get_center_and_radii).</span>
+
+<span class="sd">    file_tracers : str</span>
+<span class="sd">    Path to the file that holds the input tracers. By default the first 3</span>
+<span class="sd">    columns of the file are considered as inputs x,y,z refering to the</span>
+<span class="sd">    positions of each tracer.</span>
+
+<span class="sd">    ratio : float (0 &lt; ratio &lt; 1)</span>
+<span class="sd">    Distance from the void centre at which the density contrast is</span>
+<span class="sd">    evaluated in units of the void radius. Ex: ratio = 0.1</span>
+<span class="sd">    =&gt;  10% of the void radius lenght</span>
+
+<span class="sd">    initial_radius : bool</span>
+<span class="sd">    If true erase voids with effective radii outside a given range delta_r.</span>
+
+<span class="sd">    delta_r : list</span>
+<span class="sd">    Interval of accepted radii. Voids whose effective radius do not belong</span>
+<span class="sd">    to a selected range delta_r = delta_r = r_max - r_min for [r_min,r_max]</span>
+<span class="sd">    are erased.</span>
+
+<span class="sd">    threshold : float</span>
+<span class="sd">    Erase voids with underdensities higher than a given threshold.</span>
+
+
+<span class="sd">    output_path : str</span>
+<span class="sd">    Path to the output cleaned catalogue.</span>
+
+<span class="sd">    ol_crit : bool</span>
+<span class="sd">    The criterion for the overlap step.</span>
+<span class="sd">        True : The void with the lower density constrast is rejected.</span>
+<span class="sd">        False : The void with the higher central density is rejected.</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    This function calculates the central density and the density contrast</span>
+<span class="sd">    automatically using the ratio input variable.</span>
+
+<span class="sd">    The central density (in units of the average density) is</span>
+<span class="sd">    computed as the density of a sphere centred in the void centre and</span>
+<span class="sd">    with radius R = ratio * R_eff.</span>
+
+<span class="sd">    The density contrast is the ratio between the central density and the</span>
+<span class="sd">    density within the sphere centred in the void centre and with radius:</span>
+<span class="sd">    R = R_eff</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="c1"># Prepare variables</span>
+    <span class="n">file_voids_bytes</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">file_voids</span><span class="p">)</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="s2">&quot;utf-8&quot;</span><span class="p">)</span>
+    <span class="n">file_tracers_bytes</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">file_tracers</span><span class="p">)</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="s2">&quot;utf-8&quot;</span><span class="p">)</span>
+
+    <span class="n">delta_r_min_pointer</span> <span class="o">=</span> <span class="p">(</span><span class="n">ctypes</span><span class="o">.</span><span class="n">c_double</span> <span class="o">*</span> <span class="mi">1</span><span class="p">)(</span><span class="n">delta_r_min</span><span class="p">)</span>
+    <span class="n">delta_r_max_pointer</span> <span class="o">=</span> <span class="p">(</span><span class="n">ctypes</span><span class="o">.</span><span class="n">c_double</span> <span class="o">*</span> <span class="mi">1</span><span class="p">)(</span><span class="n">delta_r_max</span><span class="p">)</span>
+    <span class="n">output_path_bytes</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">output_path</span><span class="p">)</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="s2">&quot;utf-8&quot;</span><span class="p">)</span>
+
+    <span class="c1"># Path to the library</span>
+    <span class="n">path</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">dirname</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">abspath</span><span class="p">(</span><span class="vm">__file__</span><span class="p">))</span>
+    <span class="n">clibrary</span> <span class="o">=</span> <span class="n">ctypes</span><span class="o">.</span><span class="n">CDLL</span><span class="p">(</span>
+        <span class="nb">str</span><span class="p">(</span><span class="n">pathlib</span><span class="o">.</span><span class="n">Path</span><span class="p">(</span><span class="n">path</span><span class="p">)</span> <span class="o">/</span> <span class="s2">&quot;libcleaner.so&quot;</span><span class="p">),</span> <span class="n">mode</span><span class="o">=</span><span class="n">ctypes</span><span class="o">.</span><span class="n">RTLD_GLOBAL</span>
+    <span class="p">)</span>
+
+    <span class="c1"># Input arguments</span>
+    <span class="n">clibrary</span><span class="o">.</span><span class="n">process_catalogues</span><span class="o">.</span><span class="n">argtypes</span> <span class="o">=</span> <span class="p">[</span>
+        <span class="n">ctypes</span><span class="o">.</span><span class="n">c_char_p</span><span class="p">,</span>  <span class="c1"># file_voids</span>
+        <span class="n">ctypes</span><span class="o">.</span><span class="n">c_char_p</span><span class="p">,</span>  <span class="c1"># file_tracers</span>
+        <span class="c1">#  Parameters of Cleaner</span>
+        <span class="n">ctypes</span><span class="o">.</span><span class="n">c_double</span><span class="p">,</span>  <span class="c1"># ratio</span>
+        <span class="n">ctypes</span><span class="o">.</span><span class="n">c_bool</span><span class="p">,</span>  <span class="c1"># initial_radius</span>
+        <span class="n">ctypes</span><span class="o">.</span><span class="n">POINTER</span><span class="p">(</span><span class="n">ctypes</span><span class="o">.</span><span class="n">c_double</span><span class="p">),</span>  <span class="c1"># delta_r_min</span>
+        <span class="n">ctypes</span><span class="o">.</span><span class="n">POINTER</span><span class="p">(</span><span class="n">ctypes</span><span class="o">.</span><span class="n">c_double</span><span class="p">),</span>  <span class="c1"># delta_r_max</span>
+        <span class="n">ctypes</span><span class="o">.</span><span class="n">c_double</span><span class="p">,</span>  <span class="c1"># threshold</span>
+        <span class="n">ctypes</span><span class="o">.</span><span class="n">c_char_p</span><span class="p">,</span>  <span class="c1"># output_path</span>
+        <span class="n">ctypes</span><span class="o">.</span><span class="n">c_bool</span><span class="p">,</span>  <span class="c1"># ol_criterion</span>
+        <span class="n">ctypes</span><span class="o">.</span><span class="n">c_bool</span><span class="p">,</span>  <span class="c1"># rescale</span>
+        <span class="n">ctypes</span><span class="o">.</span><span class="n">c_bool</span><span class="p">,</span>  <span class="c1"># checkoverlap</span>
+    <span class="p">]</span>
+
+    <span class="c1"># Output Arguments</span>
+    <span class="n">clibrary</span><span class="o">.</span><span class="n">process_catalogues</span><span class="o">.</span><span class="n">restype</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="c1"># Call the C++ function</span>
+    <span class="n">clibrary</span><span class="o">.</span><span class="n">process_catalogues</span><span class="p">(</span>
+        <span class="n">file_voids_bytes</span><span class="p">,</span>
+        <span class="n">file_tracers_bytes</span><span class="p">,</span>
+        <span class="n">ratio</span><span class="p">,</span>
+        <span class="n">initial_radius</span><span class="p">,</span>
+        <span class="n">delta_r_min_pointer</span><span class="p">,</span>
+        <span class="n">delta_r_max_pointer</span><span class="p">,</span>
+        <span class="n">threshold</span><span class="p">,</span>
+        <span class="n">output_path_bytes</span><span class="p">,</span>
+        <span class="n">ol_crit</span><span class="p">,</span>
+        <span class="n">rescale</span><span class="p">,</span>
+        <span class="n">checkoverlap</span><span class="p">,</span>
+    <span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="_save_r_eff_center">
+<a class="viewcode-back" href="../../../reference/voidfindertk.core.cleaners.html#voidfindertk.core.cleaners._save_r_eff_center">[docs]</a>
+<span class="k">def</span> <span class="nf">_save_r_eff_center</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">centers</span><span class="p">,</span> <span class="n">r_eff</span><span class="p">,</span> <span class="n">path</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Save centers and effective radii to a tab-separated values file.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    centers : array-like, shape (n_samples, 3)</span>
+<span class="sd">        An array or list of coordinates representing the centers. Each entry</span>
+<span class="sd">        should be a sequence of three values, corresponding to x, y, and z</span>
+<span class="sd">        coordinates.</span>
+
+<span class="sd">    r_eff : array-like, shape (n_samples,)</span>
+<span class="sd">        An array or list of effective radii, where each value corresponds to</span>
+<span class="sd">        the effective radius for the respective center.</span>
+
+<span class="sd">    path : str</span>
+<span class="sd">        The file path where the tab-separated values file will be saved.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    None</span>
+<span class="sd">        This function does not return any value.</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    The output file will have columns for x, y, z coordinates and r_eff,</span>
+<span class="sd">    separated by tabs. The file will not include an index or header row.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">df</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span><span class="n">centers</span><span class="p">)</span>
+    <span class="n">df</span><span class="o">.</span><span class="n">columns</span> <span class="o">=</span> <span class="p">[</span><span class="s2">&quot;x&quot;</span><span class="p">,</span> <span class="s2">&quot;y&quot;</span><span class="p">,</span> <span class="s2">&quot;z&quot;</span><span class="p">]</span>
+    <span class="n">df</span><span class="p">[</span><span class="s2">&quot;r_eff&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">r_eff</span>
+    <span class="n">df</span><span class="o">.</span><span class="n">to_csv</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">header</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">sep</span><span class="o">=</span><span class="s2">&quot;</span><span class="se">\t</span><span class="s2">&quot;</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="_save_xyz_tracers">
+<a class="viewcode-back" href="../../../reference/voidfindertk.core.cleaners.html#voidfindertk.core.cleaners._save_xyz_tracers">[docs]</a>
+<span class="k">def</span> <span class="nf">_save_xyz_tracers</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">box</span><span class="p">,</span> <span class="n">path</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Save x,y,z coordinates from box into a file.</span>
+
+<span class="sd">    Save x, y, and z coordinates from a box object to a tab-separated values</span>
+<span class="sd">    file.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    box : object</span>
+<span class="sd">        An object with attributes `x`, `y`, and `z`, each of which should have</span>
+<span class="sd">        a `value` attribute that is an array-like sequence of coordinates.</span>
+
+<span class="sd">    path : str</span>
+<span class="sd">        The file path where the tab-separated values file will be saved.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    None</span>
+<span class="sd">        This function does not return any value.</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    The output file will have columns for x, y, and z coordinates, separated</span>
+<span class="sd">    by tabs. The file will not include an index or header row.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">x</span> <span class="o">=</span> <span class="n">box</span><span class="o">.</span><span class="n">arr_</span><span class="o">.</span><span class="n">x</span>
+    <span class="n">y</span> <span class="o">=</span> <span class="n">box</span><span class="o">.</span><span class="n">arr_</span><span class="o">.</span><span class="n">y</span>
+    <span class="n">z</span> <span class="o">=</span> <span class="n">box</span><span class="o">.</span><span class="n">arr_</span><span class="o">.</span><span class="n">z</span>
+    <span class="n">xyz</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">column_stack</span><span class="p">((</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">z</span><span class="p">))</span>
+    <span class="n">df</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span><span class="n">xyz</span><span class="p">)</span>
+    <span class="n">df</span><span class="o">.</span><span class="n">to_csv</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">header</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">sep</span><span class="o">=</span><span class="s2">&quot;</span><span class="se">\t</span><span class="s2">&quot;</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="_read_cleaned_catalogue">
+<a class="viewcode-back" href="../../../reference/voidfindertk.core.cleaners.html#voidfindertk.core.cleaners._read_cleaned_catalogue">[docs]</a>
+<span class="k">def</span> <span class="nf">_read_cleaned_catalogue</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">cleaned_catalogue_path</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Reads a void cleaned catalogue located in cleaned_catalogue_path and \</span>
+<span class="sd">    returns the asociated center and radius.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">        cleaned_catalogue_path : str</span>
+<span class="sd">            Path to te location of the catalgue file.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">        center, radius : tuple</span>
+<span class="sd">        center : array of (x,y,z) positions of centers of voids</span>
+<span class="sd">        radius : array of radius of voids.</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">        param value in names is one of : [DensityContrast, CentralDensity]</span>
+<span class="sd">        and this depends on ol_crit selected in parameters</span>
+<span class="sd">        _cbl_cleaner_interface</span>
+
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">df</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span>
+        <span class="n">cleaned_catalogue_path</span><span class="p">,</span>
+        <span class="n">delim_whitespace</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+        <span class="n">names</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;x&quot;</span><span class="p">,</span> <span class="s2">&quot;y&quot;</span><span class="p">,</span> <span class="s2">&quot;z&quot;</span><span class="p">,</span> <span class="s2">&quot;rad&quot;</span><span class="p">,</span> <span class="s2">&quot;param&quot;</span><span class="p">],</span>
+    <span class="p">)</span>
+    <span class="n">center</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">df</span><span class="p">[[</span><span class="s2">&quot;x&quot;</span><span class="p">,</span> <span class="s2">&quot;y&quot;</span><span class="p">,</span> <span class="s2">&quot;z&quot;</span><span class="p">]])</span>
+    <span class="n">radius</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">df</span><span class="p">[</span><span class="s2">&quot;rad&quot;</span><span class="p">])</span>
+    <span class="k">return</span> <span class="n">center</span><span class="p">,</span> <span class="n">radius</span></div>
+
+</pre></div>
+
+           </div>
+          </div>
+          <footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2025, Federico Bustillos.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

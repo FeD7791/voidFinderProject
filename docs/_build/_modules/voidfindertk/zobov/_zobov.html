@@ -1,0 +1,608 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../../../">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>voidfindertk.zobov._zobov &mdash; voidfindertk 0.0.1 documentation</title>
+      <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=80d5e7a1" />
+      <link rel="stylesheet" type="text/css" href="../../../_static/css/theme.css?v=e59714d7" />
+
+  
+      <script src="../../../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../../../_static/documentation_options.js?v=d45e8c67"></script>
+      <script src="../../../_static/doctools.js?v=9bcbadda"></script>
+      <script src="../../../_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
+    <script src="../../../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../../../genindex.html" />
+    <link rel="search" title="Search" href="../../../search.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../../../index.html" class="icon icon-home">
+            voidfindertk
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../../../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Contents:</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../reference/modules.html">voidfindertk</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Tutorials</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../notebooks/installation.html">Installation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../notebooks/installation.html#Setting-path-files">Setting path files</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../notebooks/installation.html#Installation-assistant-for-cbl-interface.">Installation assistant for cbl interface.</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../notebooks/application_tutorial.html">Bulding input object Box</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../notebooks/application_tutorial.html#Building-the-Void-Finder-model">Building the Void Finder model</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../notebooks/application_tutorial.html#Persist-and-recover-data-from-a-past-search">Persist and recover data from a past search</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../notebooks/application_tutorial.html#Model-exploration">Model exploration</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../notebooks/application_tutorial.html#Perform-Statistics-with-the-found-voids">Perform Statistics with the found voids</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../notebooks/application_tutorial.html#Finding-radius-and-cleaning-in-a-sophisticated-way.">Finding radius and cleaning in a sophisticated way.</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../../../index.html">voidfindertk</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../../../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="../../index.html">Module code</a></li>
+      <li class="breadcrumb-item active">voidfindertk.zobov._zobov</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <h1>Source code for voidfindertk.zobov._zobov</h1><div class="highlight"><pre>
+<span></span><span class="ch">#!/usr/bin/env python3</span>
+<span class="c1"># -*- coding: utf-8 -*-</span>
+<span class="c1"># Copyright (c) 2023 - 2024, Bustillos Federico, Gualpa Sebastian, Cabral Juan,</span>
+<span class="c1">#                            Paz Dante, Ruiz Andres, Correa Carlos</span>
+<span class="c1"># License: MIT</span>
+<span class="c1"># Full Text: https://github.com/FeD7791/voidFinderProject/blob/dev/LICENSE.txt</span>
+<span class="c1"># All rights reserved.</span>
+
+<span class="c1"># =============================================================================</span>
+<span class="c1"># DOCS</span>
+<span class="c1"># =============================================================================</span>
+
+<span class="sd">&quot;&quot;&quot;Module that holds functions and methods that are used to run the ZOBOV \</span>
+<span class="sd">python wrapper methods in a coherent step by step.&quot;&quot;&quot;</span>
+
+<span class="c1"># =============================================================================</span>
+<span class="c1"># IMPORTS</span>
+<span class="c1"># =============================================================================</span>
+
+<span class="kn">import</span> <span class="nn">datetime</span> <span class="k">as</span> <span class="nn">dt</span>
+<span class="kn">import</span> <span class="nn">os</span>
+<span class="kn">import</span> <span class="nn">pathlib</span>
+<span class="kn">import</span> <span class="nn">shutil</span>
+<span class="kn">import</span> <span class="nn">tempfile</span>
+
+<span class="kn">import</span> <span class="nn">attr</span>
+
+<span class="kn">import</span> <span class="nn">numpy</span> <span class="k">as</span> <span class="nn">np</span>
+
+<span class="kn">import</span> <span class="nn">pandas</span> <span class="k">as</span> <span class="nn">pd</span>
+
+<span class="kn">from</span> <span class="nn">.</span> <span class="kn">import</span> <span class="n">_zb_postprocessing</span>
+<span class="kn">from</span> <span class="nn">.</span> <span class="kn">import</span> <span class="n">_zb_wrapper</span> <span class="k">as</span> <span class="n">_wrap</span>
+<span class="kn">from</span> <span class="nn">..core</span> <span class="kn">import</span> <span class="n">VoidFinderABC</span>
+<span class="kn">from</span> <span class="nn">..settings</span> <span class="kn">import</span> <span class="n">SETTINGS</span>
+
+<span class="c1"># =============================================================================</span>
+<span class="c1"># HELPER CLASSES</span>
+<span class="c1"># =============================================================================</span>
+
+
+<div class="viewcode-block" id="Names">
+<a class="viewcode-back" href="../../../reference/voidfindertk.zobov.html#voidfindertk.zobov.Names">[docs]</a>
+<span class="nd">@attr</span><span class="o">.</span><span class="n">define</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">class</span> <span class="nc">Names</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Holds Names to suffix inputs for files created using ZOBOV.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">        OUTPUT_VOZINIT : str</span>
+<span class="sd">        Suffix of the name used as vozinit input.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="n">OUTPUT_VOZINIT</span> <span class="o">=</span> <span class="s2">&quot;output_vozinit&quot;</span>
+    <span class="n">OUTPUT_JOZOV_VOIDS</span> <span class="o">=</span> <span class="s2">&quot;output_txt&quot;</span>
+    <span class="n">PARTICLES_IN_ZONES</span> <span class="o">=</span> <span class="s2">&quot;part_vs_zone&quot;</span>
+    <span class="n">ZONES_IN_VOID</span> <span class="o">=</span> <span class="s2">&quot;zones_vs_voids&quot;</span></div>
+
+
+
+<span class="nd">@attr</span><span class="o">.</span><span class="n">define</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">class</span> <span class="nc">_Files</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Names of the Box parsed to raw files.</span>
+
+<span class="sd">    These files are parsed and saved with the same names (see write_input</span>
+<span class="sd">    module in _wrapper).</span>
+
+<span class="sd">    Attributes</span>
+<span class="sd">    ----------</span>
+<span class="sd">    TRACERS_RAW : str</span>
+<span class="sd">        Name of the raw file for tracers.</span>
+<span class="sd">    TRACERS_TXT : str</span>
+<span class="sd">        Name of the ASCII text file for tracers.</span>
+<span class="sd">    PARTICLES_VS_ZONES_RAW : str</span>
+<span class="sd">        Name of the raw file for particles in zones.</span>
+<span class="sd">    PARTICLES_VS_ZONES_ASCII : str</span>
+<span class="sd">        Name of the ASCII text file for particles in zones.</span>
+<span class="sd">    OUTPUT_JOZOV_VOIDS_DAT : str</span>
+<span class="sd">        Name of the raw file for output from JOZOV regarding voids.</span>
+<span class="sd">    ZONES_VS_VOID_RAW : str</span>
+<span class="sd">        Name of the raw file for zones in voids.</span>
+<span class="sd">    ZONES_VS_VOID_ASCII : str</span>
+<span class="sd">        Name of the ASCII text file for zones in voids.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="n">TRACERS_RAW</span> <span class="o">=</span> <span class="s2">&quot;tracers_zobov.raw&quot;</span>
+    <span class="n">TRACERS_TXT</span> <span class="o">=</span> <span class="s2">&quot;tracers_zobov.txt&quot;</span>
+    <span class="n">PARTICLES_VS_ZONES_RAW</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">Names</span><span class="o">.</span><span class="n">PARTICLES_IN_ZONES</span><span class="si">}</span><span class="s2">.dat&quot;</span>
+    <span class="n">PARTICLES_VS_ZONES_ASCII</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">Names</span><span class="o">.</span><span class="n">PARTICLES_IN_ZONES</span><span class="si">}</span><span class="s2">_ascii.txt&quot;</span>
+    <span class="n">OUTPUT_JOZOV_VOIDS_DAT</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">Names</span><span class="o">.</span><span class="n">OUTPUT_JOZOV_VOIDS</span><span class="si">}</span><span class="s2">.dat&quot;</span>
+    <span class="n">ZONES_VS_VOID_RAW</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">Names</span><span class="o">.</span><span class="n">ZONES_IN_VOID</span><span class="si">}</span><span class="s2">.dat&quot;</span>
+    <span class="n">ZONES_VS_VOID_ASCII</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">Names</span><span class="o">.</span><span class="n">ZONES_IN_VOID</span><span class="si">}</span><span class="s2">_ascii.txt&quot;</span>
+
+
+<span class="nd">@attr</span><span class="o">.</span><span class="n">define</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">class</span> <span class="nc">_ExecutableNames</span><span class="p">:</span>
+    <span class="n">ZOBOV_LOADER_BIN</span> <span class="o">=</span> <span class="s2">&quot;zobov_loader.so&quot;</span>
+    <span class="n">TRACERS_IN_ZONES_BIN</span> <span class="o">=</span> <span class="s2">&quot;tracers_in_zones.so&quot;</span>
+    <span class="n">ZONES_IN_VOIDS_BIN</span> <span class="o">=</span> <span class="s2">&quot;zones_in_void.so&quot;</span>
+
+
+<span class="nd">@attr</span><span class="o">.</span><span class="n">define</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">class</span> <span class="nc">_Paths</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Class that holds paths of reference to the current file and ZOBOV&#39;s\</span>
+<span class="sd">    source directory.</span>
+
+<span class="sd">    Attributes</span>
+<span class="sd">    ----------</span>
+<span class="sd">    ZOBOV : pathlib.Path</span>
+<span class="sd">        Path to the src folder of ZOBOV.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="n">CURRENT_FILE_PATH</span> <span class="o">=</span> <span class="n">executable_path</span> <span class="o">=</span> <span class="n">pathlib</span><span class="o">.</span><span class="n">Path</span><span class="p">(</span>
+        <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">abspath</span><span class="p">(</span><span class="vm">__file__</span><span class="p">)</span>
+    <span class="p">)</span><span class="o">.</span><span class="n">parent</span>
+    <span class="n">ZOBOV</span> <span class="o">=</span> <span class="n">pathlib</span><span class="o">.</span><span class="n">Path</span><span class="p">(</span><span class="n">SETTINGS</span><span class="o">.</span><span class="n">zobov_path</span><span class="p">)</span>
+    <span class="n">SO_PATHS</span> <span class="o">=</span> <span class="n">ZOBOV</span> <span class="o">/</span> <span class="s2">&quot;src&quot;</span>
+
+
+<span class="c1"># =============================================================================</span>
+<span class="c1"># FINDER</span>
+<span class="c1"># =============================================================================</span>
+
+
+<div class="viewcode-block" id="ZobovVF">
+<a class="viewcode-back" href="../../../reference/voidfindertk.zobov.html#voidfindertk.zobov.ZobovVF">[docs]</a>
+<span class="nd">@attr</span><span class="o">.</span><span class="n">define</span>
+<span class="k">class</span> <span class="nc">ZobovVF</span><span class="p">(</span><span class="n">VoidFinderABC</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    ZobovVF class for running ZOBOV Void Finder.</span>
+
+<span class="sd">    This class provides methods to preprocess data and execute the ZOBOV</span>
+<span class="sd">    Void Finder algorithm on a given data box.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    buffer_size : float, optional</span>
+<span class="sd">        Buffer size for ZOBOV (default is 0.08). The buffer size sets the size</span>
+<span class="sd">        in units such that the box size of the data cube is 1, of the buffer</span>
+<span class="sd">        around each sub-box when calculating the Voronoi diagram.</span>
+<span class="sd">    box_size : int, optional</span>
+<span class="sd">        Range of positions of particles in each dimension (default is 500).</span>
+<span class="sd">    number_of_divisions : int, optional</span>
+<span class="sd">        Number of divisions in each dimension of the box (default is 2).</span>
+<span class="sd">    density_threshold : float (0&lt; density_threshold &lt;1), optional</span>
+<span class="sd">        Limits the growth in density of a Void in density_threshold*mean,</span>
+<span class="sd">        where mean is the mean density of the box. A value of 0.2 is</span>
+<span class="sd">        equivalent to a density contrast of -0.8.</span>
+<span class="sd">        (default is 0.2)</span>
+<span class="sd">    zobov_path : str or None, optional</span>
+<span class="sd">        Path to ZOBOV executable (default is None, uses internal path).</span>
+<span class="sd">    workdir : str or None, optional</span>
+<span class="sd">        Temporary working directory path (default is None, creates a new temp</span>
+<span class="sd">        directory).</span>
+<span class="sd">    workdir_clean : bool, optional</span>
+<span class="sd">        Whether to clean up the working directory on deletion (default is</span>
+<span class="sd">        False).</span>
+<span class="sd">    dtype : numpy.dtype, optional</span>
+<span class="sd">        Data type used for computations (default is np.float32).</span>
+<span class="sd">    center_method : str {&quot;barycentre&quot;, &quot;core_particle&quot;}, default=&quot;barycentre&quot;.</span>
+<span class="sd">        Selects the kind of center to be asociated to the final output. If</span>
+<span class="sd">        barycentre is selected, (x,y,z) coordinates of centers will be</span>
+<span class="sd">        asociated to centers gotten from the weighted sum of the volumes of</span>
+<span class="sd">        voronoi cells asociated to a void. If core_particle is selected then</span>
+<span class="sd">        the centers (x,y,z) coordinates will be asociated to the positions of</span>
+<span class="sd">        the core particles in the watershed density algorythm.</span>
+
+
+<span class="sd">    Methods</span>
+<span class="sd">    -------</span>
+<span class="sd">    preprocess(box)</span>
+<span class="sd">        Placeholder method for data preprocessing.</span>
+<span class="sd">    model_find(box)</span>
+<span class="sd">        Executes the ZOBOV Void Finder algorithm on the provided    Box</span>
+<span class="sd">        object.</span>
+<span class="sd">        This step follows these steps:</span>
+<span class="sd">            1. Build the input data from the input box. This step will parse</span>
+<span class="sd">            the box data to a raw file that the next step needs</span>
+<span class="sd">            2. Run ZOBOV&#39;s vozinit executable using the input params and the</span>
+<span class="sd">            tracers input file build in the last step. As the process ends</span>
+<span class="sd">            an script file will be created (see run_vozinit).</span>
+<span class="sd">            3. In this step the mentioned script will be run. It will result</span>
+<span class="sd">            in the output of volume and adjacency files (see run_voztie).</span>
+<span class="sd">            4. This step will run ZOBOV&#39;s jozov executable (see run_jozov)</span>
+<span class="sd">            This step will result in the output of three files:</span>
+<span class="sd">                - part_vs_zone.dat : Raw File containing the particles inside</span>
+<span class="sd">                zones (see run_jozov)</span>
+<span class="sd">                - zones_vsvoids.dat : Raw File containing the zones inside</span>
+<span class="sd">                voids (see run_jozov)</span>
+<span class="sd">                - output_txt.dat : Ascii File containing the voids properties</span>
+<span class="sd">                (see run_jozov)</span>
+<span class="sd">            5. This step will create the object Voids that contains the voids</span>
+<span class="sd">            foud by the method and their properties.</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    The ZOBOV Void Finder is executed in several steps including VOZINIT,</span>
+<span class="sd">    VOZSTEP, and JOZOV.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="n">_buffer_size</span> <span class="o">=</span> <span class="n">attr</span><span class="o">.</span><span class="n">field</span><span class="p">(</span><span class="n">default</span><span class="o">=</span><span class="mf">0.08</span><span class="p">,</span> <span class="n">alias</span><span class="o">=</span><span class="s2">&quot;buffer_size&quot;</span><span class="p">)</span>
+    <span class="n">_box_size</span> <span class="o">=</span> <span class="n">attr</span><span class="o">.</span><span class="n">field</span><span class="p">(</span><span class="n">default</span><span class="o">=</span><span class="mi">500</span><span class="p">,</span> <span class="n">alias</span><span class="o">=</span><span class="s2">&quot;box_size&quot;</span><span class="p">)</span>
+    <span class="n">_number_of_divisions</span> <span class="o">=</span> <span class="n">attr</span><span class="o">.</span><span class="n">field</span><span class="p">(</span><span class="n">default</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">alias</span><span class="o">=</span><span class="s2">&quot;number_of_divisions&quot;</span><span class="p">)</span>
+    <span class="n">_density_threshold</span> <span class="o">=</span> <span class="n">attr</span><span class="o">.</span><span class="n">field</span><span class="p">(</span><span class="n">default</span><span class="o">=</span><span class="mf">0.2</span><span class="p">,</span> <span class="n">alias</span><span class="o">=</span><span class="s2">&quot;density_threshold&quot;</span><span class="p">)</span>
+    <span class="n">_zobov_path</span> <span class="o">=</span> <span class="n">attr</span><span class="o">.</span><span class="n">field</span><span class="p">(</span><span class="n">default</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">alias</span><span class="o">=</span><span class="s2">&quot;zobov_path&quot;</span><span class="p">)</span>
+    <span class="n">_workdir</span> <span class="o">=</span> <span class="n">attr</span><span class="o">.</span><span class="n">field</span><span class="p">(</span><span class="n">default</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">alias</span><span class="o">=</span><span class="s2">&quot;workdir&quot;</span><span class="p">)</span>
+    <span class="n">_workdir_clean</span> <span class="o">=</span> <span class="n">attr</span><span class="o">.</span><span class="n">field</span><span class="p">(</span><span class="n">default</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">alias</span><span class="o">=</span><span class="s2">&quot;workdir_clean&quot;</span><span class="p">)</span>
+    <span class="n">_dtype</span> <span class="o">=</span> <span class="n">attr</span><span class="o">.</span><span class="n">field</span><span class="p">(</span><span class="n">default</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">,</span> <span class="n">alias</span><span class="o">=</span><span class="s2">&quot;dtype&quot;</span><span class="p">)</span>
+    <span class="n">_center_method</span> <span class="o">=</span> <span class="n">attr</span><span class="o">.</span><span class="n">field</span><span class="p">(</span><span class="n">default</span><span class="o">=</span><span class="s2">&quot;barycentre&quot;</span><span class="p">,</span> <span class="n">alias</span><span class="o">=</span><span class="s2">&quot;center_method&quot;</span><span class="p">)</span>
+
+    <span class="k">def</span> <span class="nf">__attrs_post_init__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Post init Method.&quot;&quot;&quot;</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_zobov_path</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_zobov_path</span> <span class="o">=</span> <span class="n">_Paths</span><span class="o">.</span><span class="n">ZOBOV</span>
+
+        <span class="c1"># Create a workdir path to run ZOBOV</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_workdir</span> <span class="o">=</span> <span class="n">pathlib</span><span class="o">.</span><span class="n">Path</span><span class="p">(</span>
+            <span class="n">tempfile</span><span class="o">.</span><span class="n">mkdtemp</span><span class="p">(</span><span class="n">prefix</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;vftk_</span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">_&quot;</span><span class="p">)</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_workdir</span> <span class="ow">is</span> <span class="kc">None</span>
+            <span class="k">else</span> <span class="n">pathlib</span><span class="o">.</span><span class="n">Path</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">abspath</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_workdir</span><span class="p">))</span>
+        <span class="p">)</span>
+
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_center_method</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">[</span><span class="s2">&quot;barycentre&quot;</span><span class="p">,</span> <span class="s2">&quot;core_particle&quot;</span><span class="p">]:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;This is not a valid center_method&quot;</span><span class="p">)</span>
+
+    <span class="c1"># PROPERTIES ==============================================================</span>
+    <span class="nd">@property</span>
+    <span class="k">def</span> <span class="nf">buffer_size</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Return the buffer size for the ZOBOV void finder.&quot;&quot;&quot;</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_buffer_size</span>
+
+    <span class="nd">@property</span>
+    <span class="k">def</span> <span class="nf">box_size</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Return the size of the box for particle positions.&quot;&quot;&quot;</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_box_size</span>
+
+    <span class="nd">@property</span>
+    <span class="k">def</span> <span class="nf">number_of_divisions</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Return the number of divisions in each dimension of the box.&quot;&quot;&quot;</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_number_of_divisions</span>
+
+    <span class="nd">@property</span>
+    <span class="k">def</span> <span class="nf">ensity_threshold</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Return the density threshold for void growth.&quot;&quot;&quot;</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_density_threshold</span>
+
+    <span class="nd">@property</span>
+    <span class="k">def</span> <span class="nf">zobov_path</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Return the path to the ZOBOV executable.&quot;&quot;&quot;</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_zobov_path</span>
+
+    <span class="nd">@property</span>
+    <span class="k">def</span> <span class="nf">workdir</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Return the temporary working directory path.&quot;&quot;&quot;</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_workdir</span>
+
+    <span class="nd">@property</span>
+    <span class="k">def</span> <span class="nf">workdir_clean</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Return whether to clean up the working directory on deletion.&quot;&quot;&quot;</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_workdir_clean</span>
+
+    <span class="nd">@property</span>
+    <span class="k">def</span> <span class="nf">dtype</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Return the data type used for computations.&quot;&quot;&quot;</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_dtype</span>
+
+    <span class="nd">@property</span>
+    <span class="k">def</span> <span class="nf">center_method</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Return the centre calculation method.&quot;&quot;&quot;</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_center_method</span>
+
+    <span class="c1"># INTERNAL ================================================================</span>
+
+<div class="viewcode-block" id="ZobovVF._create_run_work_dir">
+<a class="viewcode-back" href="../../../reference/voidfindertk.zobov.html#voidfindertk.zobov.ZobovVF._create_run_work_dir">[docs]</a>
+    <span class="k">def</span> <span class="nf">_create_run_work_dir</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        Create a temporary directory for the current run.</span>
+
+<span class="sd">        This method will create a temporal directory inside the working</span>
+<span class="sd">        directory of the ZobovVF class workdir.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        pathlib.Path</span>
+<span class="sd">            Path of the working directory for the current run.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="n">timestamp</span> <span class="o">=</span> <span class="n">dt</span><span class="o">.</span><span class="n">datetime</span><span class="o">.</span><span class="n">now</span><span class="p">(</span><span class="n">dt</span><span class="o">.</span><span class="n">timezone</span><span class="o">.</span><span class="n">utc</span><span class="p">)</span><span class="o">.</span><span class="n">isoformat</span><span class="p">()</span>
+        <span class="n">run_work_dir</span> <span class="o">=</span> <span class="n">pathlib</span><span class="o">.</span><span class="n">Path</span><span class="p">(</span>
+            <span class="n">tempfile</span><span class="o">.</span><span class="n">mkdtemp</span><span class="p">(</span><span class="n">suffix</span><span class="o">=</span><span class="n">timestamp</span><span class="p">,</span> <span class="nb">dir</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">workdir</span><span class="p">)</span>
+        <span class="p">)</span>
+        <span class="k">return</span> <span class="n">run_work_dir</span></div>
+
+
+    <span class="k">def</span> <span class="fm">__del__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        Clean up temporary resources when the object is deleted.</span>
+
+<span class="sd">        Destructor that cleans up the temporary working directory</span>
+<span class="sd">        if workdir_clean is True.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_workdir_clean</span><span class="p">:</span>
+            <span class="n">shutil</span><span class="o">.</span><span class="n">rmtree</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_workdir</span><span class="p">)</span>
+
+<div class="viewcode-block" id="ZobovVF.preprocess">
+<a class="viewcode-back" href="../../../reference/voidfindertk.zobov.html#voidfindertk.zobov.ZobovVF.preprocess">[docs]</a>
+    <span class="k">def</span> <span class="nf">preprocess</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">box</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        Preprocess the data contained in the Box object.</span>
+
+<span class="sd">        Placeholder method for data preprocessing.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        box : object</span>
+<span class="sd">            Box object containing data to be preprocessed.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        object</span>
+<span class="sd">            Preprocessed data.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">return</span> <span class="n">box</span></div>
+
+
+<div class="viewcode-block" id="ZobovVF.model_find">
+<a class="viewcode-back" href="../../../reference/voidfindertk.zobov.html#voidfindertk.zobov.ZobovVF.model_find">[docs]</a>
+    <span class="k">def</span> <span class="nf">model_find</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">box</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        Execute the ZOBOV Void Finder algorithm on the provided Box object.</span>
+
+<span class="sd">        The execution of ZOBOV involves: write box data into raw files, run</span>
+<span class="sd">        VOZINIT ---&gt; run VOZSTEP ---&gt; run JOZOV.For a detailed explanation of</span>
+<span class="sd">        each step see: _wrapper.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        box : object</span>
+<span class="sd">            Box object containing the data box to be analyzed.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="c1"># Retrieve box from Box object</span>
+        <span class="n">box</span> <span class="o">=</span> <span class="n">box</span>
+
+        <span class="c1"># create the sandbox</span>
+        <span class="n">run_work_dir</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_create_run_work_dir</span><span class="p">()</span>
+
+        <span class="c1"># the tracers files</span>
+        <span class="n">tracers_raw_file_path</span> <span class="o">=</span> <span class="n">run_work_dir</span> <span class="o">/</span> <span class="n">_Files</span><span class="o">.</span><span class="n">TRACERS_RAW</span>
+        <span class="n">tracers_txt_file_path</span> <span class="o">=</span> <span class="n">run_work_dir</span> <span class="o">/</span> <span class="n">_Files</span><span class="o">.</span><span class="n">TRACERS_TXT</span>
+
+        <span class="c1"># write the box in the files</span>
+
+        <span class="n">_wrap</span><span class="o">.</span><span class="n">write_input</span><span class="p">(</span>
+            <span class="n">box</span><span class="o">=</span><span class="n">box</span><span class="p">,</span>
+            <span class="n">path_executable</span><span class="o">=</span><span class="n">_Paths</span><span class="o">.</span><span class="n">CURRENT_FILE_PATH</span>
+            <span class="o">/</span> <span class="n">_ExecutableNames</span><span class="o">.</span><span class="n">ZOBOV_LOADER_BIN</span><span class="p">,</span>
+            <span class="n">raw_file_path</span><span class="o">=</span><span class="n">tracers_raw_file_path</span><span class="p">,</span>
+            <span class="n">txt_file_path</span><span class="o">=</span><span class="n">tracers_txt_file_path</span><span class="p">,</span>
+        <span class="p">)</span>
+
+        <span class="c1"># VOZINIT =============================================================</span>
+
+        <span class="n">_wrap</span><span class="o">.</span><span class="n">run_vozinit</span><span class="p">(</span>
+            <span class="n">vozinit_dir_path</span><span class="o">=</span><span class="n">pathlib</span><span class="o">.</span><span class="n">Path</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_zobov_path</span><span class="p">)</span> <span class="o">/</span> <span class="s2">&quot;src&quot;</span><span class="p">,</span>
+            <span class="n">input_file_path</span><span class="o">=</span><span class="n">tracers_raw_file_path</span><span class="p">,</span>
+            <span class="n">buffer_size</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">buffer_size</span><span class="p">,</span>
+            <span class="n">box_size</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">box_size</span><span class="p">,</span>
+            <span class="n">number_of_divisions</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">number_of_divisions</span><span class="p">,</span>
+            <span class="n">executable_name</span><span class="o">=</span><span class="n">Names</span><span class="o">.</span><span class="n">OUTPUT_VOZINIT</span><span class="p">,</span>
+            <span class="n">work_dir_path</span><span class="o">=</span><span class="n">run_work_dir</span><span class="p">,</span>
+        <span class="p">)</span>
+
+        <span class="c1"># VOZSTEP =============================================================</span>
+        <span class="c1"># This step is mandatory if VOZINIT was run before</span>
+
+        <span class="n">_wrap</span><span class="o">.</span><span class="n">run_voz_step</span><span class="p">(</span>
+            <span class="n">preprocess_dir_path</span><span class="o">=</span><span class="n">run_work_dir</span><span class="p">,</span>
+            <span class="n">executable_name</span><span class="o">=</span><span class="n">Names</span><span class="o">.</span><span class="n">OUTPUT_VOZINIT</span><span class="p">,</span>
+            <span class="n">work_dir_path</span><span class="o">=</span><span class="n">run_work_dir</span><span class="p">,</span>
+            <span class="n">voz_executables_path</span><span class="o">=</span><span class="n">pathlib</span><span class="o">.</span><span class="n">Path</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_zobov_path</span><span class="p">)</span> <span class="o">/</span> <span class="s2">&quot;src&quot;</span><span class="p">,</span>
+        <span class="p">)</span>
+
+        <span class="c1"># JOZOV ===============================================================</span>
+        <span class="n">_wrap</span><span class="o">.</span><span class="n">run_jozov</span><span class="p">(</span>
+            <span class="n">jozov_dir_path</span><span class="o">=</span><span class="n">pathlib</span><span class="o">.</span><span class="n">Path</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_zobov_path</span><span class="p">)</span> <span class="o">/</span> <span class="s2">&quot;src&quot;</span><span class="p">,</span>
+            <span class="n">executable_name</span><span class="o">=</span><span class="n">Names</span><span class="o">.</span><span class="n">OUTPUT_VOZINIT</span><span class="p">,</span>
+            <span class="n">output_name_particles_in_zones</span><span class="o">=</span><span class="n">Names</span><span class="o">.</span><span class="n">PARTICLES_IN_ZONES</span><span class="p">,</span>
+            <span class="n">output_name_zones_in_void</span><span class="o">=</span><span class="n">Names</span><span class="o">.</span><span class="n">ZONES_IN_VOID</span><span class="p">,</span>
+            <span class="n">output_name_text_file</span><span class="o">=</span><span class="n">Names</span><span class="o">.</span><span class="n">OUTPUT_JOZOV_VOIDS</span><span class="p">,</span>
+            <span class="n">density_threshold</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_density_threshold</span><span class="p">,</span>
+            <span class="n">work_dir_path</span><span class="o">=</span><span class="n">run_work_dir</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="k">return</span> <span class="p">{</span>
+            <span class="s2">&quot;run_work_dir&quot;</span><span class="p">:</span> <span class="n">run_work_dir</span><span class="p">,</span>
+            <span class="s2">&quot;box&quot;</span><span class="p">:</span> <span class="n">box</span><span class="p">,</span>
+        <span class="p">}</span></div>
+
+
+<div class="viewcode-block" id="ZobovVF.build_voids">
+<a class="viewcode-back" href="../../../reference/voidfindertk.zobov.html#voidfindertk.zobov.ZobovVF.build_voids">[docs]</a>
+    <span class="k">def</span> <span class="nf">build_voids</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">model_find_parameters</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        Build the final Voids object using specified model parameters.</span>
+
+<span class="sd">        This method is used to build the final object Voids (see Voids class</span>
+<span class="sd">        in this module). Each step will specify a mandatory attribute or</span>
+<span class="sd">        method of the Voids class.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        model_find_parameters : dict</span>
+<span class="sd">            The dictionary holds some relevant properties from the</span>
+<span class="sd">            model_find method (see model_find method within this class).</span>
+<span class="sd">            These properties are needed to run this module:</span>
+<span class="sd">            - run_work_dir: Directory path where the current run is</span>
+<span class="sd">            performed.</span>
+<span class="sd">            - box: Box object (see Box in box module) with the tracers</span>
+<span class="sd">            information.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        tuple</span>
+<span class="sd">            A tuple containing:</span>
+<span class="sd">            - tracers_in_voids: List of particles in each void.</span>
+<span class="sd">            - centers: Coordinates of the centers of the voids.</span>
+<span class="sd">            - extra: Dictionary with additional properties about the voids.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="c1"># Center Method:</span>
+        <span class="n">center_method</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_center_method</span>
+        <span class="c1"># Get current working directory</span>
+        <span class="n">run_work_dir</span> <span class="o">=</span> <span class="n">model_find_parameters</span><span class="p">[</span><span class="s2">&quot;run_work_dir&quot;</span><span class="p">]</span>
+        <span class="c1"># Get box</span>
+        <span class="n">box</span> <span class="o">=</span> <span class="n">model_find_parameters</span><span class="p">[</span><span class="s2">&quot;box&quot;</span><span class="p">]</span>
+        <span class="c1"># Get properties as dataframe</span>
+        <span class="n">df</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span>
+            <span class="n">run_work_dir</span> <span class="o">/</span> <span class="n">_Files</span><span class="o">.</span><span class="n">OUTPUT_JOZOV_VOIDS_DAT</span><span class="p">,</span>
+            <span class="n">delim_whitespace</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+            <span class="n">header</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="c1"># Process 1:</span>
+        <span class="c1"># a) Parse tracers in zones raw file in the work directory</span>
+        <span class="n">_zb_postprocessing</span><span class="o">.</span><span class="n">parse_tracers_in_zones_output</span><span class="p">(</span>
+            <span class="n">executable_path</span><span class="o">=</span><span class="n">_Paths</span><span class="o">.</span><span class="n">CURRENT_FILE_PATH</span>
+            <span class="o">/</span> <span class="n">_ExecutableNames</span><span class="o">.</span><span class="n">TRACERS_IN_ZONES_BIN</span><span class="p">,</span>
+            <span class="n">input_file_path</span><span class="o">=</span><span class="n">run_work_dir</span> <span class="o">/</span> <span class="n">_Files</span><span class="o">.</span><span class="n">PARTICLES_VS_ZONES_RAW</span><span class="p">,</span>
+            <span class="n">output_file_path</span><span class="o">=</span><span class="n">run_work_dir</span> <span class="o">/</span> <span class="n">_Files</span><span class="o">.</span><span class="n">PARTICLES_VS_ZONES_ASCII</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="c1"># b) Parse zones in voids raw file in the work directory</span>
+        <span class="n">_zb_postprocessing</span><span class="o">.</span><span class="n">parse_zones_in_void_output</span><span class="p">(</span>
+            <span class="n">executable_path</span><span class="o">=</span><span class="n">_Paths</span><span class="o">.</span><span class="n">CURRENT_FILE_PATH</span>
+            <span class="o">/</span> <span class="n">_ExecutableNames</span><span class="o">.</span><span class="n">ZONES_IN_VOIDS_BIN</span><span class="p">,</span>
+            <span class="n">input_file_path</span><span class="o">=</span><span class="n">run_work_dir</span> <span class="o">/</span> <span class="n">_Files</span><span class="o">.</span><span class="n">ZONES_VS_VOID_RAW</span><span class="p">,</span>
+            <span class="n">output_file_path</span><span class="o">=</span><span class="n">run_work_dir</span> <span class="o">/</span> <span class="n">_Files</span><span class="o">.</span><span class="n">ZONES_VS_VOID_ASCII</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="c1"># Process 2:</span>
+        <span class="c1"># a) Get Tracers in voids</span>
+        <span class="c1"># tinv stands for tracers in voids</span>
+        <span class="n">prop_df</span><span class="p">,</span> <span class="n">tracers_in_voids</span> <span class="o">=</span> <span class="n">_zb_postprocessing</span><span class="o">.</span><span class="n">get_tracers_in_voids</span><span class="p">(</span>
+            <span class="n">properties_dataframe</span><span class="o">=</span><span class="n">df</span><span class="p">,</span>
+            <span class="n">tracers_in_zones_path</span><span class="o">=</span><span class="p">(</span>
+                <span class="n">run_work_dir</span> <span class="o">/</span> <span class="n">_Files</span><span class="o">.</span><span class="n">PARTICLES_VS_ZONES_ASCII</span>
+            <span class="p">),</span>
+            <span class="n">zones_in_void_path</span><span class="o">=</span><span class="n">run_work_dir</span> <span class="o">/</span> <span class="n">_Files</span><span class="o">.</span><span class="n">ZONES_VS_VOID_ASCII</span><span class="p">,</span>
+        <span class="p">)</span>
+
+        <span class="c1"># c) Create extra</span>
+        <span class="n">extra</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="s2">&quot;zobov_path&quot;</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_zobov_path</span><span class="p">,</span>
+            <span class="s2">&quot;properties&quot;</span><span class="p">:</span> <span class="n">prop_df</span><span class="p">,</span>
+            <span class="s2">&quot;files_directory_path&quot;</span><span class="p">:</span> <span class="n">run_work_dir</span><span class="p">,</span>
+        <span class="p">}</span>
+
+        <span class="c1"># d) Get centers</span>
+        <span class="k">if</span> <span class="n">center_method</span> <span class="o">==</span> <span class="s2">&quot;barycentre&quot;</span><span class="p">:</span>
+            <span class="n">barycentre</span> <span class="o">=</span> <span class="n">_zb_postprocessing</span><span class="o">.</span><span class="n">get_center_method</span><span class="p">(</span><span class="s2">&quot;barycentre&quot;</span><span class="p">)</span>
+            <span class="n">centers</span> <span class="o">=</span> <span class="n">barycentre</span><span class="p">(</span>
+                <span class="n">tracers_volumes_file_path</span><span class="o">=</span><span class="p">(</span>
+                    <span class="n">run_work_dir</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">&quot;vol</span><span class="si">{</span><span class="n">Names</span><span class="o">.</span><span class="n">OUTPUT_VOZINIT</span><span class="si">}</span><span class="s2">.dat&quot;</span>
+                <span class="p">),</span>
+                <span class="n">tracers_in_voids</span><span class="o">=</span><span class="n">tracers_in_voids</span><span class="p">,</span>
+                <span class="n">box</span><span class="o">=</span><span class="n">box</span><span class="p">,</span>
+            <span class="p">)</span>
+        <span class="k">elif</span> <span class="n">center_method</span> <span class="o">==</span> <span class="s2">&quot;core_particle&quot;</span><span class="p">:</span>
+            <span class="n">core_particle</span> <span class="o">=</span> <span class="n">_zb_postprocessing</span><span class="o">.</span><span class="n">get_center_method</span><span class="p">(</span>
+                <span class="s2">&quot;core_particle&quot;</span>
+            <span class="p">)</span>
+            <span class="n">centers</span> <span class="o">=</span> <span class="n">core_particle</span><span class="p">(</span><span class="n">properties_df</span><span class="o">=</span><span class="n">prop_df</span><span class="p">,</span> <span class="n">box</span><span class="o">=</span><span class="n">box</span><span class="p">)</span>
+
+        <span class="k">return</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">tracers_in_voids</span><span class="p">),</span> <span class="n">centers</span><span class="p">,</span> <span class="n">extra</span></div>
+</div>
+
+</pre></div>
+
+           </div>
+          </div>
+          <footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2025, Federico Bustillos.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

@@ -63,9 +63,7 @@ def test_void_size_function(build_box_with_eq_voids, find_bubble_neighbors):
     )
     plotter = plot_acc.VoidPlotter(v)
 
-    ax = plotter.void_size_function(
-        vsf_kws={"radius": rad * np.ones(len(centers))}
-    )
+    ax = plotter.void_size_function(radius=rad * np.ones(len(centers)))
 
     # Assert that the plot was created and labels are set correctly
     # assert ax.get_xlabel() == r"$log_{10}(R)$R in unit"

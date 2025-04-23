@@ -1,0 +1,468 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../../../">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>voidfindertk.datasets.spherical_cloud &mdash; voidfindertk 0.0.1 documentation</title>
+      <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=80d5e7a1" />
+      <link rel="stylesheet" type="text/css" href="../../../_static/css/theme.css?v=e59714d7" />
+
+  
+      <script src="../../../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../../../_static/documentation_options.js?v=d45e8c67"></script>
+      <script src="../../../_static/doctools.js?v=9bcbadda"></script>
+      <script src="../../../_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
+    <script src="../../../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../../../genindex.html" />
+    <link rel="search" title="Search" href="../../../search.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../../../index.html" class="icon icon-home">
+            voidfindertk
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../../../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Contents:</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../reference/modules.html">voidfindertk</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Tutorials</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../notebooks/installation.html">Installation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../notebooks/installation.html#Setting-path-files">Setting path files</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../notebooks/installation.html#Installation-assistant-for-cbl-interface.">Installation assistant for cbl interface.</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../notebooks/application_tutorial.html">Bulding input object Box</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../notebooks/application_tutorial.html#Building-the-Void-Finder-model">Building the Void Finder model</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../notebooks/application_tutorial.html#Persist-and-recover-data-from-a-past-search">Persist and recover data from a past search</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../notebooks/application_tutorial.html#Model-exploration">Model exploration</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../notebooks/application_tutorial.html#Perform-Statistics-with-the-found-voids">Perform Statistics with the found voids</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../notebooks/application_tutorial.html#Finding-radius-and-cleaning-in-a-sophisticated-way.">Finding radius and cleaning in a sophisticated way.</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../../../index.html">voidfindertk</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../../../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="../../index.html">Module code</a></li>
+      <li class="breadcrumb-item active">voidfindertk.datasets.spherical_cloud</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <h1>Source code for voidfindertk.datasets.spherical_cloud</h1><div class="highlight"><pre>
+<span></span><span class="ch">#!/usr/bin/env python3</span>
+<span class="c1"># -*- coding: utf-8 -*-</span>
+<span class="c1"># Copyright (c) 2023 - 2024, Bustillos Federico, Gualpa Sebastian, Cabral Juan,</span>
+<span class="c1">#                            Paz Dante, Ruiz Andres, Correa Carlos</span>
+<span class="c1"># License: MIT</span>
+<span class="c1"># Full Text: https://github.com/FeD7791/voidFinderProject/blob/dev/LICENSE.txt</span>
+<span class="c1"># All rights reserved.</span>
+
+<span class="sd">&quot;&quot;&quot;Cloud with voids builder utility.&quot;&quot;&quot;</span>
+
+<span class="c1"># =============================================================================</span>
+<span class="c1"># IMPORTS</span>
+<span class="c1"># =============================================================================</span>
+
+<span class="kn">import</span> <span class="nn">grispy</span> <span class="k">as</span> <span class="nn">gsp</span>
+
+<span class="kn">import</span> <span class="nn">numpy</span> <span class="k">as</span> <span class="nn">np</span>
+
+<span class="c1"># =============================================================================</span>
+<span class="c1"># FUNCTIONS</span>
+<span class="c1"># =============================================================================</span>
+
+
+<div class="viewcode-block" id="_dens_gen">
+<a class="viewcode-back" href="../../../reference/voidfindertk.datasets.spherical_cloud.html#voidfindertk.datasets.spherical_cloud._dens_gen">[docs]</a>
+<span class="k">def</span> <span class="nf">_dens_gen</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">center</span><span class="p">,</span> <span class="n">rad</span><span class="p">,</span> <span class="n">n_points</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Generate random points uniformly distributed within a spherical volume.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    seed : int, optional</span>
+<span class="sd">        Seed for the random number generator. Default is 2.</span>
+<span class="sd">    center : array_like, shape (3,)</span>
+<span class="sd">        The x, y, z coordinates of the center of the spherical volume.</span>
+<span class="sd">    rad : float</span>
+<span class="sd">        The radius of the spherical volume within which the points will be</span>
+<span class="sd">        generated.</span>
+<span class="sd">    n_points : int</span>
+<span class="sd">        The number of random points to generate.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    xyz : ndarray, shape (3, n_points)</span>
+<span class="sd">        An array of shape (3, n_points) where each column represents the</span>
+<span class="sd">        x, y, z coordinates of a generated point.</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    The generated points are uniformly distributed in a spherical shell with</span>
+<span class="sd">    the specified radius and centered at the provided coordinates.</span>
+
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="c1"># generate_random_tracers_on_spherical_volume</span>
+    <span class="n">rng</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="n">seed</span><span class="o">=</span><span class="n">seed</span><span class="p">)</span>
+
+    <span class="n">theta</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">uniform</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="p">(</span><span class="n">n_points</span><span class="p">,</span> <span class="mi">1</span><span class="p">))</span>
+
+    <span class="n">phi</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">uniform</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="p">(</span><span class="n">n_points</span><span class="p">,</span> <span class="mi">1</span><span class="p">))</span>
+    <span class="n">radii</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">uniform</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">rad</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="p">(</span><span class="n">n_points</span><span class="p">,</span> <span class="mi">1</span><span class="p">))</span>
+    <span class="n">x</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ravel</span><span class="p">(</span><span class="n">center</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">+</span> <span class="n">radii</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">sin</span><span class="p">(</span><span class="n">theta</span><span class="p">)</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">cos</span><span class="p">(</span><span class="n">phi</span><span class="p">))</span>
+    <span class="n">y</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ravel</span><span class="p">(</span><span class="n">center</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">+</span> <span class="n">radii</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">sin</span><span class="p">(</span><span class="n">theta</span><span class="p">)</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">sin</span><span class="p">(</span><span class="n">phi</span><span class="p">))</span>
+    <span class="n">z</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ravel</span><span class="p">(</span><span class="n">center</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span> <span class="o">+</span> <span class="n">radii</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">cos</span><span class="p">(</span><span class="n">theta</span><span class="p">))</span>
+    <span class="n">xyz</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">column_stack</span><span class="p">((</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">z</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">xyz</span></div>
+
+
+
+<div class="viewcode-block" id="build_cloud">
+<a class="viewcode-back" href="../../../reference/voidfindertk.datasets.spherical_cloud.html#voidfindertk.datasets.spherical_cloud.build_cloud">[docs]</a>
+<span class="k">def</span> <span class="nf">build_cloud</span><span class="p">(</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">seed</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span>
+    <span class="n">lmin</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
+    <span class="n">lmax</span><span class="o">=</span><span class="mi">1000</span><span class="p">,</span>
+    <span class="n">n_points</span><span class="o">=</span><span class="mi">100</span><span class="o">**</span><span class="mi">3</span><span class="p">,</span>
+<span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Builds a cloud of n_points , where: lmin &lt; x,y,z &lt; lmax.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">        seed: int</span>
+<span class="sd">            Seed for random number generator.</span>
+<span class="sd">        lmin: float</span>
+<span class="sd">            Low limit of random generated points.</span>
+<span class="sd">        lmax: float</span>
+<span class="sd">            Max limit of random generated points.</span>
+<span class="sd">        n_points: int</span>
+<span class="sd">            Number of points to be generated</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">        cloud: array</span>
+<span class="sd">            Array of n_points with x,y,z coordinates between lmin and lmax</span>
+
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">rng</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="n">seed</span><span class="o">=</span><span class="n">seed</span><span class="p">)</span>
+    <span class="c1"># Create point cloud xyz</span>
+    <span class="n">cloud</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">uniform</span><span class="p">(</span><span class="n">lmin</span><span class="p">,</span> <span class="n">lmax</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="p">(</span><span class="n">n_points</span><span class="p">,</span> <span class="mi">3</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">cloud</span></div>
+
+
+
+<div class="viewcode-block" id="add_mass_to_cloud">
+<a class="viewcode-back" href="../../../reference/voidfindertk.datasets.spherical_cloud.html#voidfindertk.datasets.spherical_cloud.add_mass_to_cloud">[docs]</a>
+<span class="k">def</span> <span class="nf">add_mass_to_cloud</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">cloud</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">log_mass_min</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span> <span class="n">log_mass_max</span><span class="o">=</span><span class="mi">12</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Adds log of mass to a cloud of tracers.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    cloud : array</span>
+<span class="sd">        Array of xyz positions of tracers</span>
+<span class="sd">    seed : int</span>
+<span class="sd">        Seed for random number generator</span>
+<span class="sd">    log_mass_min : float</span>
+<span class="sd">        Minimun log sun mass.</span>
+<span class="sd">    log_mass_max : float</span>
+<span class="sd">        Maximun log sun mass.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    cloud :</span>
+<span class="sd">        Updated cloud with log mass.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">rng</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="n">seed</span><span class="o">=</span><span class="n">seed</span><span class="p">)</span>
+    <span class="c1"># Generate mass for each tracers</span>
+    <span class="n">log_mass</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ravel</span><span class="p">(</span>
+        <span class="n">rng</span><span class="o">.</span><span class="n">uniform</span><span class="p">(</span><span class="n">log_mass_min</span><span class="p">,</span> <span class="n">log_mass_max</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">cloud</span><span class="p">),</span> <span class="mi">1</span><span class="p">))</span>
+    <span class="p">)</span>
+    <span class="n">cloud</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">vstack</span><span class="p">([</span><span class="n">cloud</span><span class="o">.</span><span class="n">T</span><span class="p">,</span> <span class="n">log_mass</span><span class="p">])</span><span class="o">.</span><span class="n">T</span>
+    <span class="k">return</span> <span class="n">cloud</span></div>
+
+
+
+<div class="viewcode-block" id="build_spherical_void">
+<a class="viewcode-back" href="../../../reference/voidfindertk.datasets.spherical_cloud.html#voidfindertk.datasets.spherical_cloud.build_spherical_void">[docs]</a>
+<span class="k">def</span> <span class="nf">build_spherical_void</span><span class="p">(</span>
+    <span class="n">delta</span><span class="p">,</span> <span class="n">centers</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">radii</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">cloud</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">2</span>
+<span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Takes a cloud of tracers and removes tracers inside an spherical shell \</span>
+<span class="sd">    around each void center so that each void has a desired density \</span>
+<span class="sd">    density contrast.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">        delta: float</span>
+<span class="sd">            Integrated density contrast of the void. -1 &lt; delta &lt; 0</span>
+<span class="sd">        centers: array</span>
+<span class="sd">            Array of x,y,z positions of void centers.</span>
+<span class="sd">        radii: float</span>
+<span class="sd">            Radius of void. (All void have same radius)</span>
+<span class="sd">        cloud: array</span>
+<span class="sd">            Collection of tracers, each with positions x,y,z that constitu-</span>
+<span class="sd">            te the universe (Box)</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">        cloud_with_voids : array</span>
+<span class="sd">            Collection of tracers of cloud input, minus some tracers around</span>
+<span class="sd">            each void so that these have the desired density contrast.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="c1"># Preserve max, min values of cloud</span>
+    <span class="n">max_cloud</span><span class="p">,</span> <span class="n">min_cloud</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">cloud</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">min</span><span class="p">(</span><span class="n">cloud</span><span class="p">)</span>
+    <span class="c1"># Set random seed</span>
+    <span class="n">rng</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="n">seed</span><span class="o">=</span><span class="n">seed</span><span class="p">)</span>
+
+    <span class="c1"># Calculate right number of tracers so the void gets at the desired</span>
+    <span class="c1"># density</span>
+    <span class="n">tracers</span> <span class="o">=</span> <span class="n">find_tracers_in_spherical_region</span><span class="p">(</span>
+        <span class="n">cloud</span><span class="o">=</span><span class="n">cloud</span><span class="p">,</span> <span class="n">centers</span><span class="o">=</span><span class="n">centers</span><span class="p">,</span> <span class="n">radii</span><span class="o">=</span><span class="n">radii</span><span class="p">,</span> <span class="nb">sorted</span><span class="o">=</span><span class="kc">True</span>
+    <span class="p">)</span>
+    <span class="n">add_remove</span> <span class="o">=</span> <span class="n">_tracers_to_remove_calculator</span><span class="p">(</span>
+        <span class="n">cloud</span><span class="o">=</span><span class="n">cloud</span><span class="p">,</span> <span class="n">delta</span><span class="o">=</span><span class="n">delta</span><span class="p">,</span> <span class="n">radii</span><span class="o">=</span><span class="n">radii</span><span class="p">,</span> <span class="n">tracers</span><span class="o">=</span><span class="n">tracers</span>
+    <span class="p">)</span>
+
+    <span class="n">to_remove</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([],</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">int</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">m</span><span class="p">,</span> <span class="n">cent</span><span class="p">,</span> <span class="n">idx</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">add_remove</span><span class="p">,</span> <span class="p">[</span><span class="n">c</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">centers</span><span class="p">],</span> <span class="n">tracers</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">m</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="n">tracers_</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">uniform</span><span class="p">(</span>
+                <span class="n">cent</span> <span class="o">-</span> <span class="n">radii</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">cos</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">/</span> <span class="mi">4</span><span class="p">),</span>
+                <span class="n">cent</span> <span class="o">+</span> <span class="n">radii</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">cos</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">/</span> <span class="mi">4</span><span class="p">),</span>
+                <span class="n">size</span><span class="o">=</span><span class="p">(</span><span class="n">m</span><span class="p">,</span> <span class="mi">3</span><span class="p">),</span>
+            <span class="p">)</span>
+            <span class="n">cloud</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">vstack</span><span class="p">((</span><span class="n">cloud</span><span class="p">,</span> <span class="n">tracers_</span><span class="p">))</span>
+        <span class="k">if</span> <span class="n">m</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="c1"># Remove elements after otherwise this causes errors</span>
+            <span class="n">to_remove</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">((</span><span class="n">to_remove</span><span class="p">,</span> <span class="n">idx</span><span class="p">[:</span><span class="o">-</span><span class="n">m</span><span class="p">]),</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">int</span><span class="p">)</span>
+
+    <span class="c1"># Now remove the desired elements.</span>
+    <span class="n">cloud</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">delete</span><span class="p">(</span><span class="n">cloud</span><span class="p">,</span> <span class="n">to_remove</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+
+    <span class="n">cloud</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">cloud</span> <span class="o">&lt;</span> <span class="n">min_cloud</span><span class="p">,</span> <span class="n">cloud</span> <span class="o">+</span> <span class="p">(</span><span class="n">max_cloud</span> <span class="o">-</span> <span class="n">min_cloud</span><span class="p">),</span> <span class="n">cloud</span><span class="p">)</span>
+    <span class="n">cloud</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">cloud</span> <span class="o">&gt;</span> <span class="n">max_cloud</span><span class="p">,</span> <span class="n">cloud</span> <span class="o">-</span> <span class="p">(</span><span class="n">max_cloud</span> <span class="o">-</span> <span class="n">min_cloud</span><span class="p">),</span> <span class="n">cloud</span><span class="p">)</span>
+    <span class="n">tracers</span> <span class="o">=</span> <span class="n">find_tracers_in_spherical_region</span><span class="p">(</span>
+        <span class="n">cloud</span><span class="o">=</span><span class="n">cloud</span><span class="p">,</span> <span class="n">centers</span><span class="o">=</span><span class="n">centers</span><span class="p">,</span> <span class="n">radii</span><span class="o">=</span><span class="n">radii</span>
+    <span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">cloud</span></div>
+
+
+
+<div class="viewcode-block" id="find_tracers_in_spherical_region">
+<a class="viewcode-back" href="../../../reference/voidfindertk.datasets.spherical_cloud.html#voidfindertk.datasets.spherical_cloud.find_tracers_in_spherical_region">[docs]</a>
+<span class="k">def</span> <span class="nf">find_tracers_in_spherical_region</span><span class="p">(</span><span class="n">cloud</span><span class="p">,</span> <span class="n">centers</span><span class="p">,</span> <span class="n">radii</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Find tracers (points) within spherical regions defined by given centers \</span>
+<span class="sd">    and radii.</span>
+
+<span class="sd">    This function uses the `GriSPy` library to set periodic boundaries for a</span>
+<span class="sd">    3D grid and then finds the nearest neighbors (tracers) for each center</span>
+<span class="sd">    point, where the distance between the tracers and centers is bounded by the</span>
+<span class="sd">    specified radii. The function returns the indices of the tracers found</span>
+<span class="sd">    within the spherical regions.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    cloud : array_like, shape (N, 3)</span>
+<span class="sd">        The 3D coordinates of points in the cloud. The shape should be (N, 3)</span>
+<span class="sd">        where N is the number of points in the cloud, and each point has x, y,</span>
+<span class="sd">        and z coordinates.</span>
+
+<span class="sd">    centers : array_like, shape (M, 3)</span>
+<span class="sd">        The 3D coordinates of the centers of the spherical regions where the</span>
+<span class="sd">        tracers will be searched for. The shape should be (M, 3), where M is</span>
+<span class="sd">        the number of spherical regions.</span>
+
+<span class="sd">    radii : array_like, shape (M,)</span>
+<span class="sd">        The radii of the spherical regions. The shape should be (M,) where M</span>
+<span class="sd">        is the number of spherical regions, with each radius corresponding to</span>
+<span class="sd">        the region centered at the respective entry in `centers`.</span>
+
+<span class="sd">    **kwargs : keyword arguments, optional</span>
+<span class="sd">        Additional keyword arguments passed to the `bubble_neighbors` method</span>
+<span class="sd">        of the `GriSPy` object, such as distance metrics or other options</span>
+<span class="sd">        related to neighbor search.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    index : array_like, shape (M, K)</span>
+<span class="sd">        The indices of the points in `cloud` that lie within each of the</span>
+<span class="sd">        spherical regions defined by the centers and radii. The shape of the</span>
+<span class="sd">        returned array is (M, K), where M is the number of centers, and K is</span>
+<span class="sd">        the number of neighbors found within each region.</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    The `GriSPy` object uses the minimum and maximum values of the `cloud`</span>
+<span class="sd">    points to define the periodicity of the grid, ensuring that the spherical</span>
+<span class="sd">    regions are checked in a periodic manner across the grid.</span>
+
+<span class="sd">    The periodic boundaries are set in all three dimensions (x, y, and z).</span>
+
+<span class="sd">    This method assumes that the `cloud` points and `centers` are provided in</span>
+<span class="sd">    3D space and that the distance calculation will be done in Euclidean space.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">grid</span> <span class="o">=</span> <span class="n">gsp</span><span class="o">.</span><span class="n">GriSPy</span><span class="p">(</span><span class="n">cloud</span><span class="p">)</span>
+    <span class="c1"># Set periodicity</span>
+    <span class="n">periodic</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="mi">0</span><span class="p">:</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">min</span><span class="p">(</span><span class="n">cloud</span><span class="p">),</span> <span class="mi">0</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">cloud</span><span class="p">),</span> <span class="mi">0</span><span class="p">)),</span>
+        <span class="mi">1</span><span class="p">:</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">min</span><span class="p">(</span><span class="n">cloud</span><span class="p">),</span> <span class="mi">0</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">cloud</span><span class="p">),</span> <span class="mi">0</span><span class="p">)),</span>
+        <span class="mi">2</span><span class="p">:</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">min</span><span class="p">(</span><span class="n">cloud</span><span class="p">),</span> <span class="mi">0</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">cloud</span><span class="p">),</span> <span class="mi">0</span><span class="p">)),</span>
+    <span class="p">}</span>
+    <span class="n">grid</span><span class="o">.</span><span class="n">set_periodicity</span><span class="p">(</span><span class="n">periodic</span><span class="p">,</span> <span class="n">inplace</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+    <span class="c1"># Find nearest neighbors</span>
+    <span class="n">dist</span><span class="p">,</span> <span class="n">index</span> <span class="o">=</span> <span class="n">grid</span><span class="o">.</span><span class="n">bubble_neighbors</span><span class="p">(</span>
+        <span class="n">centers</span><span class="p">,</span> <span class="n">distance_upper_bound</span><span class="o">=</span><span class="n">radii</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span>
+    <span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">index</span></div>
+
+
+
+<div class="viewcode-block" id="_tracers_to_remove_calculator">
+<a class="viewcode-back" href="../../../reference/voidfindertk.datasets.spherical_cloud.html#voidfindertk.datasets.spherical_cloud._tracers_to_remove_calculator">[docs]</a>
+<span class="k">def</span> <span class="nf">_tracers_to_remove_calculator</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">cloud</span><span class="p">,</span> <span class="n">delta</span><span class="p">,</span> <span class="n">radii</span><span class="p">,</span> <span class="n">tracers</span><span class="p">):</span>
+    <span class="n">cloud_volume</span> <span class="o">=</span> <span class="nb">round</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">cloud</span><span class="p">)</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">min</span><span class="p">(</span><span class="n">cloud</span><span class="p">))</span> <span class="o">**</span> <span class="mi">3</span>
+    <span class="n">cloud_density</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">cloud</span><span class="p">)</span> <span class="o">/</span> <span class="n">cloud_volume</span>
+    <span class="n">density_voids</span> <span class="o">=</span> <span class="p">(</span><span class="mi">1</span> <span class="o">+</span> <span class="n">delta</span><span class="p">)</span> <span class="o">*</span> <span class="n">cloud_density</span>
+    <span class="n">n_tracers</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="nb">round</span><span class="p">(</span><span class="n">density_voids</span> <span class="o">*</span> <span class="p">(</span><span class="mi">4</span> <span class="o">/</span> <span class="mi">3</span><span class="p">)</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">*</span> <span class="p">(</span><span class="n">radii</span><span class="o">**</span><span class="mi">3</span><span class="p">),</span> <span class="mi">0</span><span class="p">))</span>
+    <span class="n">n_tinv</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="nb">map</span><span class="p">(</span><span class="nb">len</span><span class="p">,</span> <span class="n">tracers</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">n_tracers</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">n_tinv</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="build_spherical_overdensity">
+<a class="viewcode-back" href="../../../reference/voidfindertk.datasets.spherical_cloud.html#voidfindertk.datasets.spherical_cloud.build_spherical_overdensity">[docs]</a>
+<span class="k">def</span> <span class="nf">build_spherical_overdensity</span><span class="p">(</span><span class="n">delta</span><span class="p">,</span> <span class="n">centers</span><span class="p">,</span> <span class="n">radii</span><span class="p">,</span> <span class="n">cloud</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Build a new point cloud by adding tracers to regions of specified centers \</span>
+<span class="sd">    with a desired overdensity.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    delta : float</span>
+<span class="sd">        The overdensity factor to apply to the mean density of the cloud.</span>
+<span class="sd">    centers : array_like, shape (n_centers, 3)</span>
+<span class="sd">        An array of shape (n_centers, 3) containing the x, y, z coordinates</span>
+<span class="sd">        of the centers where overdensity should be applied.</span>
+<span class="sd">    radii : array_like, shape (n_centers,)</span>
+<span class="sd">        An array of shape (n_centers,) specifying the radii of the spherical</span>
+<span class="sd">        regions around each center where tracers will be added.</span>
+<span class="sd">    cloud : array_like, shape (n_points, 3)</span>
+<span class="sd">        The initial point cloud represented as an array of shape (n_points, 3),</span>
+<span class="sd">        where each row corresponds to the x, y, z coordinates of a point.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    cloud_with_overdensities : ndarray, shape (n_points + n_added_points, 3)</span>
+<span class="sd">        A new array containing the original points in `cloud` along with</span>
+<span class="sd">        additional tracers added to achieve the specified overdensity in</span>
+<span class="sd">        the defined spherical regions.</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    This function assumes a periodic boundary condition for the point cloud</span>
+<span class="sd">    and uses the Grispy library to find neighboring points within the given</span>
+<span class="sd">    radii.</span>
+
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">rho_med</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">cloud</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">cloud</span><span class="p">))</span> <span class="o">**</span> <span class="mi">3</span>
+    <span class="n">rho</span> <span class="o">=</span> <span class="p">(</span><span class="mi">1</span> <span class="o">+</span> <span class="n">delta</span><span class="p">)</span> <span class="o">*</span> <span class="n">rho_med</span>
+    <span class="c1"># Get number of tracers that should be in void so that the overdensity is</span>
+    <span class="c1"># reached for a certain radii (Rounded to closest integer)</span>
+    <span class="n">n_ideal_tracers_in_void</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(((</span><span class="mi">4</span> <span class="o">/</span> <span class="mi">3</span><span class="p">)</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">*</span> <span class="n">radii</span><span class="o">**</span><span class="mi">3</span><span class="p">)</span> <span class="o">*</span> <span class="n">rho</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
+
+    <span class="c1"># Get number of tracers in void using Grispy</span>
+    <span class="n">periodic</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="mi">0</span><span class="p">:</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">min</span><span class="p">(</span><span class="n">cloud</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">cloud</span><span class="p">)),</span>
+        <span class="mi">1</span><span class="p">:</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">min</span><span class="p">(</span><span class="n">cloud</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">cloud</span><span class="p">)),</span>
+        <span class="mi">2</span><span class="p">:</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">min</span><span class="p">(</span><span class="n">cloud</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">cloud</span><span class="p">)),</span>
+    <span class="p">}</span>
+    <span class="n">grid</span> <span class="o">=</span> <span class="n">gsp</span><span class="o">.</span><span class="n">GriSPy</span><span class="p">(</span><span class="n">cloud</span><span class="p">)</span>
+    <span class="n">grid</span><span class="o">.</span><span class="n">set_periodicity</span><span class="p">(</span><span class="n">periodic</span><span class="p">,</span> <span class="n">inplace</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">dist_</span><span class="p">,</span> <span class="n">indx</span> <span class="o">=</span> <span class="n">grid</span><span class="o">.</span><span class="n">bubble_neighbors</span><span class="p">(</span><span class="n">centers</span><span class="p">,</span> <span class="n">distance_upper_bound</span><span class="o">=</span><span class="n">radii</span><span class="p">)</span>
+    <span class="n">n_actual_tracers_in_void</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="nb">list</span><span class="p">(</span><span class="nb">map</span><span class="p">(</span><span class="nb">len</span><span class="p">,</span> <span class="n">indx</span><span class="p">)))</span>
+
+    <span class="c1"># Calculate number of tracers that should be added</span>
+    <span class="n">add_n</span> <span class="o">=</span> <span class="n">n_ideal_tracers_in_void</span> <span class="o">-</span> <span class="n">n_actual_tracers_in_void</span>
+    <span class="c1"># If negative number of pints are provided then switch them to zero</span>
+    <span class="n">add_n</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">add_n</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="n">add_n</span><span class="p">)</span>
+    <span class="c1"># Calculate tracers xyz positions</span>
+    <span class="n">new_tracers</span> <span class="o">=</span> <span class="p">[</span>
+        <span class="n">_dens_gen</span><span class="p">(</span><span class="n">center</span><span class="o">=</span><span class="n">e</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">rad</span><span class="o">=</span><span class="n">radii</span><span class="p">,</span> <span class="n">n_points</span><span class="o">=</span><span class="nb">int</span><span class="p">(</span><span class="n">e</span><span class="p">[</span><span class="mi">1</span><span class="p">]))</span>
+        <span class="k">for</span> <span class="n">e</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">centers</span><span class="p">,</span> <span class="n">add_n</span><span class="p">)</span>
+    <span class="p">]</span>
+    <span class="n">new_tracers</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">cloud</span><span class="p">)</span>
+    <span class="c1"># Add tracers to cloud</span>
+    <span class="n">cloud_with_overdensities</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">(</span><span class="n">new_tracers</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">cloud_with_overdensities</span></div>
+
+</pre></div>
+
+           </div>
+          </div>
+          <footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2025, Federico Bustillos.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

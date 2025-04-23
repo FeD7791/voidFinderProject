@@ -181,11 +181,9 @@ def spherical_popcorn_void_finder(
 
     # Command will be executed from work_dir_path path.
 
-    mpirun = sh.Command("mpirun")
     svf_popcorn = sh.Command("svf", search_paths=[bin_path])
-
+    mpirun = sh.Command("mpirun")
     if type(cores) is int:
-
         mpirun(
             "-np",
             str(cores),

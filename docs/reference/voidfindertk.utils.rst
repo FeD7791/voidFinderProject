@@ -3,8 +3,8 @@ voidfindertk.utils package
 
 .. automodule:: voidfindertk.utils
    :members:
-   :show-inheritance:
    :undoc-members:
+   :show-inheritance:
 
 Submodules
 ----------
@@ -16,4 +16,5 @@ Submodules
    voidfindertk.utils.box_to_grid
    voidfindertk.utils.bunch
    voidfindertk.utils.context_managers
+   voidfindertk.utils.install_assistant
    voidfindertk.utils.make_workdir

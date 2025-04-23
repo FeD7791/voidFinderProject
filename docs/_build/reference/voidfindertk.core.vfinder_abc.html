@@ -16,6 +16,7 @@
       <script src="../_static/documentation_options.js?v=d45e8c67"></script>
       <script src="../_static/doctools.js?v=9bcbadda"></script>
       <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
     <script src="../_static/js/theme.js"></script>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
@@ -65,6 +66,18 @@
 </ul>
 </li>
 </ul>
+<p class="caption" role="heading"><span class="caption-text">Tutorials</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../notebooks/installation.html">Installation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../notebooks/installation.html#Setting-path-files">Setting path files</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../notebooks/installation.html#Installation-assistant-for-cbl-interface.">Installation assistant for cbl interface.</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../notebooks/application_tutorial.html">Bulding input object Box</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../notebooks/application_tutorial.html#Building-the-Void-Finder-model">Building the Void Finder model</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../notebooks/application_tutorial.html#Persist-and-recover-data-from-a-past-search">Persist and recover data from a past search</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../notebooks/application_tutorial.html#Model-exploration">Model exploration</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../notebooks/application_tutorial.html#Perform-Statistics-with-the-found-voids">Perform Statistics with the found voids</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../notebooks/application_tutorial.html#Finding-radius-and-cleaning-in-a-sophisticated-way.">Finding radius and cleaning in a sophisticated way.</a></li>
+</ul>
 
         </div>
       </div>
@@ -98,7 +111,7 @@
 <p>ABC for Void Search.</p>
 <dl class="py class">
 <dt class="sig sig-object py" id="voidfindertk.core.vfinder_abc.VoidFinderABC">
-<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">voidfindertk.core.vfinder_abc.</span></span><span class="sig-name descname"><span class="pre">VoidFinderABC</span></span><a class="headerlink" href="#voidfindertk.core.vfinder_abc.VoidFinderABC" title="Link to this definition"></a></dt>
+<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">voidfindertk.core.vfinder_abc.</span></span><span class="sig-name descname"><span class="pre">VoidFinderABC</span></span><a class="reference internal" href="../_modules/voidfindertk/core/vfinder_abc.html#VoidFinderABC"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#voidfindertk.core.vfinder_abc.VoidFinderABC" title="Link to this definition"></a></dt>
 <dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">ABC</span></code></p>
 <p>Abstract base class for finding voids in a given box.</p>
 <p>This class defines the interface for subclasses to implement the
@@ -110,91 +123,78 @@ functionality to preprocess data, model the findings, and build voids.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="voidfindertk.core.vfinder_abc.VoidFinderABC.build_voids">
-<em class="property"><span class="k"><span class="pre">abstractmethod</span></span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">build_voids</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">model_find_parameters</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#voidfindertk.core.vfinder_abc.VoidFinderABC.build_voids" title="Link to this definition"></a></dt>
+<em class="property"><span class="pre">abstract</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">build_voids</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">model_find_parameters</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/voidfindertk/core/vfinder_abc.html#VoidFinderABC.build_voids"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#voidfindertk.core.vfinder_abc.VoidFinderABC.build_voids" title="Link to this definition"></a></dt>
 <dd><p>Build voids from the model find parameters.</p>
-<section id="parameters">
-<h2>Parameters<a class="headerlink" href="#parameters" title="Link to this heading"></a></h2>
-<dl class="simple">
-<dt>model_find_parameters<span class="classifier">object</span></dt><dd><p>The parameters resulting from the model finding process.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>model_find_parameters</strong> (<em>object</em>) – The parameters resulting from the model finding process.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><ul class="simple">
+<li><p><strong>tracers_in_voids</strong> (<em>object</em>) – Information about tracers within the identified voids.</p></li>
+<li><p><strong>centers</strong> (<em>object</em>) – The centers of the identified voids.</p></li>
+<li><p><strong>extra</strong> (<em>object</em>) – Any additional information generated during void construction.</p></li>
+</ul>
+</p>
 </dd>
 </dl>
-</section>
-<section id="returns">
-<h2>Returns<a class="headerlink" href="#returns" title="Link to this heading"></a></h2>
-<dl class="simple">
-<dt>tracers_in_voids<span class="classifier">object</span></dt><dd><p>Information about tracers within the identified voids.</p>
-</dd>
-<dt>centers<span class="classifier">object</span></dt><dd><p>The centers of the identified voids.</p>
-</dd>
-<dt>extra<span class="classifier">object</span></dt><dd><p>Any additional information generated during void construction.</p>
-</dd>
-</dl>
-</section>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="voidfindertk.core.vfinder_abc.VoidFinderABC.find">
-<span class="sig-name descname"><span class="pre">find</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">box</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">box_copy</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#voidfindertk.core.vfinder_abc.VoidFinderABC.find" title="Link to this definition"></a></dt>
+<span class="sig-name descname"><span class="pre">find</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">box</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">box_copy</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/voidfindertk/core/vfinder_abc.html#VoidFinderABC.find"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#voidfindertk.core.vfinder_abc.VoidFinderABC.find" title="Link to this definition"></a></dt>
 <dd><p>Find voids in the provided box.</p>
-<section id="id1">
-<h2>Parameters<a class="headerlink" href="#id1" title="Link to this heading"></a></h2>
-<dl class="simple">
-<dt>box<span class="classifier">object</span></dt><dd><p>The input data structure representing the box of tracers in which
-voids are to be found.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>box</strong> (<em>object</em>) – The input data structure representing the box of tracers in which
+voids are to be found.</p></li>
+<li><p><strong>box_copy</strong> (<em>bool</em><em>, </em><em>optional</em>) – Whether to copy the box before preprocessing it. Default is False.</p></li>
+</ul>
 </dd>
-<dt>box_copy<span class="classifier">bool, optional</span></dt><dd><p>Whether to copy the box before preprocessing it. Default is False.</p>
-</dd>
-</dl>
-</section>
-<section id="id2">
-<h2>Returns<a class="headerlink" href="#id2" title="Link to this heading"></a></h2>
-<dl class="simple">
-<dt>Voids</dt><dd><p>An instance of the Voids class containing the voids information,
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>An instance of the Voids class containing the voids information,
 including tracers in voids, their centers, and any extra
 information.</p>
 </dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="voidfindertk.html#voidfindertk.Voids" title="voidfindertk.Voids">Voids</a></p>
+</dd>
 </dl>
-</section>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="voidfindertk.core.vfinder_abc.VoidFinderABC.model_find">
-<em class="property"><span class="k"><span class="pre">abstractmethod</span></span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">model_find</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">procesed_box</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#voidfindertk.core.vfinder_abc.VoidFinderABC.model_find" title="Link to this definition"></a></dt>
+<em class="property"><span class="pre">abstract</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">model_find</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">procesed_box</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/voidfindertk/core/vfinder_abc.html#VoidFinderABC.model_find"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#voidfindertk.core.vfinder_abc.VoidFinderABC.model_find" title="Link to this definition"></a></dt>
 <dd><p>Execute the search for voids in the Box.</p>
-<section id="id3">
-<h2>Parameters<a class="headerlink" href="#id3" title="Link to this heading"></a></h2>
-<dl class="simple">
-<dt>procesed_box<span class="classifier">object</span></dt><dd><p>Box object resulting from the preprocessing step.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>procesed_box</strong> (<em>object</em>) – Box object resulting from the preprocessing step.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><strong>model_find_parameters</strong> – The parameters resulting from the model finding process.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>object</p>
 </dd>
 </dl>
-</section>
-<section id="id4">
-<h2>Returns<a class="headerlink" href="#id4" title="Link to this heading"></a></h2>
-<dl class="simple">
-<dt>model_find_parameters<span class="classifier">object</span></dt><dd><p>The parameters resulting from the model finding process.</p>
-</dd>
-</dl>
-</section>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="voidfindertk.core.vfinder_abc.VoidFinderABC.preprocess">
-<em class="property"><span class="k"><span class="pre">abstractmethod</span></span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">preprocess</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">box</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#voidfindertk.core.vfinder_abc.VoidFinderABC.preprocess" title="Link to this definition"></a></dt>
+<em class="property"><span class="pre">abstract</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">preprocess</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">box</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/voidfindertk/core/vfinder_abc.html#VoidFinderABC.preprocess"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#voidfindertk.core.vfinder_abc.VoidFinderABC.preprocess" title="Link to this definition"></a></dt>
 <dd><p>Preprocess the input box if needed.</p>
-<section id="id5">
-<h2>Parameters<a class="headerlink" href="#id5" title="Link to this heading"></a></h2>
-<dl class="simple">
-<dt>box<span class="classifier">object</span></dt><dd><p>The input data structure to preprocess.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>box</strong> (<em>object</em>) – The input data structure to preprocess.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><strong>preprocess_parameters</strong> – Returns Box object with procesed parameters.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>object</p>
 </dd>
 </dl>
-</section>
-<section id="id6">
-<h2>Returns<a class="headerlink" href="#id6" title="Link to this heading"></a></h2>
-<dl class="simple">
-<dt>preprocess_parameters<span class="classifier">object</span></dt><dd><p>Returns Box object with procesed parameters.</p>
-</dd>
-</dl>
-</section>
 </dd></dl>
 
 </dd></dl>

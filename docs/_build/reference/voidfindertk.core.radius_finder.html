@@ -16,6 +16,7 @@
       <script src="../_static/documentation_options.js?v=d45e8c67"></script>
       <script src="../_static/doctools.js?v=9bcbadda"></script>
       <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
     <script src="../_static/js/theme.js"></script>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
@@ -65,6 +66,18 @@
 </ul>
 </li>
 </ul>
+<p class="caption" role="heading"><span class="caption-text">Tutorials</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../notebooks/installation.html">Installation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../notebooks/installation.html#Setting-path-files">Setting path files</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../notebooks/installation.html#Installation-assistant-for-cbl-interface.">Installation assistant for cbl interface.</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../notebooks/application_tutorial.html">Bulding input object Box</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../notebooks/application_tutorial.html#Building-the-Void-Finder-model">Building the Void Finder model</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../notebooks/application_tutorial.html#Persist-and-recover-data-from-a-past-search">Persist and recover data from a past search</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../notebooks/application_tutorial.html#Model-exploration">Model exploration</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../notebooks/application_tutorial.html#Perform-Statistics-with-the-found-voids">Perform Statistics with the found voids</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../notebooks/application_tutorial.html#Finding-radius-and-cleaning-in-a-sophisticated-way.">Finding radius and cleaning in a sophisticated way.</a></li>
+</ul>
 
         </div>
       </div>
@@ -98,75 +111,101 @@
 <p>Module to find radius of void by various Methods.</p>
 <dl class="py class">
 <dt class="sig sig-object py" id="voidfindertk.core.radius_finder.EffectiveRadiusErrors">
-<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">voidfindertk.core.radius_finder.</span></span><span class="sig-name descname"><span class="pre">EffectiveRadiusErrors</span></span><a class="headerlink" href="#voidfindertk.core.radius_finder.EffectiveRadiusErrors" title="Link to this definition"></a></dt>
+<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">voidfindertk.core.radius_finder.</span></span><span class="sig-name descname"><span class="pre">EffectiveRadiusErrors</span></span><a class="reference internal" href="../_modules/voidfindertk/core/radius_finder.html#EffectiveRadiusErrors"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#voidfindertk.core.radius_finder.EffectiveRadiusErrors" title="Link to this definition"></a></dt>
 <dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
 <p>Enumeration for error codes related to the computation of effective     radii of voids.</p>
 <p>This class defines a set of error codes used to indicate the status or
 issues encountered during the calculation of effective radii for voids in
 a system. These codes help in diagnosing and understanding the results of
 the radius computation process.</p>
-<section id="attributes">
-<h2>Attributes<a class="headerlink" href="#attributes" title="Link to this heading"></a></h2>
-<dl class="simple">
-<dt>NO_ERROR<span class="classifier">int</span></dt><dd><p>Error code indicating that the effective radius computation completed
+<dl class="py attribute">
+<dt class="sig sig-object py" id="voidfindertk.core.radius_finder.EffectiveRadiusErrors.NO_ERROR">
+<span class="sig-name descname"><span class="pre">NO_ERROR</span></span><a class="headerlink" href="#voidfindertk.core.radius_finder.EffectiveRadiusErrors.NO_ERROR" title="Link to this definition"></a></dt>
+<dd><p>Error code indicating that the effective radius computation completed
 successfully without issues.</p>
-</dd>
-<dt>MAYBE_NEAR_ANOTHER_VOID<span class="classifier">int</span></dt><dd><p>Error code indicating that the void might be near another void,
-leading to potential inaccuracies.</p>
-</dd>
-<dt>EXEED_CRITICAL<span class="classifier">int</span></dt><dd><p>Error code indicating that the computed densities exceeded the
-critical density for all values. This could mean the region is not a
-void or the center is illy defined.</p>
-</dd>
-<dt>UNDER_CRITICAL<span class="classifier">int</span></dt><dd><p>Error code indicating that all computed densities are below the
-critical density, which imply that the number of nearest neighbors
-parameter should be increased to find the right radius of the void.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>int</p>
 </dd>
 </dl>
-<dl class="py attribute">
-<dt class="sig sig-object py" id="voidfindertk.core.radius_finder.EffectiveRadiusErrors.EXEED_CRITICAL">
-<span class="sig-name descname"><span class="pre">EXEED_CRITICAL</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">2</span></em><a class="headerlink" href="#voidfindertk.core.radius_finder.EffectiveRadiusErrors.EXEED_CRITICAL" title="Link to this definition"></a></dt>
-<dd></dd></dl>
+</dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="voidfindertk.core.radius_finder.EffectiveRadiusErrors.MAYBE_NEAR_ANOTHER_VOID">
-<span class="sig-name descname"><span class="pre">MAYBE_NEAR_ANOTHER_VOID</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">1</span></em><a class="headerlink" href="#voidfindertk.core.radius_finder.EffectiveRadiusErrors.MAYBE_NEAR_ANOTHER_VOID" title="Link to this definition"></a></dt>
-<dd></dd></dl>
+<span class="sig-name descname"><span class="pre">MAYBE_NEAR_ANOTHER_VOID</span></span><a class="headerlink" href="#voidfindertk.core.radius_finder.EffectiveRadiusErrors.MAYBE_NEAR_ANOTHER_VOID" title="Link to this definition"></a></dt>
+<dd><p>Error code indicating that the void might be near another void,
+leading to potential inaccuracies.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>int</p>
+</dd>
+</dl>
+</dd></dl>
 
 <dl class="py attribute">
-<dt class="sig sig-object py" id="voidfindertk.core.radius_finder.EffectiveRadiusErrors.NO_ERROR">
-<span class="sig-name descname"><span class="pre">NO_ERROR</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">0</span></em><a class="headerlink" href="#voidfindertk.core.radius_finder.EffectiveRadiusErrors.NO_ERROR" title="Link to this definition"></a></dt>
-<dd></dd></dl>
+<dt class="sig sig-object py" id="voidfindertk.core.radius_finder.EffectiveRadiusErrors.EXEED_CRITICAL">
+<span class="sig-name descname"><span class="pre">EXEED_CRITICAL</span></span><a class="headerlink" href="#voidfindertk.core.radius_finder.EffectiveRadiusErrors.EXEED_CRITICAL" title="Link to this definition"></a></dt>
+<dd><p>Error code indicating that the computed densities exceeded the
+critical density for all values. This could mean the region is not a
+void or the center is illy defined.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>int</p>
+</dd>
+</dl>
+</dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="voidfindertk.core.radius_finder.EffectiveRadiusErrors.UNDER_CRITICAL">
-<span class="sig-name descname"><span class="pre">UNDER_CRITICAL</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">3</span></em><a class="headerlink" href="#voidfindertk.core.radius_finder.EffectiveRadiusErrors.UNDER_CRITICAL" title="Link to this definition"></a></dt>
+<span class="sig-name descname"><span class="pre">UNDER_CRITICAL</span></span><a class="headerlink" href="#voidfindertk.core.radius_finder.EffectiveRadiusErrors.UNDER_CRITICAL" title="Link to this definition"></a></dt>
+<dd><p>Error code indicating that all computed densities are below the
+critical density, which imply that the number of nearest neighbors
+parameter should be increased to find the right radius of the void.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>int</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="id0">
+<span class="sig-name descname"><span class="pre">EXEED_CRITICAL</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">2</span></em><a class="headerlink" href="#id0" title="Link to this definition"></a></dt>
 <dd></dd></dl>
 
-</section>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="id1">
+<span class="sig-name descname"><span class="pre">MAYBE_NEAR_ANOTHER_VOID</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">1</span></em><a class="headerlink" href="#id1" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="id2">
+<span class="sig-name descname"><span class="pre">NO_ERROR</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">0</span></em><a class="headerlink" href="#id2" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="id3">
+<span class="sig-name descname"><span class="pre">UNDER_CRITICAL</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">3</span></em><a class="headerlink" href="#id3" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
 </dd></dl>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="voidfindertk.core.radius_finder._EffectiveRadius">
-<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">voidfindertk.core.radius_finder.</span></span><span class="sig-name descname"><span class="pre">_EffectiveRadius</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">delta</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_neighbors</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_cells</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">errors</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">radius</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tracers</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">densities</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#voidfindertk.core.radius_finder._EffectiveRadius" title="Link to this definition"></a></dt>
+<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">voidfindertk.core.radius_finder.</span></span><span class="sig-name descname"><span class="pre">_EffectiveRadius</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">delta</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_neighbors</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_cells</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">errors</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">radius</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tracers</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">densities</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/voidfindertk/core/radius_finder.html#_EffectiveRadius"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#voidfindertk.core.radius_finder._EffectiveRadius" title="Link to this definition"></a></dt>
 <dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">Sequence</span></code></p>
 <p>A dataclass representing the effective radius calculation results.</p>
-<section id="parameters">
-<h2>Parameters<a class="headerlink" href="#parameters" title="Link to this heading"></a></h2>
-<dl class="simple">
-<dt>delta<span class="classifier">float</span></dt><dd><p>The density contrast parameter.</p>
-</dd>
-<dt>n_neighbors<span class="classifier">int</span></dt><dd><p>The number of neighbors considered in the calculation.</p>
-</dd>
-<dt>n_cells<span class="classifier">int</span></dt><dd><p>The number of cells used in the spatial grid.</p>
-</dd>
-<dt>errors<span class="classifier">np.ndarray</span></dt><dd><p>Array of error codes for each calculation.</p>
-</dd>
-<dt>radius<span class="classifier">np.ndarray</span></dt><dd><p>Array of calculated effective radii.</p>
-</dd>
-<dt>tracers<span class="classifier">np.ndarray</span></dt><dd><p>Array of tracer particles for each void.</p>
-</dd>
-<dt>densities<span class="classifier">np.ndarray</span></dt><dd><p>Array of density values for each void.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>delta</strong> (<em>float</em>) – The density contrast parameter.</p></li>
+<li><p><strong>n_neighbors</strong> (<em>int</em>) – The number of neighbors considered in the calculation.</p></li>
+<li><p><strong>n_cells</strong> (<em>int</em>) – The number of cells used in the spatial grid.</p></li>
+<li><p><strong>errors</strong> (<em>np.ndarray</em>) – Array of error codes for each calculation.</p></li>
+<li><p><strong>radius</strong> (<em>np.ndarray</em>) – Array of calculated effective radii.</p></li>
+<li><p><strong>tracers</strong> (<em>np.ndarray</em>) – Array of tracer particles for each void.</p></li>
+<li><p><strong>densities</strong> (<em>np.ndarray</em>) – Array of density values for each void.</p></li>
+</ul>
 </dd>
 </dl>
 <dl class="py attribute">
@@ -176,15 +215,16 @@ parameter should be increased to find the right radius of the void.</p>
 
 <dl class="py property">
 <dt class="sig sig-object py" id="voidfindertk.core.radius_finder._EffectiveRadius.argerrors">
-<em class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">argerrors</span></span><a class="headerlink" href="#voidfindertk.core.radius_finder._EffectiveRadius.argerrors" title="Link to this definition"></a></dt>
+<em class="property"><span class="pre">property</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">argerrors</span></span><a class="headerlink" href="#voidfindertk.core.radius_finder._EffectiveRadius.argerrors" title="Link to this definition"></a></dt>
 <dd><p>Return a boolean array indicating which calculations resulted in         errors.</p>
-<section id="returns">
-<h3>Returns<a class="headerlink" href="#returns" title="Link to this heading"></a></h3>
-<dl class="simple">
-<dt>np.ndarray</dt><dd><p>Boolean array where True indicates an error occurred.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Boolean array where True indicates an error occurred.</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p>np.ndarray</p>
 </dd>
 </dl>
-</section>
 </dd></dl>
 
 <dl class="py attribute">
@@ -222,58 +262,50 @@ parameter should be increased to find the right radius of the void.</p>
 <span class="sig-name descname"><span class="pre">tracers</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">ndarray</span></em><a class="headerlink" href="#voidfindertk.core.radius_finder._EffectiveRadius.tracers" title="Link to this definition"></a></dt>
 <dd></dd></dl>
 
-</section>
 </dd></dl>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="voidfindertk.core.radius_finder._extra_effective_radius">
-<span class="sig-prename descclassname"><span class="pre">voidfindertk.core.radius_finder.</span></span><span class="sig-name descname"><span class="pre">_extra_effective_radius</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">extra</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#voidfindertk.core.radius_finder._extra_effective_radius" title="Link to this definition"></a></dt>
+<span class="sig-prename descclassname"><span class="pre">voidfindertk.core.radius_finder.</span></span><span class="sig-name descname"><span class="pre">_extra_effective_radius</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">extra</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/voidfindertk/core/radius_finder.html#_extra_effective_radius"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#voidfindertk.core.radius_finder._extra_effective_radius" title="Link to this definition"></a></dt>
 <dd></dd></dl>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="voidfindertk.core.radius_finder._sigle_void_eradius">
-<span class="sig-prename descclassname"><span class="pre">voidfindertk.core.radius_finder.</span></span><span class="sig-name descname"><span class="pre">_sigle_void_eradius</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">idx</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_neighbors</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">crit_density</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">distance</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">nn</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#voidfindertk.core.radius_finder._sigle_void_eradius" title="Link to this definition"></a></dt>
+<span class="sig-prename descclassname"><span class="pre">voidfindertk.core.radius_finder.</span></span><span class="sig-name descname"><span class="pre">_sigle_void_eradius</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">idx</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_neighbors</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">crit_density</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">distance</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">nn</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/voidfindertk/core/radius_finder.html#_sigle_void_eradius"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#voidfindertk.core.radius_finder._sigle_void_eradius" title="Link to this definition"></a></dt>
 <dd><p>Calculate the effective radius for a single void.</p>
-<section id="id1">
-<h2>Parameters<a class="headerlink" href="#id1" title="Link to this heading"></a></h2>
-<dl class="simple">
-<dt>idx<span class="classifier">int</span></dt><dd><p>Index of the void center.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>idx</strong> (<em>int</em>) – Index of the void center.</p></li>
+<li><p><strong>n_neighbors</strong> (<em>int</em>) – Number of neighbors to consider.</p></li>
+<li><p><strong>crit_density</strong> (<em>float</em>) – Critical density threshold.</p></li>
+<li><p><strong>distance</strong> (<em>np.ndarray</em>) – Array of distances to neighboring particles.</p></li>
+<li><p><strong>nn</strong> (<em>np.ndarray</em>) – Array of nearest neighbor indices.</p></li>
+</ul>
 </dd>
-<dt>n_neighbors<span class="classifier">int</span></dt><dd><p>Number of neighbors to consider.</p>
-</dd>
-<dt>crit_density<span class="classifier">float</span></dt><dd><p>Critical density threshold.</p>
-</dd>
-<dt>distance<span class="classifier">np.ndarray</span></dt><dd><p>Array of distances to neighboring particles.</p>
-</dd>
-<dt>nn<span class="classifier">np.ndarray</span></dt><dd><p>Array of nearest neighbor indices.</p>
-</dd>
-</dl>
-</section>
-<section id="id2">
-<h2>Returns<a class="headerlink" href="#id2" title="Link to this heading"></a></h2>
-<dl class="simple">
-<dt>tuple</dt><dd><p>A tuple containing:
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>A tuple containing:
 (error_code, effective_radius, void_tracers, void_density).</p>
 </dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>tuple</p>
+</dd>
 </dl>
-</section>
 </dd></dl>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="voidfindertk.core.radius_finder._spherical_density_radius_mapping">
-<span class="sig-prename descclassname"><span class="pre">voidfindertk.core.radius_finder.</span></span><span class="sig-name descname"><span class="pre">_spherical_density_radius_mapping</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">centers</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">box</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#voidfindertk.core.radius_finder._spherical_density_radius_mapping" title="Link to this definition"></a></dt>
+<span class="sig-prename descclassname"><span class="pre">voidfindertk.core.radius_finder.</span></span><span class="sig-name descname"><span class="pre">_spherical_density_radius_mapping</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">centers</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">box</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/voidfindertk/core/radius_finder.html#_spherical_density_radius_mapping"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#voidfindertk.core.radius_finder._spherical_density_radius_mapping" title="Link to this definition"></a></dt>
 <dd><p>Wrapper for the <cite>spherical_density_mapping</cite> function. Restricts the     keyword arguments to “delta”, “n_neighbors”, and “n_cells”.</p>
-<section id="id3">
-<h2>Parameters<a class="headerlink" href="#id3" title="Link to this heading"></a></h2>
-<dl class="simple">
-<dt>centers<span class="classifier">array-like</span></dt><dd><p>Array of shape (n, d) representing the coordinates of the centers,
-where ‘n’ is the number of points and ‘d’ is the dimensionality.</p>
-</dd>
-<dt>box<span class="classifier">array-like</span></dt><dd><p>Array representing the dimensions of the periodic box, typically of
-shape (d,).</p>
-</dd>
-<dt><a href="#id4"><span class="problematic" id="id5">**</span></a>kwargs<span class="classifier">dict,</span></dt><dd><p>Additional arguments controlling the density mapping behavior:</p>
-<ul class="simple">
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>centers</strong> (<em>array-like</em>) – Array of shape (n, d) representing the coordinates of the centers,
+where ‘n’ is the number of points and ‘d’ is the dimensionality.</p></li>
+<li><p><strong>box</strong> (<em>array-like</em>) – Array representing the dimensions of the periodic box, typically of
+shape (d,).</p></li>
+<li><p><strong>**kwargs</strong> (<em>dict</em><em>,</em>) – <p>Additional arguments controlling the density mapping behavior:</p>
+<ul>
 <li><dl class="simple">
 <dt>delta<span class="classifier">float, default=-0.9</span></dt><dd><p>Adjustment factor for density calculation.</p>
 </dd>
@@ -290,105 +322,88 @@ shape (d,).</p>
 </dl>
 </li>
 </ul>
+</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Array of void radius elements.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>array</p>
 </dd>
 </dl>
-</section>
-<section id="id6">
-<h2>Returns<a class="headerlink" href="#id6" title="Link to this heading"></a></h2>
-<dl class="simple">
-<dt>array</dt><dd><p>Array of void radius elements.</p>
-</dd>
-</dl>
-</section>
-<section id="notes">
-<h2>Notes<a class="headerlink" href="#notes" title="Link to this heading"></a></h2>
+<p class="rubric">Notes</p>
 <p>This interface is necesary to deal with several other kwargs arguments that
 are part of some other process while using the Void class. So this
 interface will filter the necesary kwargs arguments.</p>
-</section>
 </dd></dl>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="voidfindertk.core.radius_finder._volume_effective_radius">
-<span class="sig-prename descclassname"><span class="pre">voidfindertk.core.radius_finder.</span></span><span class="sig-name descname"><span class="pre">_volume_effective_radius</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">extra</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#voidfindertk.core.radius_finder._volume_effective_radius" title="Link to this definition"></a></dt>
+<span class="sig-prename descclassname"><span class="pre">voidfindertk.core.radius_finder.</span></span><span class="sig-name descname"><span class="pre">_volume_effective_radius</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">extra</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/voidfindertk/core/radius_finder.html#_volume_effective_radius"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#voidfindertk.core.radius_finder._volume_effective_radius" title="Link to this definition"></a></dt>
 <dd></dd></dl>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="voidfindertk.core.radius_finder.get_radius_searcher">
-<span class="sig-prename descclassname"><span class="pre">voidfindertk.core.radius_finder.</span></span><span class="sig-name descname"><span class="pre">get_radius_searcher</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">method</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#voidfindertk.core.radius_finder.get_radius_searcher" title="Link to this definition"></a></dt>
+<span class="sig-prename descclassname"><span class="pre">voidfindertk.core.radius_finder.</span></span><span class="sig-name descname"><span class="pre">get_radius_searcher</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">method</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/voidfindertk/core/radius_finder.html#get_radius_searcher"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#voidfindertk.core.radius_finder.get_radius_searcher" title="Link to this definition"></a></dt>
 <dd><p>Return the appropriate radius search function based on the specified     method.</p>
-<section id="id7">
-<h2>Parameters<a class="headerlink" href="#id7" title="Link to this heading"></a></h2>
-<dl class="simple">
-<dt>method<span class="classifier">str</span></dt><dd><p>The radius search method to use. Must be one of:
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>method</strong> (<em>str</em>) – The radius search method to use. Must be one of:
 - <cite>“default”</cite>: Uses <cite>_spherical_density_radius_mapping</cite>.
 - <cite>“extra”</cite>: Uses <cite>_extra_effective_radius</cite>.
 - <cite>“volume”</cite>: Uses <cite>_volume_effective_radius</cite>.</p>
 </dd>
-</dl>
-</section>
-<section id="id8">
-<h2>Returns<a class="headerlink" href="#id8" title="Link to this heading"></a></h2>
-<dl class="simple">
-<dt>function</dt><dd><p>The corresponding radius search function.</p>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The corresponding radius search function.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>function</p>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><strong>ValueError</strong> – If an invalid <cite>method</cite> is provided.</p>
 </dd>
 </dl>
-</section>
-<section id="raises">
-<h2>Raises<a class="headerlink" href="#raises" title="Link to this heading"></a></h2>
-<dl class="simple">
-<dt>ValueError</dt><dd><p>If an invalid <cite>method</cite> is provided.</p>
-</dd>
-</dl>
-</section>
 </dd></dl>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="voidfindertk.core.radius_finder.spherical_density_mapping">
-<span class="sig-prename descclassname"><span class="pre">voidfindertk.core.radius_finder.</span></span><span class="sig-name descname"><span class="pre">spherical_density_mapping</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">centers</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">box</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">delta</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_neighbors</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_cells</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#voidfindertk.core.radius_finder.spherical_density_mapping" title="Link to this definition"></a></dt>
+<span class="sig-prename descclassname"><span class="pre">voidfindertk.core.radius_finder.</span></span><span class="sig-name descname"><span class="pre">spherical_density_mapping</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">centers</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">box</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">*</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">delta</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_neighbors</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_cells</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/voidfindertk/core/radius_finder.html#spherical_density_mapping"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#voidfindertk.core.radius_finder.spherical_density_mapping" title="Link to this definition"></a></dt>
 <dd><p>Compute the effective radius of voids based on nearest neighbor distances    using grispy.</p>
 <p>This function calculates the effective radius of voids by considering
 the distances to the nearest neighbors for each center and comparing
 against a threshold density. It returns the effective radius, error,
 tracer particles within the void, and density map for each void.</p>
-<section id="id9">
-<h2>Parameters<a class="headerlink" href="#id9" title="Link to this heading"></a></h2>
-<dl class="simple">
-<dt>centers<span class="classifier">array-like, shape (n_centers, 3)</span></dt><dd><p>Coordinates of the centers for which the effective radius is to be
-computed.</p>
-</dd>
-<dt>box<span class="classifier">Box</span></dt><dd><p>Box object containing the properties of the spatial domain.</p>
-</dd>
-<dt>delta<span class="classifier">float,</span></dt><dd><p>Parameter to adjust the threshold density. The threshold density is
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>centers</strong> (<em>array-like</em><em>, </em><em>shape</em><em> (</em><em>n_centers</em><em>, </em><em>3</em><em>)</em>) – Coordinates of the centers for which the effective radius is to be
+computed.</p></li>
+<li><p><strong>box</strong> (<a class="reference internal" href="voidfindertk.html#voidfindertk.Box" title="voidfindertk.Box"><em>Box</em></a>) – Box object containing the properties of the spatial domain.</p></li>
+<li><p><strong>delta</strong> (<em>float</em><em>,</em>) – Parameter to adjust the threshold density. The threshold density is
 calculated as (1 + delta) * (number of tracers / (box volume)^3).
-Default is -0.9.</p>
+Default is -0.9.</p></li>
+<li><p><strong>n_neighbors</strong> (<em>int</em><em>,</em>) – Number of nearest neighbors to consider for each center.
+Default is 100.</p></li>
+<li><p><strong>n_cells</strong> (<em>int</em><em>,</em>) – Number of cells used for the spatial grid. Default is 64.</p></li>
+</ul>
 </dd>
-<dt>n_neighbors<span class="classifier">int,</span></dt><dd><p>Number of nearest neighbors to consider for each center.
-Default is 100.</p>
-</dd>
-<dt>n_cells<span class="classifier">int,</span></dt><dd><p>Number of cells used for the spatial grid. Default is 64.</p>
-</dd>
-</dl>
-</section>
-<section id="id10">
-<h2>Returns<a class="headerlink" href="#id10" title="Link to this heading"></a></h2>
-<dl class="simple">
-<dt>errors<span class="classifier">list of float</span></dt><dd><p>List of errors associated with each void, posble values are:
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><ul class="simple">
+<li><p><strong>errors</strong> (<em>list of float</em>) – List of errors associated with each void, posble values are:
 0 : No error
 1 : Local overdensity, maybe related to two near underdensities.
 2 : Densitie map over the threshold density minima. Probably not a void
 3 : Densitie map under the threshold density minima. Increase the
-number of nearest neighbors used to perform the search.</p>
-</dd>
-<dt>radius<span class="classifier">list of float</span></dt><dd><p>List of effective radii for each void.</p>
-</dd>
-<dt>tracers<span class="classifier">tuple of numpy.ndarray</span></dt><dd><p>Tuple where each element is an array containing the IDs of the tracers
-within the corresponding void.</p>
-</dd>
-<dt>densities<span class="classifier">list of float</span></dt><dd><p>List of densities for each void.</p>
+number of nearest neighbors used to perform the search.</p></li>
+<li><p><strong>radius</strong> (<em>list of float</em>) – List of effective radii for each void.</p></li>
+<li><p><strong>tracers</strong> (<em>tuple of numpy.ndarray</em>) – Tuple where each element is an array containing the IDs of the tracers
+within the corresponding void.</p></li>
+<li><p><strong>densities</strong> (<em>list of float</em>) – List of densities for each void.</p></li>
+</ul>
+</p>
 </dd>
 </dl>
-</section>
 </dd></dl>
 
 </section>

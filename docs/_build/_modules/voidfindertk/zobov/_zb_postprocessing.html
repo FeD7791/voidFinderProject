@@ -1,0 +1,550 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../../../">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>voidfindertk.zobov._zb_postprocessing &mdash; voidfindertk 0.0.1 documentation</title>
+      <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=80d5e7a1" />
+      <link rel="stylesheet" type="text/css" href="../../../_static/css/theme.css?v=e59714d7" />
+
+  
+      <script src="../../../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../../../_static/documentation_options.js?v=d45e8c67"></script>
+      <script src="../../../_static/doctools.js?v=9bcbadda"></script>
+      <script src="../../../_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
+    <script src="../../../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../../../genindex.html" />
+    <link rel="search" title="Search" href="../../../search.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../../../index.html" class="icon icon-home">
+            voidfindertk
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../../../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Contents:</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../reference/modules.html">voidfindertk</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Tutorials</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../notebooks/installation.html">Installation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../notebooks/installation.html#Setting-path-files">Setting path files</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../notebooks/installation.html#Installation-assistant-for-cbl-interface.">Installation assistant for cbl interface.</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../notebooks/application_tutorial.html">Bulding input object Box</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../notebooks/application_tutorial.html#Building-the-Void-Finder-model">Building the Void Finder model</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../notebooks/application_tutorial.html#Persist-and-recover-data-from-a-past-search">Persist and recover data from a past search</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../notebooks/application_tutorial.html#Model-exploration">Model exploration</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../notebooks/application_tutorial.html#Perform-Statistics-with-the-found-voids">Perform Statistics with the found voids</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../notebooks/application_tutorial.html#Finding-radius-and-cleaning-in-a-sophisticated-way.">Finding radius and cleaning in a sophisticated way.</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../../../index.html">voidfindertk</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../../../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="../../index.html">Module code</a></li>
+      <li class="breadcrumb-item active">voidfindertk.zobov._zb_postprocessing</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <h1>Source code for voidfindertk.zobov._zb_postprocessing</h1><div class="highlight"><pre>
+<span></span><span class="ch">#!/usr/bin/env python3</span>
+<span class="c1"># -*- coding: utf-8 -*-</span>
+<span class="c1"># Copyright (c) 2023 - 2024, Bustillos Federico, Gualpa Sebastian, Cabral Juan,</span>
+<span class="c1">#                            Paz Dante, Ruiz Andres, Correa Carlos</span>
+<span class="c1"># License: MIT</span>
+<span class="c1"># Full Text: https://github.com/FeD7791/voidFinderProject/blob/dev/LICENSE.txt</span>
+<span class="c1"># All rights reserved.</span>
+
+<span class="c1"># =============================================================================</span>
+<span class="c1"># DOCS</span>
+<span class="c1"># =============================================================================</span>
+
+<span class="sd">&quot;&quot;&quot;Contains functions to parse output files from the ZOBOV void finder.&quot;&quot;&quot;</span>
+
+<span class="c1"># =============================================================================</span>
+<span class="c1"># IMPORTS</span>
+<span class="c1"># =============================================================================</span>
+
+<span class="kn">import</span> <span class="nn">ctypes</span>
+<span class="kn">import</span> <span class="nn">struct</span>
+
+
+<span class="kn">import</span> <span class="nn">numpy</span> <span class="k">as</span> <span class="nn">np</span>
+
+
+<span class="c1"># =============================================================================</span>
+<span class="c1"># FILE PARSERS</span>
+<span class="c1"># =============================================================================</span>
+<div class="viewcode-block" id="parse_zones_in_void_output">
+<a class="viewcode-back" href="../../../reference/voidfindertk.zobov.html#voidfindertk.zobov.parse_zones_in_void_output">[docs]</a>
+<span class="k">def</span> <span class="nf">parse_zones_in_void_output</span><span class="p">(</span>
+    <span class="o">*</span><span class="p">,</span> <span class="n">executable_path</span><span class="p">,</span> <span class="n">input_file_path</span><span class="p">,</span> <span class="n">output_file_path</span>
+<span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Parse tracers in zones output using a C library.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    executable_path : str</span>
+<span class="sd">        Path to the C library executable.</span>
+<span class="sd">    input_file_path : str</span>
+<span class="sd">        Path to the input file with tracers in zones data.</span>
+<span class="sd">    output_file_path : str</span>
+<span class="sd">        Path where the parsed output will be saved.</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    Uses ctypes to call a C function for parsing tracers in zones output.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="c1"># Get library</span>
+    <span class="n">clibrary</span> <span class="o">=</span> <span class="n">ctypes</span><span class="o">.</span><span class="n">CDLL</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">executable_path</span><span class="p">),</span> <span class="n">mode</span><span class="o">=</span><span class="n">ctypes</span><span class="o">.</span><span class="n">RTLD_GLOBAL</span><span class="p">)</span>
+
+    <span class="c1"># Input argtypes</span>
+    <span class="n">clibrary</span><span class="o">.</span><span class="n">process_files</span><span class="o">.</span><span class="n">argtypes</span> <span class="o">=</span> <span class="p">[</span><span class="n">ctypes</span><span class="o">.</span><span class="n">c_char_p</span><span class="p">,</span> <span class="n">ctypes</span><span class="o">.</span><span class="n">c_char_p</span><span class="p">]</span>
+
+    <span class="c1"># Call function</span>
+    <span class="n">clibrary</span><span class="o">.</span><span class="n">process_files</span><span class="p">(</span>
+        <span class="nb">str</span><span class="p">(</span><span class="n">input_file_path</span><span class="p">)</span><span class="o">.</span><span class="n">encode</span><span class="p">(),</span> <span class="nb">str</span><span class="p">(</span><span class="n">output_file_path</span><span class="p">)</span><span class="o">.</span><span class="n">encode</span><span class="p">()</span>
+    <span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="parse_tracers_in_zones_output">
+<a class="viewcode-back" href="../../../reference/voidfindertk.zobov.html#voidfindertk.zobov.parse_tracers_in_zones_output">[docs]</a>
+<span class="k">def</span> <span class="nf">parse_tracers_in_zones_output</span><span class="p">(</span>
+    <span class="o">*</span><span class="p">,</span> <span class="n">executable_path</span><span class="p">,</span> <span class="n">input_file_path</span><span class="p">,</span> <span class="n">output_file_path</span>
+<span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Parse tracers in zones output using a C library.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    executable_path : str</span>
+<span class="sd">        Path to the C library executable.</span>
+<span class="sd">    input_file_path : str</span>
+<span class="sd">        Path to the input file with tracers in zones data.</span>
+<span class="sd">    output_file_path : str</span>
+<span class="sd">        Path where the parsed output will be saved.</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    Uses ctypes to call a C function for parsing tracers in zones output.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="c1"># Get library</span>
+    <span class="n">clibrary</span> <span class="o">=</span> <span class="n">ctypes</span><span class="o">.</span><span class="n">CDLL</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">executable_path</span><span class="p">),</span> <span class="n">mode</span><span class="o">=</span><span class="n">ctypes</span><span class="o">.</span><span class="n">RTLD_GLOBAL</span><span class="p">)</span>
+
+    <span class="c1"># Input argtypes</span>
+    <span class="n">clibrary</span><span class="o">.</span><span class="n">get_tracers_in_zones</span><span class="o">.</span><span class="n">argtypes</span> <span class="o">=</span> <span class="p">[</span><span class="n">ctypes</span><span class="o">.</span><span class="n">c_char_p</span><span class="p">,</span> <span class="n">ctypes</span><span class="o">.</span><span class="n">c_char_p</span><span class="p">]</span>
+
+    <span class="c1"># Call function</span>
+    <span class="n">clibrary</span><span class="o">.</span><span class="n">get_tracers_in_zones</span><span class="p">(</span>
+        <span class="nb">str</span><span class="p">(</span><span class="n">input_file_path</span><span class="p">)</span><span class="o">.</span><span class="n">encode</span><span class="p">(),</span> <span class="nb">str</span><span class="p">(</span><span class="n">output_file_path</span><span class="p">)</span><span class="o">.</span><span class="n">encode</span><span class="p">()</span>
+    <span class="p">)</span></div>
+
+
+
+<span class="c1"># =============================================================================</span>
+<span class="c1"># FILE READERS</span>
+<span class="c1"># =============================================================================</span>
+
+
+<span class="k">def</span> <span class="nf">_get_tracers_in_zones</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">tracers_in_zones_path</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Reads a file containing tracers in zones information and returns the \</span>
+<span class="sd">    tracers associated with each zone.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    tracers_in_zones_path : str</span>
+<span class="sd">        Path to the file that contains information about tracers in each zone.</span>
+
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    list of numpy.ndarray</span>
+<span class="sd">        A list where each element is a NumPy array containing the tracer</span>
+<span class="sd">        indices (as integers) corresponding to each zone. The list is ordered</span>
+<span class="sd">        by the ascending index of the &quot;CoreParticle&quot; for each zone.</span>
+
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">tracers_in_zones_path</span><span class="p">,</span> <span class="s2">&quot;r&quot;</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>  <span class="c1"># Read Parsed file</span>
+        <span class="n">zones_tracers</span> <span class="o">=</span> <span class="n">f</span><span class="o">.</span><span class="n">readlines</span><span class="p">()</span>
+
+    <span class="c1"># List that will hold for each entrance, an array of member tracers</span>
+    <span class="n">tracers_in_zones</span> <span class="o">=</span> <span class="p">[]</span>
+
+    <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">zp</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">zones_tracers</span><span class="p">):</span>
+        <span class="c1"># Deal with the format of the tracers in zones file</span>
+        <span class="k">if</span> <span class="n">zp</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">&quot; Nparticles&quot;</span><span class="p">):</span>
+            <span class="n">tracers</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">zones_tracers</span><span class="p">[</span><span class="n">i</span> <span class="o">+</span> <span class="mi">2</span><span class="p">]</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">&quot; &quot;</span><span class="p">)[:</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">int</span><span class="p">)</span>
+            <span class="c1"># tracer[0] = CoreParticle index</span>
+            <span class="c1"># tracers_in_zones is sorted in ascending order of CoreParticle</span>
+            <span class="c1"># values.</span>
+            <span class="n">tracers_in_zones</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">tracers</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">tracers_in_zones</span>
+
+
+<span class="k">def</span> <span class="nf">_get_zones_in_void</span><span class="p">(</span><span class="n">zones_in_void_file_path</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Gets zones belonging to voids.</span>
+
+<span class="sd">    Read the output file containing zones in each void and returns an array</span>
+<span class="sd">    maping zones to the void they belong.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    zones_in_void_file_path : str</span>
+<span class="sd">        Path to the output file containing zones in each void</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    list of numpy.ndarray</span>
+<span class="sd">        A list of numpy arrays where the first element of each array is an</span>
+<span class="sd">        index. The following elements are the zones inside the void, with</span>
+<span class="sd">        the void index being the same as the first element of the array.</span>
+
+<span class="sd">        Void# in txt file is the same as first element of each array.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">zones_in_void_file_path</span><span class="p">,</span> <span class="s2">&quot;r&quot;</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+        <span class="n">zones</span> <span class="o">=</span> <span class="n">f</span><span class="o">.</span><span class="n">readlines</span><span class="p">()</span>
+    <span class="n">zones_in_void</span> <span class="o">=</span> <span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">zone</span><span class="o">.</span><span class="n">split</span><span class="p">(),</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">int</span><span class="p">)</span> <span class="k">for</span> <span class="n">zone</span> <span class="ow">in</span> <span class="n">zones</span><span class="p">[</span><span class="mi">2</span><span class="p">:]]</span>
+    <span class="k">return</span> <span class="n">zones_in_void</span>
+
+
+<span class="c1"># =============================================================================</span>
+<span class="c1"># MAIN POSTPROCESS</span>
+<span class="c1"># =============================================================================</span>
+
+
+<span class="k">def</span> <span class="nf">get_tracers_in_voids</span><span class="p">(</span>
+    <span class="o">*</span><span class="p">,</span> <span class="n">properties_dataframe</span><span class="p">,</span> <span class="n">tracers_in_zones_path</span><span class="p">,</span> <span class="n">zones_in_void_path</span>
+<span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Adds tracer information about indexes of tracers inside each void.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    properties_dataframe : pandas.DataFrame</span>
+<span class="sd">        A DataFrame containing properties of different voids or zones. This</span>
+<span class="sd">        DataFrame is obtained from the zobov output txt file with void proper-</span>
+<span class="sd">        ties.</span>
+
+<span class="sd">    tracers_in_zones_path : str</span>
+<span class="sd">        Path to the file that contains tracers in zones data.</span>
+
+<span class="sd">    zones_in_void_path : str</span>
+<span class="sd">        Path to the file that defines zones associated with each void.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    tuple</span>
+<span class="sd">        A tuple containing:</span>
+<span class="sd">        - properties_dataframe : pandas.DataFrame</span>
+<span class="sd">            The updated DataFrame with one additional column:</span>
+<span class="sd">            - &#39;Tracers_in_void&#39;: A column containing the combined tracers for</span>
+<span class="sd">            each void.</span>
+<span class="sd">        - tinv : list of numpy.ndarray</span>
+<span class="sd">            A list of arrays, where each array contains the indices of tracers</span>
+<span class="sd">            associated with each void. The list is sorted by the ascending or-</span>
+<span class="sd">            der of void indices.</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    Indexes of tracers goes from [0,N] in zobov, so there is a direct mapping</span>
+<span class="sd">    with the box object.</span>
+
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="c1"># Get the tracers in zones from the parsed file</span>
+    <span class="c1"># tracers_in_zones is a dict where each key is CoreParticle index value.</span>
+    <span class="c1"># keys is sorted in ascending order of CoreParticle values.</span>
+    <span class="n">tracers_in_zones</span> <span class="o">=</span> <span class="n">_get_tracers_in_zones</span><span class="p">(</span>
+        <span class="n">tracers_in_zones_path</span><span class="o">=</span><span class="n">tracers_in_zones_path</span>
+    <span class="p">)</span>
+    <span class="c1"># Get the zones in each void from the parsed file</span>
+    <span class="n">zones_in_void</span> <span class="o">=</span> <span class="n">_get_zones_in_void</span><span class="p">(</span>
+        <span class="n">zones_in_void_file_path</span><span class="o">=</span><span class="n">zones_in_void_path</span>
+    <span class="p">)</span>
+
+    <span class="c1"># Sort by CoreParticle ascending</span>
+    <span class="n">df</span> <span class="o">=</span> <span class="n">properties_dataframe</span><span class="o">.</span><span class="n">sort_values</span><span class="p">(</span><span class="n">by</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;CoreParticle&quot;</span><span class="p">])</span>
+    <span class="n">df</span><span class="p">[</span><span class="s2">&quot;tinz&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">tracers_in_zones</span>
+    <span class="n">tinv</span> <span class="o">=</span> <span class="p">[]</span>
+
+    <span class="k">for</span> <span class="n">zone</span> <span class="ow">in</span> <span class="n">zones_in_void</span><span class="p">:</span>
+        <span class="c1"># Get all the indexes of tracers that are in each zone , then ...</span>
+        <span class="c1"># ... merge them into single array that contains all the indexes of...</span>
+        <span class="c1"># ... tracers that are inside a void that is form by the combination</span>
+        <span class="c1"># ... of these zones.</span>
+        <span class="n">df_cut</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="n">df</span><span class="p">[</span><span class="s2">&quot;FileVoid#&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">isin</span><span class="p">(</span><span class="nb">list</span><span class="p">(</span><span class="n">zone</span><span class="p">))]</span>
+        <span class="n">indx_tracers_in_void</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">df_cut</span><span class="p">[</span><span class="s2">&quot;tinz&quot;</span><span class="p">]))</span>
+        <span class="c1"># Index of tracers in zobov goes from [0,N]</span>
+        <span class="c1"># You can confirm this by loking at the min value index for tracers</span>
+        <span class="c1"># asociated with Void# = 1, min value goes from 0</span>
+
+        <span class="c1"># Hierarchy: The void that will have this tracers assigned is the...</span>
+        <span class="c1"># ...void with lowest &quot;Void#&quot;</span>
+        <span class="n">tinv</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">np</span><span class="o">.</span><span class="n">min</span><span class="p">(</span><span class="n">df_cut</span><span class="p">[</span><span class="s2">&quot;Void#&quot;</span><span class="p">]),</span> <span class="n">indx_tracers_in_void</span><span class="p">))</span>
+
+    <span class="c1"># Sort array based on the first value of tuples.</span>
+
+    <span class="n">tinv</span><span class="o">.</span><span class="n">sort</span><span class="p">(</span><span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">x</span><span class="p">:</span> <span class="n">x</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+    <span class="n">tinv</span> <span class="o">=</span> <span class="p">[</span><span class="n">p</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">tinv</span><span class="p">]</span>
+
+    <span class="n">properties_dataframe</span><span class="p">[</span><span class="s2">&quot;Tracers_in_void&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">tinv</span>
+    <span class="c1"># to test : len of tracers in Void elements should be the same as the</span>
+    <span class="c1"># correlated Void#Part</span>
+    <span class="k">return</span> <span class="n">properties_dataframe</span><span class="p">,</span> <span class="n">tinv</span>
+
+
+<span class="c1"># =============================================================================</span>
+<span class="c1"># CENTERS</span>
+<span class="c1"># =============================================================================</span>
+
+
+<span class="k">def</span> <span class="nf">get_center_method</span><span class="p">(</span><span class="n">center_method</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Perform method selection based on string reference.&quot;&quot;&quot;</span>
+    <span class="k">if</span> <span class="n">center_method</span> <span class="o">==</span> <span class="s2">&quot;barycentre&quot;</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">_centers_barycentre_method</span>
+    <span class="k">if</span> <span class="n">center_method</span> <span class="o">==</span> <span class="s2">&quot;core_particle&quot;</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">_center_core_particle_method</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;This center_method is not available!&quot;</span><span class="p">)</span>
+
+
+<span class="c1"># =============================================================================</span>
+<span class="c1"># CENTERS 1) By Core Particle</span>
+<span class="c1"># =============================================================================</span>
+
+
+<span class="k">def</span> <span class="nf">_center_core_particle_method</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">properties_df</span><span class="p">,</span> <span class="n">box</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Extracts the coordinates of core particles from a simulation box.</span>
+
+<span class="sd">    This function retrieves the (x, y, z) coordinates from the given `box`</span>
+<span class="sd">    and selects only the core particles based on indices provided in</span>
+<span class="sd">    `properties_df[&quot;CoreParticle&quot;]`.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    properties_df : pandas.DataFrame</span>
+<span class="sd">        A DataFrame containing at least a &quot;CoreParticle&quot; column, which</span>
+<span class="sd">        holds indices indicating the core particles to extract.</span>
+<span class="sd">    box : object</span>
+<span class="sd">        An object with an attribute `arr_` containing `x`, `y`, and `z`</span>
+<span class="sd">        attributes, representing spatial coordinates.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    numpy.ndarray</span>
+<span class="sd">        A `(N, 3)` array containing the (x, y, z) coordinates of the selected</span>
+<span class="sd">        core particles.</span>
+
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">x</span> <span class="o">=</span> <span class="n">box</span><span class="o">.</span><span class="n">arr_</span><span class="o">.</span><span class="n">x</span>
+    <span class="n">y</span> <span class="o">=</span> <span class="n">box</span><span class="o">.</span><span class="n">arr_</span><span class="o">.</span><span class="n">y</span>
+    <span class="n">z</span> <span class="o">=</span> <span class="n">box</span><span class="o">.</span><span class="n">arr_</span><span class="o">.</span><span class="n">z</span>
+    <span class="n">indx</span> <span class="o">=</span> <span class="n">properties_df</span><span class="p">[</span><span class="s2">&quot;CoreParticle&quot;</span><span class="p">]</span>
+    <span class="n">xyz</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">column_stack</span><span class="p">((</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">z</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">xyz</span><span class="p">[</span><span class="n">indx</span><span class="p">]</span>
+
+
+<span class="c1"># =============================================================================</span>
+<span class="c1"># CENTERS 2) By Baricentre</span>
+<span class="c1"># =============================================================================</span>
+
+
+<span class="k">def</span> <span class="nf">_read_volume_file</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">filename</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Read data from the binary volume file and return it as a NumPy array.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    filename : str</span>
+<span class="sd">        The path to the binary volume file containing the volume data. This</span>
+<span class="sd">        file contains the volumes of the voronoi cells where each particle is</span>
+<span class="sd">        in.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    volumes : numpy.ndarray</span>
+<span class="sd">        A 1-D NumPy array of type `np.float32` containing the volume data read</span>
+<span class="sd">        from the binary file.</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    The indexes of the returned array are directly related to the tracers</span>
+<span class="sd">    index in the box object.</span>
+
+<span class="sd">    Examples</span>
+<span class="sd">    --------</span>
+<span class="sd">    &gt;&gt;&gt; volumes = read_volume_file(filename=&#39;voloutput_vozinit.dat&#39;)</span>
+<span class="sd">    &gt;&gt;&gt; print(volumes)</span>
+<span class="sd">    [1.234 5.678 9.101]</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">filename</span><span class="p">,</span> <span class="s2">&quot;rb&quot;</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+        <span class="c1"># Read number of tracers</span>
+        <span class="n">number_voids</span> <span class="o">=</span> <span class="n">struct</span><span class="o">.</span><span class="n">unpack</span><span class="p">(</span><span class="s2">&quot;i&quot;</span><span class="p">,</span> <span class="n">f</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="mi">4</span><span class="p">))[</span><span class="mi">0</span><span class="p">]</span>
+        <span class="c1"># Read volumes</span>
+        <span class="n">volumes</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">number_voids</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">number_voids</span><span class="p">):</span>
+            <span class="n">volume</span> <span class="o">=</span> <span class="n">struct</span><span class="o">.</span><span class="n">unpack</span><span class="p">(</span><span class="s2">&quot;d&quot;</span><span class="p">,</span> <span class="n">f</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="mi">8</span><span class="p">))[</span><span class="mi">0</span><span class="p">]</span>
+            <span class="n">volumes</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">(</span><span class="n">volume</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">volumes</span>
+
+
+<span class="k">def</span> <span class="nf">_get_tracers_xyz</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">box</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Gets the x,y,z coordinates of the tracers inside the box.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    box : Object Box</span>
+<span class="sd">        Object that holds the properties of the input tracers</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    xyz_arr : numpy.array</span>
+<span class="sd">        Array of N rows, 3 cols where each row is the x,y,z position of a</span>
+<span class="sd">        tracer.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">tracer_x</span> <span class="o">=</span> <span class="n">box</span><span class="o">.</span><span class="n">arr_</span><span class="o">.</span><span class="n">x</span>
+    <span class="n">tracer_y</span> <span class="o">=</span> <span class="n">box</span><span class="o">.</span><span class="n">arr_</span><span class="o">.</span><span class="n">y</span>
+    <span class="n">tracer_z</span> <span class="o">=</span> <span class="n">box</span><span class="o">.</span><span class="n">arr_</span><span class="o">.</span><span class="n">z</span>
+    <span class="n">xyz_arr</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">stack</span><span class="p">([</span><span class="n">tracer_x</span><span class="p">,</span> <span class="n">tracer_y</span><span class="p">,</span> <span class="n">tracer_z</span><span class="p">],</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">xyz_arr</span>
+
+
+<span class="k">def</span> <span class="nf">_calculate_barycentre</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">tracers_xyz</span><span class="p">,</span> <span class="n">tracers</span><span class="p">,</span> <span class="n">tracer_volumes</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Calucates the barycentre of a single void.</span>
+
+<span class="sd">    A void is composed of several voronoi cells. Each particle is inside a</span>
+<span class="sd">    unique voronoi cell. The barycentre of a particular void iscalculated as</span>
+<span class="sd">    the weigthed sum of the particles position times the volume of its voronoi</span>
+<span class="sd">    cell divided the total volume of the void.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    tracers_xyz : numpy.array</span>
+<span class="sd">        Array of [x,y,z] tracers positions</span>
+<span class="sd">    tracers : list</span>
+<span class="sd">        List of indexes of each tracer that belongs to a particular void.</span>
+<span class="sd">    tracer_volumes : numpy.array</span>
+<span class="sd">        Array [v1,v2,v3...] of voronoi cell volumes of each particle.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    center : numpy.array</span>
+<span class="sd">        [X,Y,Z] coordinates of the center of the void.</span>
+
+
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">tracer_volumes</span> <span class="o">=</span> <span class="n">tracer_volumes</span><span class="p">[</span><span class="n">tracers</span><span class="p">]</span>
+    <span class="n">arr</span> <span class="o">=</span> <span class="n">tracers_xyz</span><span class="p">[</span><span class="n">tracers</span><span class="p">]</span>
+    <span class="n">center</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">average</span><span class="p">(</span><span class="n">arr</span><span class="p">,</span> <span class="n">weights</span><span class="o">=</span><span class="n">tracer_volumes</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">center</span>
+
+
+<span class="k">def</span> <span class="nf">_centers_barycentre_method</span><span class="p">(</span>
+    <span class="o">*</span><span class="p">,</span> <span class="n">tracers_volumes_file_path</span><span class="p">,</span> <span class="n">tracers_in_voids</span><span class="p">,</span> <span class="n">box</span>
+<span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Calculates the center by barycentre method of each void.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    tracers_volumes_file_path : pathlike object, str</span>
+<span class="sd">        Path to binary file that holds volumes fund by ZOBOV Void Finder.</span>
+<span class="sd">    tracers_in_voids : list</span>
+<span class="sd">        List of indexes of all the tracers within voids.</span>
+<span class="sd">    box : Object</span>
+<span class="sd">        Box Object that holds information about the tracers data.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    centers : list</span>
+<span class="sd">        List of (x,y,z) coordinates of each void center.</span>
+
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="c1"># Get volumes</span>
+    <span class="n">tracer_volumes</span> <span class="o">=</span> <span class="n">_read_volume_file</span><span class="p">(</span><span class="n">filename</span><span class="o">=</span><span class="n">tracers_volumes_file_path</span><span class="p">)</span>
+    <span class="c1"># Get tracers xyz coords</span>
+    <span class="n">tracers_xyz</span> <span class="o">=</span> <span class="n">_get_tracers_xyz</span><span class="p">(</span><span class="n">box</span><span class="o">=</span><span class="n">box</span><span class="p">)</span>
+
+    <span class="c1"># Get centers</span>
+    <span class="n">centers</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">tracers_in_void</span> <span class="ow">in</span> <span class="n">tracers_in_voids</span><span class="p">:</span>
+        <span class="n">center</span> <span class="o">=</span> <span class="n">_calculate_barycentre</span><span class="p">(</span>
+            <span class="n">tracers_xyz</span><span class="o">=</span><span class="n">tracers_xyz</span><span class="p">,</span>
+            <span class="n">tracers</span><span class="o">=</span><span class="n">tracers_in_void</span><span class="p">,</span>
+            <span class="n">tracer_volumes</span><span class="o">=</span><span class="n">tracer_volumes</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="n">centers</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">center</span><span class="p">)</span>
+    <span class="n">centers</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">centers</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">centers</span>
+</pre></div>
+
+           </div>
+          </div>
+          <footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2025, Federico Bustillos.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

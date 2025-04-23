@@ -3,8 +3,8 @@ voidfindertk package
 
 .. automodule:: voidfindertk
    :members:
-   :show-inheritance:
    :undoc-members:
+   :show-inheritance:
 
 Subpackages
 -----------

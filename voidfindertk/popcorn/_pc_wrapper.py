@@ -52,7 +52,6 @@ def popcorn_void_finder(*, bin_path, conf_file_path, work_dir_path, cores):
     """
     mpirun = sh.Command("mpirun")
     popcorn = sh.Command("popcorn", search_paths=[bin_path])
-
     if type(cores) is int:
         mpirun(
             "-np",
@@ -65,7 +64,6 @@ def popcorn_void_finder(*, bin_path, conf_file_path, work_dir_path, cores):
             _out=lambda line: print(line, end=""),
             _err_to_out=True,
         )
-
     if cores is None:
         print("Running without MPI")
 

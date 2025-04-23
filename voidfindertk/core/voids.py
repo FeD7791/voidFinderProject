@@ -391,7 +391,7 @@ class Voids:
         }
         return self._create_new_instance(parameters=parameters)
 
-    def void_galaxy_corr(self, max_radius_search=30, delta_rad=1, n_jobs=1):
+    def void_galaxy_corr(self, max_rad=30, delta_r=1, n_jobs=1):
         """
         Calculates the void-galaxy cross correlation function.
 
@@ -417,7 +417,7 @@ class Voids:
         return vgcf.vgcf_statistic(
             centers=self.centers_,
             box=self.box,
-            max_rad=max_radius_search,
-            delta_r=delta_rad,
+            max_rad=max_rad,
+            delta_r=delta_r,
             n_jobs=n_jobs,
         )

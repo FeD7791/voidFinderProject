@@ -17,3 +17,10 @@ documentation for details.
 
    reference/modules
 
+.. toctree::
+   :maxdepth: 2
+   :caption: Tutorials
+
+   notebooks/installation.ipynb
+   notebooks/application_tutorial.ipynb
+

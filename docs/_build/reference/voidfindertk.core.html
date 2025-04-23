@@ -16,6 +16,7 @@
       <script src="../_static/documentation_options.js?v=d45e8c67"></script>
       <script src="../_static/doctools.js?v=9bcbadda"></script>
       <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
     <script src="../_static/js/theme.js"></script>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
@@ -65,6 +66,18 @@
 </ul>
 </li>
 </ul>
+<p class="caption" role="heading"><span class="caption-text">Tutorials</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../notebooks/installation.html">Installation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../notebooks/installation.html#Setting-path-files">Setting path files</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../notebooks/installation.html#Installation-assistant-for-cbl-interface.">Installation assistant for cbl interface.</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../notebooks/application_tutorial.html">Bulding input object Box</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../notebooks/application_tutorial.html#Building-the-Void-Finder-model">Building the Void Finder model</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../notebooks/application_tutorial.html#Persist-and-recover-data-from-a-past-search">Persist and recover data from a past search</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../notebooks/application_tutorial.html#Model-exploration">Model exploration</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../notebooks/application_tutorial.html#Perform-Statistics-with-the-found-voids">Perform Statistics with the found voids</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../notebooks/application_tutorial.html#Finding-radius-and-cleaning-in-a-sophisticated-way.">Finding radius and cleaning in a sophisticated way.</a></li>
+</ul>
 
         </div>
       </div>
@@ -97,140 +110,190 @@
 <p>Void Finder Toolkit core modules.</p>
 <dl class="py class">
 <dt class="sig sig-object py" id="voidfindertk.core.Box">
-<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">voidfindertk.core.</span></span><span class="sig-name descname"><span class="pre">Box</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">x</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">y</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">z</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">vx</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">vy</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">vz</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">m</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#voidfindertk.core.Box" title="Link to this definition"></a></dt>
+<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">voidfindertk.core.</span></span><span class="sig-name descname"><span class="pre">Box</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">x</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">y</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">z</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">vx</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">vy</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">vz</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">m</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/voidfindertk/core/box.html#Box"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#voidfindertk.core.Box" title="Link to this definition"></a></dt>
 <dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
 <p>Box Class.</p>
 <p>Class used to describe a set of points (x,y,z) alongside with its
 velocities (vx,vy,vz)</p>
-<section id="attributes">
-<h2>Attributes<a class="headerlink" href="#attributes" title="Link to this heading"></a></h2>
-<dl class="simple">
-<dt>x<span class="classifier">numpy.ndarray</span></dt><dd><p>(x,y,z) array of position elements</p>
-</dd>
-<dt>y<span class="classifier">numpy.ndarray</span></dt><dd><p>(x,y,z) array of position elements</p>
-</dd>
-<dt>z<span class="classifier">numpy.ndarray</span></dt><dd><p>(x,y,z) array of position elements</p>
-</dd>
-<dt>vx<span class="classifier">numpy.ndarray</span></dt><dd><p>(vx,vy,vz) array of velocity elements</p>
-</dd>
-<dt>vy<span class="classifier">numpy.ndarray</span></dt><dd><p>(vx,vy,vz) array of velocity elements</p>
-</dd>
-<dt>vz<span class="classifier">numpy.ndarray</span></dt><dd><p>(vx,vy,vz) array of velocity elements</p>
-</dd>
-<dt>m<span class="classifier">numpy.ndarray</span></dt><dd><p>array of masses</p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="voidfindertk.core.Box.x">
+<span class="sig-name descname"><span class="pre">x</span></span><a class="headerlink" href="#voidfindertk.core.Box.x" title="Link to this definition"></a></dt>
+<dd><p>(x,y,z) array of position elements</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>numpy.ndarray</p>
 </dd>
 </dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="voidfindertk.core.Box.y">
+<span class="sig-name descname"><span class="pre">y</span></span><a class="headerlink" href="#voidfindertk.core.Box.y" title="Link to this definition"></a></dt>
+<dd><p>(x,y,z) array of position elements</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>numpy.ndarray</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="voidfindertk.core.Box.z">
+<span class="sig-name descname"><span class="pre">z</span></span><a class="headerlink" href="#voidfindertk.core.Box.z" title="Link to this definition"></a></dt>
+<dd><p>(x,y,z) array of position elements</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>numpy.ndarray</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="voidfindertk.core.Box.vx">
+<span class="sig-name descname"><span class="pre">vx</span></span><a class="headerlink" href="#voidfindertk.core.Box.vx" title="Link to this definition"></a></dt>
+<dd><p>(vx,vy,vz) array of velocity elements</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>numpy.ndarray</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="voidfindertk.core.Box.vy">
+<span class="sig-name descname"><span class="pre">vy</span></span><a class="headerlink" href="#voidfindertk.core.Box.vy" title="Link to this definition"></a></dt>
+<dd><p>(vx,vy,vz) array of velocity elements</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>numpy.ndarray</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="voidfindertk.core.Box.vz">
+<span class="sig-name descname"><span class="pre">vz</span></span><a class="headerlink" href="#voidfindertk.core.Box.vz" title="Link to this definition"></a></dt>
+<dd><p>(vx,vy,vz) array of velocity elements</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>numpy.ndarray</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="voidfindertk.core.Box.m">
+<span class="sig-name descname"><span class="pre">m</span></span><a class="headerlink" href="#voidfindertk.core.Box.m" title="Link to this definition"></a></dt>
+<dd><p>array of masses</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>numpy.ndarray</p>
+</dd>
+</dl>
+</dd></dl>
+
 <dl class="py property">
 <dt class="sig sig-object py" id="voidfindertk.core.Box.arr_">
-<em class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">arr_</span></span><a class="headerlink" href="#voidfindertk.core.Box.arr_" title="Link to this definition"></a></dt>
+<em class="property"><span class="pre">property</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">arr_</span></span><a class="headerlink" href="#voidfindertk.core.Box.arr_" title="Link to this definition"></a></dt>
 <dd></dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="voidfindertk.core.Box.copy">
-<span class="sig-name descname"><span class="pre">copy</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#voidfindertk.core.Box.copy" title="Link to this definition"></a></dt>
+<span class="sig-name descname"><span class="pre">copy</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/voidfindertk/core/box.html#Box.copy"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#voidfindertk.core.Box.copy" title="Link to this definition"></a></dt>
 <dd><p>Method used to perform a deep copy of the class Box.</p>
-<section id="parameters">
-<h3>Parameters<a class="headerlink" href="#parameters" title="Link to this heading"></a></h3>
-<dl class="simple">
-<dt><a href="#id1"><span class="problematic" id="id2">**</span></a>kwargs<span class="classifier">dict</span></dt><dd><p>Keyword arguments to update the Box parameters.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>**kwargs</strong> (<em>dict</em>) – Keyword arguments to update the Box parameters.</p></li>
+<li><p><strong>Retruns</strong></p></li>
+<li><p><strong>-------</strong> – Box object with a copy of Box Parameters.</p></li>
+</ul>
 </dd>
 </dl>
-</section>
-<section id="retruns">
-<h3>Retruns<a class="headerlink" href="#retruns" title="Link to this heading"></a></h3>
-<blockquote>
-<div><p>Box object with a copy of Box Parameters.</p>
-</div></blockquote>
-</section>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="voidfindertk.core.Box.mass_cutoff">
-<span class="sig-name descname"><span class="pre">mass_cutoff</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">mass_threshold</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#voidfindertk.core.Box.mass_cutoff" title="Link to this definition"></a></dt>
+<span class="sig-name descname"><span class="pre">mass_cutoff</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">mass_threshold</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/voidfindertk/core/box.html#Box.mass_cutoff"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#voidfindertk.core.Box.mass_cutoff" title="Link to this definition"></a></dt>
 <dd><p>Filter the points by mass threshold.</p>
 <p>Returns a new <cite>Box</cite> object that only includes points with a mass
 greater than the given threshold.</p>
-<section id="id3">
-<h3>Parameters<a class="headerlink" href="#id3" title="Link to this heading"></a></h3>
-<dl class="simple">
-<dt>mass_threshold<span class="classifier">float</span></dt><dd><p>The mass threshold above which points will be included.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>mass_threshold</strong> (<em>float</em>) – The mass threshold above which points will be included.</p>
 </dd>
-</dl>
-</section>
-<section id="returns">
-<h3>Returns<a class="headerlink" href="#returns" title="Link to this heading"></a></h3>
-<dl class="simple">
-<dt>Box</dt><dd><p>A new <cite>Box</cite> object containing only points with mass greater
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>A new <cite>Box</cite> object containing only points with mass greater
 than the threshold.</p>
 </dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="#voidfindertk.core.Box" title="voidfindertk.core.Box">Box</a></p>
+</dd>
 </dl>
-</section>
 </dd></dl>
 
 <dl class="py property">
 <dt class="sig sig-object py" id="voidfindertk.core.Box.max_">
-<em class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">max_</span></span><a class="headerlink" href="#voidfindertk.core.Box.max_" title="Link to this definition"></a></dt>
+<em class="property"><span class="pre">property</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">max_</span></span><a class="headerlink" href="#voidfindertk.core.Box.max_" title="Link to this definition"></a></dt>
 <dd><p>Returns the maximun value, in length position of the box.</p>
 <p>This value is the same for the x,y,z coordinates since all tracers are
 aligned in a box.</p>
-<section id="id4">
-<h3>Returns<a class="headerlink" href="#id4" title="Link to this heading"></a></h3>
-<blockquote>
-<div><dl class="simple">
-<dt>int</dt><dd><p>The lenght maximun value of the box.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>The lenght maximun value of the box.</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p>int</p>
 </dd>
 </dl>
-</div></blockquote>
-</section>
 </dd></dl>
 
 <dl class="py property">
 <dt class="sig sig-object py" id="voidfindertk.core.Box.min_">
-<em class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">min_</span></span><a class="headerlink" href="#voidfindertk.core.Box.min_" title="Link to this definition"></a></dt>
+<em class="property"><span class="pre">property</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">min_</span></span><a class="headerlink" href="#voidfindertk.core.Box.min_" title="Link to this definition"></a></dt>
 <dd><p>Returns the minimun value, in length position of the box.</p>
 <p>This value is the same for the x,y,z coordinates since all tracers are
 aligned in a box.</p>
-<section id="id5">
-<h3>Returns<a class="headerlink" href="#id5" title="Link to this heading"></a></h3>
-<blockquote>
-<div><dl class="simple">
-<dt>int</dt><dd><p>The lenght minimun value of the box.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>The lenght minimun value of the box.</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p>int</p>
 </dd>
 </dl>
-</div></blockquote>
-</section>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="voidfindertk.core.Box.size">
-<span class="sig-name descname"><span class="pre">size</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#voidfindertk.core.Box.size" title="Link to this definition"></a></dt>
+<span class="sig-name descname"><span class="pre">size</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/voidfindertk/core/box.html#Box.size"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#voidfindertk.core.Box.size" title="Link to this definition"></a></dt>
 <dd><p>Returns the lenght of side of the box.</p>
-<section id="id6">
-<h3>Returns<a class="headerlink" href="#id6" title="Link to this heading"></a></h3>
-<blockquote>
-<div><p>int : Lenght of box.</p>
-</div></blockquote>
-</section>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>int</strong></p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p>Lenght of box.</p>
+</dd>
+</dl>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="voidfindertk.core.Box.to_dict">
-<span class="sig-name descname"><span class="pre">to_dict</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#voidfindertk.core.Box.to_dict" title="Link to this definition"></a></dt>
+<span class="sig-name descname"><span class="pre">to_dict</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/voidfindertk/core/box.html#Box.to_dict"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#voidfindertk.core.Box.to_dict" title="Link to this definition"></a></dt>
 <dd><p>Method used to convert the class Box to a dictionary.</p>
-<section id="id7">
-<h3>Returns<a class="headerlink" href="#id7" title="Link to this heading"></a></h3>
-<blockquote>
-<div><p>dict</p>
-</div></blockquote>
-</section>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>dict</p>
+</dd>
+</dl>
 </dd></dl>
 
-</section>
 </dd></dl>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="voidfindertk.core.VoidFinderABC">
-<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">voidfindertk.core.</span></span><span class="sig-name descname"><span class="pre">VoidFinderABC</span></span><a class="headerlink" href="#voidfindertk.core.VoidFinderABC" title="Link to this definition"></a></dt>
+<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">voidfindertk.core.</span></span><span class="sig-name descname"><span class="pre">VoidFinderABC</span></span><a class="reference internal" href="../_modules/voidfindertk/core/vfinder_abc.html#VoidFinderABC"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#voidfindertk.core.VoidFinderABC" title="Link to this definition"></a></dt>
 <dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">ABC</span></code></p>
 <p>Abstract base class for finding voids in a given box.</p>
 <p>This class defines the interface for subclasses to implement the
@@ -242,98 +305,85 @@ functionality to preprocess data, model the findings, and build voids.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="voidfindertk.core.VoidFinderABC.build_voids">
-<em class="property"><span class="k"><span class="pre">abstractmethod</span></span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">build_voids</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">model_find_parameters</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#voidfindertk.core.VoidFinderABC.build_voids" title="Link to this definition"></a></dt>
+<em class="property"><span class="pre">abstract</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">build_voids</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">model_find_parameters</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/voidfindertk/core/vfinder_abc.html#VoidFinderABC.build_voids"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#voidfindertk.core.VoidFinderABC.build_voids" title="Link to this definition"></a></dt>
 <dd><p>Build voids from the model find parameters.</p>
-<section id="id8">
-<h2>Parameters<a class="headerlink" href="#id8" title="Link to this heading"></a></h2>
-<dl class="simple">
-<dt>model_find_parameters<span class="classifier">object</span></dt><dd><p>The parameters resulting from the model finding process.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>model_find_parameters</strong> (<em>object</em>) – The parameters resulting from the model finding process.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><ul class="simple">
+<li><p><strong>tracers_in_voids</strong> (<em>object</em>) – Information about tracers within the identified voids.</p></li>
+<li><p><strong>centers</strong> (<em>object</em>) – The centers of the identified voids.</p></li>
+<li><p><strong>extra</strong> (<em>object</em>) – Any additional information generated during void construction.</p></li>
+</ul>
+</p>
 </dd>
 </dl>
-</section>
-<section id="id9">
-<h2>Returns<a class="headerlink" href="#id9" title="Link to this heading"></a></h2>
-<dl class="simple">
-<dt>tracers_in_voids<span class="classifier">object</span></dt><dd><p>Information about tracers within the identified voids.</p>
-</dd>
-<dt>centers<span class="classifier">object</span></dt><dd><p>The centers of the identified voids.</p>
-</dd>
-<dt>extra<span class="classifier">object</span></dt><dd><p>Any additional information generated during void construction.</p>
-</dd>
-</dl>
-</section>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="voidfindertk.core.VoidFinderABC.find">
-<span class="sig-name descname"><span class="pre">find</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">box</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">box_copy</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#voidfindertk.core.VoidFinderABC.find" title="Link to this definition"></a></dt>
+<span class="sig-name descname"><span class="pre">find</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">box</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">box_copy</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/voidfindertk/core/vfinder_abc.html#VoidFinderABC.find"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#voidfindertk.core.VoidFinderABC.find" title="Link to this definition"></a></dt>
 <dd><p>Find voids in the provided box.</p>
-<section id="id10">
-<h2>Parameters<a class="headerlink" href="#id10" title="Link to this heading"></a></h2>
-<dl class="simple">
-<dt>box<span class="classifier">object</span></dt><dd><p>The input data structure representing the box of tracers in which
-voids are to be found.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>box</strong> (<em>object</em>) – The input data structure representing the box of tracers in which
+voids are to be found.</p></li>
+<li><p><strong>box_copy</strong> (<em>bool</em><em>, </em><em>optional</em>) – Whether to copy the box before preprocessing it. Default is False.</p></li>
+</ul>
 </dd>
-<dt>box_copy<span class="classifier">bool, optional</span></dt><dd><p>Whether to copy the box before preprocessing it. Default is False.</p>
-</dd>
-</dl>
-</section>
-<section id="id11">
-<h2>Returns<a class="headerlink" href="#id11" title="Link to this heading"></a></h2>
-<dl class="simple">
-<dt>Voids</dt><dd><p>An instance of the Voids class containing the voids information,
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>An instance of the Voids class containing the voids information,
 including tracers in voids, their centers, and any extra
 information.</p>
 </dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="#voidfindertk.core.Voids" title="voidfindertk.core.Voids">Voids</a></p>
+</dd>
 </dl>
-</section>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="voidfindertk.core.VoidFinderABC.model_find">
-<em class="property"><span class="k"><span class="pre">abstractmethod</span></span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">model_find</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">procesed_box</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#voidfindertk.core.VoidFinderABC.model_find" title="Link to this definition"></a></dt>
+<em class="property"><span class="pre">abstract</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">model_find</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">procesed_box</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/voidfindertk/core/vfinder_abc.html#VoidFinderABC.model_find"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#voidfindertk.core.VoidFinderABC.model_find" title="Link to this definition"></a></dt>
 <dd><p>Execute the search for voids in the Box.</p>
-<section id="id12">
-<h2>Parameters<a class="headerlink" href="#id12" title="Link to this heading"></a></h2>
-<dl class="simple">
-<dt>procesed_box<span class="classifier">object</span></dt><dd><p>Box object resulting from the preprocessing step.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>procesed_box</strong> (<em>object</em>) – Box object resulting from the preprocessing step.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><strong>model_find_parameters</strong> – The parameters resulting from the model finding process.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>object</p>
 </dd>
 </dl>
-</section>
-<section id="id13">
-<h2>Returns<a class="headerlink" href="#id13" title="Link to this heading"></a></h2>
-<dl class="simple">
-<dt>model_find_parameters<span class="classifier">object</span></dt><dd><p>The parameters resulting from the model finding process.</p>
-</dd>
-</dl>
-</section>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="voidfindertk.core.VoidFinderABC.preprocess">
-<em class="property"><span class="k"><span class="pre">abstractmethod</span></span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">preprocess</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">box</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#voidfindertk.core.VoidFinderABC.preprocess" title="Link to this definition"></a></dt>
+<em class="property"><span class="pre">abstract</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">preprocess</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">box</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/voidfindertk/core/vfinder_abc.html#VoidFinderABC.preprocess"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#voidfindertk.core.VoidFinderABC.preprocess" title="Link to this definition"></a></dt>
 <dd><p>Preprocess the input box if needed.</p>
-<section id="id14">
-<h2>Parameters<a class="headerlink" href="#id14" title="Link to this heading"></a></h2>
-<dl class="simple">
-<dt>box<span class="classifier">object</span></dt><dd><p>The input data structure to preprocess.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>box</strong> (<em>object</em>) – The input data structure to preprocess.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><strong>preprocess_parameters</strong> – Returns Box object with procesed parameters.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>object</p>
 </dd>
 </dl>
-</section>
-<section id="id15">
-<h2>Returns<a class="headerlink" href="#id15" title="Link to this heading"></a></h2>
-<dl class="simple">
-<dt>preprocess_parameters<span class="classifier">object</span></dt><dd><p>Returns Box object with procesed parameters.</p>
-</dd>
-</dl>
-</section>
 </dd></dl>
 
 </dd></dl>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="voidfindertk.core.VoidPlotter">
-<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">voidfindertk.core.</span></span><span class="sig-name descname"><span class="pre">VoidPlotter</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">voids</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#voidfindertk.core.VoidPlotter" title="Link to this definition"></a></dt>
+<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">voidfindertk.core.</span></span><span class="sig-name descname"><span class="pre">VoidPlotter</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">voids</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/voidfindertk/core/plot_acc.html#VoidPlotter"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#voidfindertk.core.VoidPlotter" title="Link to this definition"></a></dt>
 <dd><p>Bases: <a class="reference internal" href="voidfindertk.utils.accabc.html#voidfindertk.utils.accabc.AccessorABC" title="voidfindertk.utils.accabc.AccessorABC"><code class="xref py py-class docutils literal notranslate"><span class="pre">AccessorABC</span></code></a></p>
 <p>Plotter: Plotter object that plots the voids.</p>
 <dl class="py attribute">
@@ -349,180 +399,153 @@ information.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="voidfindertk.core.VoidPlotter.void_galaxy_corr">
-<span class="sig-name descname"><span class="pre">void_galaxy_corr</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">max_radius_search</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">delta_rad</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_jobs</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ax</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#voidfindertk.core.VoidPlotter.void_galaxy_corr" title="Link to this definition"></a></dt>
+<span class="sig-name descname"><span class="pre">void_galaxy_corr</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">ax</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/voidfindertk/core/plot_acc.html#VoidPlotter.void_galaxy_corr"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#voidfindertk.core.VoidPlotter.void_galaxy_corr" title="Link to this definition"></a></dt>
 <dd><p>Compute the Void-Galaxy Correlation Function (VGCF) and plot the         result.</p>
 <p>This method calculates the Void-Galaxy Correlation Function (VGCF)
 over a range of radii and plots the result on the provided axis. If no
 axis is provided, it will use the current active axis.</p>
-<section id="id16">
-<h2>Parameters<a class="headerlink" href="#id16" title="Link to this heading"></a></h2>
-<dl class="simple">
-<dt>max_radius_search<span class="classifier">float</span></dt><dd><p>The maximum radius to search for void-galaxy correlations (in the
-same units as the box dimensions).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>max_radius_search</strong> (<em>float</em>) – The maximum radius to search for void-galaxy correlations (in the
+same units as the box dimensions).</p></li>
+<li><p><strong>delta_rad</strong> (<em>float</em><em>, </em><em>optional</em><em>, </em><em>default: 1</em>) – The radial bin size for calculating the correlation function.</p></li>
+<li><p><strong>n_jobs</strong> (<em>int</em><em>, </em><em>optional</em><em>, </em><em>default: 1</em>) – The number of parallel jobs to run for the correlation function
+calculation.</p></li>
+<li><p><strong>ax</strong> (<em>matplotlib.axes.Axes</em><em>, </em><em>optional</em><em>, </em><em>default: None</em>) – The axis on which to plot the result. If None, the current active
+axis is used.</p></li>
+</ul>
 </dd>
-<dt>delta_rad<span class="classifier">float, optional, default: 1</span></dt><dd><p>The radial bin size for calculating the correlation function.</p>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><strong>ax</strong> – The axis with the Void-Galaxy Correlation Function plotted.</p>
 </dd>
-<dt>n_jobs<span class="classifier">int, optional, default: 1</span></dt><dd><p>The number of parallel jobs to run for the correlation function
-calculation.</p>
-</dd>
-<dt>ax<span class="classifier">matplotlib.axes.Axes, optional, default: None</span></dt><dd><p>The axis on which to plot the result. If None, the current active
-axis is used.</p>
-</dd>
-</dl>
-</section>
-<section id="id17">
-<h2>Returns<a class="headerlink" href="#id17" title="Link to this heading"></a></h2>
-<dl class="simple">
-<dt>ax<span class="classifier">matplotlib.axes.Axes</span></dt><dd><p>The axis with the Void-Galaxy Correlation Function plotted.</p>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>matplotlib.axes.Axes</p>
 </dd>
 </dl>
-</section>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="voidfindertk.core.VoidPlotter.void_size_function">
-<span class="sig-name descname"><span class="pre">void_size_function</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">ax</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">vsf_kws</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#voidfindertk.core.VoidPlotter.void_size_function" title="Link to this definition"></a></dt>
+<span class="sig-name descname"><span class="pre">void_size_function</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">*</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ax</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/voidfindertk/core/plot_acc.html#VoidPlotter.void_size_function"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#voidfindertk.core.VoidPlotter.void_size_function" title="Link to this definition"></a></dt>
 <dd><p>Create a plot of the void size function.</p>
 <p>This method generates a plot for the void size function using data
 derived from the voids. It visualizes the relationship between the
 logarithm of the radius and the density of voids.</p>
-<section id="id18">
-<h2>Parameters<a class="headerlink" href="#id18" title="Link to this heading"></a></h2>
-<dl class="simple">
-<dt>ax<span class="classifier">matplotlib.axes.Axes, optional</span></dt><dd><p>The axes on which to plot. If None, the current axes are used.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>ax</strong> (<em>matplotlib.axes.Axes</em><em>, </em><em>optional</em>) – The axes on which to plot. If None, the current axes are used.</p></li>
+<li><p><strong>vsf_kws</strong> (<em>dict</em><em>, </em><em>optional</em>) – Additional keyword arguments passed to the void size function
+calculation.</p></li>
+<li><p><strong>**kwargs</strong> – Additional keyword arguments passed to the seaborn lineplot.</p></li>
+</ul>
 </dd>
-<dt>vsf_kws<span class="classifier">dict, optional</span></dt><dd><p>Additional keyword arguments passed to the void size function
-calculation.</p>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><strong>ax</strong> – The axes with the void size function plot.</p>
 </dd>
-<dt><a href="#id19"><span class="problematic" id="id20">**</span></a>kwargs :</dt><dd><p>Additional keyword arguments passed to the seaborn lineplot.</p>
-</dd>
-</dl>
-</section>
-<section id="id21">
-<h2>Returns<a class="headerlink" href="#id21" title="Link to this heading"></a></h2>
-<dl class="simple">
-<dt>ax<span class="classifier">matplotlib.axes.Axes</span></dt><dd><p>The axes with the void size function plot.</p>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>matplotlib.axes.Axes</p>
 </dd>
 </dl>
-</section>
-<section id="notes">
-<h2>Notes<a class="headerlink" href="#notes" title="Link to this heading"></a></h2>
+<p class="rubric">Notes</p>
 <p>The x-axis is logarithmically scaled, and the y-axis represents
 the density of voids. The plot includes a grid and is titled with
 the density contrast.</p>
-</section>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="voidfindertk.core.VoidPlotter.vsf">
-<span class="sig-name descname"><span class="pre">vsf</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">ax</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">vsf_kws</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#voidfindertk.core.VoidPlotter.vsf" title="Link to this definition"></a></dt>
+<span class="sig-name descname"><span class="pre">vsf</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">*</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ax</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#voidfindertk.core.VoidPlotter.vsf" title="Link to this definition"></a></dt>
 <dd><p>Create a plot of the void size function.</p>
 <p>This method generates a plot for the void size function using data
 derived from the voids. It visualizes the relationship between the
 logarithm of the radius and the density of voids.</p>
-<section id="id22">
-<h2>Parameters<a class="headerlink" href="#id22" title="Link to this heading"></a></h2>
-<dl class="simple">
-<dt>ax<span class="classifier">matplotlib.axes.Axes, optional</span></dt><dd><p>The axes on which to plot. If None, the current axes are used.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>ax</strong> (<em>matplotlib.axes.Axes</em><em>, </em><em>optional</em>) – The axes on which to plot. If None, the current axes are used.</p></li>
+<li><p><strong>vsf_kws</strong> (<em>dict</em><em>, </em><em>optional</em>) – Additional keyword arguments passed to the void size function
+calculation.</p></li>
+<li><p><strong>**kwargs</strong> – Additional keyword arguments passed to the seaborn lineplot.</p></li>
+</ul>
 </dd>
-<dt>vsf_kws<span class="classifier">dict, optional</span></dt><dd><p>Additional keyword arguments passed to the void size function
-calculation.</p>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><strong>ax</strong> – The axes with the void size function plot.</p>
 </dd>
-<dt><a href="#id23"><span class="problematic" id="id24">**</span></a>kwargs :</dt><dd><p>Additional keyword arguments passed to the seaborn lineplot.</p>
-</dd>
-</dl>
-</section>
-<section id="id25">
-<h2>Returns<a class="headerlink" href="#id25" title="Link to this heading"></a></h2>
-<dl class="simple">
-<dt>ax<span class="classifier">matplotlib.axes.Axes</span></dt><dd><p>The axes with the void size function plot.</p>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>matplotlib.axes.Axes</p>
 </dd>
 </dl>
-</section>
-<section id="id26">
-<h2>Notes<a class="headerlink" href="#id26" title="Link to this heading"></a></h2>
+<p class="rubric">Notes</p>
 <p>The x-axis is logarithmically scaled, and the y-axis represents
 the density of voids. The plot includes a grid and is titled with
 the density contrast.</p>
-</section>
 </dd></dl>
 
 </dd></dl>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="voidfindertk.core.Voids">
-<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">voidfindertk.core.</span></span><span class="sig-name descname"><span class="pre">Voids</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">method</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">box</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="voidfindertk.core.box.html#voidfindertk.core.box.Box" title="voidfindertk.core.box.Box"><span class="pre">Box</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">tracers_in_voids_</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">centers_</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">extra_</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#voidfindertk.core.Voids" title="Link to this definition"></a></dt>
+<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">voidfindertk.core.</span></span><span class="sig-name descname"><span class="pre">Voids</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">method</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">box</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="voidfindertk.core.box.html#voidfindertk.core.box.Box" title="voidfindertk.core.box.Box"><span class="pre">Box</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">tracers_in_voids_</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">centers_</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">extra_</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/voidfindertk/core/voids.html#Voids"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#voidfindertk.core.Voids" title="Link to this definition"></a></dt>
 <dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
 <p>A class to represent and manage voids in a system of particles.</p>
 <p>This class provides methods to analyze voids and the particles within them,
 including retrieving the method used to find the voids, accessing the box
 properties, and finding specific voids associated with tracer particles.</p>
-<section id="id27">
-<h2>Parameters<a class="headerlink" href="#id27" title="Link to this heading"></a></h2>
-<dl class="simple">
-<dt>method<span class="classifier">str</span></dt><dd><p>The name of the method used to find the voids.</p>
-</dd>
-<dt>box<span class="classifier">Box</span></dt><dd><p>The Box object containing properties of the box.</p>
-</dd>
-<dt>tracers_in_voids<span class="classifier">tuple of numpy.ndarray</span></dt><dd><p>A tuple of arrays, where each array contains the IDs of particles
-inside a void.</p>
-</dd>
-<dt>centers<span class="classifier">array-like</span></dt><dd><p>Coordinates of the centers of the voids.</p>
-</dd>
-<dt>extra<span class="classifier">dict</span></dt><dd><p>Additional results and information of the run.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>method</strong> (<em>str</em>) – The name of the method used to find the voids.</p></li>
+<li><p><strong>box</strong> (<a class="reference internal" href="#voidfindertk.core.Box" title="voidfindertk.core.Box"><em>Box</em></a>) – The Box object containing properties of the box.</p></li>
+<li><p><strong>tracers_in_voids</strong> (<em>tuple</em><em> of </em><em>numpy.ndarray</em>) – A tuple of arrays, where each array contains the IDs of particles
+inside a void.</p></li>
+<li><p><strong>centers</strong> (<em>array-like</em>) – Coordinates of the centers of the voids.</p></li>
+<li><p><strong>extra</strong> (<em>dict</em>) – Additional results and information of the run.</p></li>
+</ul>
 </dd>
 </dl>
 <dl class="py method">
 <dt class="sig sig-object py" id="voidfindertk.core.Voids._cleaner">
-<span class="sig-name descname"><span class="pre">_cleaner</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">cleaner_method</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'overlap'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rad_min_max</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">[0.0,</span> <span class="pre">100.0]</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#voidfindertk.core.Voids._cleaner" title="Link to this definition"></a></dt>
+<span class="sig-name descname"><span class="pre">_cleaner</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">cleaner_method</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'overlap'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rad_min_max</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">[0.0,</span> <span class="pre">100.0]</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/voidfindertk/core/voids.html#Voids._cleaner"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#voidfindertk.core.Voids._cleaner" title="Link to this definition"></a></dt>
 <dd><p>Cleans voids based on a cleaner method and given radius.</p>
 <p>This method uses the specified cleaner method to clean the voids and
 applies a filtering process based on the given radius.</p>
-<section id="id28">
-<h3>Parameters<a class="headerlink" href="#id28" title="Link to this heading"></a></h3>
-<dl class="simple">
-<dt>centers<span class="classifier">array-like</span></dt><dd><p>The coordinates of the centers of the voids.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>cleaner_method</strong> (<em>{'overlap'</em><em>, </em><em>'cbl'}</em><em>, </em><em>default='overlap'</em>) – The method used to clean the voids.</p></li>
+<li><p><strong>rad_min_max</strong> (<em>list</em><em>, </em><em>optional</em>) – A list containing the minimum and maximum radius for filtering
+voids. Default is [0.0, 100.0].</p></li>
+<li><p><strong>**kwargs</strong> (<em>keyword arguments</em>) – Additional keyword arguments passed to the cleaner method.</p></li>
+</ul>
 </dd>
-<dt>radius<span class="classifier">array-like</span></dt><dd><p>The radii of the voids.</p>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>A new instance of the Voids class with cleaned voids.</p>
 </dd>
-<dt>cleaner_method<span class="classifier">{‘overlap’, ‘cbl’}, default=’overlap’</span></dt><dd><p>The method used to clean the voids.</p>
-</dd>
-<dt>rad_min_max<span class="classifier">list, optional</span></dt><dd><p>A list containing the minimum and maximum radius for filtering
-voids. Default is [0.0, 100.0].</p>
-</dd>
-<dt><a href="#id29"><span class="problematic" id="id30">**</span></a>kwargs<span class="classifier">keyword arguments</span></dt><dd><p>Additional keyword arguments passed to the cleaner method.</p>
-</dd>
-</dl>
-</section>
-<section id="id31">
-<h3>Returns<a class="headerlink" href="#id31" title="Link to this heading"></a></h3>
-<dl class="simple">
-<dt>Voids</dt><dd><p>A new instance of the Voids class with cleaned voids.</p>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="#voidfindertk.core.Voids" title="voidfindertk.core.Voids">Voids</a></p>
 </dd>
 </dl>
-</section>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="voidfindertk.core.Voids._create_new_instance">
-<em class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">_create_new_instance</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">parameters</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#voidfindertk.core.Voids._create_new_instance" title="Link to this definition"></a></dt>
+<em class="property"><span class="pre">classmethod</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">_create_new_instance</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">parameters</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/voidfindertk/core/voids.html#Voids._create_new_instance"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#voidfindertk.core.Voids._create_new_instance" title="Link to this definition"></a></dt>
 <dd><p>Creates a new instance of the Voids class with the given parameters.</p>
-<section id="id32">
-<h3>Parameters<a class="headerlink" href="#id32" title="Link to this heading"></a></h3>
-<dl class="simple">
-<dt>parameters<span class="classifier">dict</span></dt><dd><p>A dictionary containing the parameters to initialize the new Voids
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>parameters</strong> (<em>dict</em>) – A dictionary containing the parameters to initialize the new Voids
 object.</p>
 </dd>
-</dl>
-</section>
-<section id="id33">
-<h3>Returns<a class="headerlink" href="#id33" title="Link to this heading"></a></h3>
-<dl class="simple">
-<dt>Voids</dt><dd><p>A new instance of the Voids class initialized with the given
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>A new instance of the Voids class initialized with the given
 parameters.</p>
 </dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="#voidfindertk.core.Voids" title="voidfindertk.core.Voids">Voids</a></p>
+</dd>
 </dl>
-</section>
 </dd></dl>
 
 <dl class="py attribute">
@@ -532,7 +555,7 @@ parameters.</p>
 
 <dl class="py property">
 <dt class="sig sig-object py" id="voidfindertk.core.Voids.centers">
-<em class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">centers</span></span><a class="headerlink" href="#voidfindertk.core.Voids.centers" title="Link to this definition"></a></dt>
+<em class="property"><span class="pre">property</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">centers</span></span><a class="headerlink" href="#voidfindertk.core.Voids.centers" title="Link to this definition"></a></dt>
 <dd><p>Returns the center/s of void/s.</p>
 </dd></dl>
 
@@ -543,31 +566,34 @@ parameters.</p>
 
 <dl class="py property">
 <dt class="sig sig-object py" id="voidfindertk.core.Voids.e_">
-<em class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">e_</span></span><a class="headerlink" href="#voidfindertk.core.Voids.e_" title="Link to this definition"></a></dt>
-<dd><p>dict: Holds extra results and information of the run.</p>
+<em class="property"><span class="pre">property</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">e_</span></span><a class="headerlink" href="#voidfindertk.core.Voids.e_" title="Link to this definition"></a></dt>
+<dd><p>Holds extra results and information of the run.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>dict</p>
+</dd>
+</dl>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="voidfindertk.core.Voids.effective_radius">
-<span class="sig-name descname"><span class="pre">effective_radius</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">method</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'density'</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#voidfindertk.core.Voids.effective_radius" title="Link to this definition"></a></dt>
+<span class="sig-name descname"><span class="pre">effective_radius</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">method</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'density'</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/voidfindertk/core/voids.html#Voids.effective_radius"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#voidfindertk.core.Voids.effective_radius" title="Link to this definition"></a></dt>
 <dd><p>Computes the effective radius of voids using the given method.</p>
-<section id="id34">
-<h3>Parameters<a class="headerlink" href="#id34" title="Link to this heading"></a></h3>
-<dl class="simple">
-<dt>method<span class="classifier">{‘density’, ‘extra’, ‘volume’}, default=’density’</span></dt><dd><p>The method used to calculate the effective radius.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>method</strong> (<em>{'density'</em><em>, </em><em>'extra'</em><em>, </em><em>'volume'}</em><em>, </em><em>default='density'</em>) – The method used to calculate the effective radius.</p></li>
+<li><p><strong>**kwargs</strong> (<em>keyword arguments</em>) – Additional keyword arguments passed to the method used to calculate
+the effective radius.</p></li>
+</ul>
 </dd>
-<dt><a href="#id35"><span class="problematic" id="id36">**</span></a>kwargs<span class="classifier">keyword arguments</span></dt><dd><p>Additional keyword arguments passed to the method used to calculate
-the effective radius.</p>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>An array containing the calculated effective radii of the voids.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>numpy.ndarray</p>
 </dd>
 </dl>
-</section>
-<section id="id37">
-<h3>Returns<a class="headerlink" href="#id37" title="Link to this heading"></a></h3>
-<dl class="simple">
-<dt>numpy.ndarray</dt><dd><p>An array containing the calculated effective radii of the voids.</p>
-</dd>
-</dl>
-</section>
 </dd></dl>
 
 <dl class="py attribute">
@@ -577,54 +603,52 @@ the effective radius.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="voidfindertk.core.Voids.filter_by_index">
-<span class="sig-name descname"><span class="pre">filter_by_index</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">index</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#voidfindertk.core.Voids.filter_by_index" title="Link to this definition"></a></dt>
+<span class="sig-name descname"><span class="pre">filter_by_index</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">index</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/voidfindertk/core/voids.html#Voids.filter_by_index"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#voidfindertk.core.Voids.filter_by_index" title="Link to this definition"></a></dt>
 <dd><p>Filters Voids based on Index.</p>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="voidfindertk.core.Voids.find_centers">
-<span class="sig-name descname"><span class="pre">find_centers</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">n_neighbors</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">3</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">threshold</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.8</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_tracers_threshold</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">[0,</span> <span class="pre">1000]</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_jobs</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">batch_size</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">10</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#voidfindertk.core.Voids.find_centers" title="Link to this definition"></a></dt>
+<span class="sig-name descname"><span class="pre">find_centers</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">n_neighbors</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">3</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">threshold</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.8</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_tracers_threshold</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">[0,</span> <span class="pre">1000]</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_jobs</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">batch_size</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">10</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/voidfindertk/core/voids.html#Voids.find_centers"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#voidfindertk.core.Voids.find_centers" title="Link to this definition"></a></dt>
 <dd><p>Finds and calculates the centers of voids.</p>
 <p>This method computes the centers of the voids based on a set of tracers
 that are inside voids.</p>
-<section id="id38">
-<h3>Returns<a class="headerlink" href="#id38" title="Link to this heading"></a></h3>
-<dl class="simple">
-<dt>Voids</dt><dd><p>A new instance of the Voids class with the new centers, the
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>A new instance of the Voids class with the new centers, the
 tracers inside each void are the same.</p>
 </dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference internal" href="#voidfindertk.core.Voids" title="voidfindertk.core.Voids">Voids</a></p>
+</dd>
 </dl>
-</section>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="voidfindertk.core.Voids.find_radius_and_clean">
-<span class="sig-name descname"><span class="pre">find_radius_and_clean</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">cleaner_method</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'overlap'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">radius_method</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'density'</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#voidfindertk.core.Voids.find_radius_and_clean" title="Link to this definition"></a></dt>
+<span class="sig-name descname"><span class="pre">find_radius_and_clean</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">cleaner_method</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'overlap'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">radius_method</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'density'</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/voidfindertk/core/voids.html#Voids.find_radius_and_clean"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#voidfindertk.core.Voids.find_radius_and_clean" title="Link to this definition"></a></dt>
 <dd><p>Finds the radius of voids and cleans them using the specified methods.</p>
 <p>This method calculates the effective radius of voids using the
 specified radius method, applies a cleaning process, and returns a new
 instance of the Voids class with cleaned voids.</p>
-<section id="id39">
-<h3>Parameters<a class="headerlink" href="#id39" title="Link to this heading"></a></h3>
-<dl class="simple">
-<dt>cleaner_method<span class="classifier">str, {‘overlap’,’cbl’}, default=’overlap’</span></dt><dd><p>The cleaner method to use.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>cleaner_method</strong> (<em>str</em><em>, </em><em>{'overlap'</em><em>,</em><em>'cbl'}</em><em>, </em><em>default='overlap'</em>) – The cleaner method to use.</p></li>
+<li><p><strong>radius_method</strong> (<em>str</em><em>, </em><em>{'density'</em><em>,</em><em>'extra'</em><em>,</em><em>'volume'}</em>) – The method to use for calculating the effective radius. Default is
+“default”.</p></li>
+<li><p><strong>**kwargs</strong> (<em>keyword arguments</em>) – Additional keyword arguments passed to the effective radius and
+cleaner methods.</p></li>
+</ul>
 </dd>
-<dt>radius_method<span class="classifier">str, {‘density’,’extra’,’volume’}</span></dt><dd><p>The method to use for calculating the effective radius. Default is
-“default”.</p>
-</dd>
-<dt><a href="#id40"><span class="problematic" id="id41">**</span></a>kwargs<span class="classifier">keyword arguments</span></dt><dd><p>Additional keyword arguments passed to the effective radius and
-cleaner methods.</p>
-</dd>
-</dl>
-</section>
-<section id="id42">
-<h3>Returns<a class="headerlink" href="#id42" title="Link to this heading"></a></h3>
-<dl class="simple">
-<dt>Voids</dt><dd><p>A new instance of the Voids class with cleaned voids and calculated
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>A new instance of the Voids class with cleaned voids and calculated
 radii.</p>
 </dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="#voidfindertk.core.Voids" title="voidfindertk.core.Voids">Voids</a></p>
+</dd>
 </dl>
-</section>
 </dd></dl>
 
 <dl class="py attribute">
@@ -634,8 +658,13 @@ radii.</p>
 
 <dl class="py property">
 <dt class="sig sig-object py" id="voidfindertk.core.Voids.numbers_of_voids_">
-<em class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">numbers_of_voids_</span></span><a class="headerlink" href="#voidfindertk.core.Voids.numbers_of_voids_" title="Link to this definition"></a></dt>
-<dd><p>int: Number of voids.</p>
+<em class="property"><span class="pre">property</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">numbers_of_voids_</span></span><a class="headerlink" href="#voidfindertk.core.Voids.numbers_of_voids_" title="Link to this definition"></a></dt>
+<dd><p>Number of voids.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>int</p>
+</dd>
+</dl>
 </dd></dl>
 
 <dl class="py attribute">
@@ -645,7 +674,7 @@ radii.</p>
 
 <dl class="py property">
 <dt class="sig sig-object py" id="voidfindertk.core.Voids.tracers">
-<em class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">tracers</span></span><a class="headerlink" href="#voidfindertk.core.Voids.tracers" title="Link to this definition"></a></dt>
+<em class="property"><span class="pre">property</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">tracers</span></span><a class="headerlink" href="#voidfindertk.core.Voids.tracers" title="Link to this definition"></a></dt>
 <dd><p>Returns the tracers that belong to a void.</p>
 </dd></dl>
 
@@ -656,79 +685,66 @@ radii.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="voidfindertk.core.Voids.void_galaxy_corr">
-<span class="sig-name descname"><span class="pre">void_galaxy_corr</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">max_radius_search</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">30</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">delta_rad</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_jobs</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#voidfindertk.core.Voids.void_galaxy_corr" title="Link to this definition"></a></dt>
+<span class="sig-name descname"><span class="pre">void_galaxy_corr</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">max_rad</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">30</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">delta_r</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_jobs</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/voidfindertk/core/voids.html#Voids.void_galaxy_corr"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#voidfindertk.core.Voids.void_galaxy_corr" title="Link to this definition"></a></dt>
 <dd><p>Calculates the void-galaxy cross correlation function.</p>
 <p>The search is performed by calculating the tracers inside of concentric
 spherical shells with width [rad ,rad+delta_rad] up to
 max_radius_search distance around void centers.</p>
-<section id="id43">
-<h3>Parameters<a class="headerlink" href="#id43" title="Link to this heading"></a></h3>
-<dl class="simple">
-<dt>max_radius_search<span class="classifier">float</span></dt><dd><p>Maximum radius of the search.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>max_radius_search</strong> (<em>float</em>) – Maximum radius of the search.</p></li>
+<li><p><strong>delta_rad</strong> (<em>float</em><em>, </em><em>default=1</em>) – Width in r of the concentric shells.</p></li>
+<li><p><strong>n_jobs</strong> (<em>int</em><em> , </em><em>default=1</em>) – Measure of the number of cores used to perform a parallel search.
+Use -1 to exhaust the cores.</p></li>
+</ul>
 </dd>
-<dt>delta_rad<span class="classifier">float, default=1</span></dt><dd><p>Width in r of the concentric shells.</p>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><strong>vgcf</strong> – Values of the vgcf.</p>
 </dd>
-<dt>n_jobs<span class="classifier">int , default=1</span></dt><dd><p>Measure of the number of cores used to perform a parallel search.
-Use -1 to exhaust the cores.</p>
-</dd>
-</dl>
-</section>
-<section id="id44">
-<h3>Returns<a class="headerlink" href="#id44" title="Link to this heading"></a></h3>
-<dl class="simple">
-<dt>vgcf<span class="classifier">list</span></dt><dd><p>Values of the vgcf.</p>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>list</p>
 </dd>
 </dl>
-</section>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="voidfindertk.core.Voids.void_of">
-<span class="sig-name descname"><span class="pre">void_of</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">tracer</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#voidfindertk.core.Voids.void_of" title="Link to this definition"></a></dt>
+<span class="sig-name descname"><span class="pre">void_of</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">tracer</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/voidfindertk/core/voids.html#Voids.void_of"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#voidfindertk.core.Voids.void_of" title="Link to this definition"></a></dt>
 <dd><p>Returns indices of voids containing a specific tracer particle.</p>
-<section id="id45">
-<h3>Parameters<a class="headerlink" href="#id45" title="Link to this heading"></a></h3>
-<dl class="simple">
-<dt>tracer<span class="classifier">int</span></dt><dd><p>ID of the tracer particle to search for in voids.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>tracer</strong> (<em>int</em>) – ID of the tracer particle to search for in voids.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Array of indices of voids containing the tracer particle.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>numpy.ndarray</p>
 </dd>
 </dl>
-</section>
-<section id="id46">
-<h3>Returns<a class="headerlink" href="#id46" title="Link to this heading"></a></h3>
-<dl class="simple">
-<dt>numpy.ndarray</dt><dd><p>Array of indices of voids containing the tracer particle.</p>
-</dd>
-</dl>
-</section>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="voidfindertk.core.Voids.void_size_function">
-<span class="sig-name descname"><span class="pre">void_size_function</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">radius</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">delta</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">-0.8</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_step1</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">2</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_step2</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">10</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">scale_1_num_samples</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">7</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">scale_2_num_samples</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">2</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#voidfindertk.core.Voids.void_size_function" title="Link to this definition"></a></dt>
+<span class="sig-name descname"><span class="pre">void_size_function</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">*</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">radius</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">delta</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">-0.8</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_step1</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">2</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_step2</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">10</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">scale_1_num_samples</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">7</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">scale_2_num_samples</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">2</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/voidfindertk/core/voids.html#Voids.void_size_function"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#voidfindertk.core.Voids.void_size_function" title="Link to this definition"></a></dt>
 <dd><p>Calculate the void size distribution based on the effective radius.</p>
 <p>This function computes the log of radius, count of voids, and delta
 values using the provided parameters for scaling and sampling.</p>
-<section id="id47">
-<h3>Parameters<a class="headerlink" href="#id47" title="Link to this heading"></a></h3>
-<dl class="simple">
-<dt>n_step1<span class="classifier">int, optional</span></dt><dd><p>Steps for the first scale. Default is 2. The lower the more number
-of tracers (See vsf.void_size_function)</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>n_step1</strong> (<em>int</em><em>, </em><em>optional</em>) – Steps for the first scale. Default is 2. The lower the more number
+of tracers (See vsf.void_size_function)</p></li>
+<li><p><strong>n_step2</strong> (<em>int</em><em>, </em><em>optional</em>) – Steps for the second scale. Default is 10.</p></li>
+<li><p><strong>scale_1_num_samples</strong> (<em>int</em><em>, </em><em>optional</em>) – Number of the first part of bins. Default is 7.</p></li>
+<li><p><strong>scale_2_num_samples</strong> (<em>int</em><em>, </em><em>optional</em>) – Numbers of the second part of bins. Default is 2.</p></li>
+<li><p><strong>**kwargs</strong> (<em>keyword arguments</em>) – Additional keyword arguments passed to the <cite>effective_radius</cite>
+method.</p></li>
+</ul>
 </dd>
-<dt>n_step2<span class="classifier">int, optional</span></dt><dd><p>Steps for the second scale. Default is 10.</p>
-</dd>
-<dt>scale_1_num_samples<span class="classifier">int, optional</span></dt><dd><p>Number of the first part of bins. Default is 7.</p>
-</dd>
-<dt>scale_2_num_samples<span class="classifier">int, optional</span></dt><dd><p>Numbers of the second part of bins. Default is 2.</p>
-</dd>
-<dt><a href="#id48"><span class="problematic" id="id49">**</span></a>kwargs<span class="classifier">keyword arguments</span></dt><dd><p>Additional keyword arguments passed to the <cite>effective_radius</cite>
-method.</p>
-</dd>
-</dl>
-</section>
-<section id="id50">
-<h3>Returns<a class="headerlink" href="#id50" title="Link to this heading"></a></h3>
-<dl>
-<dt>tuple</dt><dd><p>A tuple containing:
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><p>A tuple containing:
 - log_of_radius : array</p>
 <blockquote>
 <div><p>The logarithm of the effective radius values.</p>
@@ -745,38 +761,34 @@ method.</p>
 </dl>
 </li>
 </ul>
+</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>tuple</p>
 </dd>
 </dl>
-</section>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="voidfindertk.core.Voids.vsf">
-<span class="sig-name descname"><span class="pre">vsf</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">radius</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">delta</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">-0.8</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_step1</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">2</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_step2</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">10</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">scale_1_num_samples</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">7</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">scale_2_num_samples</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">2</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#voidfindertk.core.Voids.vsf" title="Link to this definition"></a></dt>
+<span class="sig-name descname"><span class="pre">vsf</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">*</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">radius</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">delta</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">-0.8</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_step1</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">2</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_step2</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">10</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">scale_1_num_samples</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">7</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">scale_2_num_samples</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">2</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#voidfindertk.core.Voids.vsf" title="Link to this definition"></a></dt>
 <dd><p>Calculate the void size distribution based on the effective radius.</p>
 <p>This function computes the log of radius, count of voids, and delta
 values using the provided parameters for scaling and sampling.</p>
-<section id="id51">
-<h3>Parameters<a class="headerlink" href="#id51" title="Link to this heading"></a></h3>
-<dl class="simple">
-<dt>n_step1<span class="classifier">int, optional</span></dt><dd><p>Steps for the first scale. Default is 2. The lower the more number
-of tracers (See vsf.void_size_function)</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>n_step1</strong> (<em>int</em><em>, </em><em>optional</em>) – Steps for the first scale. Default is 2. The lower the more number
+of tracers (See vsf.void_size_function)</p></li>
+<li><p><strong>n_step2</strong> (<em>int</em><em>, </em><em>optional</em>) – Steps for the second scale. Default is 10.</p></li>
+<li><p><strong>scale_1_num_samples</strong> (<em>int</em><em>, </em><em>optional</em>) – Number of the first part of bins. Default is 7.</p></li>
+<li><p><strong>scale_2_num_samples</strong> (<em>int</em><em>, </em><em>optional</em>) – Numbers of the second part of bins. Default is 2.</p></li>
+<li><p><strong>**kwargs</strong> (<em>keyword arguments</em>) – Additional keyword arguments passed to the <cite>effective_radius</cite>
+method.</p></li>
+</ul>
 </dd>
-<dt>n_step2<span class="classifier">int, optional</span></dt><dd><p>Steps for the second scale. Default is 10.</p>
-</dd>
-<dt>scale_1_num_samples<span class="classifier">int, optional</span></dt><dd><p>Number of the first part of bins. Default is 7.</p>
-</dd>
-<dt>scale_2_num_samples<span class="classifier">int, optional</span></dt><dd><p>Numbers of the second part of bins. Default is 2.</p>
-</dd>
-<dt><a href="#id52"><span class="problematic" id="id53">**</span></a>kwargs<span class="classifier">keyword arguments</span></dt><dd><p>Additional keyword arguments passed to the <cite>effective_radius</cite>
-method.</p>
-</dd>
-</dl>
-</section>
-<section id="id54">
-<h3>Returns<a class="headerlink" href="#id54" title="Link to this heading"></a></h3>
-<dl>
-<dt>tuple</dt><dd><p>A tuple containing:
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><p>A tuple containing:
 - log_of_radius : array</p>
 <blockquote>
 <div><p>The logarithm of the effective radius values.</p>
@@ -793,60 +805,54 @@ method.</p>
 </dl>
 </li>
 </ul>
+</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>tuple</p>
 </dd>
 </dl>
-</section>
 </dd></dl>
 
-</section>
 </dd></dl>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="voidfindertk.core.spherical_density_mapping">
-<span class="sig-prename descclassname"><span class="pre">voidfindertk.core.</span></span><span class="sig-name descname"><span class="pre">spherical_density_mapping</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">centers</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">box</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">delta</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_neighbors</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_cells</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#voidfindertk.core.spherical_density_mapping" title="Link to this definition"></a></dt>
+<span class="sig-prename descclassname"><span class="pre">voidfindertk.core.</span></span><span class="sig-name descname"><span class="pre">spherical_density_mapping</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">centers</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">box</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">*</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">delta</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_neighbors</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_cells</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/voidfindertk/core/radius_finder.html#spherical_density_mapping"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#voidfindertk.core.spherical_density_mapping" title="Link to this definition"></a></dt>
 <dd><p>Compute the effective radius of voids based on nearest neighbor distances    using grispy.</p>
 <p>This function calculates the effective radius of voids by considering
 the distances to the nearest neighbors for each center and comparing
 against a threshold density. It returns the effective radius, error,
 tracer particles within the void, and density map for each void.</p>
-<section id="id55">
-<h2>Parameters<a class="headerlink" href="#id55" title="Link to this heading"></a></h2>
-<dl class="simple">
-<dt>centers<span class="classifier">array-like, shape (n_centers, 3)</span></dt><dd><p>Coordinates of the centers for which the effective radius is to be
-computed.</p>
-</dd>
-<dt>box<span class="classifier">Box</span></dt><dd><p>Box object containing the properties of the spatial domain.</p>
-</dd>
-<dt>delta<span class="classifier">float,</span></dt><dd><p>Parameter to adjust the threshold density. The threshold density is
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>centers</strong> (<em>array-like</em><em>, </em><em>shape</em><em> (</em><em>n_centers</em><em>, </em><em>3</em><em>)</em>) – Coordinates of the centers for which the effective radius is to be
+computed.</p></li>
+<li><p><strong>box</strong> (<a class="reference internal" href="#voidfindertk.core.Box" title="voidfindertk.core.Box"><em>Box</em></a>) – Box object containing the properties of the spatial domain.</p></li>
+<li><p><strong>delta</strong> (<em>float</em><em>,</em>) – Parameter to adjust the threshold density. The threshold density is
 calculated as (1 + delta) * (number of tracers / (box volume)^3).
-Default is -0.9.</p>
+Default is -0.9.</p></li>
+<li><p><strong>n_neighbors</strong> (<em>int</em><em>,</em>) – Number of nearest neighbors to consider for each center.
+Default is 100.</p></li>
+<li><p><strong>n_cells</strong> (<em>int</em><em>,</em>) – Number of cells used for the spatial grid. Default is 64.</p></li>
+</ul>
 </dd>
-<dt>n_neighbors<span class="classifier">int,</span></dt><dd><p>Number of nearest neighbors to consider for each center.
-Default is 100.</p>
-</dd>
-<dt>n_cells<span class="classifier">int,</span></dt><dd><p>Number of cells used for the spatial grid. Default is 64.</p>
-</dd>
-</dl>
-</section>
-<section id="id56">
-<h2>Returns<a class="headerlink" href="#id56" title="Link to this heading"></a></h2>
-<dl class="simple">
-<dt>errors<span class="classifier">list of float</span></dt><dd><p>List of errors associated with each void, posble values are:
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><ul class="simple">
+<li><p><strong>errors</strong> (<em>list of float</em>) – List of errors associated with each void, posble values are:
 0 : No error
 1 : Local overdensity, maybe related to two near underdensities.
 2 : Densitie map over the threshold density minima. Probably not a void
 3 : Densitie map under the threshold density minima. Increase the
-number of nearest neighbors used to perform the search.</p>
-</dd>
-<dt>radius<span class="classifier">list of float</span></dt><dd><p>List of effective radii for each void.</p>
-</dd>
-<dt>tracers<span class="classifier">tuple of numpy.ndarray</span></dt><dd><p>Tuple where each element is an array containing the IDs of the tracers
-within the corresponding void.</p>
-</dd>
-<dt>densities<span class="classifier">list of float</span></dt><dd><p>List of densities for each void.</p>
+number of nearest neighbors used to perform the search.</p></li>
+<li><p><strong>radius</strong> (<em>list of float</em>) – List of effective radii for each void.</p></li>
+<li><p><strong>tracers</strong> (<em>tuple of numpy.ndarray</em>) – Tuple where each element is an array containing the IDs of the tracers
+within the corresponding void.</p></li>
+<li><p><strong>densities</strong> (<em>list of float</em>) – List of densities for each void.</p></li>
+</ul>
+</p>
 </dd>
 </dl>
-</section>
 </dd></dl>
 
 <section id="submodules">
@@ -855,6 +861,13 @@ within the corresponding void.</p>
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="voidfindertk.core.box.html">voidfindertk.core.box module</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="voidfindertk.core.box.html#voidfindertk.core.box.Box"><code class="docutils literal notranslate"><span class="pre">Box</span></code></a><ul>
+<li class="toctree-l3"><a class="reference internal" href="voidfindertk.core.box.html#voidfindertk.core.box.Box.x"><code class="docutils literal notranslate"><span class="pre">Box.x</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="voidfindertk.core.box.html#voidfindertk.core.box.Box.y"><code class="docutils literal notranslate"><span class="pre">Box.y</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="voidfindertk.core.box.html#voidfindertk.core.box.Box.z"><code class="docutils literal notranslate"><span class="pre">Box.z</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="voidfindertk.core.box.html#voidfindertk.core.box.Box.vx"><code class="docutils literal notranslate"><span class="pre">Box.vx</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="voidfindertk.core.box.html#voidfindertk.core.box.Box.vy"><code class="docutils literal notranslate"><span class="pre">Box.vy</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="voidfindertk.core.box.html#voidfindertk.core.box.Box.vz"><code class="docutils literal notranslate"><span class="pre">Box.vz</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="voidfindertk.core.box.html#voidfindertk.core.box.Box.m"><code class="docutils literal notranslate"><span class="pre">Box.m</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="voidfindertk.core.box.html#voidfindertk.core.box.Box.arr_"><code class="docutils literal notranslate"><span class="pre">Box.arr_</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="voidfindertk.core.box.html#voidfindertk.core.box.Box.copy"><code class="docutils literal notranslate"><span class="pre">Box.copy()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="voidfindertk.core.box.html#voidfindertk.core.box.Box.mass_cutoff"><code class="docutils literal notranslate"><span class="pre">Box.mass_cutoff()</span></code></a></li>
@@ -902,10 +915,14 @@ within the corresponding void.</p>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="voidfindertk.core.radius_finder.html">voidfindertk.core.radius_finder module</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="voidfindertk.core.radius_finder.html#voidfindertk.core.radius_finder.EffectiveRadiusErrors"><code class="docutils literal notranslate"><span class="pre">EffectiveRadiusErrors</span></code></a><ul>
-<li class="toctree-l3"><a class="reference internal" href="voidfindertk.core.radius_finder.html#voidfindertk.core.radius_finder.EffectiveRadiusErrors.EXEED_CRITICAL"><code class="docutils literal notranslate"><span class="pre">EffectiveRadiusErrors.EXEED_CRITICAL</span></code></a></li>
-<li class="toctree-l3"><a class="reference internal" href="voidfindertk.core.radius_finder.html#voidfindertk.core.radius_finder.EffectiveRadiusErrors.MAYBE_NEAR_ANOTHER_VOID"><code class="docutils literal notranslate"><span class="pre">EffectiveRadiusErrors.MAYBE_NEAR_ANOTHER_VOID</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="voidfindertk.core.radius_finder.html#voidfindertk.core.radius_finder.EffectiveRadiusErrors.NO_ERROR"><code class="docutils literal notranslate"><span class="pre">EffectiveRadiusErrors.NO_ERROR</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="voidfindertk.core.radius_finder.html#voidfindertk.core.radius_finder.EffectiveRadiusErrors.MAYBE_NEAR_ANOTHER_VOID"><code class="docutils literal notranslate"><span class="pre">EffectiveRadiusErrors.MAYBE_NEAR_ANOTHER_VOID</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="voidfindertk.core.radius_finder.html#voidfindertk.core.radius_finder.EffectiveRadiusErrors.EXEED_CRITICAL"><code class="docutils literal notranslate"><span class="pre">EffectiveRadiusErrors.EXEED_CRITICAL</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="voidfindertk.core.radius_finder.html#voidfindertk.core.radius_finder.EffectiveRadiusErrors.UNDER_CRITICAL"><code class="docutils literal notranslate"><span class="pre">EffectiveRadiusErrors.UNDER_CRITICAL</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="voidfindertk.core.radius_finder.html#id0"><code class="docutils literal notranslate"><span class="pre">EffectiveRadiusErrors.EXEED_CRITICAL</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="voidfindertk.core.radius_finder.html#id1"><code class="docutils literal notranslate"><span class="pre">EffectiveRadiusErrors.MAYBE_NEAR_ANOTHER_VOID</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="voidfindertk.core.radius_finder.html#id2"><code class="docutils literal notranslate"><span class="pre">EffectiveRadiusErrors.NO_ERROR</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="voidfindertk.core.radius_finder.html#id3"><code class="docutils literal notranslate"><span class="pre">EffectiveRadiusErrors.UNDER_CRITICAL</span></code></a></li>
 </ul>
 </li>
 <li class="toctree-l2"><a class="reference internal" href="voidfindertk.core.radius_finder.html#voidfindertk.core.radius_finder._EffectiveRadius"><code class="docutils literal notranslate"><span class="pre">_EffectiveRadius</span></code></a><ul>

@@ -16,6 +16,7 @@
       <script src="../_static/documentation_options.js?v=d45e8c67"></script>
       <script src="../_static/doctools.js?v=9bcbadda"></script>
       <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
     <script src="../_static/js/theme.js"></script>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
@@ -65,6 +66,18 @@
 </ul>
 </li>
 </ul>
+<p class="caption" role="heading"><span class="caption-text">Tutorials</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../notebooks/installation.html">Installation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../notebooks/installation.html#Setting-path-files">Setting path files</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../notebooks/installation.html#Installation-assistant-for-cbl-interface.">Installation assistant for cbl interface.</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../notebooks/application_tutorial.html">Bulding input object Box</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../notebooks/application_tutorial.html#Building-the-Void-Finder-model">Building the Void Finder model</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../notebooks/application_tutorial.html#Persist-and-recover-data-from-a-past-search">Persist and recover data from a past search</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../notebooks/application_tutorial.html#Model-exploration">Model exploration</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../notebooks/application_tutorial.html#Perform-Statistics-with-the-found-voids">Perform Statistics with the found voids</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../notebooks/application_tutorial.html#Finding-radius-and-cleaning-in-a-sophisticated-way.">Finding radius and cleaning in a sophisticated way.</a></li>
+</ul>
 
         </div>
       </div>
@@ -98,65 +111,55 @@
 <p>Void-Galaxy Correlation Function Module.</p>
 <dl class="py function">
 <dt class="sig sig-object py" id="voidfindertk.core.vgcf._single_vgcf">
-<span class="sig-prename descclassname"><span class="pre">voidfindertk.core.vgcf.</span></span><span class="sig-name descname"><span class="pre">_single_vgcf</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">centers</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">r_in</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">r_out</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">box</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">grispy_kwargs</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#voidfindertk.core.vgcf._single_vgcf" title="Link to this definition"></a></dt>
+<span class="sig-prename descclassname"><span class="pre">voidfindertk.core.vgcf.</span></span><span class="sig-name descname"><span class="pre">_single_vgcf</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">centers</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">r_in</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">r_out</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">box</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">grispy_kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/voidfindertk/core/vgcf.html#_single_vgcf"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#voidfindertk.core.vgcf._single_vgcf" title="Link to this definition"></a></dt>
 <dd><p>Calculate the number density within a spherical shell of radius <cite>r_in</cite>     and <cite>r_out</cite> for a given set of centers.</p>
-<section id="parameters">
-<h2>Parameters<a class="headerlink" href="#parameters" title="Link to this heading"></a></h2>
-<dl class="simple">
-<dt>centers<span class="classifier">array_like, shape (N, 3)</span></dt><dd><p>An array of 3D coordinates representing the positions of tracer
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>centers</strong> (<em>array_like</em><em>, </em><em>shape</em><em> (</em><em>N</em><em>, </em><em>3</em><em>)</em>) – An array of 3D coordinates representing the positions of tracer
 particles. Each row represents a tracer’s position in the form
-(x, y, z).</p>
+(x, y, z).</p></li>
+<li><p><strong>r_in</strong> (<em>float</em>) – The inner radius of the shell. Should be smaller than <cite>r_out</cite>.</p></li>
+<li><p><strong>r_out</strong> (<em>float</em>) – The outer radius of the shell. Should be larger than <cite>r_in</cite>.</p></li>
+<li><p><strong>box</strong> (<em>object</em>) – A box object with periodic boundary conditions containing tracers
+properties.</p></li>
+<li><p><strong>**grispy_kwargs</strong> (<em>keyword arguments</em>) – Additional keyword arguments passed to the <cite>get_grispy_grid_from_box</cite>
+function for grid construction.</p></li>
+</ul>
 </dd>
-<dt>r_in<span class="classifier">float</span></dt><dd><p>The inner radius of the shell. Should be smaller than <cite>r_out</cite>.</p>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The number density of tracers per unit volume for each shell.</p>
 </dd>
-<dt>r_out<span class="classifier">float</span></dt><dd><p>The outer radius of the shell. Should be larger than <cite>r_in</cite>.</p>
-</dd>
-<dt>box<span class="classifier">object</span></dt><dd><p>A box object with periodic boundary conditions containing tracers
-properties.</p>
-</dd>
-<dt><a href="#id1"><span class="problematic" id="id2">**</span></a>grispy_kwargs<span class="classifier">keyword arguments</span></dt><dd><p>Additional keyword arguments passed to the <cite>get_grispy_grid_from_box</cite>
-function for grid construction.</p>
-</dd>
-</dl>
-</section>
-<section id="returns">
-<h2>Returns<a class="headerlink" href="#returns" title="Link to this heading"></a></h2>
-<dl class="simple">
-<dt>np.ndarray, shape (M,)</dt><dd><p>The number density of tracers per unit volume for each shell.</p>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>np.ndarray, shape (M,)</p>
 </dd>
 </dl>
-</section>
 </dd></dl>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="voidfindertk.core.vgcf.vgcf_statistic">
-<span class="sig-prename descclassname"><span class="pre">voidfindertk.core.vgcf.</span></span><span class="sig-name descname"><span class="pre">vgcf_statistic</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">centers</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">box</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_rad</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">delta_r</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_jobs</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#voidfindertk.core.vgcf.vgcf_statistic" title="Link to this definition"></a></dt>
+<span class="sig-prename descclassname"><span class="pre">voidfindertk.core.vgcf.</span></span><span class="sig-name descname"><span class="pre">vgcf_statistic</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">centers</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">box</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_rad</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">delta_r</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_jobs</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/voidfindertk/core/vgcf.html#vgcf_statistic"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#voidfindertk.core.vgcf.vgcf_statistic" title="Link to this definition"></a></dt>
 <dd><p>Calculates the Void-Galaxy Correlation Function.</p>
 <p>The correlation function is obtained as: vgcf = DD/RR - 1. The calculation
 is performed in concentric rings centered on void pre calculated centers.</p>
-<section id="id3">
-<h2>Parameters<a class="headerlink" href="#id3" title="Link to this heading"></a></h2>
-<dl class="simple">
-<dt>centers<span class="classifier">array_like, shape (N, 3)</span></dt><dd><p>(x,y,z) coordinates of void centers.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>centers</strong> (<em>array_like</em><em>, </em><em>shape</em><em> (</em><em>N</em><em>, </em><em>3</em><em>)</em>) – (x,y,z) coordinates of void centers.</p></li>
+<li><p><strong>box</strong> (<em>object</em>) – A box object with periodic boundary conditions containing tracers
+properties.</p></li>
+<li><p><strong>rad</strong> (<em>array_like</em><em>, </em><em>shape</em><em> (</em><em>N</em><em>,</em><em>1</em><em>)</em>) – Array or radius values of the concentric rings.</p></li>
+<li><p><strong>delta_r</strong> (<em>float</em>) – Width of the concentric rings</p></li>
+<li><p><strong>n_jobs</strong> (<em>int</em>) – joblib parameter. The maximum number of concurrently running jobs.</p></li>
+</ul>
 </dd>
-<dt>box<span class="classifier">object</span></dt><dd><p>A box object with periodic boundary conditions containing tracers
-properties.</p>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><strong>vgcf</strong> – Values of the vgcf.</p>
 </dd>
-<dt>rad<span class="classifier">array_like, shape (N,1)</span></dt><dd><p>Array or radius values of the concentric rings.</p>
-</dd>
-<dt>delta_r<span class="classifier">float</span></dt><dd><p>Width of the concentric rings</p>
-</dd>
-<dt>n_jobs<span class="classifier">int</span></dt><dd><p>joblib parameter. The maximum number of concurrently running jobs.</p>
-</dd>
-</dl>
-</section>
-<section id="id4">
-<h2>Returns<a class="headerlink" href="#id4" title="Link to this heading"></a></h2>
-<dl class="simple">
-<dt>vgcf<span class="classifier">list</span></dt><dd><p>Values of the vgcf.</p>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>list</p>
 </dd>
 </dl>
-</section>
 </dd></dl>
 
 </section>
