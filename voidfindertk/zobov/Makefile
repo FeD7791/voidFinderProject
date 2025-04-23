@@ -1,12 +1,12 @@
-
 .PHONY : loader
 
-loader:
-	gcc -fPIC -shared -o zobov_loader.so zobov_loader.c
-	gcc -fPIC -shared -o zones_in_void.so zones_in_void.c
-	gcc -fPIC -shared -o tracers_in_zones.so tracers_in_zones.c
+CFLAGS = -fPIC -std=c99
+LDFLAGS = -shared
 
+loader:
+	gcc $(CFLAGS) $(LDFLAGS) -o zobov_loader.so zobov_loader.c
+	gcc $(CFLAGS) $(LDFLAGS) -o zones_in_void.so zones_in_void.c
+	gcc $(CFLAGS) $(LDFLAGS) -o tracers_in_zones.so tracers_in_zones.c
 
 clean:
-	make -C clean
-
+	rm -f *.so
