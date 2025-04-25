@@ -106,6 +106,7 @@ class Voids:
 
     def filter_by_index(self, index):
         """Filters Voids based on Index."""
+        index = np.array(index)
         parameters = {
             "method": self.method,
             "box": self.box,
@@ -114,9 +115,10 @@ class Voids:
             ),
             "centers_": self.centers_[index],
         }
-
-        if "radius" in self.extra_:
-            parameters["extra_"] = np.array(self.extra_["radius"])[index]
+        if "radius" in self.extra_.keys():
+            parameters["extra_"] = {
+                "radius": np.array(self.extra_["radius"])[index]
+            }
         else:
             parameters["extra_"] = {}
         return self._create_new_instance(parameters=parameters)
