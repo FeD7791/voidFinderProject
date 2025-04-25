@@ -55,6 +55,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../notebooks/application_tutorial.html#Model-exploration">Model exploration</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../notebooks/application_tutorial.html#Perform-Statistics-with-the-found-voids">Perform Statistics with the found voids</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../notebooks/application_tutorial.html#Finding-radius-and-cleaning-in-a-sophisticated-way.">Finding radius and cleaning in a sophisticated way.</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../notebooks/application_tutorial.html#Filter-Voids-Based-on-properties">Filter Voids Based on properties</a></li>
 </ul>
 
         </div>
@@ -506,7 +507,6 @@
     <span class="n">tracer_volumes</span> <span class="o">=</span> <span class="n">_read_volume_file</span><span class="p">(</span><span class="n">filename</span><span class="o">=</span><span class="n">tracers_volumes_file_path</span><span class="p">)</span>
     <span class="c1"># Get tracers xyz coords</span>
     <span class="n">tracers_xyz</span> <span class="o">=</span> <span class="n">_get_tracers_xyz</span><span class="p">(</span><span class="n">box</span><span class="o">=</span><span class="n">box</span><span class="p">)</span>
-
     <span class="c1"># Get centers</span>
     <span class="n">centers</span> <span class="o">=</span> <span class="p">[]</span>
     <span class="k">for</span> <span class="n">tracers_in_void</span> <span class="ow">in</span> <span class="n">tracers_in_voids</span><span class="p">:</span>
@@ -517,6 +517,7 @@
         <span class="p">)</span>
         <span class="n">centers</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">center</span><span class="p">)</span>
     <span class="n">centers</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">centers</span><span class="p">)</span>
+
     <span class="k">return</span> <span class="n">centers</span>
 </pre></div>
 

@@ -55,6 +55,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../notebooks/application_tutorial.html#Model-exploration">Model exploration</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../notebooks/application_tutorial.html#Perform-Statistics-with-the-found-voids">Perform Statistics with the found voids</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../notebooks/application_tutorial.html#Finding-radius-and-cleaning-in-a-sophisticated-way.">Finding radius and cleaning in a sophisticated way.</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../notebooks/application_tutorial.html#Filter-Voids-Based-on-properties">Filter Voids Based on properties</a></li>
 </ul>
 
         </div>
@@ -194,6 +195,7 @@
 <a class="viewcode-back" href="../../../reference/voidfindertk.core.voids.html#voidfindertk.Voids.filter_by_index">[docs]</a>
     <span class="k">def</span> <span class="nf">filter_by_index</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">index</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;Filters Voids based on Index.&quot;&quot;&quot;</span>
+        <span class="n">index</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">index</span><span class="p">)</span>
         <span class="n">parameters</span> <span class="o">=</span> <span class="p">{</span>
             <span class="s2">&quot;method&quot;</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">method</span><span class="p">,</span>
             <span class="s2">&quot;box&quot;</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">box</span><span class="p">,</span>
@@ -202,9 +204,10 @@
             <span class="p">),</span>
             <span class="s2">&quot;centers_&quot;</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">centers_</span><span class="p">[</span><span class="n">index</span><span class="p">],</span>
         <span class="p">}</span>
-
-        <span class="k">if</span> <span class="s2">&quot;radius&quot;</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">extra_</span><span class="p">:</span>
-            <span class="n">parameters</span><span class="p">[</span><span class="s2">&quot;extra_&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">extra_</span><span class="p">[</span><span class="s2">&quot;radius&quot;</span><span class="p">])[</span><span class="n">index</span><span class="p">]</span>
+        <span class="k">if</span> <span class="s2">&quot;radius&quot;</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">extra_</span><span class="o">.</span><span class="n">keys</span><span class="p">():</span>
+            <span class="n">parameters</span><span class="p">[</span><span class="s2">&quot;extra_&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
+                <span class="s2">&quot;radius&quot;</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">extra_</span><span class="p">[</span><span class="s2">&quot;radius&quot;</span><span class="p">])[</span><span class="n">index</span><span class="p">]</span>
+            <span class="p">}</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="n">parameters</span><span class="p">[</span><span class="s2">&quot;extra_&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_create_new_instance</span><span class="p">(</span><span class="n">parameters</span><span class="o">=</span><span class="n">parameters</span><span class="p">)</span></div>
@@ -463,6 +466,28 @@
 
 <span class="sd">        This method computes the centers of the voids based on a set of tracers</span>
 <span class="sd">        that are inside voids.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        n_neighbors : int</span>
+<span class="sd">            Number of nearest neighbors to consider for local density</span>
+<span class="sd">            estimation.</span>
+
+<span class="sd">        threshold : float</span>
+<span class="sd">            Fraction of box size used to determine periodic boundary handling.</span>
+<span class="sd">            Tracers beyond `threshold * box_size` are shifted.</span>
+
+<span class="sd">        n_tracers_threshold : list, array</span>
+<span class="sd">            Couple of values to pre-filter voids, where n_tracers_threshold[0],</span>
+<span class="sd">            n_tracers_threshold[0] are the lowest , max tracers values within</span>
+<span class="sd">            a void.</span>
+
+<span class="sd">        n_jobs : int</span>
+<span class="sd">            Number of parallel jobs to use for computation.</span>
+
+<span class="sd">        batch_size : int</span>
+<span class="sd">            Number of voids to process in each parallel batch.</span>
+<span class="sd">            Voids are grouped by similar tracer count for efficiency.</span>
 
 <span class="sd">        Returns</span>
 <span class="sd">        -------</span>

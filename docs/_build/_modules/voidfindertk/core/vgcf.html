@@ -55,6 +55,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../notebooks/application_tutorial.html#Model-exploration">Model exploration</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../notebooks/application_tutorial.html#Perform-Statistics-with-the-found-voids">Perform Statistics with the found voids</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../notebooks/application_tutorial.html#Finding-radius-and-cleaning-in-a-sophisticated-way.">Finding radius and cleaning in a sophisticated way.</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../notebooks/application_tutorial.html#Filter-Voids-Based-on-properties">Filter Voids Based on properties</a></li>
 </ul>
 
         </div>
@@ -215,13 +216,14 @@
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;Invalid n_jobs value&quot;</span><span class="p">)</span>
     <span class="k">else</span><span class="p">:</span>
 
-        <span class="n">rad</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">max_rad</span><span class="p">,</span> <span class="n">delta_r</span><span class="p">)</span>
+        <span class="n">rad</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">max_rad</span><span class="p">,</span> <span class="n">delta_r</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
         <span class="n">r_min</span> <span class="o">=</span> <span class="n">rad</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+        <span class="c1"># We add this in case there is a tracer in the center of each void.</span>
+        <span class="n">r_min</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">=</span> <span class="n">r_min</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">+</span> <span class="n">delta_r</span> <span class="o">/</span> <span class="mi">1000</span>
         <span class="n">r_max</span> <span class="o">=</span> <span class="n">rad</span><span class="p">[</span><span class="mi">1</span><span class="p">:]</span>
 
         <span class="c1"># Set parallel mapping.</span>
         <span class="n">parallel</span> <span class="o">=</span> <span class="n">Parallel</span><span class="p">(</span><span class="n">n_jobs</span><span class="o">=</span><span class="n">n_jobs</span><span class="p">,</span> <span class="n">return_as</span><span class="o">=</span><span class="s2">&quot;generator&quot;</span><span class="p">)</span>
-
         <span class="n">vgcf</span> <span class="o">=</span> <span class="n">parallel</span><span class="p">(</span>
             <span class="n">delayed</span><span class="p">(</span><span class="n">_single_vgcf</span><span class="p">)(</span>  <span class="c1"># Function</span>
                 <span class="n">centers</span><span class="o">=</span><span class="n">centers</span><span class="p">,</span>  <span class="c1"># Parameters</span>
