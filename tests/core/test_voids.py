@@ -194,3 +194,93 @@ def test_voids_chain_methods(build_box_with_eq_voids, find_bubble_neighbors):
     # could have.
     vds3.void_galaxy_corr()
     vds3.void_size_function(radius=vds3.extra_.radius)
+
+
+def test_void_of(
+    build_box_with_eq_voids,
+    find_bubble_neighbors,
+):
+    rad = 30.0
+    cloud = spherical_cloud.build_cloud()
+    box, threshold, centers, cloud_with_voids = build_box_with_eq_voids(
+        cloud=cloud, rad=rad
+    )
+
+    dist, idx = find_bubble_neighbors(
+        box=box,
+        cloud_with_voids=cloud_with_voids,
+        centers=centers,
+        rad=rad * np.ones(len(centers)),
+    )
+
+    # Build void
+    vds = Voids(
+        method="VoidFinderMethod",
+        box=box,
+        tracers_in_voids_=tuple(idx),
+        centers_=centers,
+        extra_={},
+    )
+
+    # Get the first tracer index within a void
+    idx_first_element = np.array([i[0] for i in idx])
+
+    # Sort randomply
+    rng = np.random.default_rng(seed=42)
+
+    idx_first_element_shuffled = rng.permutation(len(idx_first_element))
+
+    # Take the first tracer in void and ask to which void belongs to.
+    void_index = np.array(
+        [vds.void_of(i) for i in idx_first_element[idx_first_element_shuffled]]
+    )
+    assert np.all(idx_first_element_shuffled == void_index.ravel())
+
+
+def test_filter_by_index(build_box_with_eq_voids, find_bubble_neighbors):
+    # Build void
+    rad = 30.0
+    cloud = spherical_cloud.build_cloud()
+    box, threshold, centers, cloud_with_voids = build_box_with_eq_voids(
+        cloud=cloud, rad=rad
+    )
+
+    dist, idx = find_bubble_neighbors(
+        box=box,
+        cloud_with_voids=cloud_with_voids,
+        centers=centers,
+        rad=rad * np.ones(len(centers)),
+    )
+
+    # Build void
+    vds = Voids(
+        method="VoidFinderMethod",
+        box=box,
+        tracers_in_voids_=tuple(idx),
+        centers_=centers,
+        extra_={},
+    )
+
+    vds2 = Voids(
+        method="VoidFinderMethod",
+        box=box,
+        tracers_in_voids_=tuple(idx),
+        centers_=centers,
+        extra_={
+            "radius": rad * np.ones(len(centers)),
+            "volume": (4 / 3) * np.pi * (rad * np.ones(len(centers))) ** 3,
+        },
+    )
+
+    # Get some integer values
+    idx = np.arange(0, 15, 4)
+
+    vds3 = vds.filter_by_index(idx)
+    vds4 = vds2.filter_by_index(idx)
+
+    assert np.all(vds.centers_[idx] == vds3.centers_)
+    assert np.all(vds2.centers_[idx] == vds4.centers_)
+    assert np.all(vds2.extra_.radius[idx] == vds4.extra_.radius)
+    assert np.all(
+        np.array(vds.tracers).ravel() == np.array(vds2.tracers).ravel()
+    )

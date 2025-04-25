@@ -11,6 +11,7 @@
 # =============================================================================
 
 import ctypes
+import os
 import pathlib
 from unittest import mock
 
@@ -204,3 +205,36 @@ def test_write_input():
         str(params["raw_file_path"]).encode("utf-8"),
         str(params["txt_file_path"]).encode("utf-8"),
     )
+
+
+def test_move_inputs_moves_file(tmp_path):
+    # Create a fake source file in a separate directory
+    src_dir = tmp_path / "src"
+    dst_dir = tmp_path / "dst"
+    src_dir.mkdir()
+    dst_dir.mkdir()
+    src_file = src_dir / "test.txt"
+    src_file.write_text("Hello, world!")
+
+    # Call the function
+    result_path = _zb_wrapper._move_inputs(str(src_file), str(dst_dir))
+
+    # Assert the file was copied
+    expected_dst_file = dst_dir / "test.txt"
+    assert os.path.exists(result_path)
+    assert result_path == str(expected_dst_file)
+    assert expected_dst_file.read_text() == "Hello, world!"
+
+
+def test_move_inputs_same_directory(tmp_path):
+    # Create a file in a directory
+    dst_dir = tmp_path
+    src_file = dst_dir / "same.txt"
+    src_file.write_text("Same dir content")
+
+    # Call the function with src and dst_dir being the same
+    result_path = _zb_wrapper._move_inputs(str(src_file), str(dst_dir))
+
+    # Assert no copying, just return the original path
+    assert result_path == str(src_file)
+    assert src_file.read_text() == "Same dir content"

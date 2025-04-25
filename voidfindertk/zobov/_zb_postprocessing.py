@@ -416,7 +416,6 @@ def _centers_barycentre_method(
     tracer_volumes = _read_volume_file(filename=tracers_volumes_file_path)
     # Get tracers xyz coords
     tracers_xyz = _get_tracers_xyz(box=box)
-
     # Get centers
     centers = []
     for tracers_in_void in tracers_in_voids:
@@ -427,4 +426,5 @@ def _centers_barycentre_method(
         )
         centers.append(center)
     centers = np.array(centers)
+
     return centers

@@ -16,8 +16,12 @@
 # IMPORTS
 # =============================================================================
 
+import contextlib
+import importlib
 import os
+import sys
 import tempfile
+import types
 
 
 import pytest
@@ -49,3 +53,24 @@ def test_chdir_with_temp_directory(temp_dir):
     # After exiting the context manager, assert that the current directory has
     # returned to the original
     assert os.getcwd() == original_cwd
+
+
+def test_custom_chdir_fallback(monkeypatch):
+    # Create a fake contextlib module without chdir
+    fake_contextlib = types.ModuleType("contextlib")
+    fake_contextlib.AbstractContextManager = contextlib.AbstractContextManager
+    # 'chdir' intentionally missing to simulate AttributeError
+
+    # Monkeypatch sys.modules before importing the target module
+    monkeypatch.setitem(sys.modules, "contextlib", fake_contextlib)
+
+    # Now reload the module that contains your try-except chdir logic
+    from voidfindertk.utils import context_managers as utils
+
+    importlib.reload(utils)
+
+    # Now test utils.chdir — this should be the fallback implementation
+    temp = "/tmp"
+
+    context = utils.chdir(temp)
+    assert isinstance(context, contextlib.AbstractContextManager)

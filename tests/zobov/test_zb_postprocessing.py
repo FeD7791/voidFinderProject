@@ -236,10 +236,48 @@ def test_get_tracers_xyz(mkbox):
     assert _zb_postprocessing._get_tracers_xyz(box=box).shape == (len(box), 3)
 
 
-# def test_centers_barycentre_method():
+def test_calculate_barycentre():
+    # Set the seed
+    seed = 42
+    rng = np.random.default_rng(seed)
 
-#     with tempfile.TemporaryDirectory() as tempdir:
-#         model = zobov.ZobovVF(
-#             workdir=workdir_path,
-#             box_size=1000,
-# )
+    n = 50
+    tracers_xyz = rng.random((n, 3))
+    volume = rng.random(n)
+    idx = np.unique(rng.integers(0, n, size=10))
+
+    xyz_ = _zb_postprocessing._calculate_barycentre(
+        tracers_xyz=tracers_xyz, tracers=idx, tracer_volumes=volume
+    )
+    xyz = np.average(tracers_xyz[idx], axis=0, weights=volume[idx])
+    assert np.allclose(xyz_, xyz, atol=0.1)
+
+
+def test_centers_barycentre_method():
+
+    # Set the seed
+    seed = 42
+    rng = np.random.default_rng(seed)
+    n = 50
+
+    # We perform this calculation for only 1 void
+    xyz_tracers = rng.random((n, 3))  # Tracers in 1 void
+    volume = rng.random(n)  # Volume of each voronoi cell in the void
+    idx = [np.arange(0, n, 1)]
+    with mock.patch(
+        "voidfindertk.zobov._zb_postprocessing._read_volume_file"
+    ) as rvf:
+        rvf.return_value = volume
+        with mock.patch(
+            "voidfindertk.zobov._zb_postprocessing._get_tracers_xyz"
+        ) as gt_xyz:
+            gt_xyz.return_value = xyz_tracers
+            xyz_ = _zb_postprocessing._centers_barycentre_method(
+                tracers_volumes_file_path="tracers_path",
+                tracers_in_voids=idx,
+                box="box",
+            )
+
+    xyz = np.average(xyz_tracers, axis=0, weights=volume)
+
+    assert np.allclose(xyz_[0], xyz, atol=0.1)
