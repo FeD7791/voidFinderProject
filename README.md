@@ -45,5 +45,5 @@ We thank and recognize the efforts and contributions of all of them.
 For more information check [dependencies.md](dependencies.md)
 
 ## DOCS!
-See the available documentation </a href="https://voidfinderproject.readthedocs.io/en/latest/"> HERE </a>
+See the available documentation ![DOCS](https://voidfinderproject.readthedocs.io/en/latest/)
 

@@ -357,6 +357,28 @@ class Voids:
         This method computes the centers of the voids based on a set of tracers
         that are inside voids.
 
+        Parameters
+        ----------
+        n_neighbors : int
+            Number of nearest neighbors to consider for local density
+            estimation.
+
+        threshold : float
+            Fraction of box size used to determine periodic boundary handling.
+            Tracers beyond `threshold * box_size` are shifted.
+
+        n_tracers_threshold : list, array
+            Couple of values to pre-filter voids, where n_tracers_threshold[0],
+            n_tracers_threshold[0] are the lowest , max tracers values within
+            a void.
+
+        n_jobs : int
+            Number of parallel jobs to use for computation.
+
+        batch_size : int
+            Number of voids to process in each parallel batch.
+            Voids are grouped by similar tracer count for efficiency.
+
         Returns
         -------
         Voids
