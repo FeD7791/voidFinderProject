@@ -77,6 +77,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../notebooks/application_tutorial.html#Model-exploration">Model exploration</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../notebooks/application_tutorial.html#Perform-Statistics-with-the-found-voids">Perform Statistics with the found voids</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../notebooks/application_tutorial.html#Finding-radius-and-cleaning-in-a-sophisticated-way.">Finding radius and cleaning in a sophisticated way.</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../notebooks/application_tutorial.html#Filter-Voids-Based-on-properties">Filter Voids Based on properties</a></li>
 </ul>
 
         </div>
@@ -238,12 +239,26 @@ the effective radius.</p></li>
 <p>This method computes the centers of the voids based on a set of tracers
 that are inside voids.</p>
 <dl class="field-list simple">
-<dt class="field-odd">Returns<span class="colon">:</span></dt>
-<dd class="field-odd"><p>A new instance of the Voids class with the new centers, the
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>n_neighbors</strong> (<em>int</em>) – Number of nearest neighbors to consider for local density
+estimation.</p></li>
+<li><p><strong>threshold</strong> (<em>float</em>) – Fraction of box size used to determine periodic boundary handling.
+Tracers beyond <cite>threshold * box_size</cite> are shifted.</p></li>
+<li><p><strong>n_tracers_threshold</strong> (<em>list</em><em>, </em><em>array</em>) – Couple of values to pre-filter voids, where n_tracers_threshold[0],
+n_tracers_threshold[0] are the lowest , max tracers values within
+a void.</p></li>
+<li><p><strong>n_jobs</strong> (<em>int</em>) – Number of parallel jobs to use for computation.</p></li>
+<li><p><strong>batch_size</strong> (<em>int</em>) – Number of voids to process in each parallel batch.
+Voids are grouped by similar tracer count for efficiency.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>A new instance of the Voids class with the new centers, the
 tracers inside each void are the same.</p>
 </dd>
-<dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference internal" href="#voidfindertk.core.voids.Voids" title="voidfindertk.core.voids.Voids">Voids</a></p>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="#voidfindertk.core.voids.Voids" title="voidfindertk.core.voids.Voids">Voids</a></p>
 </dd>
 </dl>
 </dd></dl>

@@ -63,6 +63,7 @@
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="#Finding-radius-and-cleaning-in-a-sophisticated-way.">Finding radius and cleaning in a sophisticated way.</a></li>
+<li class="toctree-l1"><a class="reference internal" href="#Filter-Voids-Based-on-properties">Filter Voids Based on properties</a></li>
 </ul>
 
         </div>
@@ -90,7 +91,7 @@
            <div itemprop="articleBody">
              
   <div class="nbinput nblast docutils container">
-<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[2]:
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[1]:
 </pre></div>
 </div>
 <div class="input_area highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># =============================================================================</span>
@@ -102,7 +103,7 @@
 </div>
 </div>
 <div class="nbinput nblast docutils container">
-<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[3]:
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[2]:
 </pre></div>
 </div>
 <div class="input_area highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># =============================================================================</span>
@@ -116,19 +117,15 @@
 </div>
 </div>
 <div class="nbinput nblast docutils container">
-<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[4]:
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[3]:
 </pre></div>
 </div>
 <div class="input_area highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># =============================================================================</span>
 <span class="c1"># PATHS</span>
 <span class="c1"># =============================================================================</span>
 
-<span class="c1"># path_tng = pathlib.Path(os.path.abspath(&quot;./datasets/TNG.dat&quot;))</span>
-<span class="n">path_tng</span> <span class="o">=</span> <span class="n">pathlib</span><span class="o">.</span><span class="n">Path</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">abspath</span><span class="p">(</span><span class="s2">&quot;./datasets/halos_ascii_1000_1024_npmin_10_z0.51.dat&quot;</span><span class="p">))</span>
-<span class="n">path_workdir</span> <span class="o">=</span> <span class="n">pathlib</span><span class="o">.</span><span class="n">Path</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">abspath</span><span class="p">(</span><span class="s2">&quot;./workdir_analysis_2&quot;</span><span class="p">))</span>
-
-<span class="c1"># path_zobov_outputs = &#39;tmp4veyaj0g2025-04-21T15:58:54.476120+00:00&#39;</span>
-<span class="c1"># path_svf_outputs = &quot;tmp2nhtk9d22025-04-21T14:45:20.723890+00:00&quot;</span>
+<span class="n">path_tng</span> <span class="o">=</span> <span class="n">pathlib</span><span class="o">.</span><span class="n">Path</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">abspath</span><span class="p">(</span><span class="s2">&quot;./datasets/halos_ascii_1000_1024_npmin_10_z0.51.dat&quot;</span><span class="p">))</span> <span class="c1"># Path to the dataset</span>
+<span class="n">path_workdir</span> <span class="o">=</span> <span class="n">pathlib</span><span class="o">.</span><span class="n">Path</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">abspath</span><span class="p">(</span><span class="s2">&quot;./workdir_analysis_2&quot;</span><span class="p">))</span> <span class="c1"># Path to the workdir</span>
 
 <span class="n">path_zobov_outputs</span> <span class="o">=</span> <span class="s1">&#39;tmpfbdpzqgg2025-04-22T20:23:28.576077+00:00&#39;</span>
 <span class="n">path_svf_outputs</span> <span class="o">=</span> <span class="s2">&quot;tmp4yecx4pi2025-04-22T20:43:27.232553+00:00&quot;</span>
@@ -139,7 +136,7 @@
 <h1>Bulding input object Box<a class="headerlink" href="#Bulding-input-object-Box" title="Link to this heading"></a></h1>
 <p>Build the Box object importing the module <code class="docutils literal notranslate"><span class="pre">io.read_table</span></code>, this will allow for ascii input read (or any other pandas available format). Specify the column variables using names.</p>
 <div class="nbinput nblast docutils container">
-<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[5]:
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[4]:
 </pre></div>
 </div>
 <div class="input_area highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># =============================================================================</span>
@@ -167,7 +164,7 @@
 <p>Import the desired available void finders, and set the variables for their use. You can specify a directory that holds the directory with the output files in <code class="docutils literal notranslate"><span class="pre">workdir</span></code>.</p>
 <p>Perform the search over the <code class="docutils literal notranslate"><span class="pre">box</span></code> using the method <code class="docutils literal notranslate"><span class="pre">find</span></code>:</p>
 <div class="nbinput nblast docutils container">
-<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[6]:
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[7]:
 </pre></div>
 </div>
 <div class="input_area highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># =============================================================================</span>
@@ -182,7 +179,7 @@
 </div>
 </div>
 <div class="nbinput nblast docutils container">
-<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[ ]:
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[6]:
 </pre></div>
 </div>
 <div class="input_area highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># =============================================================================</span>
@@ -209,7 +206,7 @@
 </ul>
 <p>The following functions use this to simplify the object re-build:</p>
 <div class="nbinput docutils container">
-<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[7]:
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[8]:
 </pre></div>
 </div>
 <div class="input_area highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># Import the Void Class</span>
@@ -265,8 +262,8 @@
 </div>
 <div class="output_area docutils container">
 <div class="highlight"><pre>
-Datos guardados en /home/jorgefederico/updates/vftk_1109/vftk_updated/voidFinderProject/workdir_analysis_2/tmpfbdpzqgg2025-04-22T20:23:28.576077+00:00/part_vs_zone_ascii.txt
-Datos guardados correctamente en /home/jorgefederico/updates/vftk_1109/vftk_updated/voidFinderProject/workdir_analysis_2/tmpfbdpzqgg2025-04-22T20:23:28.576077+00:00/zones_vs_voids_ascii.txt
+Datos guardados en /home/jorgefederico/updates/vftk_1109/vftk_updated/test_update_rep/voidFinderProject/workdir_analysis_2/tmpfbdpzqgg2025-04-22T20:23:28.576077+00:00/part_vs_zone_ascii.txt
+Datos guardados correctamente en /home/jorgefederico/updates/vftk_1109/vftk_updated/test_update_rep/voidFinderProject/workdir_analysis_2/tmpfbdpzqgg2025-04-22T20:23:28.576077+00:00/zones_vs_voids_ascii.txt
 </pre></div></div>
 </div>
 </section>
@@ -889,6 +886,182 @@ module<span class="w"> </span>load<span class="w"> </span>gcc<span class="w"> </
 <div class="output_area docutils container">
 <img alt="../_images/notebooks_application_tutorial_25_1.png" src="../_images/notebooks_application_tutorial_25_1.png" />
 </div>
+</div>
+</section>
+<section id="Filter-Voids-Based-on-properties">
+<h1>Filter Voids Based on properties<a class="headerlink" href="#Filter-Voids-Based-on-properties" title="Link to this heading"></a></h1>
+<p>Void finders like ZOBOV need a pre cleaning based on properties. Here we show how to clean this voids using properties.</p>
+<ul class="simple">
+<li><p>You can find the properties of the voids in <code class="docutils literal notranslate"><span class="pre">zobov_voids.extra_.properties</span></code> , this will return a pandas <code class="docutils literal notranslate"><span class="pre">DataFrame</span></code> with its properties.</p></li>
+<li><p>You can filter the properties easily with this <code class="docutils literal notranslate"><span class="pre">DataFrame</span></code> and get the index of the objects you are intrested in.</p></li>
+<li><p>Use <code class="docutils literal notranslate"><span class="pre">zobov_voids.filter_by_index(index)</span></code> to retrieve a new filtered Void object.</p></li>
+</ul>
+<div class="nbinput docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[11]:
+</pre></div>
+</div>
+<div class="input_area highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># Dataframe with the properties:</span>
+<span class="n">zobov</span> <span class="o">=</span> <span class="n">zobov_voids</span><span class="o">.</span><span class="n">e_</span><span class="o">.</span><span class="n">properties</span>
+<span class="n">zobov</span><span class="o">.</span><span class="n">head</span><span class="p">()</span>
+<br/></pre></div>
+</div>
+</div>
+<div class="nboutput nblast docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[11]:
+</pre></div>
+</div>
+<div class="output_area rendered_html docutils container">
+<div>
+<style scoped>
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>Void#</th>
+      <th>FileVoid#</th>
+      <th>CoreParticle</th>
+      <th>CoreDens</th>
+      <th>ZoneVol</th>
+      <th>Zone#Part</th>
+      <th>Void#Zones</th>
+      <th>VoidVol</th>
+      <th>Void#Part</th>
+      <th>VoidDensContrast</th>
+      <th>VoidProb</th>
+      <th>Tracers_in_void</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>0</th>
+      <td>1</td>
+      <td>29182</td>
+      <td>5853504</td>
+      <td>0.024460</td>
+      <td>2899.596</td>
+      <td>2071</td>
+      <td>25</td>
+      <td>11172.46</td>
+      <td>10015</td>
+      <td>8.211967</td>
+      <td>1.510000e-104</td>
+      <td>[5720094, 5526898, 5530280, 5535112, 5535116, ...</td>
+    </tr>
+    <tr>
+      <th>1</th>
+      <td>2</td>
+      <td>27800</td>
+      <td>5504005</td>
+      <td>0.027375</td>
+      <td>1827.330</td>
+      <td>1160</td>
+      <td>10595</td>
+      <td>3881550.00</td>
+      <td>3416629</td>
+      <td>7.305856</td>
+      <td>5.020000e-75</td>
+      <td>[78656, 10479, 10480, 10481, 10484, 14586, 145...</td>
+    </tr>
+    <tr>
+      <th>2</th>
+      <td>3</td>
+      <td>11721</td>
+      <td>2419068</td>
+      <td>0.031486</td>
+      <td>3843.677</td>
+      <td>2839</td>
+      <td>310</td>
+      <td>116495.50</td>
+      <td>99375</td>
+      <td>5.896360</td>
+      <td>2.680000e-41</td>
+      <td>[521204, 464275, 477191, 478624, 493395, 50674...</td>
+    </tr>
+    <tr>
+      <th>3</th>
+      <td>4</td>
+      <td>16154</td>
+      <td>3280825</td>
+      <td>0.030940</td>
+      <td>1422.366</td>
+      <td>712</td>
+      <td>1334</td>
+      <td>542419.70</td>
+      <td>451554</td>
+      <td>5.842445</td>
+      <td>2.850000e-40</td>
+      <td>[107890, 17446, 17447, 17449, 25171, 25172, 25...</td>
+    </tr>
+    <tr>
+      <th>4</th>
+      <td>5</td>
+      <td>32370</td>
+      <td>6546154</td>
+      <td>0.032252</td>
+      <td>1176.252</td>
+      <td>673</td>
+      <td>190</td>
+      <td>75163.24</td>
+      <td>63200</td>
+      <td>5.701917</td>
+      <td>1.110000e-37</td>
+      <td>[1804782, 1775636, 1775637, 1800244, 1775635, ...</td>
+    </tr>
+  </tbody>
+</table>
+</div></div>
+</div>
+<div class="nbinput docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[15]:
+</pre></div>
+</div>
+<div class="input_area highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># Original zobov</span>
+<span class="n">zobov_voids</span>
+</pre></div>
+</div>
+</div>
+<div class="nboutput nblast docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[15]:
+</pre></div>
+</div>
+<div class="output_area docutils container">
+<div class="highlight"><pre>
+&lt;Voids &#39;ZobovVF&#39; 34228V, 6784817T&gt;
+</pre></div></div>
+</div>
+<p>After the cleaning process we achieve less but more meaningful objects:</p>
+<div class="nbinput docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[14]:
+</pre></div>
+</div>
+<div class="input_area highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># Filter Properties:</span>
+<span class="n">zobov_filtered</span> <span class="o">=</span> <span class="n">zobov</span><span class="p">[(</span><span class="n">zobov</span><span class="o">.</span><span class="n">VoidProb</span> <span class="o">&lt;</span> <span class="mf">0.1</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">zobov</span><span class="o">.</span><span class="n">VoidDensContrast</span> <span class="o">&lt;</span> <span class="mf">1.5</span><span class="p">)]</span>
+
+<span class="n">zobov_voids_filtered</span> <span class="o">=</span> <span class="n">zobov_voids</span><span class="o">.</span><span class="n">filter_by_index</span><span class="p">(</span><span class="n">index</span><span class="o">=</span><span class="n">zobov_filtered</span><span class="o">.</span><span class="n">index</span><span class="p">)</span>
+<span class="n">zobov_voids_filtered</span>
+</pre></div>
+</div>
+</div>
+<div class="nboutput nblast docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[14]:
+</pre></div>
+</div>
+<div class="output_area docutils container">
+<div class="highlight"><pre>
+&lt;Voids &#39;ZobovVF&#39; 1362V, 6784817T&gt;
+</pre></div></div>
 </div>
 </section>
 
