@@ -17,7 +17,7 @@
 # IMPORTS
 # =============================================================================
 
-from joblib import Parallel, delayed
+from joblib import Parallel, delayed, parallel_backend
 
 import numpy as np
 
@@ -190,22 +190,19 @@ def center_calculator(
         for i in np.arange(0, len(tinv), batch_size)
     ]
 
-    parallel = Parallel(n_jobs=n_jobs, return_as="generator")
-
-    print(f"Beginning, number of batches:{len(batches)}")
-    for idx, batch in enumerate(batches):
-        c_ = parallel(
-            delayed(_single_center_search)(
-                tracers=tracers,
-                box_size=box.size(),
-                threshold=threshold,
-                n_neighbors=n_neighbors,
-                grid=grid,
+    with parallel_backend("threading"):
+        for idx, batch in enumerate(batches):
+            c_ = Parallel(n_jobs=n_jobs)(
+                delayed(_single_center_search)(
+                    tracers=tracers,
+                    box_size=box.size(),
+                    threshold=threshold,
+                    n_neighbors=n_neighbors,
+                    grid=grid,  # shared memory
+                )
+                for tracers in batch
             )
-            for tracers in batch
-        )
-        centers_ = centers_ + list(c_)
-        print(f"batch {idx + 1}/{len(batches)} compleated")
-
+            centers_ = centers_ + list(c_)
+            print(f"batch {idx + 1}/{len(batches)} compleated")
     # Sort back the result to the original order
     return np.array(centers_)[np.argsort(np.argsort(n_tracers))]
