@@ -126,13 +126,14 @@ def vgcf_statistic(centers, box, max_rad, delta_r, n_jobs=1):
         raise ValueError("Invalid n_jobs value")
     else:
 
-        rad = np.arange(0, max_rad, delta_r)
+        rad = np.arange(0, max_rad, delta_r, dtype=float)
         r_min = rad[:-1]
+        # We add this in case there is a tracer in the center of each void.
+        r_min[0] = r_min[0] + delta_r / 1000
         r_max = rad[1:]
 
         # Set parallel mapping.
         parallel = Parallel(n_jobs=n_jobs, return_as="generator")
-
         vgcf = parallel(
             delayed(_single_vgcf)(  # Function
                 centers=centers,  # Parameters
