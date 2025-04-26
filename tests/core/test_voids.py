@@ -109,8 +109,8 @@ def test_voids_create_new_instance(
     vds._create_new_instance(parameters=parameters)
 
 
-@pytest.mark.parametrize("max_rad", [10, 30, 60, 70])
-@pytest.mark.parametrize("delta_r", [1, 5, 10, 20])
+@pytest.mark.parametrize("max_rad", [20, 30, 60, 70])
+@pytest.mark.parametrize("delta_r", [1, 5, 10])
 @pytest.mark.parametrize("n_jobs", [1, 4, 8])
 def test_void_galaxy_corr(max_rad, delta_r, n_jobs, generic_void_builder):
     vds = generic_void_builder(rad=30.0)

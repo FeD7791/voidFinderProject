@@ -120,12 +120,11 @@ def vgcf_statistic(centers, box, max_rad, delta_r, n_jobs=1):
     # Check reasonable values
     if max_rad <= 0:
         raise ValueError("Invalid max_rad value")
-    elif delta_r <= 0:
+    elif (max_rad <= delta_r) or (delta_r <= 0):
         raise ValueError("Invalid delta_r value")
     elif n_jobs < -1 or n_jobs == 0 or not isinstance(n_jobs, int):
         raise ValueError("Invalid n_jobs value")
     else:
-
         rad = np.arange(0, max_rad, delta_r, dtype=float)
         r_min = rad[:-1]
         # We add this in case there is a tracer in the center of each void.
