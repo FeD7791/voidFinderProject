@@ -90,6 +90,9 @@ def test_void_galaxy_corr_wrong_delta_r(wrong_delta, build_box_with_eq_voids):
     )
 
     with pytest.raises(ValueError, match="Invalid delta_r value"):
+        vgcf.vgcf_statistic(centers, box, max_rad=10, delta_r=20, n_jobs=4)
+
+    with pytest.raises(ValueError, match="Invalid delta_r value"):
         vgcf.vgcf_statistic(
             centers, box, max_rad=40, delta_r=wrong_delta, n_jobs=4
         )
