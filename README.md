@@ -63,7 +63,7 @@ For more information check [dependencies.md](dependencies.md)
 python 3.9+
 
 ## DOCS!
-See the available documentation ![DOCS](https://voidfinderproject.readthedocs.io/en/latest/)
+See the available documentation [DOCS](https://voidfinderproject.readthedocs.io/en/latest/)
 
 ## Authors
 
