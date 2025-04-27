@@ -22,7 +22,6 @@ authors = [
 license = "MIT"
 keywords = ["void finder", "astronomy", "large scale structure"]
 classifiers = [
-    "License :: OSI Approved :: MIT License",
     "Development Status :: 2 - Pre-Alpha",
     "Intended Audience :: Science/Research",
     "Operating System :: OS Independent",
