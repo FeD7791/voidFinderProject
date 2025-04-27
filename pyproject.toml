@@ -19,7 +19,7 @@ authors = [
     { name = "Federico Bustillos", email = "jorgefedericobustillosrava@gmail.com" },
     { name = "Sebastian Gualpa", email = "srgualpa@unc.edu.ar" },
 ]
-license = { file = "LICENSE.txt" }
+license = "MIT"
 keywords = ["void finder", "astronomy", "large scale structure"]
 classifiers = [
     "License :: OSI Approved :: MIT License",
