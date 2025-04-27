@@ -3,12 +3,18 @@
 ![Build Status](https://github.com/FeD7791/voidFinderProject/actions/workflows/ci.yml/badge.svg)
 [![codecov](https://codecov.io/gh/FeD7791/voidFinderProject/graph/badge.svg?token=VYCG6SSNPA)](https://codecov.io/gh/FeD7791/voidFinderProject)
 [![Documentation Status](https://readthedocs.org/projects/voidfinderproject/badge/?version=latest)](https://voidfinderproject.readthedocs.io/en/latest/?badge=latest)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![https://github.com/leliel12/diseno_sci_sfw](https://img.shields.io/badge/DiSoftCompCi-FAMAF-ffda00)](https://github.com/leliel12/diseno_sci_sfw)
+[![CI](https://github.com/FeD7791/voidFinderProject/actions/workflows/ci.yml/badge.svg)](https://github.com/FeD7791/voidFinderProject/actions/workflows/ci.yml)
 
-# VoidFinder Toolkit
-The Void Finder Toolkit VFTK is a Python software package that integrates various publicly available algorithms to characterize voids and represent them in a standardized and comparable manner, irrespective of their geometry. The implementation includes a common interface inspired by the popular Scikit-Learn architecture [(Buitinck et al., 2013)](https://arxiv.org/abs/1309.0238).
 
-## Description
-The code integrates three cosmic void detection algorithms, implemented in C/C++ to harness low-level execution speed, with a common interface written in Python that offers users expressiveness and flexibility for interactive analysis.
+# Motivation
+Voids are vast underdense regions embedded within the large-scale structure of the universe. Studying these structures provides valuable insights into the history, evolution, and geometry of the cosmos. Two key statistical tools in void research — the Void-Galaxy Cross-Correlation Function (VGCF) and the Void Size Function (VSF) — enable the use of voids as powerful cosmological probes, helping to constrain models of the universe's formation and expansion.
+
+There are many methods designed to identify cosmic voids, commonly known as void finders. These algorithms are built on different assumptions about what defines a void, and they implement a variety of search strategies. As a result, different void finders often produce significantly different outcomes.
+The Void Finder Toolkit was developed to provide a unified framework for comparing void catalogs using the Void-Galaxy Cross-Correlation Function (VGCF) and the Void Size Function (VSF) as standard statistical tools. In this framework, a void is fundamentally characterized by the set of tracers it contains. The project bundles a set of tools for void finding, catalog cleaning, and statistical analysis. The toolkit currently includes three integrated void finders, all accessible through a simple, easy-to-use interface.
+
+
 
 ### Finders
 
@@ -23,6 +29,16 @@ Follow this steps:
 
 ```bash
 $ pip install voidfindertk
+```
+
+### Dev Installation
+
+
+Clone this repo and then inside the local directory execute
+``` bash
+$ git clone https://github.com/FeD7791/voidFinderProject.git
+$ cd voidFinderProject
+$ pip install -e .
 ```
 
 You can find the package here, alongside with the installing instructions:
@@ -44,6 +60,13 @@ We thank and recognize the efforts and contributions of all of them.
 
 For more information check [dependencies.md](dependencies.md)
 
+## Requeriments
+python 3.9+
+
 ## DOCS!
 See the available documentation ![DOCS](https://voidfinderproject.readthedocs.io/en/latest/)
 
+## Authors
+
+- Federico Bustillos (federicobustillos@mi.unc.edu.ar)
+- Sebastian Gualpa (srgualpa@unc.edu.ar)
