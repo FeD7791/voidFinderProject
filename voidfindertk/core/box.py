@@ -15,6 +15,7 @@
 # =============================================================================
 # IMPORTS
 # =============================================================================
+
 import math
 
 from astropy import units as u
@@ -39,11 +40,12 @@ def _box_converter(a):
     -------
         a : np.array
     """
-    if a is not None:
-        a = np.array(a)
+    if isinstance(a, u.Quantity):
+        return a
+    elif a is not None:
+        return np.array([a]).ravel()
     else:
-        a = np.array([])
-    return a
+        return np.array([])
 
 
 @uttr.s(repr=False, frozen=True, cmp=False)
@@ -72,16 +74,15 @@ class Box:
 
     """
 
+    # Tracer properties
     x = uttr.ib(default=None, converter=_box_converter, unit=u.Mpc)
     y = uttr.ib(default=None, converter=_box_converter, unit=u.Mpc)
     z = uttr.ib(default=None, converter=_box_converter, unit=u.Mpc)
-    vx = uttr.ib(default=None, converter=_box_converter, unit=u.Mpc / u.second)
-    vy = uttr.ib(default=None, converter=_box_converter, unit=u.Mpc / u.second)
-    vz = uttr.ib(default=None, converter=_box_converter, unit=u.Mpc / u.second)
-    m = uttr.ib(
-        default=None,
-        converter=_box_converter,
-    )
+    vx = uttr.ib(default=None, converter=_box_converter, unit=u.km / u.s)
+    vy = uttr.ib(default=None, converter=_box_converter, unit=u.km / u.s)
+    vz = uttr.ib(default=None, converter=_box_converter, unit=u.km / u.s)
+    m = uttr.ib(default=None, converter=_box_converter)
+    redshift = uttr.ib(default=None, converter=_box_converter)
 
     plot = uttr.ib(
         init=False,
@@ -102,6 +103,12 @@ class Box:
         # one value.
         if len(lengths) != 1:
             raise ValueError("Arrays should be of the same size")
+
+        # Validator 2 : redshift allowed values are 1 or same lenght as x,y,z
+        if len(self.redshift) > 1 and len(self.redshift) != k[0]:
+            raise ValueError(
+                "redshift allowed sizes should be: 1 or same as x,y,z"
+            )
 
     def __len__(self):
         """Length method.
@@ -283,3 +290,84 @@ class Box:
         data.update(kwargs)
 
         return cls(**data)
+
+    def set_units(self, prop, unit):
+        """
+        Set new units for the box properties: Postion , Velocities
+
+        Parameters
+        ----------
+        prop : str
+            Property whose units are going to be changed.
+
+        unit : Astropy.unit.Quantity
+            New unit.
+
+        Returns
+        -------
+        Box object (voidfindertk.core.Box)
+        """
+        if prop == "pos":
+            return self.copy(
+                x=self.x.to(unit), y=self.y.to(unit), z=self.z.to(unit)
+            )
+        elif prop == "vel":
+            return self.copy(
+                vx=self.vx.to(unit), vy=self.vy.to(unit), vz=self.vz.to(unit)
+            )
+
+    def add_redshift_dist(self, cosmo):
+        """
+        Apply redshift-space distortion (RSD) along the line-of-sight \
+        coordinate.
+
+        The function modifies the object's `z` coordinate by including \
+        the distortion effect due to peculiar velocities `vz` and cosmology.
+
+        Parameters
+        ----------
+        cosmo : astropy.cosmology.FLRW
+            Cosmology instance from `astropy.cosmology` used to compute
+            the Hubble parameter H(z).
+
+        Returns
+        -------
+        obj_copy : same type as self
+            A copy of the current object with the `z` coordinate modified to
+            include redshift-space distortions. The returned `z` respects
+            periodic boundary conditions defined by `min_` and `max_`.
+
+        Notes
+        -----
+        The redshift-space distorted coordinate `z_shifted` is computed as:
+            z_shifted = z + vz / (a * H(z))
+
+        where
+            - `z` is the original coordinate,
+            - `vz` is the peculiar velocity along the line-of-sight,
+            - `a` is the scale factor (1/(1+z)),
+            - `H(z)` is the Hubble parameter at redshift z.
+
+        Periodicity is enforced by wrapping `z_shifted` inside `[min_, max_]`.
+        """
+        if len(self.redshift) == 0:
+            h_z = cosmo.H(0).to(self.vz.unit / self.z.unit)
+            a = 1
+        elif len(self.redshift) > 0:
+            h_z = cosmo.H(self.redshift).to(self.vz.unit / self.z.unit)
+            a = 1 / (self.redshift + 1)
+
+        # Calculate the comoving coordinate shifted values
+        z_shifted = self.z + self.vz / (a * h_z)
+
+        # Add periodicity
+        z_shifted_p = np.where(
+            z_shifted.value >= self.min_,
+            z_shifted.value,
+            z_shifted.value + self.size(),
+        )
+        # z_shifted_p here does not have the attribute value
+        z_shifted_p = np.where(
+            z_shifted_p <= self.max_, z_shifted_p, z_shifted_p - self.size()
+        )
+        return self.copy(z=z_shifted_p * z_shifted.unit)
