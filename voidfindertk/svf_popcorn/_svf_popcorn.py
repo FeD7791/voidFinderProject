@@ -33,7 +33,6 @@ import numpy as np
 from . import _svf_pc_postprocessing, _svf_pc_wrapper
 from ..core import VoidFinderABC
 from ..settings import SETTINGS
-from ..utils import make_workdir
 
 
 class Paths:
@@ -126,11 +125,7 @@ class SVFPopCorn(VoidFinderABC):
         default=None, alias="svf_path"
     )  # Path to source directory of SVF
     # mpi flags:
-    _cores = attr.field(default=None, alias="cores")
-    # Path to working directory
-    _workdir = attr.field(default=None, alias="workdir")
-    # Whether to clean or not the working directory
-    _workdir_clean = attr.field(default=False, alias="workdir_clean")
+    _cores = attr.field(default=None, alias="cores") # omp_threads, num_procs
 
     # Set path to extra files
     def __attrs_post_init__(self):
@@ -139,12 +134,8 @@ class SVFPopCorn(VoidFinderABC):
         if self._svf_path is None:
             self._svf_path = Paths.SVF
 
-        # Set workdir path
-        self._workdir = pathlib.Path(
-            tempfile.mkdtemp(prefix=f"svf_{type(self).__name__}_")
-            if self._workdir is None
-            else pathlib.Path(os.path.abspath(self._workdir))
-        )
+        # Use postinit of abc to set workdir
+        super().__attrs_post_init__()
 
     # PROPERTIES ==============================================================
 
@@ -183,42 +174,10 @@ class SVFPopCorn(VoidFinderABC):
         """Returns the MPI flags."""
         return self._cores
 
-    @property
-    def workdir(self):
-        """Returns the working directory path."""
-        return self._workdir
-
-    @property
-    def workdir_clean(self):
-        """Returns the flag for cleaning the working directory."""
-        return self._workdir_clean
 
     # INTERNAL ================================================================
     # Directory Creator
-    def _create_run_work_dir(self):
-        """
-        Creates and returns a temporary working directory.
 
-        Returns
-        -------
-        pathlib.Path
-            The path to the created working directory.
-        """
-        run_workdir = make_workdir.create_run_work_dir(
-            workdir_path=self._workdir
-        )
-        return run_workdir
-
-    # Directory Cleaner
-    def __del__(self):
-        """
-        Workdir Cleaner.
-
-        Destructor that cleans up the temporary working directory
-        if workdir_clean is True.
-        """
-        if self._workdir_clean:
-            shutil.rmtree(self._workdir)
 
     def preprocess(self, box):
         """
@@ -234,7 +193,20 @@ class SVFPopCorn(VoidFinderABC):
         Object
             The processed box object.
         """
-        return box
+        # Set dummy missing values
+        dict_box = box.to_dict()
+        modified_values = {}
+        n_values = list(map(len,dict_box.values()))
+        max_n_values = np.max(n_values)
+
+
+        for n_, key in zip(n_values, ['x','y','z', 'vx','vy','vz','m','redshift']):
+            if n_ == 0 and key in ['vx','vy','vz','m']:
+                modified_values[key] = np.zeros(max_n_values)
+
+        box2 = box.copy(**modified_values)
+
+        return box2
 
     def model_find(self, box):
         """
@@ -261,20 +233,18 @@ class SVFPopCorn(VoidFinderABC):
         file are needed. The input tracer file is built using the Box Object.
         The configuration file is built using the parameters of the class.
         """
-        # create the sandbox
-        run_work_dir = self._create_run_work_dir()
 
         # Create config file on Workdir
         _svf_pc_wrapper.config_file_maker(
             # Files
-            trsfile=str(run_work_dir / FileNames.TRSFILE),
+            trsfile=str(self._full_run_workdir / FileNames.TRSFILE),
             filefmt="ASCII",
             num_file=str(1),
-            sphfile=str(run_work_dir / FileNames.SPHFILE),
-            popfile=str(run_work_dir / FileNames.POPFILE),
+            sphfile=str(self._full_run_workdir / FileNames.SPHFILE),
+            popfile=str(self._full_run_workdir / FileNames.POPFILE),
             auxfiles=str(self._auxfiles),
-            rawpopfile=str(run_work_dir / FileNames.RAWPOPFILE),
-            pairsfile=str(run_work_dir / FileNames.PAIRSFILE),
+            rawpopfile=str(self._full_run_workdir / FileNames.RAWPOPFILE),
+            pairsfile=str(self._full_run_workdir / FileNames.PAIRSFILE),
             # Parameters
             boxsize=str(self._boxsize),
             densth=str(self._densth),
@@ -282,21 +252,21 @@ class SVFPopCorn(VoidFinderABC):
             maxradius=str(self._maxradius),
             massmin=str(0),
             eps=str(1e-5),
-            path=str(run_work_dir / FileNames.CONFIG),  # Workdir path
+            path=str(self._full_run_workdir / FileNames.CONFIG),  # Workdir path
         )
 
         # Generate dataset file from box
         _svf_pc_wrapper.popcorn_svf_input_data_builder(
-            box=box, file_path=str(run_work_dir / FileNames.TRSFILE)
+            box=box, file_path=str(self._full_run_workdir / FileNames.TRSFILE)
         )  # Save File to workdir
         # Run Void Finder
         _svf_pc_wrapper.spherical_popcorn_void_finder(
             cores=self._cores,
             bin_path=Paths.SVF,
-            conf_file_path=run_work_dir / FileNames.CONFIG,
-            work_dir_path=run_work_dir,
+            conf_file_path=self._full_run_workdir / FileNames.CONFIG,
+            work_dir_path=self._full_run_workdir,
         )
-        return {"run_work_dir": run_work_dir, "box": box}
+        return {"box": box}
 
     def build_voids(self, model_find_parameters):
         """
@@ -326,16 +296,15 @@ class SVFPopCorn(VoidFinderABC):
         """
         # Retrieve box from box object
         box = model_find_parameters["box"]
-        # Get current working directory
-        run_work_dir = pathlib.Path(model_find_parameters["run_work_dir"])
+
         # Get void Properties
         properties = _svf_pc_postprocessing.get_void_properties(
-            popcorn_output_file_path=str(run_work_dir / FileNames.SPHFILE)
+            popcorn_output_file_path=str(self._full_run_workdir / FileNames.SPHFILE)
         )
         # Get tracers in void
         tracers_in_voids = _svf_pc_postprocessing.get_tracers_in_voids(
             box=box,
-            popcorn_output_file_path=str(run_work_dir / FileNames.SPHFILE),
+            popcorn_output_file_path=str(self._full_run_workdir / FileNames.SPHFILE),
         )
         # Get centers coordinates
         centers = np.array(properties[["x", "y", "z"]])
@@ -344,6 +313,11 @@ class SVFPopCorn(VoidFinderABC):
         extra = {
             "radius": np.array(properties["r"]),
             "properties": properties,
-            "files_directory_path": run_work_dir,
         }
         return tuple(tracers_in_voids), centers, extra
+    
+    def _recover_files(self, **params):
+        tracers_in_voids, centers, extra = self.build_voids(
+            model_find_parameters=dict(params)
+        )
+        return tracers_in_voids, centers, extra

@@ -201,8 +201,6 @@ class ZobovVF(VoidFinderABC):
     _number_of_divisions = attr.field(default=2, alias="number_of_divisions")
     _density_threshold = attr.field(default=0.2, alias="density_threshold")
     _zobov_path = attr.field(default=None, alias="zobov_path")
-    _workdir = attr.field(default=None, alias="workdir")
-    _workdir_clean = attr.field(default=False, alias="workdir_clean")
     _dtype = attr.field(default=np.float32, alias="dtype")
     _center_method = attr.field(default="barycentre", alias="center_method")
 
@@ -210,13 +208,8 @@ class ZobovVF(VoidFinderABC):
         """Post init Method."""
         if self._zobov_path is None:
             self._zobov_path = _Paths.ZOBOV
-
-        # Create a workdir path to run ZOBOV
-        self._workdir = pathlib.Path(
-            tempfile.mkdtemp(prefix=f"vftk_{type(self).__name__}_")
-            if self._workdir is None
-            else pathlib.Path(os.path.abspath(self._workdir))
-        )
+        # Use postinit of abc to set workdir
+        super().__attrs_post_init__()
 
         if self._center_method not in ["barycentre", "core_particle"]:
             raise ValueError("This is not a valid center_method")
@@ -238,7 +231,7 @@ class ZobovVF(VoidFinderABC):
         return self._number_of_divisions
 
     @property
-    def ensity_threshold(self):
+    def density_threshold(self):
         """Return the density threshold for void growth."""
         return self._density_threshold
 
@@ -246,16 +239,6 @@ class ZobovVF(VoidFinderABC):
     def zobov_path(self):
         """Return the path to the ZOBOV executable."""
         return self._zobov_path
-
-    @property
-    def workdir(self):
-        """Return the temporary working directory path."""
-        return self._workdir
-
-    @property
-    def workdir_clean(self):
-        """Return whether to clean up the working directory on deletion."""
-        return self._workdir_clean
 
     @property
     def dtype(self):
@@ -269,33 +252,6 @@ class ZobovVF(VoidFinderABC):
 
     # INTERNAL ================================================================
 
-    def _create_run_work_dir(self):
-        """
-        Create a temporary directory for the current run.
-
-        This method will create a temporal directory inside the working
-        directory of the ZobovVF class workdir.
-
-        Returns
-        -------
-        pathlib.Path
-            Path of the working directory for the current run.
-        """
-        timestamp = dt.datetime.now(dt.timezone.utc).isoformat()
-        run_work_dir = pathlib.Path(
-            tempfile.mkdtemp(suffix=timestamp, dir=self.workdir)
-        )
-        return run_work_dir
-
-    def __del__(self):
-        """
-        Clean up temporary resources when the object is deleted.
-
-        Destructor that cleans up the temporary working directory
-        if workdir_clean is True.
-        """
-        if self._workdir_clean:
-            shutil.rmtree(self._workdir)
 
     def preprocess(self, box):
         """
@@ -331,12 +287,9 @@ class ZobovVF(VoidFinderABC):
         # Retrieve box from Box object
         box = box
 
-        # create the sandbox
-        run_work_dir = self._create_run_work_dir()
-
         # the tracers files
-        tracers_raw_file_path = run_work_dir / _Files.TRACERS_RAW
-        tracers_txt_file_path = run_work_dir / _Files.TRACERS_TXT
+        tracers_raw_file_path = self._full_run_workdir / _Files.TRACERS_RAW
+        tracers_txt_file_path = self._full_run_workdir / _Files.TRACERS_TXT
 
         # write the box in the files
 
@@ -357,16 +310,16 @@ class ZobovVF(VoidFinderABC):
             box_size=self.box_size,
             number_of_divisions=self.number_of_divisions,
             executable_name=Names.OUTPUT_VOZINIT,
-            work_dir_path=run_work_dir,
+            work_dir_path=self._full_run_workdir,
         )
 
         # VOZSTEP =============================================================
         # This step is mandatory if VOZINIT was run before
 
         _wrap.run_voz_step(
-            preprocess_dir_path=run_work_dir,
+            preprocess_dir_path=self._full_run_workdir,
             executable_name=Names.OUTPUT_VOZINIT,
-            work_dir_path=run_work_dir,
+            work_dir_path=self._full_run_workdir,
             voz_executables_path=pathlib.Path(self._zobov_path) / "src",
         )
 
@@ -378,10 +331,9 @@ class ZobovVF(VoidFinderABC):
             output_name_zones_in_void=Names.ZONES_IN_VOID,
             output_name_text_file=Names.OUTPUT_JOZOV_VOIDS,
             density_threshold=self._density_threshold,
-            work_dir_path=run_work_dir,
+            work_dir_path=self._full_run_workdir,
         )
         return {
-            "run_work_dir": run_work_dir,
             "box": box,
         }
 
@@ -414,13 +366,11 @@ class ZobovVF(VoidFinderABC):
         """
         # Center Method:
         center_method = self._center_method
-        # Get current working directory
-        run_work_dir = model_find_parameters["run_work_dir"]
         # Get box
         box = model_find_parameters["box"]
         # Get properties as dataframe
         df = pd.read_csv(
-            run_work_dir / _Files.OUTPUT_JOZOV_VOIDS_DAT,
+            self._full_run_workdir / _Files.OUTPUT_JOZOV_VOIDS_DAT,
             delim_whitespace=True,
             header=1,
         )
@@ -429,15 +379,15 @@ class ZobovVF(VoidFinderABC):
         _zb_postprocessing.parse_tracers_in_zones_output(
             executable_path=_Paths.CURRENT_FILE_PATH
             / _ExecutableNames.TRACERS_IN_ZONES_BIN,
-            input_file_path=run_work_dir / _Files.PARTICLES_VS_ZONES_RAW,
-            output_file_path=run_work_dir / _Files.PARTICLES_VS_ZONES_ASCII,
+            input_file_path=self._full_run_workdir / _Files.PARTICLES_VS_ZONES_RAW,
+            output_file_path=self._full_run_workdir / _Files.PARTICLES_VS_ZONES_ASCII,
         )
         # b) Parse zones in voids raw file in the work directory
         _zb_postprocessing.parse_zones_in_void_output(
             executable_path=_Paths.CURRENT_FILE_PATH
             / _ExecutableNames.ZONES_IN_VOIDS_BIN,
-            input_file_path=run_work_dir / _Files.ZONES_VS_VOID_RAW,
-            output_file_path=run_work_dir / _Files.ZONES_VS_VOID_ASCII,
+            input_file_path=self._full_run_workdir / _Files.ZONES_VS_VOID_RAW,
+            output_file_path=self._full_run_workdir / _Files.ZONES_VS_VOID_ASCII,
         )
         # Process 2:
         # a) Get Tracers in voids
@@ -445,16 +395,15 @@ class ZobovVF(VoidFinderABC):
         prop_df, tracers_in_voids = _zb_postprocessing.get_tracers_in_voids(
             properties_dataframe=df,
             tracers_in_zones_path=(
-                run_work_dir / _Files.PARTICLES_VS_ZONES_ASCII
+                self._full_run_workdir / _Files.PARTICLES_VS_ZONES_ASCII
             ),
-            zones_in_void_path=run_work_dir / _Files.ZONES_VS_VOID_ASCII,
+            zones_in_void_path=self._full_run_workdir / _Files.ZONES_VS_VOID_ASCII,
         )
 
         # c) Create extra
         extra = {
             "zobov_path": self._zobov_path,
             "properties": prop_df,
-            "files_directory_path": run_work_dir,
         }
 
         # d) Get centers
@@ -462,7 +411,7 @@ class ZobovVF(VoidFinderABC):
             barycentre = _zb_postprocessing.get_center_method("barycentre")
             centers = barycentre(
                 tracers_volumes_file_path=(
-                    run_work_dir / f"vol{Names.OUTPUT_VOZINIT}.dat"
+                    self._full_run_workdir / f"vol{Names.OUTPUT_VOZINIT}.dat"
                 ),
                 tracers_in_voids=tracers_in_voids,
                 box=box,
@@ -474,3 +423,9 @@ class ZobovVF(VoidFinderABC):
             centers = core_particle(properties_df=prop_df, box=box)
 
         return tuple(tracers_in_voids), centers, extra
+    
+    def _recover_files(self, **params):
+        tracers_in_voids, centers, extra = self.build_voids(
+            model_find_parameters=dict(params)
+        )
+        return tracers_in_voids, centers, extra

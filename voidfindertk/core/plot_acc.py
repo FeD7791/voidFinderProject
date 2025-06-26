@@ -15,6 +15,7 @@
 # =============================================================================
 # IMPORTS
 # =============================================================================
+import attr
 
 import matplotlib.pyplot as plt
 
@@ -191,7 +192,7 @@ class VoidPlotter(accabc.AccessorABC):
         plot_kws.setdefault("label", "Void Size Function")
         sns.lineplot(x=x, y=y, ax=ax, **plot_kws)
 
-        ax.set_xlabel(r"$log_{10}(R)$" f"R in {x.unit}")
+        ax.set_xlabel(r"$log_{10}(R)$" f"$R \\text{{in}}\\ {x.unit}\\ h^{{-1}}$")
         ax.set_ylabel(r"$\frac{1}{V} \frac{dN_v}{dlnR_v}$")
 
         ax.set_yscale("log")
@@ -204,55 +205,158 @@ class VoidPlotter(accabc.AccessorABC):
 
     vsf = void_size_function
 
-    def void_galaxy_corr(self, ax=None, **kwargs):
-        """
-        Compute the Void-Galaxy Correlation Function (VGCF) and plot the \
-        result.
-
-        This method calculates the Void-Galaxy Correlation Function (VGCF)
-        over a range of radii and plots the result on the provided axis. If no
-        axis is provided, it will use the current active axis.
 
 
-        Parameters
-        ----------
-        max_radius_search : float
-            The maximum radius to search for void-galaxy correlations (in the
-            same units as the box dimensions).
-        delta_rad : float, optional, default: 1
-            The radial bin size for calculating the correlation function.
-        n_jobs : int, optional, default: 1
-            The number of parallel jobs to run for the correlation function
-            calculation.
-        ax : matplotlib.axes.Axes, optional, default: None
-            The axis on which to plot the result. If None, the current active
-            axis is used.
 
-        Returns
-        -------
-        ax : matplotlib.axes.Axes
-            The axis with the Void-Galaxy Correlation Function plotted.
+@attr.define(auto_attribs=True, slots=False)
+class VGCFEstimatorPlotter(accabc.AccessorABC):
+    _vgcf: object
+    _default_kind = "vgcf"
 
-        """
-        # conf
-        vgc_inputs = ["centers", "box", "max_rad", "delta_r", "n_jobs"]
-        vgc_kws = {
-            key: value for key, value in kwargs.items() if key in vgc_inputs
-        }
-        plot_kws = {
-            key: value
-            for key, value in kwargs.items()
-            if key not in vgc_inputs
-        }
-        plot_kws.setdefault("marker", "o")
-        voids = self._voids
+    def xi_s_mu(self, ax=None):
+        stats = self._vgcf.statistics_
+        # Set varables
+        xi = stats.xi
+        # var = xi_.var
+        mu_bin, s_bin = stats.bins
+        # Build Mesh
+        X, Y = np.meshgrid(mu_bin, s_bin)
+
+        # Plot begginig
         ax = plt.gca() if ax is None else ax
+        mesh = ax.pcolormesh(X,Y, xi.T, cmap='RdBu_r', shading='auto')
+        plt.colorbar(mesh, label=r'$\xi(s, \mu)$')
+        ax.set_xlabel(r'$\mu$')
+        ax.set_ylabel(r'$s$')
+        ax.set_title(r'2D Correlation Function $\xi(s, \mu)$ ')
+        ax.grid(True)
+        return ax
+    
+    def xi_s_multipoles(self, n, ax=None, **plot_kws):
 
-        vgcf = voids.void_galaxy_corr(**vgc_kws)
+        mpols, s_mids, errors = self._vgcf.xi_s_multipoles(n=n)
 
-        rad = np.arange(0, vgc_kws["max_rad"], 1)
-        sns.lineplot(x=rad[1:], y=vgcf, ax=ax, **plot_kws)
-        ax.set_xlabel(f"radius[{voids.box.x.unit}]")
-        ax.set_ylabel("vgcf")
+        # Defaul Values
+        plot_kws.setdefault("marker", "o")
+        # Plot begginig
+        ax = plt.gca() if ax is None else ax
+        sns.lineplot(x=s_mids, y=mpols, ax=ax, **plot_kws)
+        ax.set_xlabel(r'$s$')
+        ax.set_ylabel(r'$\xi(s)$')
+        ax.set_title(fr'1D Correlation Function $\xi(s)$ for $n={n}$')
+        ax.grid(True)
+        return ax
+
+    def xi_sigma_pi(self, ax=None):
+
+        # Set dummy variable that represent xi(sigma,pi) matrix.
+        stats = self._vgcf.statistics_
+        sigma_bin, pi_bin = stats.bins
+
+        # Concatenate mirrored sides of the plot
+        # To read this properly go from the inside to out
+        # Horizontal stack (Stacking column-wise)
+        xi_full = np.hstack(
+            (   # Mirror now along the y axis
+                np.flip(
+                    # Stack the two 1/4s row-wise (Vertical stack)
+                    np.vstack(
+                        (
+                        # mirroring 1/4 from IV quadrant to I quadrant
+                        # This is mirroring along the x axis
+                        np.flip(stats.xi, axis=0),
+                        # Original 1/4 in the IV quadrant
+                        stats.xi)
+                        ),
+                        axis=1),
+                np.vstack((np.flip(stats.xi, axis=0),stats.xi))
+                )
+            )
+
+        # Build mids of histogram mids
+        sigma_mids = 0.5 * (sigma_bin[:-1] + sigma_bin[1:])
+        pi_mids = 0.5 * (pi_bin[:-1] + pi_bin[1:])
+
+        # sigma_mids[::-1] : Sort by index: 0,1,2,..,n etc to n,...,2,1,0
+        sigma_full = np.concatenate([-sigma_mids[::-1], sigma_mids])
+        pi_full = np.concatenate([-pi_mids[::-1], pi_mids])
+        # Mesh for plotting
+        X, Y = np.meshgrid(sigma_full, pi_full)
+        # Plot Begginig
+        ax = plt.gca() if ax is None else ax
+        mesh = ax.pcolormesh(X, Y, xi_full, cmap='RdBu_r', shading='nearest')
+        plt.colorbar(mesh, label=r'$\xi(\pi, \sigma)$')
+        ax.set_xlabel(r'$\sigma$')
+        ax.set_ylabel(r'$\pi$')
+        ax.set_title(r'2D Correlation Function $\xi(\pi, \sigma)$ (Full Quadrants)')
+        ax.grid(True)
+        return ax
+    
+
+
+
+
+
+@attr.define(auto_attribs=True, slots=False)
+class VoidsDensityProfilePlotter(accabc.AccessorABC):
+    _vdensprof: object
+    _default_kind = "void_density_profile"
+
+    def void_density_profile(self, n, ax=None, **plot_kws):
+        ax = plt.gca() if ax is None else ax
+        # Defaul Values
+        plot_kws.setdefault("marker", "o")
+
+        # Get values
+        profile = self._vdensprof.void_density_profile(n=n)
+
+        # Plot Begins
+        sns.lineplot(x=self._vdensprof.radius, y=profile, ax=ax, **plot_kws)
+        ax.set_xlabel(f"radius in {self._vdensprof.radius.unit}/h")
+        ax.set_ylabel(r"$\frac{\rho}{\overline{\rho}}$")
+        ax.grid(True)
+        return ax
+    
+    def void_mean_density_profile(self, ax=None,**plot_kws):
+        ax = plt.gca() if ax is None else ax
+        # Defaul Values
+        plot_kws.setdefault("marker", "o")
+
+        # Get values
+        mean,std = self._vdensprof.void_mean_density_profile()
+
+        # Plot Begins
+        ax.errorbar(x=self._vdensprof.radius, y=mean, yerr=std, **plot_kws)
+        ax.set_xlabel(f"radius in {self._vdensprof.radius.unit}/h")
+        ax.set_ylabel(r"$\frac{\rho}{\overline{\rho}}$")
+        ax.grid(True)
+        return ax
+    
+    ## TO DO:
+    # def cov(self):
+        
+
+@attr.define(auto_attribs=True, slots=False)
+class VelocityProfilePlotter:
+    _v_vdensprof: object
+    _default_kind = "void_velocity_profile"
+
+    def void_velocity_profile(self, n, ax=None):
+        ax = plt.gca() if ax is None else ax
+        mean,std = self._v_vdensprof.void_velocity_profile(n)
+        ax.scatter(self._v_vdensprof.radius.value, mean)
+        ax.errorbar(self._v_vdensprof.radius.value, mean, yerr=std)
+        ax.set_xlabel("radius")
+        # ax.set_ylabel(r"$\overline{v}$" f" in {self._v_vdensprof.radius.unit}")
+        ax.set_ylabel(r"$\overline{v}$ in km/s" )
+        ax.grid(True)
+        return ax
+    
+    def mean_diff_velocity(self):
+        ax = plt.gca() if ax is None else ax
+        mean, error = self._v_vdensprof.mean_diff_velocity()
+        ax.errorbar(self._v_vdensprof.radius.value, mean, yerr=error, label="Mean Velocity Profile")
+
+        ax.legend()
         ax.grid(True)
         return ax

@@ -25,11 +25,18 @@ __version__ = "0.0.1"
 
 from . import settings
 from .core import Box, VoidFinderABC, Voids
-from .io import read_table
+from .io import read_table, load_from_pickle
 
 
 # =============================================================================
 # ALL
 # =============================================================================
 
-__all__ = ["Box", "VoidFinderABC", "read_table", "settings", "Voids"]
+__all__ = [
+    "Box",
+    "VoidFinderABC",
+    "read_table",
+    "settings",
+    "Voids",
+    "load_from_pickle"
+    ]

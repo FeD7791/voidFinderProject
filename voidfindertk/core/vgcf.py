@@ -12,135 +12,649 @@
 
 """Void-Galaxy Correlation Function Module."""
 
+## TO DO:
+# FIX JACKKNIFE SINCE I HAVE A WRONG FORMULAE ; EACH BATCH REMOVES K ELEMENTS NOT 1 (COMPARE WITH DENS OR VELOCITY)
+# NORMALIZATION FOR MULTIPLES
+
 # =============================================================================
 # IMPORTS
 # =============================================================================
+from abc import ABC, abstractmethod
+from types import SimpleNamespace
 
-from joblib import Parallel, delayed
+
+
+import attrs
+
+import grispy as gsp
 
 import numpy as np
 
+from scipy.integrate import simpson
 
-from ..utils import box_to_grid
+from scipy.ndimage import gaussian_filter1d
+
+from scipy.special import legendre
+
+
+from . import plot_acc
 
 
 # =============================================================================
 # FUNCTIONS
 # =============================================================================
 
+def vgcf_statistic(
+        *, centers, box, box_randoms, max_rad, weights,
+        estimator,
+        ):
+        # Mandatory parameters for the first search
+        params = {
+            "centers":centers,
+            "box":box,
+            "box_randoms":box_randoms,
+            "max_rad":max_rad,
+            "weights":weights,
+        }
+        if estimator=="peebles_hauser":
+            return PeeblesHauser(**params)
+        if estimator=="classic":
+            return ClassicPeebles(**params)
 
-def _single_vgcf(centers, r_in, r_out, box, **grispy_kwargs):
-    """
-    Calculate the number density within a spherical shell of radius `r_in` \
-    and `r_out` for a given set of centers.
+# =============================================================================
+# GRISPY COUNTER
+# =============================================================================
 
-    Parameters
-    ----------
-    centers : array_like, shape (N, 3)
-        An array of 3D coordinates representing the positions of tracer
-        particles. Each row represents a tracer's position in the form
-        (x, y, z).
+def _get_grispy_grid(xyz, **grispy_kwargs):
+    grispy_kwargs.setdefault("N_cells", 64)
+    grispy_kwargs.setdefault("copy_data", False)
 
-    r_in : float
-        The inner radius of the shell. Should be smaller than `r_out`.
+    # Build a grispy grid using the box
+    grid = gsp.GriSPy(
+        xyz,
+        copy_data=grispy_kwargs["copy_data"],
+        N_cells=grispy_kwargs["N_cells"],
+    )
+    periodic = {
+        0: (np.floor(xyz).min(), np.ceil(xyz).max()),
+        1: (np.floor(xyz).min(), np.ceil(xyz).max()),
+        2: (np.floor(xyz).min(), np.ceil(xyz).max()),
+    }
+    grid.set_periodicity(periodic, inplace=True)
+    return grid
 
-    r_out : float
-        The outer radius of the shell. Should be larger than `r_in`.
 
-    box : object
-        A box object with periodic boundary conditions containing tracers
-        properties.
+def _min_image_convention(arr, l):
+    return arr - l*np.round(arr/l)
 
-    **grispy_kwargs : keyword arguments
-        Additional keyword arguments passed to the `get_grispy_grid_from_box`
-        function for grid construction.
+def _grispy_counter(max_rad, box, centers, weights, **grispy_kwargs):
 
-    Returns
-    -------
-    np.ndarray, shape (M,)
-        The number density of tracers per unit volume for each shell.
 
-    """
-    # Check r_in < r_out
-    if r_in >= r_out:
-        raise ValueError("Bad relation between radii, should be r_in < r_out")
+    # Validators:
+    # 1) centers.shape == weights.shape (both shall be np.ndarray)
+    if not centers.shape[0] == weights.shape[0]:
+        raise ValueError(
+            "center and weight shall be numpy arrays of the same shape"
+            )
+    # box or xyz
 
-    # Build periodic grid from box
-    grid = box_to_grid.get_grispy_grid_from_box(box=box, **grispy_kwargs)
+    xyz = np.column_stack((box.arr_.x, box.arr_.y, box.arr_.z))
+    # Map xyz ---> grid (Grispy)
+    grid = _get_grispy_grid(xyz=xyz, **grispy_kwargs)
 
-    # Find tracers between the shells
-    shell_dist, shell_ind = grid.shell_neighbors(
-        centers, distance_lower_bound=r_in, distance_upper_bound=r_out
+    # Bubble search using grispy
+    bubble_dist, bubble_ind = grid.bubble_neighbors(
+        centers, distance_upper_bound=max_rad
+        )
+    box_size=box.size()
+    # Compute distances from void
+    # Given a set of id of box within a void, calculate the distance from
+    # that tracer to that void center.
+    xyz_center_tracer = [
+        _min_image_convention(arr=xyz[id] - center, l=box_size)
+        for id, center in zip(bubble_ind,centers)
+        ]
+    # In this step we will normalize the distances to the weights
+    # This weights could be for example the radius of a void
+    # The number of weight should be the same number as voids and centers
+    normalized_distances = [dist/w for dist,w in zip(xyz_center_tracer, weights)]
+    # You will then be returning (x,y,z) vectors that go from the center
+    # of the void to each tracer within it
+    return normalized_distances
+
+
+
+# =============================================================================
+# STRATEGIES FOR COORDINATE MAPPING
+# =============================================================================
+
+# =============================================================================
+# ABC - MAPPING
+# =============================================================================
+
+@attrs.define
+class Mapping(ABC):
+
+    # This are the distance vector from void center to box
+    normalized_distance_vectors = attrs.field(default=None)
+
+    alpha_beta_ = attrs.field(init=False) #List of arr (N,2) <--> (alpha, beta)
+
+    def __attrs_post_init__(self):
+        alpha = self._alpha_mapping() # list of 1d arrays of alpha
+        beta = self._beta_mapping() # list of 1d arrays of beta
+        self.alpha_beta_ = [np.array([a,b]).T for a,b in zip(alpha,beta)] # list of 2D (alpha, beta) arrays
+
+    @abstractmethod
+    def _alpha_mapping(self):
+        pass
+    @abstractmethod
+    def _beta_mapping(self):
+        pass
+
+# =============================================================================
+# MAPPING CONTEXT
+# =============================================================================
+
+@attrs.define
+class MappingContext:
+    strategy: Mapping
+
+    @property
+    def alpha_beta(self):
+        return self.strategy.alpha_beta_
+
+
+# =============================================================================
+# MAPPINGS
+# =============================================================================
+
+@attrs.define(repr=False)
+class MuS(Mapping):
+
+    def _alpha_mapping(self):
+        # Use this to map to the mu coordinate
+        # $\mu = |cos(\theta)| = |z/r|$ ; xyz_void.T[2] = z , dist = r
+        # First calculate r for each distance
+        cos_mu = [
+                # np.linalg.norm(xyz, axis=0) : for (x,y,z) --> r
+                # xyz.T[2] = z coordinate of (x,y,z)
+                # The below expression is then: z/r
+                np.abs(xyz.T[2]/np.linalg.norm(xyz, axis=1))
+                for xyz in self.normalized_distance_vectors]
+        return cos_mu
+
+    
+    def _beta_mapping(self):
+        # Use this to map to the s coordinate
+        s = [
+            np.linalg.norm(xyz, axis=1) for xyz in self.normalized_distance_vectors
+            ]
+        return s
+    
+    def __repr__(self):
+        return "<MuS>"
+
+
+@attrs.define(repr=False)
+class SigmaPi(Mapping):
+
+    def _alpha_mapping(self):
+        # sigma = sqrt(x**2 + y**2)
+        sigma = [np.sqrt(xyz.T[0]**2 + xyz.T[1]**2) for xyz in self.normalized_distance_vectors]
+        return sigma
+    
+    def _beta_mapping(self):
+        # pi = z
+        pi = [np.abs(xyz.T[2]) for xyz in self.normalized_distance_vectors]
+        return pi
+    def __repr__(self):
+        return "<SigmaPi>"
+
+
+def selector(value):
+    mappings = {"mu_s":MuS, "sigma_pi":SigmaPi}
+    return mappings[value]
+# =============================================================================
+# ABC -ESTIMATOR
+# =============================================================================
+
+@attrs.define
+class Estimator(ABC):
+    # For statistics also inputs
+    n_batches = attrs.field(default=1)
+    mu_s_bins = attrs.field(default=None)
+    sigma_pi_bins = attrs.field(default=None)
+    # input values (Read Only)
+    _mapping = attrs.field(default="mu_s",converter=selector, repr=False) # Or sigma_pi
+    _box = attrs.field(default=None, repr=False)
+    _box_randoms = attrs.field(default=None, repr=False)
+    _centers = attrs.field(default=None, repr=False)
+    _centers_randoms = attrs.field(default=None, repr=False)
+    _max_rad = attrs.field(default=None, repr=False)
+    _weights = attrs.field(default=None, repr=False)
+    # Calculated values
+    dd_counts_ = attrs.field(init=False, repr=False)
+    rr_counts_ = attrs.field(init=False, repr=False)
+    dr_counts_ = attrs.field(init=False, repr=False)
+    rd_counts_ = attrs.field(init=False, repr=False)
+    # Dummy variables
+    _alpha_bins = attrs.field(default=None, repr=False)
+    _beta_bins = attrs.field(default=None, repr=False)
+
+    # Plot accessor
+    plot: "plot_acc.VGCFPlotter" = attrs.field(
+        init=False,
+        default=attrs.Factory(lambda self: plot_acc.VGCFEstimatorPlotter(self), takes_self=True)
     )
 
-    # Get number of tracers within each shell
-    n_tracers = np.array(list(map(len, shell_ind)))
+    def __attrs_post_init__(self):
+        # Perform counts
+        self.dd_counts_ = self._calculate_dd_counts()
+        self.rr_counts_ = self._calculate_rr_counts()
+        self.dr_counts_ = self._calculate_dr_counts()
+        self.rd_counts_ = self._calculate_rd_counts()
 
-    # Build Volumes
-    v_arr = (4 / 3) * np.pi * (r_out**3 - r_in**3) * np.ones(len(n_tracers))
+    @abstractmethod
+    def _calculate_dd_counts(self):
+        pass
+    @abstractmethod
+    def _calculate_dr_counts(self):
+        pass
+    @abstractmethod
+    def _calculate_rr_counts(self):
+        pass
+    @abstractmethod
+    def _calculate_rd_counts(self):
+        pass
+    @abstractmethod
+    def _estimator(self):
+        pass
 
-    # Data - Data value
-    dd = n_tracers / v_arr
+    # =============================================================================
+    # Properties
+    # =============================================================================
+    @property
+    def mu_s_bins(self):
+        return self.mu_s_bins
+    @property
+    def sigma_pi_bins(self):
+        return self.sigma_pi_bins
+    @property
+    def alpha_bins(self):
+        return self._alpha_bins
+    @property
+    def beta_bins(self):
+        return self._beta_bins
+    @property
+    def mapping(self):
+        return self._mapping
+    @property
+    def box(self):
+        return self._box
+    @property
+    def box_randoms(self):
+        return self._box_randoms
+    @property
+    def centers(self):
+        return self._centers
+    @property
+    def centers_randoms(self):
+        return self._centers_randoms
+    @property 
+    def max_rad(self):
+        return self._max_rad
+    @property 
+    def weights(self):
+        return self._weights
+    @property
+    def statistics_(self):
+        xi, variance, bins = self._estimator()
+        return SimpleNamespace(
+            xi=xi,
+            var=variance,
+            bins=[bins[0], bins[1]]
+        )
+# =============================================================================
+# Setters
+# =============================================================================
+    @mapping.setter
+    def mapping(self, mapping_val):
+        self._mapping = mapping_val
 
-    # Random - Random value
-    rr = len(box) / (box.size()) ** 3
+    @mu_s_bins.setter
+    def mu_s_bins(self, mus:list):
+        self.mapping = "mu_s"
+        self.alpha_bins = mus[0]
+        self.beta_bins = mus[1]
 
-    return np.sum(dd) / (len(dd) * rr) - 1
+    @sigma_pi_bins.setter
+    def sigma_pi_bins(self, sigmapi:list):
+        self.mapping = "sigma_pi"
+        self.alpha_bins = sigmapi[0]
+        self.beta_bins = sigmapi[1]
+
+    @alpha_bins.setter
+    def alpha_bins(self, alpha):
+        self._alpha_bins = alpha
+
+    @beta_bins.setter
+    def beta_bins(self, beta):
+        self._beta_bins = beta
+# =============================================================================
+# METHODS
+# =============================================================================
+    def xi_s_multipoles(self, n):
+        stats = self.statistics_
+        bins = stats.bins
+        return xi_s_multipoles(xi=stats.xi, mu_bin=bins[0], s_bin=bins[1], n=n)
+
+    def _perform_mapping(self):
+        """
+        1. For the dd, dr, rr arrays, map them to mu_s or sigma_pi space based
+        on self.mapping value ["mu_s", "sigma_pi"] you will get a list of
+        arrays.
+
+        The array describes the vector void center vs tracer in some coordinate
+
+        2. Build a list of 2D histograms, this list should be lenght equal to
+        the number of batches.
+        """
+        # 1. Step
+        maps_ = {
+            label: MappingContext(strategy=self.mapping(normalized_distance_vectors=xy)).alpha_beta for label,xy in zip(
+                ["dd","dr","rr","rd"],
+                [self.dd_counts_, self.dr_counts_, self.rr_counts_, self.rd_counts_]
+                ) if xy is not None
+        }
+                # We will have for each kind of count that is not none, a list of 2d arrays in the desired coordinates
+                # A xy_counts_ is a list of (N,3) arrays
+        return maps_
+
+    # PERFORM ONE OF THIS FORE EACH MAPPED VALUE
+    def _perform_histogram2d(self, xy_alpha_beta_counts):
+        # each xy_alpha_beta_counts has a list of (N,2) arrays (alpha, beta): (mu,s) or (sigma, pi)
+        # Here N = number of voids
+        """Calculates histogram2d for a given void
+        Parameters
+        ----------
+            xy_alpha_beta_counts : list
+                List of (alpha, beta) coordinates for each void. The list has
+                length of N, where N is the number of voids
+        Returns
+        -------
+            hist2d, abin, bbin : tuple
+            hist2d : List of 2d histograms for each of the N voids.
+            abin : np.ndarray of alpha coordinates bins
+            bbin : np.ndarray of beta coordinates bins
+        """
+        stacked = np.vstack(xy_alpha_beta_counts)
+        max_vals = np.max(stacked, axis=0)
+        min_vals = np.min(stacked, axis=0)
+        hist2d = []
+        for xy in xy_alpha_beta_counts:
+            h, abin, bbin = np.histogram2d(
+            x=xy[:,0],
+            y=xy[:,1],
+            bins=[self.alpha_bins, self.beta_bins],
+            range=[(min_vals[0], max_vals[0]), (min_vals[1], max_vals[1])]
+            )
+            hist2d.append(h)
+        return hist2d, abin, bbin
+    
 
 
-def vgcf_statistic(centers, box, max_rad, delta_r, n_jobs=1):
-    """Calculates the Void-Galaxy Correlation Function.
+# =============================================================================
+# ESTIMATORS
+# =============================================================================
 
-    The correlation function is obtained as: vgcf = DD/RR - 1. The calculation
-    is performed in concentric rings centered on void pre calculated centers.
+@attrs.define
+class ClassicPeebles(Estimator):
+    def _calculate_dd_counts(self):
+        if self.weights is not None:
+            normalized_distances = _grispy_counter(
+                max_rad=self.max_rad,
+                box=self.box,
+                centers=self.centers,
+                weights=self.weights)
+        else:
+            normalized_distances = _grispy_counter(
+                max_rad=self.max_rad,
+                box=self.box,
+                centers=self.centers,
+                weights=np.ones(len(self.centers)))
+        return normalized_distances
+    
+    def _calculate_dr_counts(self):
+        """Dummy implementation"""
+        return None
+
+    def _calculate_rr_counts(self):
+        """Dummy implementation"""
+        return None
+    
+    def _calculate_rd_counts(self):
+        """Dummy implementation"""
+        return None
+    
+    def _get_dr(self, alpha_bins, beta_bins):
+
+        n_box = len(self.box) # Number of box in the box
+        box_volume = (self.box.size())**3 # Volume of the box
+        factor = len(self.centers)*n_box/box_volume
+
+
+        if self.mapping.__name__=="MuS":
+            # mu = alpha_bins[:-1] - alpha_bins[1:]
+            mu = alpha_bins[1:] - alpha_bins[:-1] # Mu bins
+            rad3 = (beta_bins**3)[1:] - (beta_bins**3)[:-1] # r^3(i+1) - r^3(i)
+            dr = 2*2*np.pi*(1/3)*np.outer(mu, rad3)
+        
+        if self.mapping.__name__=="SigmaPi":
+            sigma = (alpha_bins**2)[1:] - (alpha_bins**2)[:-1]
+            pi = beta_bins[1:] - beta_bins[:-1]
+            dr = 2*2*np.pi*np.outer(sigma, pi) # 2 is for z up z down
+    
+        return factor*dr
+
+    def _estimator(self):
+        maps_ = self._perform_mapping()
+        hist2d, abin, bbin = self._perform_histogram2d(maps_["dd"])
+        dr = self._get_dr(alpha_bins=abin, beta_bins=bbin)
+
+        # Perorm jackknife over our hist2 list for this case
+        counts_mean_jackknife, cov = _block_jackknife(var_=hist2d, n_blocks=self.n_batches)
+
+        # Build xi estimator:
+        xi_ = np.sum(hist2d, axis=0)/dr
+        xi_ = xi_ - 1
+        return xi_, cov, [abin, bbin]
+
+
+
+@attrs.define
+class PeeblesHauser(Estimator):
+    def _calculate_dd_counts(self):
+        normalized_distances = _grispy_counter(
+            max_rad=self.max_rad,
+            box=self.box,
+            centers=self.centers,
+            weights=self.weights)
+        return normalized_distances
+    
+    def _calculate_dr_counts(self):
+        normalized_distances = _grispy_counter(
+            max_rad=self.max_rad,
+            box=self.box_randoms,
+            centers=self.centers,
+            weights=self.weights)
+        return normalized_distances
+    def _calculate_rr_counts(self):
+        """Dummy implementation"""
+        return None
+    
+    def _calculate_rd_counts(self):
+        """Dummy implementation"""
+        return None
+    
+    def _estimator(self, dd, dr):
+        # PEEBLES HAUSER ESTIMATOR
+        # Validators
+        if not len(dd) == len(dr):
+            raise ValueError("Lists shall be the same size")
+        elif not set(list(map(np.shape, dd))) == set(list(map(np.shape, dr))):
+            raise ValueError("Array elements shapes are not the same")
+        # Here we are computing the lists quotients
+        xi_ = [dd_/dr_ for dd_,dr_ in zip(dd,dr)]
+        return xi_
+
+    def get_xi(self):
+        # Remember mus = [(dd, abin, bbin), (dr, abin, bbin)] in mus coords
+        # Remember spi = [(dd, abin, bbin), (dr, abin, bbin)] in spi coords
+        # Bins are the same
+        mapping = self._map_and_build_hist2d()
+        # Here p_h_ = xi_jack, cov
+        xi_ = self._estimator(dd=mapping[0][0], dr=mapping[1][0])
+        p_h_ = self._jackknife(xi_=xi_)
+        return SimpleNamespace(
+            xi=p_h_[0],
+            var=p_h_[1],
+            bins=[mapping[0][1], mapping[0][2]]
+        )
+
+
+# =============================================================================
+# UTILS
+# =============================================================================
+
+
+def _split_list(lst, n):
+    """
+    Split a list into n parts as evenly as possible.
+
+    Parameters:
+        lst (list): The list to split.
+        n (int): The number of parts to split into.
+
+    Returns:
+        List of lists: A list containing n sublists.
+    """
+    k, r = divmod(len(lst), n)
+    return [lst[i * k + min(i, r):(i + 1) * k + min(i + 1, r)] for i in range(n)]
+
+
+def _simpson_integration(x,y):
+
+    # Integration
+    area_simpson = simpson(y=y, x=x)  # Better for smooth data with even spacing
+
+    # Error
+    # x = bin centers or edges, y = histogram values
+    h = np.mean(np.diff(x))
+    # Smooth y to reduce noise before differentiating
+    y_smooth = gaussian_filter1d(y, sigma=1.0)
+    f4 = np.gradient(np.gradient(np.gradient(np.gradient(y_smooth, x), x), x), x)
+    f4_max = np.max(np.abs(f4))
+
+    # Simpson's rule error estimate
+    error_simpson = (x[-1] - x[0]) * h**4 * f4_max / 180
+    return area_simpson, error_simpson
+
+def _remove_single_block_and_calculate_theta_i(blocks, n_var):
+    """Calculates theta(i) removing a block at a time. Each block has
+    m number of variables (voids). The total number of variables are n_var
+    (This would be the total number of voids)
 
     Parameters
     ----------
-    centers : array_like, shape (N, 3)
-        (x,y,z) coordinates of void centers.
-
-    box : object
-        A box object with periodic boundary conditions containing tracers
-        properties.
-
-    rad : array_like, shape (N,1)
-        Array or radius values of the concentric rings.
-
-    delta_r : float
-        Width of the concentric rings
-
-    n_jobs : int
-        joblib parameter. The maximum number of concurrently running jobs.
-
-    Returns
-    -------
-    vgcf : list
-        Values of the vgcf.
+        blocks : list
+            List of blocks
+        n_var : int
+            Total number of variables
+    Return
+    ------
+        theta_i : list
+            List of theta(i) values where each is calculated removing a block.
     """
-    # Check reasonable values
-    if max_rad <= 0:
-        raise ValueError("Invalid max_rad value")
-    elif (max_rad <= delta_r) or (delta_r <= 0):
-        raise ValueError("Invalid delta_r value")
-    elif n_jobs < -1 or n_jobs == 0 or not isinstance(n_jobs, int):
-        raise ValueError("Invalid n_jobs value")
-    else:
-        rad = np.arange(0, max_rad, delta_r, dtype=float)
-        r_min = rad[:-1]
-        # We add this in case there is a tracer in the center of each void.
-        r_min[0] = r_min[0] + delta_r / 1000
-        r_max = rad[1:]
+    # Because you will have blocks with different amount of elements np.sum
+    # cannot be performed, we will have to map each block to the sum of 
+    # elements in each block
+    # The following is a list of the same len(blocks)
+    map_blocks_to_sum = list(map(lambda x: np.sum(x, axis=0), blocks))
+    len_of_each_block = list(map(len, blocks))
+    sum_of_all_blocks = np.sum(map_blocks_to_sum, axis=0)
+    # But each block now its is just a matrix element instead of serveral.
 
-        # Set parallel mapping.
-        parallel = Parallel(n_jobs=n_jobs, return_as="generator")
-        vgcf = parallel(
-            delayed(_single_vgcf)(  # Function
-                centers=centers,  # Parameters
-                box=box,
-                r_in=rmin,  # loop variables
-                r_out=rmax,
-            )
-            for rmax, rmin in zip(r_max, r_min)
-        )
+    # Remove single contribution of each block (that is theta_i)
+    blocks_minus_single_block = sum_of_all_blocks - map_blocks_to_sum
+    return [b/lenb for b,lenb in zip(blocks_minus_single_block, len_of_each_block)]
 
-        return list(vgcf)
+
+
+
+def _block_jackknife(var_:list, n_blocks:int):
+    """
+    Parameters
+    ----------
+        var_ : list
+            List of the estochastic variable var to be used to calculate the
+            covariance matrix.
+        n_blocks : int
+            Number of blocks the list input of var_ is going to be devided.
+            Each batch will contain m var_ elements.
+    Notes
+    -----
+        We are asuming that var_ has a list of N values, and the covariance
+        matrix is calculted using the remove 1 element at a time.
+    """
+    # 1) Divide data in B blocks
+    blocks = _split_list(var_, n_blocks)
+
+    # 2) For each block we remove block i and calculate theta(i)
+    list_of_theta_i = _remove_single_block_and_calculate_theta_i(blocks=blocks, n_var=len(var_))
+
+    # 3) Build theta_jack summing over the theta_i (This is the mean)
+    theta_jack = (1/n_blocks)*np.sum(list_of_theta_i, axis=0)
+
+    # 4) Compute the variance factor
+    var_factor = (n_blocks-1)/n_blocks
+
+    # 5) Construct theta(i)-theta_{jack}
+    theta_blocks = list_of_theta_i - theta_jack
+
+    # 6)Flatten mean and each block (Generate B 1d arrays of abin+bbin long)
+    blocks_reshaped = np.reshape(theta_blocks, (n_blocks, -1))
+
+    # Finally calculate matrix for variance, this should be  abin+bbin x abin+bbin
+    matrix = blocks_reshaped.T @ blocks_reshaped
+    # Multiply by factor to get the final covariance
+    covariance = var_factor*matrix
+    return theta_jack, covariance
+
+
+def xi_s_multipoles(xi, mu_bin, s_bin, n):
+
+    # Elaborate mu bins
+    mu_mids = 0.5*(mu_bin[1:]+mu_bin[:-1])
+
+    # Set legendre polinomial of n degree
+    pol = legendre(n)
+
+    # Elaborate weihgts for the sum
+    # weights = (2 * n + 1) * pol(mu_mids) * dmus
+    weights = (2 * n + 1) * pol(mu_mids)
+
+    # Perform integration
+    # mpols = np.sum((xi.T*weights).T, axis=0)
+    mpols = (xi.T*weights).T
+
+    # Now perform integration on each row:
+    integration_full_out = np.array([_simpson_integration(x=mu_mids,y=y) for y in mpols.T])
+
+    integration_value = integration_full_out.T[0]
+    integration_error = integration_full_out.T[1]
+
+    # Calculate mids of s coordinates
+    s_mids = 0.5*(s_bin[1:]+s_bin[:-1])
+
+    return integration_value, s_mids, integration_error

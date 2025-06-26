@@ -17,6 +17,8 @@
 # =============================================================================
 
 import pathlib
+import shutil
+import tempfile
 from unittest import mock
 
 
@@ -28,6 +30,20 @@ import pytest
 from voidfindertk.datasets import spherical_cloud
 from voidfindertk.zobov import ZobovVF
 
+
+# =============================================================================
+# Tests
+# =============================================================================
+
+def test_zobov_initialization(mkbox):
+    box = mkbox(seed=50)
+
+    with tempfile.TemporaryDirectory() as tempdir:
+        zobov = ZobovVF(box_size = box.size(), workdir = tempdir)
+        # If run_work_dir effectively created, then rmtree should remove it
+        shutil.rmtree(zobov._run_work_dir)
+        shutil.rmtree(zobov._workdir)
+    assert zobov._run_work_dir.parent == zobov._workdir
 
 def test_zobovvf(zobov_paths_and_names, mkbox):
     zpn = zobov_paths_and_names()
@@ -50,7 +66,6 @@ def test_zobovvf(zobov_paths_and_names, mkbox):
     extra_ = {
         "zobov_path": params["zobov_path"],
         "properties": properties,
-        "files_directory_path": run_workdir,
     }
 
     with mock.patch("tempfile.mkdtemp") as mock_mkdetemp:
@@ -80,7 +95,6 @@ def test_zobovvf(zobov_paths_and_names, mkbox):
                     )
                     tinv, centers, extra = ZobovVF(**params).build_voids(
                         model_find_parameters={
-                            "run_work_dir": run_workdir,
                             "box": box_,
                             "center_method": "barycentre",
                         }

@@ -56,6 +56,7 @@ coverage.xml
 .mr.developer.cfg
 .project
 .pydevproject
+debug.py
 
 # Rope
 .ropeproject
@@ -127,6 +128,7 @@ voidfindertk/dive/CosmoBolognaLib/*
 # run
 run/
 run_popcorn/
+workdir_popcorn_search/
 
 #images
 *.jpg

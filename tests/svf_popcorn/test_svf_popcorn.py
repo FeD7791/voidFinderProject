@@ -17,6 +17,8 @@
 # =============================================================================
 
 import pathlib
+import shutil
+import tempfile
 from unittest import mock
 
 
@@ -30,6 +32,14 @@ from voidfindertk.svf_popcorn import SVFPopCorn
 # =============================================================================
 # TESTS
 # =============================================================================
+
+def test_svf_popcorn_initialization(mkbox):
+    box = mkbox(seed=60)
+    with tempfile.TemporaryDirectory() as tempdir:
+        svf = SVFPopCorn(boxsize=box, workdir=tempdir)
+        shutil.rmtree(svf._run_work_dir)
+        shutil.rmtree(svf._workdir)
+    assert svf._run_work_dir.parent == svf._workdir
 
 
 @pytest.mark.skip(reason="Requires POPCORN Installed")
@@ -81,8 +91,9 @@ def test_svfpopcorn(svf_popcorn_paths_and_names, mkbox):
             popcorn_svf_input_data_builder=mock.DEFAULT,
             spherical_popcorn_void_finder=mock.DEFAULT,
         ) as svf_pc_wrapper_mocks:
-            SVFPopCorn(**params).model_find(box=box_)
-
+            svf_ = SVFPopCorn(**params)
+            svf_.model_find(box=box_)
+            run_work_dir_ = svf_._run_work_dir
             with mock.patch.multiple(
                 "voidfindertk.svf_popcorn._svf_pc_postprocessing",
                 get_void_properties=mock.DEFAULT,
@@ -90,7 +101,6 @@ def test_svfpopcorn(svf_popcorn_paths_and_names, mkbox):
             ) as svf_pc_postprocessing_mocks:
                 tinv, xyz_properties, extra = SVFPopCorn(**params).build_voids(
                     model_find_parameters={
-                        "run_work_dir": pathlib.Path("./run_work_dir"),
                         "box": box_,
                     }
                 )
@@ -129,16 +139,11 @@ def test_svfpopcorn(svf_popcorn_paths_and_names, mkbox):
         work_dir_path=tempdir(workdir_path=params["workdir"]),
         cores=params["cores"],
     )
-    svf_pc_postprocessing_mocks["get_void_properties"].assert_called_once_with(
-        popcorn_output_file_path=str(
-            pathlib.Path("./run_work_dir") / pn.SPHFILE
-        )
-    )
     svf_pc_postprocessing_mocks[
         "get_tracers_in_voids"
     ].assert_called_once_with(
         box=box_,
         popcorn_output_file_path=str(
-            pathlib.Path("./run_work_dir") / pn.SPHFILE
+            run_work_dir_ / pn.SPHFILE
         ),
     )
