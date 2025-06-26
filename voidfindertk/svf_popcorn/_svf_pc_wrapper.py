@@ -19,6 +19,8 @@ utilities."""
 
 from configparser import ConfigParser
 
+import os
+
 import numpy as np
 
 import pandas as pd
@@ -150,55 +152,118 @@ def popcorn_svf_input_data_builder(*, box, file_path):
     )
 
 
-def spherical_popcorn_void_finder(
-    *, bin_path, conf_file_path, work_dir_path, cores
-):
+# def spherical_popcorn_void_finder(
+#     *, bin_path, conf_file_path, work_dir_path, cores
+# ):
+#     """
+#     Runs the Popcorn-Spherical Void Finder using MPI.
+
+#     Parameters
+#     ----------
+#     bin_path : pathlib.Path
+#         Path to the folder containing the binary file for the void finder.
+#     conf_file_path : pathlib.Path
+#         Path to the configuration file used to run the void finder.
+#     work_dir_path : str
+#         Path to the working directory.
+#     cores : int
+#         Number of cores to run the mpi run.
+
+#     Returns
+#     -------
+#     output : str
+#         Standard output from the run.
+
+#     Notes
+#     -----
+#     The mpi command is the following: mpirun -np <cores> --bind-to core
+#     """
+#     # Reference to mpi
+#     # https://docs.oracle.com/cd/E19356-01/820-3176-10/ExecutingPrograms.html
+
+#     # Command will be executed from work_dir_path path.
+
+#     svf_popcorn = sh.Command("svf", search_paths=[bin_path])
+#     mpirun = sh.Command("mpirun")
+#     if type(cores) is int:
+#         mpirun(
+#             "-np",
+#             str(cores),
+#             "--bind-to",
+#             "core",
+#             str(svf_popcorn),
+#             f"config={conf_file_path}",
+#             _cwd=work_dir_path,
+#             _out=lambda line: print(line, end=""),
+#             _err_to_out=True,
+#         )
+#     if cores is None:
+#         print("Running without MPI")
+
+#         svf_popcorn(
+#             f"config={conf_file_path}",
+#             _cwd=work_dir_path,
+#             _out=lambda line: print(line, end=""),
+#             _err_to_out=True,
+#         )
+
+def spherical_popcorn_void_finder(*, bin_path, conf_file_path, work_dir_path, cores=None):
     """
-    Runs the Popcorn-Spherical Void Finder using MPI.
+    Executes the Popcorn void finder with MPI and OpenMP configuration.
 
     Parameters
     ----------
-    bin_path : pathlib.Path
-        Path to the folder containing the binary file for the void finder.
-    conf_file_path : pathlib.Path
-        Path to the configuration file used to run the void finder.
+    bin_path : str
+        Path to the directory containing the Popcorn executable.
+    conf_file_path : str
+        Path to the configuration file to be used by the Popcorn void finder.
     work_dir_path : str
-        Path to the working directory.
-    cores : int
-        Number of cores to run the mpi run.
+        Directory path where the command will be executed.
+    cores : int | tuple[int, int] | None
+        - If None: run without MPI (single process, no threading).
+        - If int: number of MPI processes (no OpenMP threading).
+        - If tuple: (threads_per_process, num_processes)
 
     Returns
     -------
     output : str
-        Standard output from the run.
-
-    Notes
-    -----
-    The mpi command is the following: mpirun -np <cores> --bind-to core
+        The output from the Popcorn command execution.
     """
-    # Reference to mpi
-    # https://docs.oracle.com/cd/E19356-01/820-3176-10/ExecutingPrograms.html
-
-    # Command will be executed from work_dir_path path.
-
-    svf_popcorn = sh.Command("svf", search_paths=[bin_path])
     mpirun = sh.Command("mpirun")
-    if type(cores) is int:
+    svf = sh.Command("svf", search_paths=[bin_path])
+
+    env = os.environ.copy()
+
+    if isinstance(cores, tuple) and len(cores) == 2:
+        omp_threads, num_procs = cores
+        env["OMP_NUM_THREADS"] = str(omp_threads)
+        print(f"Running with MPI: {num_procs} processes and {omp_threads} threads per process")
         mpirun(
-            "-np",
-            str(cores),
-            "--bind-to",
-            "core",
-            str(svf_popcorn),
+            "-np", str(num_procs),
+            "--bind-to", "core",
+            str(svf),
+            f"config={conf_file_path}",
+            _cwd=work_dir_path,
+            _env=env,
+            _out=lambda line: print(line, end=""),
+            _err_to_out=True,
+        )
+
+    elif isinstance(cores, int):
+        print(f"Running with MPI: {cores} processes (no OpenMP threading)")
+        mpirun(
+            "-np", str(cores),
+            "--bind-to", "core",
+            str(svf),
             f"config={conf_file_path}",
             _cwd=work_dir_path,
             _out=lambda line: print(line, end=""),
             _err_to_out=True,
         )
-    if cores is None:
-        print("Running without MPI")
 
-        svf_popcorn(
+    else:
+        print("Running without MPI or OpenMP")
+        svf(
             f"config={conf_file_path}",
             _cwd=work_dir_path,
             _out=lambda line: print(line, end=""),

@@ -15,6 +15,9 @@
 # =============================================================================
 # IMPORTS
 # =============================================================================
+import shutil
+import tempfile
+
 
 import numpy as np
 
@@ -44,12 +47,15 @@ def test_vfinderabc(mkbox):
             return tracers_in_voids, centers, extra
 
     finder = TestVFinder()
+    with tempfile.TemporaryDirectory() as tempdir:
+        finder2 = TestVFinder(workdir=tempdir)
+
 
     # no copy
-    voids = finder.find(box, box_copy=False)
-
+    voids = finder.find(box, box_copy=False, to_pickle=False)
     assert voids.method == "TestVFinder"
-
+    assert finder._run_work_dir.parent == finder._workdir
+    assert finder2._run_work_dir.parent == finder2._workdir
     assert voids.box == box
     assert voids.tracers_in_voids_ == tuple([1, 2, 3])
     assert np.array_equal(voids.centers_, np.array([[0, 0, 0]]))

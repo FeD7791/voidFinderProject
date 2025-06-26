@@ -27,7 +27,7 @@ import tempfile
 
 def create_run_work_dir(*, workdir_path):
     """
-    Create a temporal directory inside the working directory of the ZobovVF\
+    Create a temporal directory inside the working directory of the VoidFinder\
     class workdir.
 
     Returns

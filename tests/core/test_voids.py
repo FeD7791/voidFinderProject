@@ -17,6 +17,8 @@
 # =============================================================================
 
 import os
+import pathlib
+import pickle
 import tempfile
 
 import numpy as np
@@ -31,6 +33,16 @@ from voidfindertk.datasets import spherical_cloud
 # =============================================================================
 # TESTS
 # =============================================================================
+
+def test_to_pickle(generic_void_builder):
+    void = generic_void_builder(rad=30.)
+    with tempfile.TemporaryDirectory() as tempdir:
+        path = pathlib.Path(tempdir)/"void.pkl"
+        void.to_pickle(path)
+
+        with open(path, 'rb') as f:
+            void_loaded =  pickle.load(f)
+        assert dir(void) == dir(void_loaded)
 
 
 # @pytest.mark.parametrize("cleaner_method", ["overlap", "cbl"])
@@ -109,35 +121,25 @@ def test_voids_create_new_instance(
     vds._create_new_instance(parameters=parameters)
 
 
-@pytest.mark.parametrize("max_rad", [20, 30, 60, 70])
-@pytest.mark.parametrize("delta_r", [1, 5, 10])
-@pytest.mark.parametrize("n_jobs", [1, 4, 8])
-def test_void_galaxy_corr(max_rad, delta_r, n_jobs, generic_void_builder):
-    vds = generic_void_builder(rad=30.0)
-    vds.void_galaxy_corr(max_rad=max_rad, delta_r=delta_r, n_jobs=n_jobs)
 
+def test_void_galaxy_corr(generic_void_builder):
+    rad = 30
+    mu_bins = 10
+    s_bins = 9
+    sigma_bins = 7
+    pi_bins = 8
+    voids = generic_void_builder(rad=rad)
+    vgcf = voids.void_galaxy_corr(
+        mu_bins=mu_bins,
+        s_bins=s_bins,
+        sigma_bins=sigma_bins,
+        pi_bins=pi_bins,
+        max_rad=rad+10)
+    xi_sigma_pi = vgcf.xi_sigma_pi_
+    xi_mu_s = vgcf.xi_mu_s_
+    assert xi_sigma_pi[0].shape == (7,8)
+    assert xi_mu_s[0].shape == (10,9)
 
-@pytest.mark.parametrize("wrong_n_jobs", [-11, 12.1, 0])
-def test_void_galaxy_corr_wrong_n_jobs(wrong_n_jobs, generic_void_builder):
-    vds = generic_void_builder(rad=30.0)
-    with pytest.raises(ValueError, match="Invalid n_jobs value"):
-        vds.void_galaxy_corr(max_rad=40, delta_r=5, n_jobs=wrong_n_jobs)
-
-
-@pytest.mark.parametrize("wrong_rad_search", [-1, 0])
-def test_void_galaxy_corr_wrong_max_rad(
-    wrong_rad_search, generic_void_builder
-):
-    vds = generic_void_builder(rad=30.0)
-    with pytest.raises(ValueError, match="Invalid max_rad value"):
-        vds.void_galaxy_corr(max_rad=wrong_rad_search, delta_r=5, n_jobs=2)
-
-
-@pytest.mark.parametrize("wrong_delta", [-1, 0])
-def test_void_galaxy_corr_wrong_delta_r(wrong_delta, generic_void_builder):
-    vds = generic_void_builder(rad=30.0)
-    with pytest.raises(ValueError, match="Invalid delta_r value"):
-        vds.void_galaxy_corr(max_rad=40, delta_r=wrong_delta, n_jobs=2)
 
 
 def test_find_centers(build_box_with_eq_voids, find_bubble_neighbors):
@@ -192,7 +194,11 @@ def test_voids_chain_methods(build_box_with_eq_voids, find_bubble_neighbors):
     vds3.find_radius_and_clean(rad_min_max=[0.0, 20.0])
     # This should work for any eventual parameter a radius finder and cleaner
     # could have.
-    vds3.void_galaxy_corr()
+    mu_bins = 10
+    s_bins = 9
+    sigma_bins = 7
+    pi_bins = 8
+    vds3.void_galaxy_corr(max_rad=rad+10, mu_bins=mu_bins, s_bins=s_bins, sigma_bins=sigma_bins, pi_bins=pi_bins)
     vds3.void_size_function(radius=vds3.extra_.radius)
 
 

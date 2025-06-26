@@ -29,6 +29,13 @@ from voidfindertk.core.box import Box
 # TESTS
 # =============================================================================
 
+def test_box_set_redshift(mkbox):
+    redshift = 0.6
+    box = mkbox(seed=42, size=1000)
+    n_tracers = len(box.arr_.x)
+    box2 = box.set_redshift(redshift=redshift)
+    assert np.all(box2.redshift == redshift*np.ones(n_tracers))
+
 
 def test_box_units():
     vals = np.arange(0, 1000, 1)

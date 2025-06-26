@@ -25,6 +25,7 @@ import numpy as np
 
 from . import _pc_postprocessing, _pc_wrapper
 from ..svf_popcorn import FileNames, Paths, SVFPopCorn
+from ..core.voids import Voids
 
 
 # =============================================================================
@@ -63,7 +64,6 @@ class PopCorn(SVFPopCorn):
     def model_find(self, box):
         """Performs PopCorn Search."""
         model_find_parameters = super().model_find(box=box)
-        model_find_parameters["build_popcorn"] = True
         return model_find_parameters
 
     def build_voids(self, model_find_parameters):
@@ -81,41 +81,83 @@ class PopCorn(SVFPopCorn):
             A tuple containing tracers, centers, and additional information
             regarding the files directory and effective radii.
         """
-        if model_find_parameters["build_popcorn"]:
-            tracers_in_voids, centers, extra = super().build_voids(
-                model_find_parameters
-            )
-            run_work_dir = pathlib.Path(extra["files_directory_path"])
 
-            # Before continuing minradius must be re-configured
-            _pc_wrapper.read_and_modify_config(
-                config_file_path=run_work_dir / FileNames.CONFIG,
-                section="INPUT_PARAMS",
-                parameter="MINRADIUS",
-                new_value=str(self._shot_noise_threshold),
-            )
-            _pc_wrapper.popcorn_void_finder(
-                bin_path=Paths.SVF,
-                conf_file_path=run_work_dir / FileNames.CONFIG,
-                work_dir_path=run_work_dir,
-                cores=self._cores,
-            )
-            _pc_wrapper.compute_intersects(
-                bin_path=Paths.SVF,
-                conf_file_path=run_work_dir / FileNames.CONFIG,
-                work_dir_path=run_work_dir,
-            )
-            _pc_wrapper.clean_duplicates(
-                bin_path=Paths.SVF,
-                conf_file_path=run_work_dir / FileNames.CONFIG,
-                work_dir_path=run_work_dir,
-            )
-        else:
-            run_work_dir = pathlib.Path(model_find_parameters["run_work_dir"])
+        tracers_in_voids, centers, extra = super().build_voids(
+            model_find_parameters
+        )
+        # Before continuing minradius must be re-configured
+        _pc_wrapper.read_and_modify_config(
+            config_file_path=self._full_run_workdir / FileNames.CONFIG,
+            section="INPUT_PARAMS",
+            parameter="MINRADIUS",
+            new_value=str(self._shot_noise_threshold),
+        )
+        _pc_wrapper.popcorn_void_finder(
+            bin_path=Paths.SVF,
+            conf_file_path=self._full_run_workdir / FileNames.CONFIG,
+            work_dir_path=self._full_run_workdir,
+            cores=self._cores,
+        )
+        _pc_wrapper.compute_intersects(
+            bin_path=Paths.SVF,
+            conf_file_path=self._full_run_workdir / FileNames.CONFIG,
+            work_dir_path=self._full_run_workdir,
+        )
+        _pc_wrapper.clean_duplicates(
+            bin_path=Paths.SVF,
+            conf_file_path=self._full_run_workdir / FileNames.CONFIG,
+            work_dir_path=self._full_run_workdir,
+        )
 
+        tracers, popcorn_centers, extra = self._recover_files()
+        return tracers, popcorn_centers, extra
+
+    def build_popcorn_from_svf_popcorn(self, box=None, to_pickle=False):
+
+
+        # Before continuing minradius must be re-configured
+        _pc_wrapper.read_and_modify_config(
+            config_file_path=self._full_run_workdir / FileNames.CONFIG,
+            section="INPUT_PARAMS",
+            parameter="MINRADIUS",
+            new_value=str(self._shot_noise_threshold),
+        )
+        _pc_wrapper.popcorn_void_finder(
+            bin_path=Paths.SVF,
+            conf_file_path=self._full_run_workdir / FileNames.CONFIG,
+            work_dir_path=self._full_run_workdir,
+            cores=self._cores,
+        )
+        _pc_wrapper.compute_intersects(
+            bin_path=Paths.SVF,
+            conf_file_path=self._full_run_workdir / FileNames.CONFIG,
+            work_dir_path=self._full_run_workdir,
+        )
+        _pc_wrapper.clean_duplicates(
+            bin_path=Paths.SVF,
+            conf_file_path=self._full_run_workdir / FileNames.CONFIG,
+            work_dir_path=self._full_run_workdir,
+        )
+        tracers, popcorn_centers, extra = self._recover_files()
+
+        voids = Voids(
+            method=type(self).__name__,
+            box=box,
+            tracers_in_voids_=tracers,
+            centers_=popcorn_centers,
+            extra_=extra,
+        )
+        # Save to pickle file when to_pickle is True
+        if to_pickle:
+            filename = str(type(self).__name__)+".pkl"
+            voids.to_pickle(self._full_run_workdir.parent / filename)
+
+        return voids
+
+    def _recover_files(self, **params):
         # Get popvoids
         voids, spheres = _pc_postprocessing.get_properties(
-            filename=run_work_dir / FileNames.POPFILE
+            filename=self._full_run_workdir / FileNames.POPFILE
         )
         # Sort voids and spheres ascending in index
         voids.sort_values(by=["id"], inplace=True)
@@ -126,9 +168,10 @@ class PopCorn(SVFPopCorn):
         # Get centers of the first sphere
         class0_spheres = spheres[spheres["level"] == 0.0]
         extra = {
-            "files_directory_path": run_work_dir,
+            "files_directory_path": self._full_run_workdir,
             "voids": voids,
             "spheres": spheres,
         }
         popcorn_centers = np.array(class0_spheres[["x", "y", "z"]])
+
         return tracers, popcorn_centers, extra

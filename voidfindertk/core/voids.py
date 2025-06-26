@@ -14,6 +14,9 @@
 # =============================================================================
 # IMPORTS
 # =============================================================================
+import pickle
+import warnings
+
 import attrs
 
 import numpy as np
@@ -24,8 +27,9 @@ from . import radius_finder
 from .box import Box
 from ..core import cleaners
 from ..core import vgcf
+from . import density_profile
+from . import velocity_profile
 from ..utils import Bunch, box_to_grid
-
 
 @attrs.define(frozen=True, repr=False)
 class Voids:
@@ -415,33 +419,69 @@ class Voids:
         }
         return self._create_new_instance(parameters=parameters)
 
-    def void_galaxy_corr(self, max_rad=30, delta_r=1, n_jobs=1):
-        """
-        Calculates the void-galaxy cross correlation function.
 
-        The search is performed by calculating the tracers inside of concentric
-        spherical shells with width [rad ,rad+delta_rad] up to
-        max_radius_search distance around void centers.
+    def void_galaxy_corr(
+        self,
+        max_rad,
+        weights=False,
+        box_randoms=None,
+        estimator="classic",
+        ):
+        # Weight for void radius?
+        if not weights:
+            weights = np.ones(len(self.centers_))
+        else:
+            weights = self.extra_.radius
 
+        return vgcf.vgcf_statistic(
+        centers=self.centers_,
+        box=self.box,
+        max_rad=max_rad,
+        box_randoms=box_randoms,
+        weights=weights,
+        estimator=estimator)
+
+    def to_pickle(self, filename , **kwargs):
+        """Saves Void to pickle.
         Parameters
         ----------
-        max_rad : float
-            Maximum radius of the search.
-        delta_r : float, default=1
-            Width in r of the concentric shells.
-        n_jobs : int , default=1
-            Measure of the number of cores used to perform a parallel search.
-            Use -1 to exhaust the cores.
-
-        Returns
-        -------
-        vgcf : list
-            Values of the vgcf.
+            filename: pathlike object, str.
+                Directory where the object is saved.
+        Notes
+        -----
+            filename = path/to/dir/void.pkl
         """
-        return vgcf.vgcf_statistic(
-            centers=self.centers_,
+        with open(filename, 'wb') as f:
+            pickle.dump(self, f, **kwargs)
+
+    def void_density_profile(self, max_rad, n_batches, normalize=False, bins=50, profile_type="cumulative", **kwargs):
+
+        # Validator 1: if radius normalization is needed then void object hast
+        # to have radius
+        if not normalize:
+            # False stands for no radius normalization
+            radius = np.ones(len(self.centers))
+        if normalize:
+            radius = self.extra_.radius
+
+        # Validators
+        density_ = density_profile.compute_density_profiles(
             box=self.box,
             max_rad=max_rad,
-            delta_r=delta_r,
-            n_jobs=n_jobs,
-        )
+            centers=self.centers,
+            weights=radius,
+            bins=bins,
+            profile_type=profile_type,
+            n_batches=n_batches,
+            **kwargs
+            )
+        return density_
+    
+    def void_velocity_profile(self, max_rad=40, n_batches=20, bins=10, **grispy_kwargs):
+        return velocity_profile.compute_velocity_profiles(
+            box=self.box,
+            centers=self.centers,
+            max_rad=max_rad,
+            bins=bins,
+            n_batches=n_batches,
+            **grispy_kwargs)

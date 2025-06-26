@@ -315,6 +315,24 @@ class Box:
             return self.copy(
                 vx=self.vx.to(unit), vy=self.vy.to(unit), vz=self.vz.to(unit)
             )
+        
+    def set_redshift(self, redshift):
+        """Creates a copy of the Box with the desired redshift value for \
+        each tracer
+
+        Parameters
+        ----------
+            redshift : float
+                Redshift parameter of each tracers.
+        Returns
+        -------
+            voidfindertk.Box
+                Copy of box object.
+        Notes
+        -----
+            This function assumes all tracers have same redshift.
+        """
+        return self.copy(redshift = redshift*np.ones(len(self.arr_.x)))
 
     def add_redshift_dist(self, cosmo):
         """
@@ -356,9 +374,8 @@ class Box:
         elif len(self.redshift) > 0:
             h_z = cosmo.H(self.redshift).to(self.vz.unit / self.z.unit)
             a = 1 / (self.redshift + 1)
-
         # Calculate the comoving coordinate shifted values
-        z_shifted = self.z + self.vz / (a * h_z)
+        z_shifted = self.z + self.vz * cosmo.h / (a * h_z)
 
         # Add periodicity
         z_shifted_p = np.where(
