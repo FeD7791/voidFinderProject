@@ -1,4 +1,4 @@
-
+from types import SimpleNamespace
 import warnings
 
 import attrs
@@ -103,105 +103,76 @@ def _jackknife_resampling(hist_matrix, n_batches):
 
 
 
-def compute_density_profiles(box, max_rad, centers, weights, bins, n_batches, profile_type,**kwargs):
-    """
-    Compute void density profiles and estimate covariance using jackknife resampling.
+# def compute_density_profiles(box, max_rad, centers, weights, bins, n_batches, profile_type,**kwargs):
+#     """
+#     Compute void density profiles and estimate covariance using jackknife resampling.
 
-    Parameters
-    ----------
-    box : Box
-        Box containing the tracer distribution.
-    max_rad : float
-        Maximum radius to consider for the profile.
-    centers : np.ndarray of shape (n_voids, 3)
-        Coordinates of void centers.
-    weights : list or np.ndarray
-        Normalization factors for distances per void.
-    bins : int or array-like
-        Number of bins or bin edges to use for the profile.
-    n_batches : int
-        Number of jackknife batches.
-    profile_type : {"diff", "cumulative"}
-        Type of density profile to compute.
-    **kwargs : dict
-        Additional arguments passed to `_find_tracers`.
+#     Parameters
+#     ----------
+#     box : Box
+#         Box containing the tracer distribution.
+#     max_rad : float
+#         Maximum radius to consider for the profile.
+#     centers : np.ndarray of shape (n_voids, 3)
+#         Coordinates of void centers.
+#     weights : list or np.ndarray
+#         Normalization factors for distances per void.
+#     bins : int or array-like
+#         Number of bins or bin edges to use for the profile.
+#     n_batches : int
+#         Number of jackknife batches.
+#     profile_type : {"diff", "cumulative"}
+#         Type of density profile to compute.
+#     **kwargs : dict
+#         Additional arguments passed to `_find_tracers`.
 
-    Returns
-    -------
-    VoidsDensityProfile
-        An object containing the histogram counts, density profiles, mean density,
-        covariance matrix, bin midpoints, and original box.
-    """
-    dist, index = _find_tracers(box, centers, max_rad, **kwargs)
+#     Returns
+#     -------
+#     VoidsDensityProfile
+#         An object containing the histogram counts, density profiles, mean density,
+#         covariance matrix, bin midpoints, and original box.
+#     """
+#     dist, index = _find_tracers(box, centers, max_rad, **kwargs)
 
-    # Normalize distances
-    norm_dist_ = [d_/w_ for d_, w_ in zip(dist, weights)]
+#     # Normalize distances
+#     norm_dist_ = [d_/w_ for d_, w_ in zip(dist, weights)]
 
-    # Get bins
-    if isinstance(bins, int):
-        bins = np.linspace(0, max_rad, bins+1)
+#     # Get bins
+#     if isinstance(bins, int):
+#         bins = np.linspace(0, max_rad, bins+1)
 
-    hist_matrix, mids = _hist_array(dist=norm_dist_, bins=bins)
+#     hist_matrix, mids = _hist_array(dist=norm_dist_, bins=bins)
 
-    if profile_type=="diff":
-        # Differentiated void volumes
-        volumes = (4/3)*np.pi*(bins[1:]**3 - bins[:-1]**3)
-        # Diff density Matrix
-        density_ = hist_matrix / volumes
-    if profile_type=="cumulative":
-        # Cumulative volumes
-        volumes = np.cumsum((4/3)*np.pi*(bins[1:]**3 - bins[:-1]**3))
-        density_ = np.cumsum(hist_matrix, axis=1) / volumes
+#     if profile_type=="diff":
+#         # Differentiated void volumes
+#         volumes = (4/3)*np.pi*(bins[1:]**3 - bins[:-1]**3)
+#         # Diff density Matrix
+#         density_ = hist_matrix / volumes
+#     if profile_type=="cumulative":
+#         # Cumulative volumes
+#         volumes = np.cumsum((4/3)*np.pi*(bins[1:]**3 - bins[:-1]**3))
+#         density_ = np.cumsum(hist_matrix, axis=1) / volumes
 
-    box_mean_density = len(box)/(box.size()**3)
+#     box_mean_density = len(box)/(box.size()**3)
 
-    # Perform jackknife for cumulative variance
-    x_jack, cov = _jackknife_resampling(hist_matrix=density_, n_batches=n_batches)
+#     # Perform jackknife for cumulative variance
+#     x_jack, cov = _jackknife_resampling(hist_matrix=density_, n_batches=n_batches)
 
-    #x_jack/cum_volumes == integrated_density
+#     #x_jack/cum_volumes == integrated_density
 
-    return VoidsDensityProfile(
-        density=density_/box_mean_density,
-        cov=cov/box_mean_density,
-        radius=mids*box.x.unit,
-        )
+#     return VoidsDensityProfile(
+#         density=density_/box_mean_density,
+#         cov=cov/box_mean_density,
+#         radius=mids*box.x.unit,
+#         )
 
 
 
 @attrs.define
 class VoidsDensityProfile:
-    """
-    Data class holding void density profile statistics and metadata.
-
-    Attributes
-    ----------
-    hist_counts : np.ndarray
-        Histogram counts (n_voids x n_bins).
-    density : np.ndarray
-        Density per void (n_voids x n_bins).
-    mean_density : np.ndarray
-        Mean density profile (1 x n_bins).
-    cov : np.ndarray
-        Covariance matrix (n_bins x n_bins).
-    radius : np.ndarray
-        Midpoints of bins (1 x n_bins).
-    box : Box
-        The box object used for tracer data.
-    plot : VoidsDensityProfilePlotter
-        Plotting accessor.
-    """
-    # Outputs
-    density = attrs.field(default=True) # Density -Per void (row) - (Matrix) n_voids x n_bins
-    cov = attrs.field(default=None) # Covariance (Matrix) n_bins x n_bins
-    radius = attrs.field(default=None) # Mid values of bins (Array): 1 x n_bins
 
     # Classmethod init variables
     normalized_distance_counts = attrs.field(init=False)
-
-    # Dynamic variables
-    bins = attrs.field(default=None)
-    void_stacking = attrs.field(default=True)
-    profile_type = attrs.field(default="cumulative")
 
     # Plot accessor
     plot: "plot_acc.VoidsDensityProfilePlotter" = attrs.field(
@@ -218,8 +189,29 @@ class VoidsDensityProfile:
         self.normalized_distance_counts = norm_dist_
 
 
+    def stacked_voids_density_profile(self, bins):
+        # Stack voids
+        stacked_distances = np.concatenate(self.normalized_distance_counts)
+        # Build Histogram
+        hist_, bins_ ,mids_ = _hist_array(dist=[stacked_distances], bins=bins)
+        # Get np.ndarray from hist
+        stacked_hist = hist_[0]
+        # Compute profiles
+        diff_denisty_ = _diff_density_profile(hist=stacked_hist, bins=bins_)
+        cummulative_density_ = _cummulative_density_profile(hist=stacked_hist, bins=bins_)
 
+        return SimpleNamespace(diff=diff_denisty_, cum=cummulative_density_, radius=mids_)
 
+    def single_voids_density_profile(self, bins):
+        # Build Histogram
+        hist_, bins_ ,mids_ = _hist_array(dist=self.normalized_distance_counts, bins=bins)
+        # Get np.ndarray from hist
+        matrix_hist = np.array(hist_)
+        # Compute profiles
+        diff_denisty_ = _diff_density_profile(hist=hist_, bins=bins_)
+        cummulative_density_ = _cummulative_density_profile(hist=hist_, bins=bins_)
+
+        return SimpleNamespace(diff=diff_denisty_, cum=cummulative_density_, radius=mids_)
 
     def void_density_profile(self, n):
         """
@@ -256,23 +248,7 @@ class VoidsDensityProfile:
 # UTILS
 # =============================================================================
 
-    
-def _perform_void_stacking(dist:list, bins):
-    """Performs void stacking.
-    Parameters
-    ----------
-        dist: list
-            List of void distances from the void centre.
-    Returns
-    -------
-        h, b: ndarray (1,)
-    h is a histogram of the distances. b is the bins.
-    """
-    # Stack the distances array
-    stacked_distances = np.concatenate(dist)
-    # Perform 1d histogram
-    h, b = np.histogram(a=stacked_distances, bins=bins)
-    return h, b
+
 
 
 def _hist_array(dist, bins):
@@ -293,10 +269,23 @@ def _hist_array(dist, bins):
     bin_mids : np.ndarray
         Midpoints of the histogram bins.
     """
-    hist_matrix = np.array(
-        [np.histogram(d_, bins=bins)[0] for d_ in dist]
-    )
+    hist_matrix = []
+    for d_ in dist:
+        hist, bins_ = np.histogram(d_, bins=bins)
+        hist_matrix.append(hist)
 
     bin_mids = (bins[1:] + bins[:-1])/2
 
-    return hist_matrix, bin_mids
+    return hist_matrix, bins_, bin_mids
+
+def _diff_density_profile(hist, bins):
+    volumes = (4/3)*np.pi*(bins[1:]**3 - bins[:-1]**3)
+    # Diff density Matrix
+    density_ = hist / volumes
+    return density_
+
+def _cummulative_density_profile(hist, bins):
+    # Cumulative volumes
+    volumes = np.cumsum((4/3)*np.pi*(bins[1:]**3 - bins[:-1]**3))
+    density_ = np.cumsum(hist, axis=1) / volumes
+    return density_
