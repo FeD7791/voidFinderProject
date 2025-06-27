@@ -17,6 +17,7 @@
 # =============================================================================
 import ctypes
 import os
+import pathlib
 import shutil
 
 import numpy as np
@@ -458,4 +459,134 @@ def write_input(*, box, path_executable, raw_file_path, txt_file_path):
         len(box),
         str(raw_file_path).encode("utf-8"),
         str(txt_file_path).encode("utf-8"),
+    )
+
+
+def run_vozinit_apptainer(
+    *,
+    vozinit_dir_path,
+    input_file_path,
+    buffer_size,
+    box_size,
+    number_of_divisions,
+    executable_name,
+    work_dir_path,
+):
+    apptainer = sh.Command("apptainer")
+    apptainer_exec = apptainer.bake("exec", str(vozinit_dir_path))
+
+    # Arguments for the vozinit command inside the container
+    args = [
+        str(input_file_path),
+        str(buffer_size),
+        str(box_size),
+        str(number_of_divisions),
+        str(executable_name),
+    ]
+
+    # This runs: apptainer exec <container> vozinit <args>
+    apptainer_exec(
+        "vozinit",
+        *args,
+        _cwd=work_dir_path,
+        _out=lambda line: print(line, end=""),
+        _err_to_out=True,
+    )
+
+def run_jozov_apptainer(
+    *,
+    jozov_dir_path,
+    executable_name,
+    output_name_particles_in_zones,
+    output_name_zones_in_void,
+    output_name_text_file,
+    density_threshold,
+    work_dir_path,
+):
+    apptainer = sh.Command("apptainer")
+    apptainer_exec = apptainer.bake("exec", str(jozov_dir_path))
+
+
+
+    args = (
+        f"adj{executable_name}.dat",
+        f"vol{executable_name}.dat",
+        f"{output_name_particles_in_zones}.dat",
+        f"{output_name_zones_in_void}.dat",
+        f"{output_name_text_file}.dat",
+        f"{density_threshold}",
+    )
+    apptainer_exec(
+        "jozov",
+        *args,
+        _cwd=work_dir_path,
+        _out=lambda line: print(line, end=""),
+        _err_to_out=True,
+    )
+
+def run_voz_step_apptainer(
+    *,
+    preprocess_dir_path,
+    executable_name,
+    work_dir_path,
+    voz_executables_path,
+):
+    # Copy necesary files to run the src-executable
+    _copy_binaries_from_apptainer(
+        sif_path=voz_executables_path,
+        target_dir=work_dir_path
+    )
+
+
+    full_executable_name = preprocess_dir_path / f"scr{executable_name}"
+    preprocess = sh.Command(str(full_executable_name))
+
+    preprocess(
+        _cwd=work_dir_path,
+        _out=lambda line: print(line, end=""),
+        _err_to_out=True,
+    )
+
+
+
+
+
+def _copy_binaries_from_apptainer(
+    sif_path: pathlib.Path,
+    target_dir: pathlib.Path,
+    binary_paths_in_container: list[str] = [
+        "/app/voboz1.3.2/bin/voz1b1",
+        "/app/voboz1.3.2/bin/voztie"
+    ]
+):
+    """
+    Copy specific binaries from an Apptainer image into a local directory.
+
+    Parameters
+    ----------
+    sif_path : Path
+        Path to the Apptainer .sif image file.
+    target_dir : Path
+        Host path where the binaries should be copied into.
+    binary_paths_in_container : list of str, optional
+        Paths of the binaries *inside* the container to be copied.
+    """
+    sif_path = pathlib.Path(sif_path).expanduser().resolve()
+    target_dir = pathlib.Path(target_dir).expanduser().resolve()
+
+    if not sif_path.exists():
+        raise FileNotFoundError(f"Container image not found: {sif_path}")
+    if not target_dir.is_dir():
+        raise NotADirectoryError(f"Target path must be a directory: {target_dir}")
+
+    # Build the cp command inside bash
+    cp_commands = " && ".join(
+        f"cp {binary_path} /mnt" for binary_path in binary_paths_in_container
+    )
+
+    # Run the copy command inside the container
+    sh.apptainer.exec(
+        "--bind", f"{target_dir}:/mnt",
+        str(sif_path),
+        "bash", "-c", cp_commands
     )

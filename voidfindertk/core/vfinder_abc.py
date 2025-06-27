@@ -38,11 +38,11 @@ class VoidFinderABC(ABC):
     """
 
     # Path to working directory
-    _workdir = attr.field(default=None, alias="workdir", converter=pathlib.Path)
+    _workdir = attr.field(default=None, alias="workdir")
     # Path to run_work_dir
-    _run_work_dir = attr.field(default=None, alias="run_work_dir", converter=pathlib.Path)
+    _run_work_dir = attr.field(default=None, alias="run_work_dir")
     # Full run workdirL workdir/run_work_dir
-    _full_run_workdir = attr.field(alias="full_run_workdir", converter=pathlib.Path, init=False)
+    _full_run_workdir = attr.field(alias="full_run_workdir", init=False)
     # Whether to clean or not the working directory
     _workdir_clean = attr.field(default=False, alias="workdir_clean")
 

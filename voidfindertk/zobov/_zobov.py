@@ -16,8 +16,9 @@ python wrapper methods in a coherent step by step."""
 # =============================================================================
 # IMPORTS
 # =============================================================================
-
-import datetime as dt
+import random
+import string
+import datetime
 import os
 import pathlib
 import shutil
@@ -33,6 +34,7 @@ from . import _zb_postprocessing
 from . import _zb_wrapper as _wrap
 from ..core import VoidFinderABC
 from ..settings import SETTINGS
+from ..utils.images_manager import GetEnv
 
 # =============================================================================
 # HELPER CLASSES
@@ -429,3 +431,103 @@ class ZobovVF(VoidFinderABC):
             model_find_parameters=dict(params)
         )
         return tracers_in_voids, centers, extra
+
+
+@attr.define
+class ZobovVFApt(ZobovVF):
+    _zobov_path = attr.field(default=pathlib.Path(GetEnv.CACHE_PATH)/GetEnv.ZOBOV, alias="zobov_path")
+
+    def _create_run_work_dir(self):
+        """
+        Creates and returns a unique temporary working directory.
+
+        Returns
+        -------
+        pathlib.Path
+            The path to the created working directory.
+        """
+        # Create a safe timestamp
+        timestamp = datetime.datetime.now().strftime("%Y%m%dT%H%M%S")
+
+        # Add a short random suffix to ensure uniqueness
+        rand_suffix = ''.join(random.choices(string.ascii_lowercase + string.digits, k=6))
+
+        # Create the full directory path
+        safe_dirname = f"run_{timestamp}_{rand_suffix}"
+        run_workdir = self._workdir / safe_dirname
+
+        # Now mkdir should never fail due to collision
+        run_workdir.mkdir(parents=True, exist_ok=False)
+
+        return run_workdir
+
+
+    def model_find(self, box):
+        """
+        Execute the ZOBOV Void Finder algorithm on the provided Box object.
+
+        The execution of ZOBOV involves: write box data into raw files, run
+        VOZINIT ---> run VOZSTEP ---> run JOZOV.For a detailed explanation of
+        each step see: _wrapper.
+
+        Parameters
+        ----------
+        box : object
+            Box object containing the data box to be analyzed.
+        """
+        # Retrieve box from Box object
+        box = box
+
+        # create the sandbox
+        run_work_dir = self._create_run_work_dir()
+
+        # the tracers files
+        tracers_raw_file_path = run_work_dir / _Files.TRACERS_RAW
+        tracers_txt_file_path = run_work_dir / _Files.TRACERS_TXT
+
+        # write the box in the files
+
+        _wrap.write_input(
+            box=box,
+            path_executable=_Paths.CURRENT_FILE_PATH
+            / _ExecutableNames.ZOBOV_LOADER_BIN,
+            raw_file_path=tracers_raw_file_path,
+            txt_file_path=tracers_txt_file_path,
+        )
+
+        # VOZINIT =============================================================
+
+        _wrap.run_vozinit_apptainer(
+            vozinit_dir_path=pathlib.Path(GetEnv.CACHE_PATH)/GetEnv.ZOBOV,
+            input_file_path=tracers_raw_file_path,
+            buffer_size=self.buffer_size,
+            box_size=self.box_size,
+            number_of_divisions=self.number_of_divisions,
+            executable_name=Names.OUTPUT_VOZINIT,
+            work_dir_path=run_work_dir,
+        )
+
+        # VOZSTEP =============================================================
+        # This step is mandatory if VOZINIT was run before
+
+        _wrap.run_voz_step_apptainer(
+            preprocess_dir_path=run_work_dir,
+            executable_name=Names.OUTPUT_VOZINIT,
+            work_dir_path=run_work_dir,
+            voz_executables_path=pathlib.Path(GetEnv.CACHE_PATH)/GetEnv.ZOBOV,
+        )
+
+        # JOZOV ===============================================================
+        _wrap.run_jozov_apptainer(
+            jozov_dir_path=pathlib.Path(GetEnv.CACHE_PATH)/GetEnv.ZOBOV,
+            executable_name=Names.OUTPUT_VOZINIT,
+            output_name_particles_in_zones=Names.PARTICLES_IN_ZONES,
+            output_name_zones_in_void=Names.ZONES_IN_VOID,
+            output_name_text_file=Names.OUTPUT_JOZOV_VOIDS,
+            density_threshold=self._density_threshold,
+            work_dir_path=run_work_dir,
+        )
+        return {
+            "run_work_dir": run_work_dir,
+            "box": box,
+        }
