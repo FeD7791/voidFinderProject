@@ -561,6 +561,7 @@ def run_vozinit_apptainer(
         _err_to_out=True,
     )
 
+
 def run_jozov_apptainer(
     *,
     jozov_dir_path,
@@ -573,8 +574,6 @@ def run_jozov_apptainer(
 ):
     apptainer = sh.Command("apptainer")
     apptainer_exec = apptainer.bake("exec", str(jozov_dir_path))
-
-
 
     args = (
         f"adj{executable_name}.dat",

@@ -315,7 +315,7 @@ class Box:
             return self.copy(
                 vx=self.vx.to(unit), vy=self.vy.to(unit), vz=self.vz.to(unit)
             )
-        
+
     def set_redshift(self, redshift):
         """Creates a copy of the Box with the desired redshift value for \
         each tracer
@@ -332,7 +332,7 @@ class Box:
         -----
             This function assumes all tracers have same redshift.
         """
-        return self.copy(redshift = redshift*np.ones(len(self.arr_.x)))
+        return self.copy(redshift=redshift * np.ones(len(self.arr_.x)))
 
     def add_redshift_dist(self, cosmo):
         """

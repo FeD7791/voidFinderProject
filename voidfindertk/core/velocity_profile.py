@@ -10,8 +10,6 @@ from . import plot_acc
 from ..utils import box_to_grid
 
 
-
-
 def _find_tracers(box, centers, max_rad, **grispy_kwargs):
     """
     Given a box of tracers and void centers this function will find the tracers
@@ -27,7 +25,7 @@ def _find_tracers(box, centers, max_rad, **grispy_kwargs):
 
         max_rad : float
             Maximun radius to perform search.
-    
+
     Returns
     -------
         dist, index : tuple
@@ -36,7 +34,9 @@ def _find_tracers(box, centers, max_rad, **grispy_kwargs):
             - index: indexes of the tracers that lie close to the center
     """
     grid = box_to_grid.get_grispy_grid_from_box(box=box, **grispy_kwargs)
-    dist, index = grid.bubble_neighbors(centres=centers, distance_upper_bound=max_rad, sorted=True)
+    dist, index = grid.bubble_neighbors(
+        centres=centers, distance_upper_bound=max_rad, sorted=True
+    )
 
     return dist, index
 
@@ -55,13 +55,20 @@ def _get_radial_unitary_vectors(dist, index, box, xyz_centers, max_rad):
             2D (x,y,z) positions of void centers
     """
     l = box.size()
-    xyz_tracers = np.column_stack((
-        box.arr_.x, box.arr_.y, box.arr_.z
-    ))
+    xyz_tracers = np.column_stack((box.arr_.x, box.arr_.y, box.arr_.z))
     rho = [
-        ((xyz_tracers[i_] - center  - l * np.round((xyz_tracers[i_] - center) / l)).T/d_).T for d_, i_, center in zip(dist, index, xyz_centers)
-        ]
+        (
+            (
+                xyz_tracers[i_]
+                - center
+                - l * np.round((xyz_tracers[i_] - center) / l)
+            ).T
+            / d_
+        ).T
+        for d_, i_, center in zip(dist, index, xyz_centers)
+    ]
     return rho
+
 
 def _perform_radial_velocity_projection(rho, index, box):
     """
@@ -74,16 +81,13 @@ def _perform_radial_velocity_projection(rho, index, box):
         box : voidfindertk.box.Box
             Box object
     """
-    vxvyvz_tracers = np.column_stack((
-        box.arr_.vx, box.arr_.vy, box.arr_.vz
-    ))
-
+    vxvyvz_tracers = np.column_stack((box.arr_.vx, box.arr_.vy, box.arr_.vz))
 
     dot_product = [
-        np.einsum('ij,ij->i', vxvyvz_tracers[i_], r_) for r_, i_ in zip(rho, index)
-        ]
+        np.einsum("ij,ij->i", vxvyvz_tracers[i_], r_)
+        for r_, i_ in zip(rho, index)
+    ]
     return dot_product
-
 
 
 def _jackknife_resampling(hist_matrix, n_batches):
@@ -117,16 +121,20 @@ def _jackknife_resampling(hist_matrix, n_batches):
     # Fist split indexes
     batches = np.array_split(hist_matrix, n_batches, axis=0)
     batches = np.array(batches, dtype=object)
-    
+
     # Build new stochastic variable x_ : n_batches x n_bins
-    x_ = np.array([
-        np.sum(
-            np.concatenate(np.delete(batches,i, axis=0), axis=0),axis=0
-            ) * (1/(n - len(b))) for i,b in enumerate(batches)
-            ])
-    
+    x_ = np.array(
+        [
+            np.sum(
+                np.concatenate(np.delete(batches, i, axis=0), axis=0), axis=0
+            )
+            * (1 / (n - len(b)))
+            for i, b in enumerate(batches)
+        ]
+    )
+
     # Mean value of the new stochastic variable
-    x_jack = np.mean(x_, axis=0) # 1 x n_bins
+    x_jack = np.mean(x_, axis=0)  # 1 x n_bins
     # Lets calculate cov-matrix
     cov = np.zeros((x_.shape[1], x_.shape[1]))
     for i, xi in enumerate(x_):
@@ -136,49 +144,56 @@ def _jackknife_resampling(hist_matrix, n_batches):
         diff = ((xi - x_jack).reshape(-1, 1)).astype(np.float64)
         cov += weight * (diff @ diff.T)
 
-    
     # Just a warning about the cov matrix
     rank = np.linalg.matrix_rank(cov)
     shape = cov.shape[1]
     if shape > rank:
         warnings.warn(
             f"Cov Matrix is singular! cause: rank is {rank} and shape is: {shape}"
-            )
+        )
     return x_jack, cov
 
+
 def _calculate_average_velocity_single_void(
-        projected_velocity,
-        digitize_index,
-        available_indexes):
+    projected_velocity, digitize_index, available_indexes
+):
     mean = []
     std = []
     for i in available_indexes:
         mean.append(
-            np.mean(projected_velocity[np.where(i==digitize_index)[0]])
-            )
+            np.mean(projected_velocity[np.where(i == digitize_index)[0]])
+        )
         std.append(
-            np.std(projected_velocity[np.where(i==digitize_index)[0]])
-            )
+            np.std(projected_velocity[np.where(i == digitize_index)[0]])
+        )
     return mean, std
 
 
-
-
-def compute_velocity_profiles(box, centers, max_rad, bins, n_batches, **kwargs):
+def compute_velocity_profiles(
+    box, centers, max_rad, bins, n_batches, **kwargs
+):
 
     # Get bins
     if isinstance(bins, int):
-        bins = np.linspace(0, max_rad, bins+1)
+        bins = np.linspace(0, max_rad, bins + 1)
 
-    dist, index = _find_tracers(box=box, centers=centers, max_rad=max_rad, **kwargs)
-    rho = _get_radial_unitary_vectors(dist=dist, index=index, box=box, xyz_centers=centers, max_rad=max_rad)
-    v_projection = _perform_radial_velocity_projection(rho=rho, index=index, box=box)
+    dist, index = _find_tracers(
+        box=box, centers=centers, max_rad=max_rad, **kwargs
+    )
+    rho = _get_radial_unitary_vectors(
+        dist=dist, index=index, box=box, xyz_centers=centers, max_rad=max_rad
+    )
+    v_projection = _perform_radial_velocity_projection(
+        rho=rho, index=index, box=box
+    )
 
     # Now we have to separate the tracers by radial distance bins
     # This will digitize by row
 
-    index = [np.digitize(d_, bins=bins) -1 for d_ in dist] # With this index starts from 0
-    available_indexes = np.arange(0, len(bins)-1)
+    index = [
+        np.digitize(d_, bins=bins) - 1 for d_ in dist
+    ]  # With this index starts from 0
+    available_indexes = np.arange(0, len(bins) - 1)
 
     average_velocity_matrix = []
     std_average_matrix = []
@@ -187,31 +202,32 @@ def compute_velocity_profiles(box, centers, max_rad, bins, n_batches, **kwargs):
         mean, std = _calculate_average_velocity_single_void(
             projected_velocity=v_,
             digitize_index=i_,
-            available_indexes=available_indexes
+            available_indexes=available_indexes,
         )
         average_velocity_matrix.append(mean)
         std_average_matrix.append(std)
-    average_velocity_matrix = np.nan_to_num(np.array(average_velocity_matrix), nan=0.0)
+    average_velocity_matrix = np.nan_to_num(
+        np.array(average_velocity_matrix), nan=0.0
+    )
     std_average_matrix = np.nan_to_num(np.array(std_average_matrix), nan=0.0)
     # Next the mean statistic is calculated using the average_velocity_matrix
     # To perform this calculation we use jackknife
     v_mean_jack, cov = _jackknife_resampling(
-        hist_matrix=average_velocity_matrix,
-        n_batches=n_batches
-        )
-    mids = (bins[1:] + bins[:-1])/2
-
+        hist_matrix=average_velocity_matrix, n_batches=n_batches
+    )
+    mids = (bins[1:] + bins[:-1]) / 2
 
     return VelocityProfile(
         # Velocity profiles (Matrix) shape n_voids x n_bins
-        velocity_profiles = average_velocity_matrix,
+        velocity_profiles=average_velocity_matrix,
         # Error of velocities (Matrix) shape n_voids x n_bins
-        velocity_profiles_std = std_average_matrix,
+        velocity_profiles_std=std_average_matrix,
         # Covariance matrix of jackknife calculation (Matrix) n_bins x n_bins
-        cov = cov,
+        cov=cov,
         # Radius mid bins (array) shape 1 x n_bins
-        radius=mids*box.x.unit
+        radius=mids * box.x.unit,
     )
+
 
 @attrs.define
 class VelocityProfile:
@@ -228,7 +244,9 @@ class VelocityProfile:
     # Plot accessor
     plot: "plot_acc.VelocityProfilePlotter" = attrs.field(
         init=False,
-        default=attrs.Factory(lambda self: plot_acc.VelocityProfilePlotter(self), takes_self=True)
+        default=attrs.Factory(
+            lambda self: plot_acc.VelocityProfilePlotter(self), takes_self=True
+        ),
     )
 
     # Calculate errors for profiles
@@ -239,18 +257,19 @@ class VelocityProfile:
         internal_var = np.mean(std**2, axis=0)  # shape (n_bins,)
 
         # (2) Variance from the covariance matrix (diagonal)
-        external_var = np.diag(cov)             # shape (n_bins,)
+        external_var = np.diag(cov)  # shape (n_bins,)
 
         # (3) Total variance ; self.velocity_profiles.shape[0] = n_voids
-        total_var = internal_var / self.velocity_profiles.shape[0] + external_var
+        total_var = (
+            internal_var / self.velocity_profiles.shape[0] + external_var
+        )
 
         # (4) Total standard deviation
-        total_std = np.sqrt(total_var)          # shape (n_bins,)
+        total_std = np.sqrt(total_var)  # shape (n_bins,)
         self.mean_error = total_std
 
     def void_velocity_profile(self, n):
         return self.velocity_profiles[n], self.velocity_profiles_std[n]
-    
+
     def mean_diff_velocity(self):
         return np.mean(self.velocity_profiles, axis=0), self.mean_error
-
