@@ -28,7 +28,6 @@ import pandas as pd
 from .core import box
 
 
-
 def load_from_pickle(filename):
     """Loads Void data from filename.
     Parameters
@@ -38,7 +37,7 @@ def load_from_pickle(filename):
     -------
         voidfindertk.Voids : Void object.
     """
-    with open(filename, 'rb') as f:
+    with open(filename, "rb") as f:
         return pickle.load(f)
 
 
@@ -73,6 +72,7 @@ def read_table(path_or_buffer, **kwargs):
     kwargs.setdefault("names", ["x", "y", "z", "vx", "vy", "vz", "m"])
     data = pd.read_csv(path_or_buffer, **kwargs, header=None)
 
+
 def read_table(path_or_buffer, **kwargs):
     """Input reader.
 
@@ -104,18 +104,19 @@ def read_table(path_or_buffer, **kwargs):
     kwargs.setdefault("names", ["x", "y", "z", "vx", "vy", "vz", "m"])
     data = pd.read_csv(path_or_buffer, **kwargs, header=None)
 
-
     check_values = data.notnull().values.all()
     if not check_values:
         warnings.warn("There are some null or missing values, removing...")
         data.dropna()
 
-
     # Clean duplicates
     data.drop_duplicates(ignore_index=True, inplace=True)
 
     # We will generate Box properties only for columns that are provided
-    box_data = {name: data[name] if name in kwargs["names"] else None for name in ["x", "y", "z", "vx", "vy", "vz", "m"]}
+    box_data = {
+        name: data[name] if name in kwargs["names"] else None
+        for name in ["x", "y", "z", "vx", "vy", "vz", "m"]
+    }
     the_box = box.Box(
         x=box_data["x"],
         y=box_data["y"],

@@ -114,7 +114,6 @@ class PopCorn(SVFPopCorn):
 
     def build_popcorn_from_svf_popcorn(self, box=None, to_pickle=False):
 
-
         # Before continuing minradius must be re-configured
         _pc_wrapper.read_and_modify_config(
             config_file_path=self._full_run_workdir / FileNames.CONFIG,
@@ -149,7 +148,7 @@ class PopCorn(SVFPopCorn):
         )
         # Save to pickle file when to_pickle is True
         if to_pickle:
-            filename = str(type(self).__name__)+".pkl"
+            filename = str(type(self).__name__) + ".pkl"
             voids.to_pickle(self._full_run_workdir.parent / filename)
 
         return voids

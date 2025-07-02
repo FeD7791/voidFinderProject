@@ -23,6 +23,32 @@ import numpy as np
 # VSF
 # =============================================================================
 
+def void_size_function2(
+    *,
+    radius,
+    box,
+    bins,
+    log
+):
+    # Volume of the simulation (Box volume)
+    vol = box.size() ** 3
+
+    # Get unit
+    unit = box.x.unit
+
+    # Histogram calculation
+    if log:
+        counts, bin_edges = np.histogram(np.log10(radius), bins=bins)
+    else:
+        counts, bin_edges = np.histogram(radius, bins=bins)
+    # Mid values of the histogram
+    mids = 0.5 * (bin_edges[:-1] + bin_edges[1:])
+    # Differential number density
+    n = counts/(vol*np.diff(bins))
+
+    return mids*unit, n
+
+
 
 def void_size_function(
     radius,

@@ -38,5 +38,5 @@ __all__ = [
     "read_table",
     "settings",
     "Voids",
-    "load_from_pickle"
-    ]
+    "load_from_pickle",
+]

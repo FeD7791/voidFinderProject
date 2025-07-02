@@ -254,7 +254,6 @@ class ZobovVF(VoidFinderABC):
 
     # INTERNAL ================================================================
 
-
     def preprocess(self, box):
         """
         Preprocess the data contained in the Box object.
@@ -381,15 +380,18 @@ class ZobovVF(VoidFinderABC):
         _zb_postprocessing.parse_tracers_in_zones_output(
             executable_path=_Paths.CURRENT_FILE_PATH
             / _ExecutableNames.TRACERS_IN_ZONES_BIN,
-            input_file_path=self._full_run_workdir / _Files.PARTICLES_VS_ZONES_RAW,
-            output_file_path=self._full_run_workdir / _Files.PARTICLES_VS_ZONES_ASCII,
+            input_file_path=self._full_run_workdir
+            / _Files.PARTICLES_VS_ZONES_RAW,
+            output_file_path=self._full_run_workdir
+            / _Files.PARTICLES_VS_ZONES_ASCII,
         )
         # b) Parse zones in voids raw file in the work directory
         _zb_postprocessing.parse_zones_in_void_output(
             executable_path=_Paths.CURRENT_FILE_PATH
             / _ExecutableNames.ZONES_IN_VOIDS_BIN,
             input_file_path=self._full_run_workdir / _Files.ZONES_VS_VOID_RAW,
-            output_file_path=self._full_run_workdir / _Files.ZONES_VS_VOID_ASCII,
+            output_file_path=self._full_run_workdir
+            / _Files.ZONES_VS_VOID_ASCII,
         )
         # Process 2:
         # a) Get Tracers in voids
@@ -399,7 +401,8 @@ class ZobovVF(VoidFinderABC):
             tracers_in_zones_path=(
                 self._full_run_workdir / _Files.PARTICLES_VS_ZONES_ASCII
             ),
-            zones_in_void_path=self._full_run_workdir / _Files.ZONES_VS_VOID_ASCII,
+            zones_in_void_path=self._full_run_workdir
+            / _Files.ZONES_VS_VOID_ASCII,
         )
 
         # c) Create extra
@@ -425,7 +428,7 @@ class ZobovVF(VoidFinderABC):
             centers = core_particle(properties_df=prop_df, box=box)
 
         return tuple(tracers_in_voids), centers, extra
-    
+
     def _recover_files(self, **params):
         tracers_in_voids, centers, extra = self.build_voids(
             model_find_parameters=dict(params)
@@ -435,7 +438,10 @@ class ZobovVF(VoidFinderABC):
 
 @attr.define
 class ZobovVFApt(ZobovVF):
-    _zobov_path = attr.field(default=pathlib.Path(GetEnv.CACHE_PATH)/GetEnv.ZOBOV, alias="zobov_path")
+    _zobov_path = attr.field(
+        default=pathlib.Path(GetEnv.CACHE_PATH) / GetEnv.ZOBOV,
+        alias="zobov_path",
+    )
 
     def _create_run_work_dir(self):
         """
@@ -450,7 +456,9 @@ class ZobovVFApt(ZobovVF):
         timestamp = datetime.datetime.now().strftime("%Y%m%dT%H%M%S")
 
         # Add a short random suffix to ensure uniqueness
-        rand_suffix = ''.join(random.choices(string.ascii_lowercase + string.digits, k=6))
+        rand_suffix = "".join(
+            random.choices(string.ascii_lowercase + string.digits, k=6)
+        )
 
         # Create the full directory path
         safe_dirname = f"run_{timestamp}_{rand_suffix}"
@@ -460,7 +468,6 @@ class ZobovVFApt(ZobovVF):
         run_workdir.mkdir(parents=True, exist_ok=False)
 
         return run_workdir
-
 
     def model_find(self, box):
         """
@@ -498,7 +505,7 @@ class ZobovVFApt(ZobovVF):
         # VOZINIT =============================================================
 
         _wrap.run_vozinit_apptainer(
-            vozinit_dir_path=pathlib.Path(GetEnv.CACHE_PATH)/GetEnv.ZOBOV,
+            vozinit_dir_path=pathlib.Path(GetEnv.CACHE_PATH) / GetEnv.ZOBOV,
             input_file_path=tracers_raw_file_path,
             buffer_size=self.buffer_size,
             box_size=self.box_size,
@@ -531,7 +538,7 @@ class ZobovVFApt(ZobovVF):
 
         # JOZOV ===============================================================
         _wrap.run_jozov_apptainer(
-            jozov_dir_path=pathlib.Path(GetEnv.CACHE_PATH)/GetEnv.ZOBOV,
+            jozov_dir_path=pathlib.Path(GetEnv.CACHE_PATH) / GetEnv.ZOBOV,
             executable_name=Names.OUTPUT_VOZINIT,
             output_name_particles_in_zones=Names.PARTICLES_IN_ZONES,
             output_name_zones_in_void=Names.ZONES_IN_VOID,

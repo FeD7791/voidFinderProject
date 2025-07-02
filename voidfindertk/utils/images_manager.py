@@ -1,4 +1,3 @@
-
 import requests
 import hashlib
 import binascii
@@ -15,12 +14,11 @@ import attr
 class EnvironmentABC:
     def run(self, exe, *args):
         raise NotImplementedError()
-    
-
 
 # =============================================================================
 # PATHS
 # =============================================================================
+
 
 @attr.define(frozen=True)
 class GetEnv:
@@ -60,7 +58,7 @@ class Host(EnvironmentABC):
 
 class Apptainer(EnvironmentABC):
     def __init__(self, path):
-        self._path = path # Inicializamos con un path
+        self._path = path  # Inicializamos con un path
 
     @staticmethod
     def from_url(url, path):
@@ -72,12 +70,8 @@ class Apptainer(EnvironmentABC):
         subprocess.run(["apptainer", "run", f"{self._path}", exe, *args])
 
 
-
-
 _CACHE_PATH = Path(user_cache_dir("voidfinder-toolkit"))
 _HASH_BUF_SIZE = 65536
-
-
 
 
 ##################
@@ -157,7 +151,7 @@ def get_or_fetch_from(filename, url, *, post_sig_check=True):
 
 
 # =============================================================================
-# UTILS: get_or_fetch_from 
+# UTILS: get_or_fetch_from
 # =============================================================================
 
 
@@ -216,8 +210,10 @@ def _sig_check(filename, sig, *, raise_on_failure=False):
     check_success = raw_sig == file_sum
 
     if not check_success and raise_on_failure:
-        raise RuntimeError(f"""sha256 sigcheck failure for '{filename}'
+        raise RuntimeError(
+            f"""sha256 sigcheck failure for '{filename}'
         \texpected sum: '{raw_sig.hex()}'
-        \tcomputed sum: '{file_sum.hex()}'""")
+        \tcomputed sum: '{file_sum.hex()}'"""
+        )
 
     return check_success

@@ -192,7 +192,9 @@ class VoidPlotter(accabc.AccessorABC):
         plot_kws.setdefault("label", "Void Size Function")
         sns.lineplot(x=x, y=y, ax=ax, **plot_kws)
 
-        ax.set_xlabel(r"$log_{10}(R)$" f"$R \\text{{in}}\\ {x.unit}\\ h^{{-1}}$")
+        ax.set_xlabel(
+            r"$log_{10}(R)$" f"$R \\text{{in}}\\ {x.unit}\\ h^{{-1}}$"
+        )
         ax.set_ylabel(r"$\frac{1}{V} \frac{dN_v}{dlnR_v}$")
 
         ax.set_yscale("log")
@@ -204,8 +206,6 @@ class VoidPlotter(accabc.AccessorABC):
         return ax
 
     vsf = void_size_function
-
-
 
 
 @attr.define(auto_attribs=True, slots=False)
@@ -224,14 +224,14 @@ class VGCFEstimatorPlotter(accabc.AccessorABC):
 
         # Plot begginig
         ax = plt.gca() if ax is None else ax
-        mesh = ax.pcolormesh(X,Y, xi.T, cmap='RdBu_r', shading='auto')
-        plt.colorbar(mesh, label=r'$\xi(s, \mu)$')
-        ax.set_xlabel(r'$\mu$')
-        ax.set_ylabel(r'$s$')
-        ax.set_title(r'2D Correlation Function $\xi(s, \mu)$ ')
+        mesh = ax.pcolormesh(X, Y, xi.T, cmap="RdBu_r", shading="auto")
+        plt.colorbar(mesh, label=r"$\xi(s, \mu)$")
+        ax.set_xlabel(r"$\mu$")
+        ax.set_ylabel(r"$s$")
+        ax.set_title(r"2D Correlation Function $\xi(s, \mu)$ ")
         ax.grid(True)
         return ax
-    
+
     def xi_s_multipoles(self, n, ax=None, **plot_kws):
 
         mpols, s_mids, errors = self._vgcf.xi_s_multipoles(n=n)
@@ -241,9 +241,9 @@ class VGCFEstimatorPlotter(accabc.AccessorABC):
         # Plot begginig
         ax = plt.gca() if ax is None else ax
         sns.lineplot(x=s_mids, y=mpols, ax=ax, **plot_kws)
-        ax.set_xlabel(r'$s$')
-        ax.set_ylabel(r'$\xi(s)$')
-        ax.set_title(fr'1D Correlation Function $\xi(s)$ for $n={n}$')
+        ax.set_xlabel(r"$s$")
+        ax.set_ylabel(r"$\xi(s)$")
+        ax.set_title(rf"1D Correlation Function $\xi(s)$ for $n={n}$")
         ax.grid(True)
         return ax
 
@@ -257,21 +257,23 @@ class VGCFEstimatorPlotter(accabc.AccessorABC):
         # To read this properly go from the inside to out
         # Horizontal stack (Stacking column-wise)
         xi_full = np.hstack(
-            (   # Mirror now along the y axis
+            (  # Mirror now along the y axis
                 np.flip(
                     # Stack the two 1/4s row-wise (Vertical stack)
                     np.vstack(
                         (
-                        # mirroring 1/4 from IV quadrant to I quadrant
-                        # This is mirroring along the x axis
-                        np.flip(stats.xi, axis=0),
-                        # Original 1/4 in the IV quadrant
-                        stats.xi)
-                        ),
-                        axis=1),
-                np.vstack((np.flip(stats.xi, axis=0),stats.xi))
-                )
+                            # mirroring 1/4 from IV quadrant to I quadrant
+                            # This is mirroring along the x axis
+                            np.flip(stats.xi, axis=0),
+                            # Original 1/4 in the IV quadrant
+                            stats.xi,
+                        )
+                    ),
+                    axis=1,
+                ),
+                np.vstack((np.flip(stats.xi, axis=0), stats.xi)),
             )
+        )
 
         # Build mids of histogram mids
         sigma_mids = 0.5 * (sigma_bin[:-1] + sigma_bin[1:])
@@ -284,17 +286,15 @@ class VGCFEstimatorPlotter(accabc.AccessorABC):
         X, Y = np.meshgrid(sigma_full, pi_full)
         # Plot Begginig
         ax = plt.gca() if ax is None else ax
-        mesh = ax.pcolormesh(X, Y, xi_full, cmap='RdBu_r', shading='nearest')
-        plt.colorbar(mesh, label=r'$\xi(\pi, \sigma)$')
-        ax.set_xlabel(r'$\sigma$')
-        ax.set_ylabel(r'$\pi$')
-        ax.set_title(r'2D Correlation Function $\xi(\pi, \sigma)$ (Full Quadrants)')
+        mesh = ax.pcolormesh(X, Y, xi_full, cmap="RdBu_r", shading="nearest")
+        plt.colorbar(mesh, label=r"$\xi(\pi, \sigma)$")
+        ax.set_xlabel(r"$\sigma$")
+        ax.set_ylabel(r"$\pi$")
+        ax.set_title(
+            r"2D Correlation Function $\xi(\pi, \sigma)$ (Full Quadrants)"
+        )
         ax.grid(True)
         return ax
-    
-
-
-
 
 
 @attr.define(auto_attribs=True, slots=False)
@@ -302,39 +302,97 @@ class VoidsDensityProfilePlotter(accabc.AccessorABC):
     _vdensprof: object
     _default_kind = "void_density_profile"
 
-    def void_density_profile(self, n, ax=None, **plot_kws):
-        ax = plt.gca() if ax is None else ax
+    def profiles_single(self, n, ax=None, **plot_kws):
+        if ax is None:
+            fig, ax = plt.subplots(1, 2)
+
         # Defaul Values
         plot_kws.setdefault("marker", "o")
 
         # Get values
-        profile = self._vdensprof.void_density_profile(n=n)
+        diff = self._vdensprof.single_.diff
+        cum = self._vdensprof.single_.cum
 
-        # Plot Begins
-        sns.lineplot(x=self._vdensprof.radius, y=profile, ax=ax, **plot_kws)
-        ax.set_xlabel(f"radius in {self._vdensprof.radius.unit}/h")
-        ax.set_ylabel(r"$\frac{\rho}{\overline{\rho}}$")
-        ax.grid(True)
+        # Build radius
+        bins = self._vdensprof.bins
+        radius = (bins[1:] + bins[:-1]) / 2
+
+        sns.lineplot(x=radius, y=diff[n], ax=ax[0], **plot_kws)  # diff
+        sns.lineplot(x=radius, y=cum[n], ax=ax[1], **plot_kws)  # cumulative
+
+        ax[0].set_title(f"Differential profile for void: {n}")
+        ax[1].set_title(f"Cumulative profile for void: {n}")
+
+        # Set x-axis labels
+        ax[0].set_xlabel(self._vdensprof.unit)
+        ax[1].set_xlabel(self._vdensprof.unit)
+
+        # Set y-axis labels
+        ax[0].set_ylabel(r"$\frac{\rho}{\overline{\rho}}$")
+        ax[1].set_ylabel(r"$\frac{\rho}{\overline{\rho}}$")
         return ax
-    
-    def void_mean_density_profile(self, ax=None,**plot_kws):
-        ax = plt.gca() if ax is None else ax
+
+    def profiles_stacked(self, ax=None, **plot_kws):
+        if ax is None:
+            fig, ax = plt.subplots(1, 2)
+
         # Defaul Values
         plot_kws.setdefault("marker", "o")
+        error_bar_kws = {
+            key: value
+            for key, value in plot_kws.items()
+            if key not in ["label"]
+        }
 
         # Get values
-        mean,std = self._vdensprof.void_mean_density_profile()
+        diff = self._vdensprof.stacked_.diff
+        cum = self._vdensprof.stacked_.cum
 
-        # Plot Begins
-        ax.errorbar(x=self._vdensprof.radius, y=mean, yerr=std, **plot_kws)
-        ax.set_xlabel(f"radius in {self._vdensprof.radius.unit}/h")
-        ax.set_ylabel(r"$\frac{\rho}{\overline{\rho}}$")
-        ax.grid(True)
+        # Build radius
+        bins = self._vdensprof.bins
+        radius = (bins[1:] + bins[:-1]) / 2
+
+        sns.lineplot(x=radius, y=diff, ax=ax[0], **plot_kws)  # diff
+        ax[0].errorbar(
+            x=radius,
+            y=diff,
+            yerr=self._vdensprof.stacked_.std_diff,
+            **error_bar_kws,
+        )
+        sns.lineplot(x=radius, y=cum, ax=ax[1], **plot_kws)  # cumulative
+        ax[1].errorbar(
+            x=radius,
+            y=cum,
+            yerr=self._vdensprof.stacked_.std_cum,
+            **error_bar_kws,
+        )
+
+        ax[0].set_title("Differential profile")
+        ax[1].set_title("Cumulative profile")
+
+        # Set x-axis labels
+        ax[0].set_xlabel(self._vdensprof.unit)
+        ax[1].set_xlabel(self._vdensprof.unit)
+
+        # Set y-axis labels
+        ax[0].set_ylabel(r"$\frac{\rho}{\overline{\rho}}$")
+        ax[1].set_ylabel(r"$\frac{\rho}{\overline{\rho}}$")
         return ax
-    
-    ## TO DO:
-    # def cov(self):
-        
+
+    def cov(self, ax=None, **plot_kws):
+        if ax is None:
+            fig, ax = plt.subplots(1, 2)
+
+        # Get values
+        profile = self._vdensprof.single_
+
+        ax[0].set_title("Differential profile covariance Matrix")
+        ax[1].set_title("Cumulative profile covariance Matrix")
+
+        sns.heatmap(profile.cov_diff, ax=ax[0], **plot_kws)
+        sns.heatmap(profile.cov_cum, ax=ax[1], **plot_kws)
+        return ax
+
 
 @attr.define(auto_attribs=True, slots=False)
 class VelocityProfilePlotter:
@@ -343,19 +401,24 @@ class VelocityProfilePlotter:
 
     def void_velocity_profile(self, n, ax=None):
         ax = plt.gca() if ax is None else ax
-        mean,std = self._v_vdensprof.void_velocity_profile(n)
+        mean, std = self._v_vdensprof.void_velocity_profile(n)
         ax.scatter(self._v_vdensprof.radius.value, mean)
         ax.errorbar(self._v_vdensprof.radius.value, mean, yerr=std)
         ax.set_xlabel("radius")
         # ax.set_ylabel(r"$\overline{v}$" f" in {self._v_vdensprof.radius.unit}")
-        ax.set_ylabel(r"$\overline{v}$ in km/s" )
+        ax.set_ylabel(r"$\overline{v}$ in km/s")
         ax.grid(True)
         return ax
-    
+
     def mean_diff_velocity(self):
         ax = plt.gca() if ax is None else ax
         mean, error = self._v_vdensprof.mean_diff_velocity()
-        ax.errorbar(self._v_vdensprof.radius.value, mean, yerr=error, label="Mean Velocity Profile")
+        ax.errorbar(
+            self._v_vdensprof.radius.value,
+            mean,
+            yerr=error,
+            label="Mean Velocity Profile",
+        )
 
         ax.legend()
         ax.grid(True)

@@ -207,7 +207,10 @@ def popcorn_svf_input_data_builder(*, box, file_path):
 #             _err_to_out=True,
 #         )
 
-def spherical_popcorn_void_finder(*, bin_path, conf_file_path, work_dir_path, cores=None):
+
+def spherical_popcorn_void_finder(
+    *, bin_path, conf_file_path, work_dir_path, cores=None
+):
     """
     Executes the Popcorn void finder with MPI and OpenMP configuration.
 
@@ -237,10 +240,14 @@ def spherical_popcorn_void_finder(*, bin_path, conf_file_path, work_dir_path, co
     if isinstance(cores, tuple) and len(cores) == 2:
         omp_threads, num_procs = cores
         env["OMP_NUM_THREADS"] = str(omp_threads)
-        print(f"Running with MPI: {num_procs} processes and {omp_threads} threads per process")
+        print(
+            f"Running with MPI: {num_procs} processes and {omp_threads} threads per process"
+        )
         mpirun(
-            "-np", str(num_procs),
-            "--bind-to", "core",
+            "-np",
+            str(num_procs),
+            "--bind-to",
+            "core",
             str(svf),
             f"config={conf_file_path}",
             _cwd=work_dir_path,
@@ -252,8 +259,10 @@ def spherical_popcorn_void_finder(*, bin_path, conf_file_path, work_dir_path, co
     elif isinstance(cores, int):
         print(f"Running with MPI: {cores} processes (no OpenMP threading)")
         mpirun(
-            "-np", str(cores),
-            "--bind-to", "core",
+            "-np",
+            str(cores),
+            "--bind-to",
+            "core",
             str(svf),
             f"config={conf_file_path}",
             _cwd=work_dir_path,

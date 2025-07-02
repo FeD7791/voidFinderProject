@@ -23,7 +23,6 @@ from abc import ABC, abstractmethod
 from types import SimpleNamespace
 
 
-
 import attrs
 
 import grispy as gsp
@@ -44,26 +43,34 @@ from . import plot_acc
 # FUNCTIONS
 # =============================================================================
 
+
 def vgcf_statistic(
-        *, centers, box, box_randoms, max_rad, weights,
-        estimator,
-        ):
-        # Mandatory parameters for the first search
-        params = {
-            "centers":centers,
-            "box":box,
-            "box_randoms":box_randoms,
-            "max_rad":max_rad,
-            "weights":weights,
-        }
-        if estimator=="peebles_hauser":
-            return PeeblesHauser(**params)
-        if estimator=="classic":
-            return ClassicPeebles(**params)
+    *,
+    centers,
+    box,
+    box_randoms,
+    max_rad,
+    weights,
+    estimator,
+):
+    # Mandatory parameters for the first search
+    params = {
+        "centers": centers,
+        "box": box,
+        "box_randoms": box_randoms,
+        "max_rad": max_rad,
+        "weights": weights,
+    }
+    if estimator == "peebles_hauser":
+        return PeeblesHauser(**params)
+    if estimator == "classic":
+        return ClassicPeebles(**params)
+
 
 # =============================================================================
 # GRISPY COUNTER
 # =============================================================================
+
 
 def _get_grispy_grid(xyz, **grispy_kwargs):
     grispy_kwargs.setdefault("N_cells", 64)
@@ -85,17 +92,17 @@ def _get_grispy_grid(xyz, **grispy_kwargs):
 
 
 def _min_image_convention(arr, l):
-    return arr - l*np.round(arr/l)
+    return arr - l * np.round(arr / l)
+
 
 def _grispy_counter(max_rad, box, centers, weights, **grispy_kwargs):
-
 
     # Validators:
     # 1) centers.shape == weights.shape (both shall be np.ndarray)
     if not centers.shape[0] == weights.shape[0]:
         raise ValueError(
             "center and weight shall be numpy arrays of the same shape"
-            )
+        )
     # box or xyz
 
     xyz = np.column_stack((box.arr_.x, box.arr_.y, box.arr_.z))
@@ -105,23 +112,24 @@ def _grispy_counter(max_rad, box, centers, weights, **grispy_kwargs):
     # Bubble search using grispy
     bubble_dist, bubble_ind = grid.bubble_neighbors(
         centers, distance_upper_bound=max_rad
-        )
-    box_size=box.size()
+    )
+    box_size = box.size()
     # Compute distances from void
     # Given a set of id of box within a void, calculate the distance from
     # that tracer to that void center.
     xyz_center_tracer = [
         _min_image_convention(arr=xyz[id] - center, l=box_size)
-        for id, center in zip(bubble_ind,centers)
-        ]
+        for id, center in zip(bubble_ind, centers)
+    ]
     # In this step we will normalize the distances to the weights
     # This weights could be for example the radius of a void
     # The number of weight should be the same number as voids and centers
-    normalized_distances = [dist/w for dist,w in zip(xyz_center_tracer, weights)]
+    normalized_distances = [
+        dist / w for dist, w in zip(xyz_center_tracer, weights)
+    ]
     # You will then be returning (x,y,z) vectors that go from the center
     # of the void to each tracer within it
     return normalized_distances
-
 
 
 # =============================================================================
@@ -132,29 +140,37 @@ def _grispy_counter(max_rad, box, centers, weights, **grispy_kwargs):
 # ABC - MAPPING
 # =============================================================================
 
+
 @attrs.define
 class Mapping(ABC):
 
     # This are the distance vector from void center to box
     normalized_distance_vectors = attrs.field(default=None)
 
-    alpha_beta_ = attrs.field(init=False) #List of arr (N,2) <--> (alpha, beta)
+    alpha_beta_ = attrs.field(
+        init=False
+    )  # List of arr (N,2) <--> (alpha, beta)
 
     def __attrs_post_init__(self):
-        alpha = self._alpha_mapping() # list of 1d arrays of alpha
-        beta = self._beta_mapping() # list of 1d arrays of beta
-        self.alpha_beta_ = [np.array([a,b]).T for a,b in zip(alpha,beta)] # list of 2D (alpha, beta) arrays
+        alpha = self._alpha_mapping()  # list of 1d arrays of alpha
+        beta = self._beta_mapping()  # list of 1d arrays of beta
+        self.alpha_beta_ = [
+            np.array([a, b]).T for a, b in zip(alpha, beta)
+        ]  # list of 2D (alpha, beta) arrays
 
     @abstractmethod
     def _alpha_mapping(self):
         pass
+
     @abstractmethod
     def _beta_mapping(self):
         pass
 
+
 # =============================================================================
 # MAPPING CONTEXT
 # =============================================================================
+
 
 @attrs.define
 class MappingContext:
@@ -169,6 +185,7 @@ class MappingContext:
 # MAPPINGS
 # =============================================================================
 
+
 @attrs.define(repr=False)
 class MuS(Mapping):
 
@@ -177,21 +194,22 @@ class MuS(Mapping):
         # $\mu = |cos(\theta)| = |z/r|$ ; xyz_void.T[2] = z , dist = r
         # First calculate r for each distance
         cos_mu = [
-                # np.linalg.norm(xyz, axis=0) : for (x,y,z) --> r
-                # xyz.T[2] = z coordinate of (x,y,z)
-                # The below expression is then: z/r
-                np.abs(xyz.T[2]/np.linalg.norm(xyz, axis=1))
-                for xyz in self.normalized_distance_vectors]
+            # np.linalg.norm(xyz, axis=0) : for (x,y,z) --> r
+            # xyz.T[2] = z coordinate of (x,y,z)
+            # The below expression is then: z/r
+            np.abs(xyz.T[2] / np.linalg.norm(xyz, axis=1))
+            for xyz in self.normalized_distance_vectors
+        ]
         return cos_mu
 
-    
     def _beta_mapping(self):
         # Use this to map to the s coordinate
         s = [
-            np.linalg.norm(xyz, axis=1) for xyz in self.normalized_distance_vectors
-            ]
+            np.linalg.norm(xyz, axis=1)
+            for xyz in self.normalized_distance_vectors
+        ]
         return s
-    
+
     def __repr__(self):
         return "<MuS>"
 
@@ -201,23 +219,30 @@ class SigmaPi(Mapping):
 
     def _alpha_mapping(self):
         # sigma = sqrt(x**2 + y**2)
-        sigma = [np.sqrt(xyz.T[0]**2 + xyz.T[1]**2) for xyz in self.normalized_distance_vectors]
+        sigma = [
+            np.sqrt(xyz.T[0] ** 2 + xyz.T[1] ** 2)
+            for xyz in self.normalized_distance_vectors
+        ]
         return sigma
-    
+
     def _beta_mapping(self):
         # pi = z
         pi = [np.abs(xyz.T[2]) for xyz in self.normalized_distance_vectors]
         return pi
+
     def __repr__(self):
         return "<SigmaPi>"
 
 
 def selector(value):
-    mappings = {"mu_s":MuS, "sigma_pi":SigmaPi}
+    mappings = {"mu_s": MuS, "sigma_pi": SigmaPi}
     return mappings[value]
+
+
 # =============================================================================
 # ABC -ESTIMATOR
 # =============================================================================
+
 
 @attrs.define
 class Estimator(ABC):
@@ -226,7 +251,9 @@ class Estimator(ABC):
     mu_s_bins = attrs.field(default=None)
     sigma_pi_bins = attrs.field(default=None)
     # input values (Read Only)
-    _mapping = attrs.field(default="mu_s",converter=selector, repr=False) # Or sigma_pi
+    _mapping = attrs.field(
+        default="mu_s", converter=selector, repr=False
+    )  # Or sigma_pi
     _box = attrs.field(default=None, repr=False)
     _box_randoms = attrs.field(default=None, repr=False)
     _centers = attrs.field(default=None, repr=False)
@@ -245,7 +272,9 @@ class Estimator(ABC):
     # Plot accessor
     plot: "plot_acc.VGCFPlotter" = attrs.field(
         init=False,
-        default=attrs.Factory(lambda self: plot_acc.VGCFEstimatorPlotter(self), takes_self=True)
+        default=attrs.Factory(
+            lambda self: plot_acc.VGCFEstimatorPlotter(self), takes_self=True
+        ),
     )
 
     def __attrs_post_init__(self):
@@ -258,15 +287,19 @@ class Estimator(ABC):
     @abstractmethod
     def _calculate_dd_counts(self):
         pass
+
     @abstractmethod
     def _calculate_dr_counts(self):
         pass
+
     @abstractmethod
     def _calculate_rr_counts(self):
         pass
+
     @abstractmethod
     def _calculate_rd_counts(self):
         pass
+
     @abstractmethod
     def _estimator(self):
         pass
@@ -277,59 +310,67 @@ class Estimator(ABC):
     @property
     def mu_s_bins(self):
         return self.mu_s_bins
+
     @property
     def sigma_pi_bins(self):
         return self.sigma_pi_bins
+
     @property
     def alpha_bins(self):
         return self._alpha_bins
+
     @property
     def beta_bins(self):
         return self._beta_bins
+
     @property
     def mapping(self):
         return self._mapping
+
     @property
     def box(self):
         return self._box
+
     @property
     def box_randoms(self):
         return self._box_randoms
+
     @property
     def centers(self):
         return self._centers
+
     @property
     def centers_randoms(self):
         return self._centers_randoms
-    @property 
+
+    @property
     def max_rad(self):
         return self._max_rad
-    @property 
+
+    @property
     def weights(self):
         return self._weights
+
     @property
     def statistics_(self):
         xi, variance, bins = self._estimator()
-        return SimpleNamespace(
-            xi=xi,
-            var=variance,
-            bins=[bins[0], bins[1]]
-        )
-# =============================================================================
-# Setters
-# =============================================================================
+        return SimpleNamespace(xi=xi, var=variance, bins=[bins[0], bins[1]])
+
+    # =============================================================================
+    # Setters
+    # =============================================================================
     @mapping.setter
     def mapping(self, mapping_val):
         self._mapping = mapping_val
 
     @mu_s_bins.setter
-    def mu_s_bins(self, mus:list):
+    def mu_s_bins(self, mus: list):
         self.mapping = "mu_s"
         self.alpha_bins = mus[0]
         self.beta_bins = mus[1]
 
     @sigma_pi_bins.setter
-    def sigma_pi_bins(self, sigmapi:list):
+    def sigma_pi_bins(self, sigmapi: list):
         self.mapping = "sigma_pi"
         self.alpha_bins = sigmapi[0]
         self.beta_bins = sigmapi[1]
@@ -341,9 +382,10 @@ class Estimator(ABC):
     @beta_bins.setter
     def beta_bins(self, beta):
         self._beta_bins = beta
-# =============================================================================
-# METHODS
-# =============================================================================
+
+    # =============================================================================
+    # METHODS
+    # =============================================================================
     def xi_s_multipoles(self, n):
         stats = self.statistics_
         bins = stats.bins
@@ -362,13 +404,22 @@ class Estimator(ABC):
         """
         # 1. Step
         maps_ = {
-            label: MappingContext(strategy=self.mapping(normalized_distance_vectors=xy)).alpha_beta for label,xy in zip(
-                ["dd","dr","rr","rd"],
-                [self.dd_counts_, self.dr_counts_, self.rr_counts_, self.rd_counts_]
-                ) if xy is not None
+            label: MappingContext(
+                strategy=self.mapping(normalized_distance_vectors=xy)
+            ).alpha_beta
+            for label, xy in zip(
+                ["dd", "dr", "rr", "rd"],
+                [
+                    self.dd_counts_,
+                    self.dr_counts_,
+                    self.rr_counts_,
+                    self.rd_counts_,
+                ],
+            )
+            if xy is not None
         }
-                # We will have for each kind of count that is not none, a list of 2d arrays in the desired coordinates
-                # A xy_counts_ is a list of (N,3) arrays
+        # We will have for each kind of count that is not none, a list of 2d arrays in the desired coordinates
+        # A xy_counts_ is a list of (N,3) arrays
         return maps_
 
     # PERFORM ONE OF THIS FORE EACH MAPPED VALUE
@@ -394,19 +445,19 @@ class Estimator(ABC):
         hist2d = []
         for xy in xy_alpha_beta_counts:
             h, abin, bbin = np.histogram2d(
-            x=xy[:,0],
-            y=xy[:,1],
-            bins=[self.alpha_bins, self.beta_bins],
-            range=[(min_vals[0], max_vals[0]), (min_vals[1], max_vals[1])]
+                x=xy[:, 0],
+                y=xy[:, 1],
+                bins=[self.alpha_bins, self.beta_bins],
+                range=[(min_vals[0], max_vals[0]), (min_vals[1], max_vals[1])],
             )
             hist2d.append(h)
         return hist2d, abin, bbin
-    
 
 
 # =============================================================================
 # ESTIMATORS
 # =============================================================================
+
 
 @attrs.define
 class ClassicPeebles(Estimator):
@@ -416,15 +467,17 @@ class ClassicPeebles(Estimator):
                 max_rad=self.max_rad,
                 box=self.box,
                 centers=self.centers,
-                weights=self.weights)
+                weights=self.weights,
+            )
         else:
             normalized_distances = _grispy_counter(
                 max_rad=self.max_rad,
                 box=self.box,
                 centers=self.centers,
-                weights=np.ones(len(self.centers)))
+                weights=np.ones(len(self.centers)),
+            )
         return normalized_distances
-    
+
     def _calculate_dr_counts(self):
         """Dummy implementation"""
         return None
@@ -432,30 +485,31 @@ class ClassicPeebles(Estimator):
     def _calculate_rr_counts(self):
         """Dummy implementation"""
         return None
-    
+
     def _calculate_rd_counts(self):
         """Dummy implementation"""
         return None
-    
+
     def _get_dr(self, alpha_bins, beta_bins):
 
-        n_box = len(self.box) # Number of box in the box
-        box_volume = (self.box.size())**3 # Volume of the box
-        factor = len(self.centers)*n_box/box_volume
+        n_box = len(self.box)  # Number of box in the box
+        box_volume = (self.box.size()) ** 3  # Volume of the box
+        factor = len(self.centers) * n_box / box_volume
 
-
-        if self.mapping.__name__=="MuS":
+        if self.mapping.__name__ == "MuS":
             # mu = alpha_bins[:-1] - alpha_bins[1:]
-            mu = alpha_bins[1:] - alpha_bins[:-1] # Mu bins
-            rad3 = (beta_bins**3)[1:] - (beta_bins**3)[:-1] # r^3(i+1) - r^3(i)
-            dr = 2*2*np.pi*(1/3)*np.outer(mu, rad3)
-        
-        if self.mapping.__name__=="SigmaPi":
+            mu = alpha_bins[1:] - alpha_bins[:-1]  # Mu bins
+            rad3 = (beta_bins**3)[1:] - (beta_bins**3)[
+                :-1
+            ]  # r^3(i+1) - r^3(i)
+            dr = 2 * 2 * np.pi * (1 / 3) * np.outer(mu, rad3)
+
+        if self.mapping.__name__ == "SigmaPi":
             sigma = (alpha_bins**2)[1:] - (alpha_bins**2)[:-1]
             pi = beta_bins[1:] - beta_bins[:-1]
-            dr = 2*2*np.pi*np.outer(sigma, pi) # 2 is for z up z down
-    
-        return factor*dr
+            dr = 2 * 2 * np.pi * np.outer(sigma, pi)  # 2 is for z up z down
+
+        return factor * dr
 
     def _estimator(self):
         maps_ = self._perform_mapping()
@@ -463,13 +517,14 @@ class ClassicPeebles(Estimator):
         dr = self._get_dr(alpha_bins=abin, beta_bins=bbin)
 
         # Perorm jackknife over our hist2 list for this case
-        counts_mean_jackknife, cov = _block_jackknife(var_=hist2d, n_blocks=self.n_batches)
+        counts_mean_jackknife, cov = _block_jackknife(
+            var_=hist2d, n_blocks=self.n_batches
+        )
 
         # Build xi estimator:
-        xi_ = np.sum(hist2d, axis=0)/dr
+        xi_ = np.sum(hist2d, axis=0) / dr
         xi_ = xi_ - 1
         return xi_, cov, [abin, bbin]
-
 
 
 @attrs.define
@@ -479,24 +534,27 @@ class PeeblesHauser(Estimator):
             max_rad=self.max_rad,
             box=self.box,
             centers=self.centers,
-            weights=self.weights)
+            weights=self.weights,
+        )
         return normalized_distances
-    
+
     def _calculate_dr_counts(self):
         normalized_distances = _grispy_counter(
             max_rad=self.max_rad,
             box=self.box_randoms,
             centers=self.centers,
-            weights=self.weights)
+            weights=self.weights,
+        )
         return normalized_distances
+
     def _calculate_rr_counts(self):
         """Dummy implementation"""
         return None
-    
+
     def _calculate_rd_counts(self):
         """Dummy implementation"""
         return None
-    
+
     def _estimator(self, dd, dr):
         # PEEBLES HAUSER ESTIMATOR
         # Validators
@@ -505,7 +563,7 @@ class PeeblesHauser(Estimator):
         elif not set(list(map(np.shape, dd))) == set(list(map(np.shape, dr))):
             raise ValueError("Array elements shapes are not the same")
         # Here we are computing the lists quotients
-        xi_ = [dd_/dr_ for dd_,dr_ in zip(dd,dr)]
+        xi_ = [dd_ / dr_ for dd_, dr_ in zip(dd, dr)]
         return xi_
 
     def get_xi(self):
@@ -517,9 +575,7 @@ class PeeblesHauser(Estimator):
         xi_ = self._estimator(dd=mapping[0][0], dr=mapping[1][0])
         p_h_ = self._jackknife(xi_=xi_)
         return SimpleNamespace(
-            xi=p_h_[0],
-            var=p_h_[1],
-            bins=[mapping[0][1], mapping[0][2]]
+            xi=p_h_[0], var=p_h_[1], bins=[mapping[0][1], mapping[0][2]]
         )
 
 
@@ -540,25 +596,32 @@ def _split_list(lst, n):
         List of lists: A list containing n sublists.
     """
     k, r = divmod(len(lst), n)
-    return [lst[i * k + min(i, r):(i + 1) * k + min(i + 1, r)] for i in range(n)]
+    return [
+        lst[i * k + min(i, r) : (i + 1) * k + min(i + 1, r)] for i in range(n)
+    ]
 
 
-def _simpson_integration(x,y):
+def _simpson_integration(x, y):
 
     # Integration
-    area_simpson = simpson(y=y, x=x)  # Better for smooth data with even spacing
+    area_simpson = simpson(
+        y=y, x=x
+    )  # Better for smooth data with even spacing
 
     # Error
     # x = bin centers or edges, y = histogram values
     h = np.mean(np.diff(x))
     # Smooth y to reduce noise before differentiating
     y_smooth = gaussian_filter1d(y, sigma=1.0)
-    f4 = np.gradient(np.gradient(np.gradient(np.gradient(y_smooth, x), x), x), x)
+    f4 = np.gradient(
+        np.gradient(np.gradient(np.gradient(y_smooth, x), x), x), x
+    )
     f4_max = np.max(np.abs(f4))
 
     # Simpson's rule error estimate
     error_simpson = (x[-1] - x[0]) * h**4 * f4_max / 180
     return area_simpson, error_simpson
+
 
 def _remove_single_block_and_calculate_theta_i(blocks, n_var):
     """Calculates theta(i) removing a block at a time. Each block has
@@ -577,7 +640,7 @@ def _remove_single_block_and_calculate_theta_i(blocks, n_var):
             List of theta(i) values where each is calculated removing a block.
     """
     # Because you will have blocks with different amount of elements np.sum
-    # cannot be performed, we will have to map each block to the sum of 
+    # cannot be performed, we will have to map each block to the sum of
     # elements in each block
     # The following is a list of the same len(blocks)
     map_blocks_to_sum = list(map(lambda x: np.sum(x, axis=0), blocks))
@@ -587,12 +650,13 @@ def _remove_single_block_and_calculate_theta_i(blocks, n_var):
 
     # Remove single contribution of each block (that is theta_i)
     blocks_minus_single_block = sum_of_all_blocks - map_blocks_to_sum
-    return [b/lenb for b,lenb in zip(blocks_minus_single_block, len_of_each_block)]
+    return [
+        b / lenb
+        for b, lenb in zip(blocks_minus_single_block, len_of_each_block)
+    ]
 
 
-
-
-def _block_jackknife(var_:list, n_blocks:int):
+def _block_jackknife(var_: list, n_blocks: int):
     """
     Parameters
     ----------
@@ -611,13 +675,15 @@ def _block_jackknife(var_:list, n_blocks:int):
     blocks = _split_list(var_, n_blocks)
 
     # 2) For each block we remove block i and calculate theta(i)
-    list_of_theta_i = _remove_single_block_and_calculate_theta_i(blocks=blocks, n_var=len(var_))
+    list_of_theta_i = _remove_single_block_and_calculate_theta_i(
+        blocks=blocks, n_var=len(var_)
+    )
 
     # 3) Build theta_jack summing over the theta_i (This is the mean)
-    theta_jack = (1/n_blocks)*np.sum(list_of_theta_i, axis=0)
+    theta_jack = (1 / n_blocks) * np.sum(list_of_theta_i, axis=0)
 
     # 4) Compute the variance factor
-    var_factor = (n_blocks-1)/n_blocks
+    var_factor = (n_blocks - 1) / n_blocks
 
     # 5) Construct theta(i)-theta_{jack}
     theta_blocks = list_of_theta_i - theta_jack
@@ -628,14 +694,14 @@ def _block_jackknife(var_:list, n_blocks:int):
     # Finally calculate matrix for variance, this should be  abin+bbin x abin+bbin
     matrix = blocks_reshaped.T @ blocks_reshaped
     # Multiply by factor to get the final covariance
-    covariance = var_factor*matrix
+    covariance = var_factor * matrix
     return theta_jack, covariance
 
 
 def xi_s_multipoles(xi, mu_bin, s_bin, n):
 
     # Elaborate mu bins
-    mu_mids = 0.5*(mu_bin[1:]+mu_bin[:-1])
+    mu_mids = 0.5 * (mu_bin[1:] + mu_bin[:-1])
 
     # Set legendre polinomial of n degree
     pol = legendre(n)
@@ -646,15 +712,17 @@ def xi_s_multipoles(xi, mu_bin, s_bin, n):
 
     # Perform integration
     # mpols = np.sum((xi.T*weights).T, axis=0)
-    mpols = (xi.T*weights).T
+    mpols = (xi.T * weights).T
 
     # Now perform integration on each row:
-    integration_full_out = np.array([_simpson_integration(x=mu_mids,y=y) for y in mpols.T])
+    integration_full_out = np.array(
+        [_simpson_integration(x=mu_mids, y=y) for y in mpols.T]
+    )
 
     integration_value = integration_full_out.T[0]
     integration_error = integration_full_out.T[1]
 
     # Calculate mids of s coordinates
-    s_mids = 0.5*(s_bin[1:]+s_bin[:-1])
+    s_mids = 0.5 * (s_bin[1:] + s_bin[:-1])
 
     return integration_value, s_mids, integration_error

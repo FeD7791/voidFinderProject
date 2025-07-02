@@ -31,6 +31,7 @@ from . import density_profile
 from . import velocity_profile
 from ..utils import Bunch, box_to_grid
 
+
 @attrs.define(frozen=True, repr=False)
 class Voids:
     """
@@ -224,6 +225,14 @@ class Voids:
         return log_of_radius, count, delta
 
     vsf = void_size_function
+
+    def void_size_function2(self, log, bins):
+        vsf.void_size_function2(
+        radius=self.extra_.radius,
+        box=self.box,
+        bins=bins,
+        log=log
+    )
 
     def _cleaner(
         self,
@@ -419,14 +428,13 @@ class Voids:
         }
         return self._create_new_instance(parameters=parameters)
 
-
     def void_galaxy_corr(
         self,
         max_rad,
         weights=False,
         box_randoms=None,
         estimator="classic",
-        ):
+    ):
         # Weight for void radius?
         if not weights:
             weights = np.ones(len(self.centers_))
@@ -434,14 +442,15 @@ class Voids:
             weights = self.extra_.radius
 
         return vgcf.vgcf_statistic(
-        centers=self.centers_,
-        box=self.box,
-        max_rad=max_rad,
-        box_randoms=box_randoms,
-        weights=weights,
-        estimator=estimator)
+            centers=self.centers_,
+            box=self.box,
+            max_rad=max_rad / np.max(weights),  # Void radius Normalization
+            box_randoms=box_randoms,
+            weights=weights,
+            estimator=estimator,
+        )
 
-    def to_pickle(self, filename , **kwargs):
+    def to_pickle(self, filename, **kwargs):
         """Saves Void to pickle.
         Parameters
         ----------
@@ -451,37 +460,40 @@ class Voids:
         -----
             filename = path/to/dir/void.pkl
         """
-        with open(filename, 'wb') as f:
+        with open(filename, "wb") as f:
             pickle.dump(self, f, **kwargs)
 
-    def void_density_profile(self, max_rad, n_batches, normalize=False, bins=50, profile_type="cumulative", **kwargs):
+    def void_density_profile(
+        self, max_rad, bins=10, n_batches=12, normalize=False, **grispy_kwargs
+    ):
 
         # Validator 1: if radius normalization is needed then void object hast
         # to have radius
         if not normalize:
             # False stands for no radius normalization
-            radius = np.ones(len(self.centers))
+            weights = np.ones(len(self.centers))
         if normalize:
-            radius = self.extra_.radius
+            weights = self.extra_.radius
 
-        # Validators
-        density_ = density_profile.compute_density_profiles(
+        density_ = density_profile.VoidsDensityProfile.from_normalized_distance_counts(
             box=self.box,
-            max_rad=max_rad,
             centers=self.centers,
-            weights=radius,
-            bins=bins,
-            profile_type=profile_type,
+            max_rad=max_rad,
+            weights=weights,
             n_batches=n_batches,
-            **kwargs
-            )
+            bins=bins,
+            **grispy_kwargs,
+        )
         return density_
-    
-    def void_velocity_profile(self, max_rad=40, n_batches=20, bins=10, **grispy_kwargs):
+
+    def void_velocity_profile(
+        self, max_rad=40, n_batches=20, bins=10, **grispy_kwargs
+    ):
         return velocity_profile.compute_velocity_profiles(
             box=self.box,
             centers=self.centers,
             max_rad=max_rad,
             bins=bins,
             n_batches=n_batches,
-            **grispy_kwargs)
+            **grispy_kwargs,
+        )

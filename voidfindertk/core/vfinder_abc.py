@@ -27,6 +27,7 @@ import attr
 from .voids import Voids
 from ..utils import make_workdir
 
+
 @attr.define
 class VoidFinderABC(ABC):
     """
@@ -54,12 +55,12 @@ class VoidFinderABC(ABC):
             if self._workdir is None
             else pathlib.Path(os.path.abspath(self._workdir))
         )
-    
-    # Create the run working directory
+
+        # Create the run working directory
         if self._run_work_dir is None:
             self._run_work_dir = self._create_run_work_dir()
         # Generate final full_run_workdir
-        self._full_run_workdir = self.workdir/self.run_work_dir
+        self._full_run_workdir = self.workdir / self.run_work_dir
 
     @property
     def workdir_clean(self):
@@ -80,12 +81,12 @@ class VoidFinderABC(ABC):
     def full_run_workdir(self):
         """Returns the working directory path."""
         return self._full_run_workdir
-    
+
     @abstractmethod
     def _recover_files(self):
         pass
 
-    #Run_workdir
+    # Run_workdir
     def _create_run_work_dir(self):
         """
         Creates and returns a temporary working directory.
@@ -110,11 +111,11 @@ class VoidFinderABC(ABC):
         """
         if self._workdir_clean:
             shutil.rmtree(self._workdir)
-    
 
-
-    def build_from_existing_files(self, box, to_pickle=False,**params):
-        tracers_in_voids, centers, extra = self._recover_files(**{"box":box}|dict(params))
+    def build_from_existing_files(self, box, to_pickle=False, **params):
+        tracers_in_voids, centers, extra = self._recover_files(
+            **{"box": box} | dict(params)
+        )
 
         voids = Voids(
             method=type(self).__name__,
@@ -125,11 +126,10 @@ class VoidFinderABC(ABC):
         )
         # Save to pickle file when to_pickle is True
         if to_pickle:
-            filename = str(type(self).__name__)+".pkl"
+            filename = str(type(self).__name__) + ".pkl"
             voids.to_pickle(self._workdir / filename)
 
         return voids
-
 
     def find(self, box, box_copy=False, to_pickle=True):
         """
@@ -165,7 +165,7 @@ class VoidFinderABC(ABC):
         )
         # Save to pickle file when to_pickle is True
         if to_pickle:
-            filename = str(type(self).__name__)+".pkl"
+            filename = str(type(self).__name__) + ".pkl"
             voids.to_pickle(self._workdir / filename)
 
         return voids

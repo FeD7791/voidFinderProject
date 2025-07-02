@@ -125,7 +125,7 @@ class SVFPopCorn(VoidFinderABC):
         default=None, alias="svf_path"
     )  # Path to source directory of SVF
     # mpi flags:
-    _cores = attr.field(default=None, alias="cores") # omp_threads, num_procs
+    _cores = attr.field(default=None, alias="cores")  # omp_threads, num_procs
 
     # Set path to extra files
     def __attrs_post_init__(self):
@@ -174,10 +174,8 @@ class SVFPopCorn(VoidFinderABC):
         """Returns the MPI flags."""
         return self._cores
 
-
     # INTERNAL ================================================================
     # Directory Creator
-
 
     def preprocess(self, box):
         """
@@ -196,12 +194,13 @@ class SVFPopCorn(VoidFinderABC):
         # Set dummy missing values
         dict_box = box.to_dict()
         modified_values = {}
-        n_values = list(map(len,dict_box.values()))
+        n_values = list(map(len, dict_box.values()))
         max_n_values = np.max(n_values)
 
-
-        for n_, key in zip(n_values, ['x','y','z', 'vx','vy','vz','m','redshift']):
-            if n_ == 0 and key in ['vx','vy','vz','m']:
+        for n_, key in zip(
+            n_values, ["x", "y", "z", "vx", "vy", "vz", "m", "redshift"]
+        ):
+            if n_ == 0 and key in ["vx", "vy", "vz", "m"]:
                 modified_values[key] = np.zeros(max_n_values)
 
         box2 = box.copy(**modified_values)
@@ -252,7 +251,9 @@ class SVFPopCorn(VoidFinderABC):
             maxradius=str(self._maxradius),
             massmin=str(0),
             eps=str(1e-5),
-            path=str(self._full_run_workdir / FileNames.CONFIG),  # Workdir path
+            path=str(
+                self._full_run_workdir / FileNames.CONFIG
+            ),  # Workdir path
         )
 
         # Generate dataset file from box
@@ -299,12 +300,16 @@ class SVFPopCorn(VoidFinderABC):
 
         # Get void Properties
         properties = _svf_pc_postprocessing.get_void_properties(
-            popcorn_output_file_path=str(self._full_run_workdir / FileNames.SPHFILE)
+            popcorn_output_file_path=str(
+                self._full_run_workdir / FileNames.SPHFILE
+            )
         )
         # Get tracers in void
         tracers_in_voids = _svf_pc_postprocessing.get_tracers_in_voids(
             box=box,
-            popcorn_output_file_path=str(self._full_run_workdir / FileNames.SPHFILE),
+            popcorn_output_file_path=str(
+                self._full_run_workdir / FileNames.SPHFILE
+            ),
         )
         # Get centers coordinates
         centers = np.array(properties[["x", "y", "z"]])
@@ -315,7 +320,7 @@ class SVFPopCorn(VoidFinderABC):
             "properties": properties,
         }
         return tuple(tracers_in_voids), centers, extra
-    
+
     def _recover_files(self, **params):
         tracers_in_voids, centers, extra = self.build_voids(
             model_find_parameters=dict(params)
