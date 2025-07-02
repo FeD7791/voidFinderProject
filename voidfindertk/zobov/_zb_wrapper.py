@@ -15,7 +15,9 @@
 # =============================================================================
 # IMPORTS
 # =============================================================================
+
 import ctypes
+import itertools
 import os
 import pathlib
 import shutil
@@ -461,6 +463,72 @@ def write_input(*, box, path_executable, raw_file_path, txt_file_path):
         str(txt_file_path).encode("utf-8"),
     )
 
+# =============================================================================
+# APPTAINER
+# =============================================================================
+class ZobovAPTVersions:
+    zobov12 = pathlib.Path("/app/voboz1.2/src/")
+    zobov13 = pathlib.Path("/app/voboz1.3.2/src/")
+
+def run_voztie_apptainer(
+    *,
+    number_of_divisions,
+    executable_name,
+    voztie_dir_path,
+    work_dir_path,
+):
+    apptainer = sh.Command("apptainer")
+    apptainer_exec = apptainer.bake("exec", str(voztie_dir_path))
+
+    params = [
+        number_of_divisions,
+        executable_name,
+    ]
+    args = [str(param) for param in params]
+    apptainer_exec(
+        str(str(ZobovAPTVersions.zobov12/"voztie")),
+        *args,
+        _cwd=work_dir_path,
+        _out=lambda line: print(line, end=""),
+        _err_to_out=True,
+    )
+
+def run_voz1b1_apptainer(
+    *,
+    input_file_path, #1
+    buffer_size, #2
+    box_size, #3
+    executable_name, #4
+    number_of_divisions, #5
+    binary_division, # pass as tuple
+    voz1b1_dir_path,
+    work_dir_path,
+):
+    
+    apptainer = sh.Command("apptainer")
+    apptainer_exec = apptainer.bake("exec", str(voz1b1_dir_path))
+
+    params = [
+        input_file_path,
+        buffer_size,
+        box_size,
+        executable_name,
+        number_of_divisions,
+        binary_division[0],
+        binary_division[1],
+        binary_division[2],
+    ]
+
+    args = [str(param) for param in params]
+
+    apptainer_exec(
+        str(ZobovAPTVersions.zobov12/"voz1b1")
+        *args,
+        _cwd=work_dir_path,
+        _out=lambda line: print(line, end=""),
+        _err_to_out=True,
+    )
+
 
 def run_vozinit_apptainer(
     *,
@@ -486,7 +554,7 @@ def run_vozinit_apptainer(
 
     # This runs: apptainer exec <container> vozinit <args>
     apptainer_exec(
-        "vozinit",
+        str(ZobovAPTVersions.zobov12/"vozinit"),
         *args,
         _cwd=work_dir_path,
         _out=lambda line: print(line, end=""),
@@ -517,76 +585,25 @@ def run_jozov_apptainer(
         f"{density_threshold}",
     )
     apptainer_exec(
-        "jozov",
+        str(ZobovAPTVersions.zobov12/"jozov"),
         *args,
         _cwd=work_dir_path,
         _out=lambda line: print(line, end=""),
         _err_to_out=True,
     )
 
-def run_voz_step_apptainer(
-    *,
-    preprocess_dir_path,
-    executable_name,
-    work_dir_path,
-    voz_executables_path,
-):
-    # Copy necesary files to run the src-executable
-    _copy_binaries_from_apptainer(
-        sif_path=voz_executables_path,
-        target_dir=work_dir_path
-    )
 
-
-    full_executable_name = preprocess_dir_path / f"scr{executable_name}"
-    preprocess = sh.Command(str(full_executable_name))
-
-    preprocess(
-        _cwd=work_dir_path,
-        _out=lambda line: print(line, end=""),
-        _err_to_out=True,
-    )
-
-
-
-
-
-def _copy_binaries_from_apptainer(
-    sif_path: pathlib.Path,
-    target_dir: pathlib.Path,
-    binary_paths_in_container: list[str] = [
-        "/app/voboz1.3.2/bin/voz1b1",
-        "/app/voboz1.3.2/bin/voztie"
-    ]
-):
+def generate_division_combinations(numdiv):
     """
-    Copy specific binaries from an Apptainer image into a local directory.
+    Generate all (b0, b1, b2) combinations for a given number of divisions.
 
-    Parameters
-    ----------
-    sif_path : Path
-        Path to the Apptainer .sif image file.
-    target_dir : Path
-        Host path where the binaries should be copied into.
-    binary_paths_in_container : list of str, optional
-        Paths of the binaries *inside* the container to be copied.
+    Parameters:
+        numdiv (int): number of divisions in each of the 3 dimensions (must be >= 2)
+
+    Returns:
+        list of tuple: all (b0, b1, b2) index combinations
     """
-    sif_path = pathlib.Path(sif_path).expanduser().resolve()
-    target_dir = pathlib.Path(target_dir).expanduser().resolve()
+    if numdiv < 2:
+        raise ValueError("numdiv must be >= 2")
 
-    if not sif_path.exists():
-        raise FileNotFoundError(f"Container image not found: {sif_path}")
-    if not target_dir.is_dir():
-        raise NotADirectoryError(f"Target path must be a directory: {target_dir}")
-
-    # Build the cp command inside bash
-    cp_commands = " && ".join(
-        f"cp {binary_path} /mnt" for binary_path in binary_paths_in_container
-    )
-
-    # Run the copy command inside the container
-    sh.apptainer.exec(
-        "--bind", f"{target_dir}:/mnt",
-        str(sif_path),
-        "bash", "-c", cp_commands
-    )
+    return list(itertools.product(range(numdiv), repeat=3))
