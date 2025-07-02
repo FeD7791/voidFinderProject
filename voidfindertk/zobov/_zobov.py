@@ -508,13 +508,25 @@ class ZobovVFApt(ZobovVF):
         )
 
         # VOZSTEP =============================================================
-        # This step is mandatory if VOZINIT was run before
-
-        _wrap.run_voz_step_apptainer(
-            preprocess_dir_path=run_work_dir,
-            executable_name=Names.OUTPUT_VOZINIT,
-            work_dir_path=run_work_dir,
-            voz_executables_path=pathlib.Path(GetEnv.CACHE_PATH)/GetEnv.ZOBOV,
+        # Run voz1b1
+        # Generate combinations based on the number of divisions
+        combinations = _wrap.generate_division_combinations(numdiv=self.number_of_divisions)
+        for combination in combinations:
+            _wrap.run_voz1b1_apptainer(
+                input_file_path=tracers_raw_file_path,
+                buffer_size=self.buffer_size,
+                box_size=self.box_size,
+                executable_name=Names.OUTPUT_VOZINIT,
+                number_of_divisions=self.number_of_divisions,
+                binary_division=combination,
+                voz1b1_dir_path=pathlib.Path(GetEnv.CACHE_PATH)/GetEnv.ZOBOV,
+                work_dir_path=run_work_dir
+            )
+        
+        # VOZTIE ===============================================================
+        _wrap.run_voztie_apptainer(
+            number_of_divisions=self.number_of_divisions,
+            executable_name=Names.OUTPUT_VOZINIT
         )
 
         # JOZOV ===============================================================

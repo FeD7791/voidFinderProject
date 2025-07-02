@@ -2,6 +2,7 @@
 import requests
 import hashlib
 import binascii
+import os
 import subprocess
 
 from pathlib import Path
@@ -15,7 +16,6 @@ class EnvironmentABC:
     def run(self, exe, *args):
         raise NotImplementedError()
     
-
 
 
 # =============================================================================
