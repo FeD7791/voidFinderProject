@@ -477,6 +477,19 @@ def run_voztie_apptainer(
     voztie_dir_path,
     work_dir_path,
 ):
+    """ZOBOV Apptainer interface for voztie.
+
+    Parameters
+    ----------
+    number_of_divisions : int
+        Number of divisions, min: 2.
+    executable_name : str
+        Suffix of the executable.
+    voztie_dir_path : str
+        Path to the VOZTIE directory.
+    work_dir_path : str
+        Path to the working directory.
+    """
     apptainer = sh.Command("apptainer")
     apptainer_exec = apptainer.bake("exec", str(voztie_dir_path))
 
@@ -504,7 +517,28 @@ def run_voz1b1_apptainer(
     voz1b1_dir_path,
     work_dir_path,
 ):
-    
+    """ZOBOV Apptainer interface for voz1b1 executable.
+
+    Parameters
+    ----------
+    input_file_path : str
+        Path to the input file.
+    buffer_size : int
+        Sets the size, in units such that the box size of the data cube is 1.
+    box_size : int
+        Max value of the tracers in each x, y, z coordinates.
+    executable_name : str
+        Suffix of the created executable.
+    number_of_divisions : int
+        The number of partitions in each dimension; must be at least 2
+        (giving 8 sub-boxes).
+    binary_division : tuple
+        Tuple of 3 integers representing binary divisions.
+    voz1b1_dir_path : str
+        Path to the voz1b1 executable directory.
+    work_dir_path : str
+        Path to the working directory.
+    """
     apptainer = sh.Command("apptainer")
     apptainer_exec = apptainer.bake("exec", str(voz1b1_dir_path))
 
@@ -522,7 +556,7 @@ def run_voz1b1_apptainer(
     args = [str(param) for param in params]
 
     apptainer_exec(
-        str(ZobovAPTVersions.zobov12/"voz1b1")
+        str(ZobovAPTVersions.zobov12/"voz1b1"),
         *args,
         _cwd=work_dir_path,
         _out=lambda line: print(line, end=""),
@@ -540,6 +574,27 @@ def run_vozinit_apptainer(
     executable_name,
     work_dir_path,
 ):
+    """ZOBOV Apptainer interface for vozinit executable.
+
+    Parameters
+    ----------
+    vozinit_dir_path : str
+        Path to the directory containing the vozinit executable.
+    input_file_path : str
+        Path to the tracers input file.
+    buffer_size : float
+        Size of the buffer, in units such that the box size of the data
+        cube is 1.
+    box_size : float
+        The range of positions of particles in each dimension.
+    number_of_divisions : int
+        Number of divisions (default 2). Must be at least 2; determines
+        the number of partitions in each dimension.
+    executable_name : str
+        Suffix label for the output files.
+    work_dir_path : str
+        Path to the working directory.
+    """
     apptainer = sh.Command("apptainer")
     apptainer_exec = apptainer.bake("exec", str(vozinit_dir_path))
 
@@ -572,6 +627,26 @@ def run_jozov_apptainer(
     density_threshold,
     work_dir_path,
 ):
+    """ZOBOV Apptainer interface for jozov executable.
+
+    Parameters
+    ----------
+    jozov_dir_path : str
+        Path to the directory containing the jozov executable.
+    executable_name : str
+        Corpus name of the executable files with suffix adj/vol.
+        These are the adjacency and volume input files of the run.
+    output_name_particles_in_zones : str
+        Name of the output file containing particles vs zones.
+    output_name_zones_in_void : str
+        Name of the output file containing zones vs voids.
+    output_name_text_file : str
+        Name of the main parameters output text file.
+    density_threshold : float
+        Density threshold (0 for no threshold).
+    work_dir_path : str
+        Path to the working directory.
+    """
     apptainer = sh.Command("apptainer")
     apptainer_exec = apptainer.bake("exec", str(jozov_dir_path))
 
@@ -597,7 +672,8 @@ def generate_division_combinations(numdiv):
     Generate all (b0, b1, b2) combinations for a given number of divisions.
 
     Parameters:
-        numdiv (int): number of divisions in each of the 3 dimensions (must be >= 2)
+        numdiv (int): number of divisions in each of the 3 dimensions
+        (must be >= 2)
 
     Returns:
         list of tuple: all (b0, b1, b2) index combinations

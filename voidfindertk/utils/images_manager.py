@@ -27,8 +27,12 @@ class GetEnv:
     POPCORN = "vft-1.0-popcorn.sif"
     ZOBOV = "vft-1.0-zobov.sif"
 
-    def get_enviroment(self, finder_option):
-        return Apptainer.from_url(self.MAIN_URL + finder_option, finder_option)
+    @staticmethod
+    def get_enviroment(finder_option):
+        return Apptainer.from_url(GetEnv.MAIN_URL + finder_option, finder_option)
+    @staticmethod
+    def check_sif(finder_option):
+        return (GetEnv.CACHE_PATH/finder_option).exists()
 
 
 ################
