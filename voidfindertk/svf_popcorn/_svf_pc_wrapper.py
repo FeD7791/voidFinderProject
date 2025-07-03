@@ -18,8 +18,8 @@ utilities."""
 # =============================================================================
 
 from configparser import ConfigParser
-
 import os
+import pathlib
 
 import numpy as np
 
@@ -152,62 +152,6 @@ def popcorn_svf_input_data_builder(*, box, file_path):
     )
 
 
-# def spherical_popcorn_void_finder(
-#     *, bin_path, conf_file_path, work_dir_path, cores
-# ):
-#     """
-#     Runs the Popcorn-Spherical Void Finder using MPI.
-
-#     Parameters
-#     ----------
-#     bin_path : pathlib.Path
-#         Path to the folder containing the binary file for the void finder.
-#     conf_file_path : pathlib.Path
-#         Path to the configuration file used to run the void finder.
-#     work_dir_path : str
-#         Path to the working directory.
-#     cores : int
-#         Number of cores to run the mpi run.
-
-#     Returns
-#     -------
-#     output : str
-#         Standard output from the run.
-
-#     Notes
-#     -----
-#     The mpi command is the following: mpirun -np <cores> --bind-to core
-#     """
-#     # Reference to mpi
-#     # https://docs.oracle.com/cd/E19356-01/820-3176-10/ExecutingPrograms.html
-
-#     # Command will be executed from work_dir_path path.
-
-#     svf_popcorn = sh.Command("svf", search_paths=[bin_path])
-#     mpirun = sh.Command("mpirun")
-#     if type(cores) is int:
-#         mpirun(
-#             "-np",
-#             str(cores),
-#             "--bind-to",
-#             "core",
-#             str(svf_popcorn),
-#             f"config={conf_file_path}",
-#             _cwd=work_dir_path,
-#             _out=lambda line: print(line, end=""),
-#             _err_to_out=True,
-#         )
-#     if cores is None:
-#         print("Running without MPI")
-
-#         svf_popcorn(
-#             f"config={conf_file_path}",
-#             _cwd=work_dir_path,
-#             _out=lambda line: print(line, end=""),
-#             _err_to_out=True,
-#         )
-
-
 def spherical_popcorn_void_finder(
     *, bin_path, conf_file_path, work_dir_path, cores=None
 ):
@@ -232,6 +176,8 @@ def spherical_popcorn_void_finder(
     output : str
         The output from the Popcorn command execution.
     """
+    # Reference to mpi
+    # https://docs.oracle.com/cd/E19356-01/820-3176-10/ExecutingPrograms.html
     mpirun = sh.Command("mpirun")
     svf = sh.Command("svf", search_paths=[bin_path])
 
@@ -278,3 +224,78 @@ def spherical_popcorn_void_finder(
             _out=lambda line: print(line, end=""),
             _err_to_out=True,
         )
+
+
+
+# =============================================================================
+# APPTAINER
+# =============================================================================
+class SphericalAPT:
+    svf = pathlib.Path("/app/popcorn_void_finder/")
+
+
+
+# def spherical_popcorn_void_finder_apptainer(
+#     *, bin_path, conf_file_path, work_dir_path, cores=None
+# ):
+#     apptainer = sh.Command("apptainer")
+#     apptainer_exec = apptainer.bake(
+#         "exec",
+#         str(bin_path),
+#         str(str(SphericalAPT.svf/"svf")),
+#         f"config={conf_file_path}"
+#         )
+
+#     # Set openmpi
+#     omp_threads, num_procs = cores
+#     env = os.environ.copy()
+#     env["OMP_NUM_THREADS"] = str(omp_threads)
+
+#     # Run SVF
+#     apptainer_exec(
+#         "-np",
+#         str(num_procs),
+#         "--bind-to",
+#         "core",
+#         str(str(SphericalAPT.svf/"svf")),
+#         f"config={conf_file_path}",
+#         _cwd=work_dir_path,
+#         _out=lambda line: print(line, end=""),
+#         _err_to_out=True,
+#     )
+def spherical_popcorn_void_finder_apptainer(*, bin_path, conf_file_path, work_dir_path, cores):
+    """
+    Run the Spherical Popcorn Void Finder inside an Apptainer container with MPI and OpenMP.
+
+    Parameters
+    ----------
+    bin_path : Path or str
+        Path to the Apptainer image (.sif).
+    conf_file_path : Path or str
+        Path to the SVF config file.
+    work_dir_path : Path or str
+        Working directory.
+    cores : tuple (omp_threads, num_procs)
+        OpenMP threads and number of MPI processes.
+    """
+    apptainer = sh.Command("apptainer")
+
+    omp_threads, num_procs = cores
+
+    # Set OMP_NUM_THREADS for subprocesses
+    env = os.environ.copy()
+    env["OMP_NUM_THREADS"] = str(omp_threads)
+
+    # Run everything inside the container
+    apptainer.exec(
+        str(bin_path),
+        "mpirun",
+        "-np", str(num_procs),
+        "--bind-to", "core",
+        str(SphericalAPT.svf/"svf"),
+        f"config={conf_file_path}",
+        _cwd=work_dir_path,
+        _out=lambda line: print(line, end=""),
+        _err_to_out=True,
+        _env=env,
+    )
