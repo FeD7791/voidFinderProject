@@ -110,7 +110,7 @@ class VoidFinderABC(ABC):
         if workdir_clean is True.
         """
         if self._workdir_clean:
-            shutil.rmtree(self._workdir)
+            shutil.rmtree(self._run_work_dir)
 
     def build_from_existing_files(self, box, to_pickle=False, **params):
         tracers_in_voids, centers, extra = self._recover_files(
@@ -168,6 +168,7 @@ class VoidFinderABC(ABC):
             filename = str(type(self).__name__) + ".pkl"
             voids.to_pickle(self._workdir / filename)
 
+        self.__del__()
         return voids
 
     @abstractmethod
