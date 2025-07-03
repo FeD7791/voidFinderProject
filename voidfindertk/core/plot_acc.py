@@ -133,73 +133,99 @@ class VoidPlotter(accabc.AccessorABC):
         """Set state."""
         self.__dict__.update(state)
 
-    def void_size_function(self, *, ax=None, **kwargs):
-        """
-        Create a plot of the void size function.
+    # def void_size_function(self, *, ax=None, **kwargs):
+    #     """
+    #     Create a plot of the void size function.
 
-        This method generates a plot for the void size function using data
-        derived from the voids. It visualizes the relationship between the
-        logarithm of the radius and the density of voids.
+    #     This method generates a plot for the void size function using data
+    #     derived from the voids. It visualizes the relationship between the
+    #     logarithm of the radius and the density of voids.
 
-        Parameters
-        ----------
-        ax : matplotlib.axes.Axes, optional
-            The axes on which to plot. If None, the current axes are used.
-        vsf_kws : dict, optional
-            Additional keyword arguments passed to the void size function
-            calculation.
-        **kwargs :
-            Additional keyword arguments passed to the seaborn lineplot.
+    #     Parameters
+    #     ----------
+    #     ax : matplotlib.axes.Axes, optional
+    #         The axes on which to plot. If None, the current axes are used.
+    #     vsf_kws : dict, optional
+    #         Additional keyword arguments passed to the void size function
+    #         calculation.
+    #     **kwargs :
+    #         Additional keyword arguments passed to the seaborn lineplot.
 
-        Returns
-        -------
-        ax : matplotlib.axes.Axes
-            The axes with the void size function plot.
+    #     Returns
+    #     -------
+    #     ax : matplotlib.axes.Axes
+    #         The axes with the void size function plot.
 
-        Notes
-        -----
-        The x-axis is logarithmically scaled, and the y-axis represents
-        the density of voids. The plot includes a grid and is titled with
-        the density contrast.
-        """
-        vsf_inputs = [
-            "radius",
-            "delta",
-            "box",
-            "n_step1",
-            "n_step2",
-            "scale_1_num_samples",
-            "scale_2_num_samples",
-        ]
-        # confs
-        vsf_kws = {
-            key: value for key, value in kwargs.items() if key in vsf_inputs
-        }
+    #     Notes
+    #     -----
+    #     The x-axis is logarithmically scaled, and the y-axis represents
+    #     the density of voids. The plot includes a grid and is titled with
+    #     the density contrast.
+    #     """
+    #     vsf_inputs = [
+    #         "radius",
+    #         "delta",
+    #         "box",
+    #         "n_step1",
+    #         "n_step2",
+    #         "scale_1_num_samples",
+    #         "scale_2_num_samples",
+    #     ]
+    #     # confs
+    #     vsf_kws = {
+    #         key: value for key, value in kwargs.items() if key in vsf_inputs
+    #     }
 
-        plot_kws = {
-            key: value
-            for key, value in kwargs.items()
-            if key not in vsf_inputs
-        }
+    #     plot_kws = {
+    #         key: value
+    #         for key, value in kwargs.items()
+    #         if key not in vsf_inputs
+    #     }
+
+    #     # if no axis get the default
+    #     ax = plt.gca() if ax is None else ax
+
+    #     # get the vsf
+    #     x, y, delta = self._voids.vsf(**vsf_kws)
+
+    #     plot_kws.setdefault("marker", "o")
+    #     plot_kws.setdefault("label", "Void Size Function")
+    #     sns.lineplot(x=x, y=y, ax=ax, **plot_kws)
+
+    #     ax.set_xlabel(
+    #         r"$log_{10}(R)$" f"$R \\text{{in}}\\ {x.unit}\\ h^{{-1}}$"
+    #     )
+    #     ax.set_ylabel(r"$\frac{1}{V} \frac{dN_v}{dlnR_v}$")
+
+    #     ax.set_yscale("log")
+
+    #     ax.set_title(f"Void Size Function\n Density Contrast {delta}")
+
+    #     ax.grid(True)
+
+    #     return ax
+
+    # vsf = void_size_function
+        
+    def void_size_function(self, bins, ax=None, **plot_kws):
+
 
         # if no axis get the default
         ax = plt.gca() if ax is None else ax
 
         # get the vsf
-        x, y, delta = self._voids.vsf(**vsf_kws)
+        x, y = self._voids.simple_vsf(bins=bins)
 
         plot_kws.setdefault("marker", "o")
         plot_kws.setdefault("label", "Void Size Function")
         sns.lineplot(x=x, y=y, ax=ax, **plot_kws)
 
         ax.set_xlabel(
-            r"$log_{10}(R)$" f"$R \\text{{in}}\\ {x.unit}\\ h^{{-1}}$"
+            r"$log_{10}(R)$" f"$R \\text{{in}}\\ h^{{-1}}$"
         )
         ax.set_ylabel(r"$\frac{1}{V} \frac{dN_v}{dlnR_v}$")
 
-        ax.set_yscale("log")
-
-        ax.set_title(f"Void Size Function\n Density Contrast {delta}")
+        ax.set_title(f"Void Size Function\n")
 
         ax.grid(True)
 
