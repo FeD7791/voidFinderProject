@@ -16,6 +16,8 @@
 # IMPORTS
 # =============================================================================
 
+from functools import wraps
+
 import numpy as np
 
 
@@ -23,12 +25,45 @@ import numpy as np
 # VSF
 # =============================================================================
 
-def void_size_function2(
+def log_binning_and_log_output(bins_arg='bins'):
+    """
+    Decorator to:
+    - Convert the `bins` argument from linear to log-spaced bins.
+    - Apply np.log10 to the function's output.
+    """
+    def decorator(func):
+        @wraps(func)
+        def wrapper(*args, **kwargs):
+            # Handle bins passed as a keyword argument
+            if bins_arg in kwargs:
+                bins = kwargs[bins_arg]
+                if isinstance(bins, (list, np.ndarray)):
+                    # Replace bins with log-spaced bins
+                    min_bin = np.min(bins)
+                    max_bin = np.max(bins)
+                    num_bins = len(bins) - 1
+                    kwargs[bins_arg] = np.logspace(np.log10(min_bin), np.log10(max_bin), num_bins + 1)
+                elif isinstance(bins, int):
+                    kwargs[bins_arg] = np.logspace(np.log10(0.5), np.log10(np.max(kwargs['radius'])), bins + 1)
+            else:
+                raise ValueError(f"'{bins_arg}' argument must be provided as a keyword argument")
+
+            # Call the original function
+            radius, counts = func(*args, **kwargs)
+
+            # Return the log10 of the result
+            return np.log10(radius.value), np.log10(counts)
+
+        return wrapper
+    return decorator
+
+
+@log_binning_and_log_output(bins_arg='bins')
+def simple_vsf(
     *,
     radius,
     box,
     bins,
-    log
 ):
     # Volume of the simulation (Box volume)
     vol = box.size() ** 3
@@ -37,17 +72,18 @@ def void_size_function2(
     unit = box.x.unit
 
     # Histogram calculation
-    if log:
-        counts, bin_edges = np.histogram(np.log10(radius), bins=bins)
-    else:
-        counts, bin_edges = np.histogram(radius, bins=bins)
+    counts, bin_edges = np.histogram(radius, bins=bins)
+
     # Mid values of the histogram
     mids = 0.5 * (bin_edges[:-1] + bin_edges[1:])
     # Differential number density
-    n = counts/(vol*np.diff(bins))
+    n = counts/(vol*np.diff(bin_edges))
 
-    return mids*unit, n
+    # Remove bins with empty counts
+    index = np.where(n>0)[0]
 
+
+    return mids[index]*unit, n[index]
 
 
 def void_size_function(

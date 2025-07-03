@@ -226,13 +226,18 @@ class Voids:
 
     vsf = void_size_function
 
-    def void_size_function2(self, log, bins):
-        vsf.void_size_function2(
-        radius=self.extra_.radius,
-        box=self.box,
-        bins=bins,
-        log=log
-    )
+    def simple_vsf(
+            self,
+            bins=20
+            ):
+        # Radius validator
+        if 'radius' not in self.extra_.keys():
+            raise ValueError("Missing radius parameter for this void catalgue")
+        return vsf.simple_vsf(
+            radius=self.extra_.radius,
+            box=self.box,
+            bins=bins
+        )
 
     def _cleaner(
         self,
