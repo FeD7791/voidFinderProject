@@ -81,6 +81,8 @@ workdir/
 work_directory/
 tmp*/
 myserver.py
+test_zobov_app.py
+draft*
 
 
 main.py
