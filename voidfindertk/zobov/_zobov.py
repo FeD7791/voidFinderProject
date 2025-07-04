@@ -503,7 +503,7 @@ class ZobovVFApt(ZobovVF):
         )
 
         # Create the full directory path
-        safe_dirname = f"run_{timestamp}_{rand_suffix}"
+        safe_dirname = f"run_zobov{timestamp}_{rand_suffix}"
         run_workdir = self._workdir / safe_dirname
 
         # Now mkdir should never fail due to collision

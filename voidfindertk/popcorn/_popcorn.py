@@ -16,7 +16,9 @@ void finder."""
 # =============================================================================
 # IMPORTS
 # =============================================================================
-
+import datetime
+import random
+import string
 import pathlib
 
 import attr
@@ -24,7 +26,7 @@ import attr
 import numpy as np
 
 from . import _pc_postprocessing, _pc_wrapper
-from ..svf_popcorn import FileNames, Paths, SVFPopCorn
+from ..svf_popcorn import FileNames, Paths, SVFPopCorn, SVFPopcornAPT
 from ..core.voids import Voids
 
 
@@ -36,7 +38,7 @@ from ..core.voids import Voids
 @attr.define
 class PopCorn(SVFPopCorn):
     """
-    A class to represent a popcorn void finder which processes spatial data.
+    A class to represent a popcorn void finder.
 
     Attributes
     ----------
@@ -55,15 +57,57 @@ class PopCorn(SVFPopCorn):
     _shot_noise_threshold = attr.field(
         default=20, alias="shot_noise_threshold"
     )
+    _look_for_superpositions = attr.field(
+        default=True, alias="look_for_superpositions"
+    )
+    _clean_duplicates = attr.field(
+        default=True, alias="clean_duplicates"
+    )
 
     @property
     def shot_noise_threshold(self):
         """Return the shot noise threshold value."""
         return self._shot_noise_threshold
+    @property
+    def look_for_superpositions(self):
+        """Return look_for_superpositions value."""
+        return self._look_for_superpositions
+    @property
+    def clean_duplicates(self):
+        """Return clean_duplicates value."""
+        return self._clean_duplicates
 
     def model_find(self, box):
         """Performs PopCorn Search."""
         model_find_parameters = super().model_find(box=box)
+
+        # Before continuing minradius must be re-configured
+        _pc_wrapper.read_and_modify_config(
+            config_file_path=self._full_run_workdir / FileNames.CONFIG,
+            section="INPUT_PARAMS",
+            parameter="MINRADIUS",
+            new_value=str(self._shot_noise_threshold),
+        )
+
+        _pc_wrapper.popcorn_void_finder(
+            bin_path=self._svf_path,
+            conf_file_path=self._full_run_workdir / FileNames.CONFIG,
+            work_dir_path=self._full_run_workdir,
+            omp_threads=self._omp_threads,
+            num_procs=self._num_procs
+        )
+        if self._look_for_superpositions:
+            _pc_wrapper.compute_intersects(
+            bin_path=self._svf_path,
+            conf_file_path=self._full_run_workdir / FileNames.CONFIG,
+            work_dir_path=self._full_run_workdir,
+            )
+        if self._clean_duplicates:
+            _pc_wrapper.clean_duplicates(
+            bin_path=self._svf_path,
+            conf_file_path=self._full_run_workdir / FileNames.CONFIG,
+            work_dir_path=self._full_run_workdir,
+            )
         return model_find_parameters
 
     def build_voids(self, model_find_parameters):
@@ -82,32 +126,6 @@ class PopCorn(SVFPopCorn):
             regarding the files directory and effective radii.
         """
 
-        tracers_in_voids, centers, extra = super().build_voids(
-            model_find_parameters
-        )
-        # Before continuing minradius must be re-configured
-        _pc_wrapper.read_and_modify_config(
-            config_file_path=self._full_run_workdir / FileNames.CONFIG,
-            section="INPUT_PARAMS",
-            parameter="MINRADIUS",
-            new_value=str(self._shot_noise_threshold),
-        )
-        _pc_wrapper.popcorn_void_finder(
-            bin_path=Paths.SVF,
-            conf_file_path=self._full_run_workdir / FileNames.CONFIG,
-            work_dir_path=self._full_run_workdir,
-            cores=self._cores,
-        )
-        _pc_wrapper.compute_intersects(
-            bin_path=Paths.SVF,
-            conf_file_path=self._full_run_workdir / FileNames.CONFIG,
-            work_dir_path=self._full_run_workdir,
-        )
-        _pc_wrapper.clean_duplicates(
-            bin_path=Paths.SVF,
-            conf_file_path=self._full_run_workdir / FileNames.CONFIG,
-            work_dir_path=self._full_run_workdir,
-        )
 
         tracers, popcorn_centers, extra = self._recover_files()
         return tracers, popcorn_centers, extra
@@ -122,18 +140,19 @@ class PopCorn(SVFPopCorn):
             new_value=str(self._shot_noise_threshold),
         )
         _pc_wrapper.popcorn_void_finder(
-            bin_path=Paths.SVF,
+            bin_path=self._svf_path,
             conf_file_path=self._full_run_workdir / FileNames.CONFIG,
             work_dir_path=self._full_run_workdir,
-            cores=self._cores,
+            omp_threads=self._omp_threads,
+            num_procs=self._num_procs
         )
         _pc_wrapper.compute_intersects(
-            bin_path=Paths.SVF,
+            bin_path=self._svf_path,
             conf_file_path=self._full_run_workdir / FileNames.CONFIG,
             work_dir_path=self._full_run_workdir,
         )
         _pc_wrapper.clean_duplicates(
-            bin_path=Paths.SVF,
+            bin_path=self._svf_path,
             conf_file_path=self._full_run_workdir / FileNames.CONFIG,
             work_dir_path=self._full_run_workdir,
         )
@@ -174,3 +193,77 @@ class PopCorn(SVFPopCorn):
         popcorn_centers = np.array(class0_spheres[["x", "y", "z"]])
 
         return tracers, popcorn_centers, extra
+    
+# =============================================================================
+# APPTAINER POPCORN
+# =============================================================================
+@attr.define
+class PopCornAPT(SVFPopcornAPT, PopCorn):
+    # Here SVFPopcornAPT should be first in the MRO (Method Resolution Order)
+    
+    def __attrs_post_init__(self): # This should be from SVFPopcornAPT
+        return super().__attrs_post_init__()
+    
+    # Override the workdir directory:
+    def _create_run_work_dir(self):
+        """
+        Creates and returns a unique temporary working directory.
+
+        Returns
+        -------
+        pathlib.Path
+            The path to the created working directory.
+        """
+        # Create a safe timestamp
+        timestamp = datetime.datetime.now().strftime("%Y%m%dT%H%M%S")
+
+        # Add a short random suffix to ensure uniqueness
+        rand_suffix = "".join(
+            random.choices(string.ascii_lowercase + string.digits, k=6)
+        )
+
+        # Create the full directory path
+        safe_dirname = f"run_popcorn{timestamp}_{rand_suffix}"
+        run_workdir = self._workdir / safe_dirname
+
+        # Now mkdir should never fail due to collision
+        run_workdir.mkdir(parents=True, exist_ok=False)
+
+        return run_workdir
+    
+    # Bring del method
+    def __del__(self):
+        return super().__del__()
+    
+    def model_find(self, box):
+        # This should trigger SVFApptainer search
+        model_find_parameters = super().model_find(box=box)
+
+        # Before continuing minradius must be re-configured
+        _pc_wrapper.read_and_modify_config(
+            config_file_path=self._full_run_workdir / FileNames.CONFIG,
+            section="INPUT_PARAMS",
+            parameter="MINRADIUS",
+            new_value=str(self._shot_noise_threshold),
+        )
+
+        _pc_wrapper.popcorn_void_finder_apptainer(
+            bin_path=self._svf_path,
+            conf_file_path=self._full_run_workdir / FileNames.CONFIG,
+            work_dir_path=self._full_run_workdir,
+            omp_threads=self._omp_threads,
+            num_procs=self._num_procs
+        )
+        if self._look_for_superpositions:
+            _pc_wrapper.compute_intersects_apptainer(
+            bin_path=self._svf_path,
+            conf_file_path=self._full_run_workdir / FileNames.CONFIG,
+            work_dir_path=self._full_run_workdir,
+            )
+        if self._clean_duplicates:
+            _pc_wrapper.clean_duplicates_apptainer(
+            bin_path=self._svf_path,
+            conf_file_path=self._full_run_workdir / FileNames.CONFIG,
+            work_dir_path=self._full_run_workdir,
+            )
+        return model_find_parameters
