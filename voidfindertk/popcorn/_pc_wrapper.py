@@ -19,6 +19,8 @@ utilities."""
 # =============================================================================
 
 import configparser
+import os
+import pathlib
 
 import sh
 
@@ -30,7 +32,7 @@ import sh
 # https://gitlab.com/dante.paz/popcorn_void_finder#43-popcorn-void-finder
 
 
-def popcorn_void_finder(*, bin_path, conf_file_path, work_dir_path, cores):
+def popcorn_void_finder(*, bin_path, conf_file_path, work_dir_path, omp_threads, num_procs):
     """
     Executes the Popcorn void finder with the specified configuration.
 
@@ -50,12 +52,31 @@ def popcorn_void_finder(*, bin_path, conf_file_path, work_dir_path, cores):
     output : str
         The output from the Popcorn command execution.
     """
-    mpirun = sh.Command("mpirun")
     popcorn = sh.Command("popcorn", search_paths=[bin_path])
-    if type(cores) is int:
+
+    if omp_threads is None and num_procs is None:
+        print("Running without MPI")
+
+        # Execute the command to run popcorn
+        popcorn(
+            f"config={conf_file_path}",
+            _cwd=work_dir_path,
+            _out=lambda line: print(line, end=""),
+            _err_to_out=True,
+        )
+    else:
+        # Set enviroment variables.
+        mpirun = sh.Command("mpirun")
+        env = os.environ.copy()
+        env["OMP_NUM_THREADS"] = str(omp_threads)
+
+        print(
+            f"Running with MPI: {num_procs} processes and {omp_threads} threads per process"
+        )
+
         mpirun(
             "-np",
-            str(cores),
+            str(num_procs),
             "--bind-to",
             "core",
             str(popcorn),
@@ -63,16 +84,10 @@ def popcorn_void_finder(*, bin_path, conf_file_path, work_dir_path, cores):
             _cwd=work_dir_path,
             _out=lambda line: print(line, end=""),
             _err_to_out=True,
+            _env=env
         )
-    if cores is None:
-        print("Running without MPI")
 
-        popcorn(
-            f"config={conf_file_path}",
-            _cwd=work_dir_path,
-            _out=lambda line: print(line, end=""),
-            _err_to_out=True,
-        )
+        
 
 
 def compute_intersects(*, bin_path, conf_file_path, work_dir_path):
@@ -179,3 +194,115 @@ def read_and_modify_config(*, config_file_path, section, parameter, new_value):
     # Save the changes back to the configuration file
     with open(config_file_path, "w") as configfile:
         config.write(configfile)
+
+# =============================================================================
+# APPTAINER
+# =============================================================================
+class PopcornAPT:
+    popcorn = pathlib.Path("/app/popcorn_void_finder/")
+
+def popcorn_void_finder_apptainer(
+        *,
+        bin_path,
+        conf_file_path,
+        work_dir_path,
+        omp_threads,
+        num_procs
+        ):
+    """Wrapper for the popcorn executable , executed in apptainer.
+
+    Parameters
+    ----------
+        bin_path : pathlike object.
+            Path to the location of the executable.
+        conf_file_path : pathlike object.
+            Path to the popcorn configuration file.
+        work_dir_path : pathlike object
+            Path to the working directory (where files are created and stored.)
+        omp_threads : int.
+            Number of OMP threads.
+        num_procs : int.
+            Number of MPI processes.
+    """
+    # Build the apptainer command
+    apptainer = sh.Command("apptainer")
+
+    if omp_threads is None and num_procs is None:
+        print("Running without MPI")
+
+        # Execute the command to run popcorn
+        apptainer.exec(
+            str(bin_path),
+            str(PopcornAPT.popcorn/"popcorn"),
+            f"config={conf_file_path}",
+            _cwd=work_dir_path,
+            _out=lambda line: print(line, end=""),
+            _err_to_out=True,
+        )
+    else:
+        # Set enviroment variables.
+        env = os.environ.copy()
+        env["OMP_NUM_THREADS"] = str(omp_threads)
+
+        print(
+            f"Running with MPI: {num_procs} processes and {omp_threads} threads per process"
+        )
+
+        apptainer.exec(
+            str(bin_path),
+            "mpirun",
+            "-np", str(num_procs),
+            "--bind-to", "core",
+            str(PopcornAPT.popcorn/"popcorn"),
+            f"config={conf_file_path}",
+            _cwd=work_dir_path,
+            _out=lambda line: print(line, end=""),
+            _err_to_out=True,
+            _env=env
+        )
+
+
+def clean_duplicates_apptainer(*, bin_path, conf_file_path, work_dir_path):
+    """Wrapper for the clean_duplicates executable , executed in apptainer.
+
+    Parameters
+    ----------
+        bin_path : pathlike object.
+            Path to the location of the executable.
+        conf_file_path : pathlike object.
+            Path to the popcorn configuration file.
+        work_dir_path : pathlike object
+            Path to the working directory (where files are created and stored.)
+    """
+    apptainer = sh.Command("apptainer")
+
+    apptainer.exec(
+        str(bin_path),
+        str(PopcornAPT.popcorn/"clean_duplicates"),
+        f"config={conf_file_path}",
+        _cwd=work_dir_path,
+        _out=lambda line: print(line, end=""),
+        _err_to_out=True,
+    )
+
+def compute_intersects_apptainer(*, bin_path, conf_file_path, work_dir_path):
+    """Wrapper for the compute_intersects executable , executed in apptainer.
+
+    Parameters
+    ----------
+        bin_path : pathlike object.
+            Path to the location of the executable.
+        conf_file_path : pathlike object.
+            Path to the popcorn configuration file.
+        work_dir_path : pathlike object
+            Path to the working directory (where files are created and stored.)
+    """
+    apptainer = sh.Command("apptainer")
+    apptainer.exec(
+        str(bin_path),
+        str(PopcornAPT.popcorn/"compute_intersecs"),
+        f"config={conf_file_path}",
+        _cwd=work_dir_path,
+        _out=lambda line: print(line, end=""),
+        _err_to_out=True,
+    )

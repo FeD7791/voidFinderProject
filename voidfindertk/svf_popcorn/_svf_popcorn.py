@@ -23,10 +23,7 @@ import random
 import datetime
 import string
 
-import os
 import pathlib
-import shutil
-import tempfile
 
 import attr
 
@@ -101,8 +98,6 @@ class SVFPopCorn(VoidFinderABC):
         Maximum radius of a sphere in input units.
     svf_path : pathlib.Path
         Path to the source directory of the SVF.
-    cores : str or None
-        MPI flags for parallel computation.
     workdir : pathlib.Path
         Path to the working directory.
     workdir_clean : bool
@@ -127,7 +122,8 @@ class SVFPopCorn(VoidFinderABC):
         default=None, alias="svf_path"
     )  # Path to source directory of SVF
     # mpi flags:
-    _cores = attr.field(default=None, alias="cores")  # omp_threads, num_procs
+    _omp_threads = attr.field(default=None, alias="omp_threads")
+    _num_procs = attr.field(default=None, alias="num_procs")
 
     # Set path to extra files
     def __attrs_post_init__(self):
@@ -135,6 +131,9 @@ class SVFPopCorn(VoidFinderABC):
         # svf_path
         if self._svf_path is None:
             self._svf_path = Paths.SVF
+        # xor Logic
+        if (self.num_procs is None) != (self.omp_threads is None):
+            raise ValueError("Both num_procs, omp_threads suld be None [Run without MPI/Openmp] or int [Run with MPI/Openmp]")
 
         # Use postinit of abc to set workdir
         super().__attrs_post_init__()
@@ -172,9 +171,14 @@ class SVFPopCorn(VoidFinderABC):
         return self._svf_path
 
     @property
-    def cores(self):
-        """Returns the MPI flags."""
-        return self._cores
+    def omp_threads(self):
+        """Returns the OMP threads."""
+        return self._omp_threads
+    
+    @property
+    def num_procs(self):
+        """Returns num procs."""
+        return self._num_procs
 
     # INTERNAL ================================================================
     # Directory Creator
@@ -264,7 +268,8 @@ class SVFPopCorn(VoidFinderABC):
         )  # Save File to workdir
         # Run Void Finder
         _svf_pc_wrapper.spherical_popcorn_void_finder(
-            cores=self._cores,
+            num_procs=self._num_procs,
+            omp_threads=self._omp_threads,
             bin_path=Paths.SVF,
             conf_file_path=self._full_run_workdir / FileNames.CONFIG,
             work_dir_path=self._full_run_workdir,
@@ -331,9 +336,36 @@ class SVFPopCorn(VoidFinderABC):
 
 @attr.define
 class SVFPopcornAPT(SVFPopCorn):
+    """Sperical Popcorn Apptainer interface.
 
+    Attributes
+    ----------
+    auxfiles : str
+        Flag indicating the use of auxiliary files.
+    boxsize : float
+        Length of the box in the same units as the tracer input file.
+    densth : float
+        Density threshold for void identification.
+    minradius : int
+        Minimum radius of a sphere in input units.
+    maxradius : int
+        Maximum radius of a sphere in input units.
+    svf_path : pathlib.Path
+        Path to the source directory of the SVF.
+    workdir : pathlib.Path
+        Path to the working directory.
+    workdir_clean : bool
+        Flag to clean the working directory on deletion.
+
+    Notes
+    -----
+    MASSMIN popcorns parameter in vars.conf file is always set to zero when
+    using this interface. This way all the masses in the input file are considered.
+    In order to constrain the mass of the input please use the box method:
+    box.mass_cutoff(mass_threshold=<threshold>).
+    """
     #  By default this is the SVF path that points to apptainers
-    _svf_path = attr.define(
+    _svf_path = attr.field(
         default=images_manager.GetEnv.CACHE_PATH/images_manager.GetEnv.POPCORN,
         alias="svf_path"
         )
@@ -361,7 +393,7 @@ class SVFPopcornAPT(SVFPopCorn):
         )
 
         # Create the full directory path
-        safe_dirname = f"run_{timestamp}_{rand_suffix}"
+        safe_dirname = f"run_svf{timestamp}_{rand_suffix}"
         run_workdir = self._workdir / safe_dirname
 
         # Now mkdir should never fail due to collision
@@ -406,7 +438,8 @@ class SVFPopcornAPT(SVFPopCorn):
         )  # Save File to workdir
         # Run Void Finder
         _svf_pc_wrapper.spherical_popcorn_void_finder_apptainer(
-            cores=self._cores,
+            omp_threads=self._omp_threads,
+            num_procs=self._num_procs,
             bin_path=self.svf_path,
             conf_file_path=self._full_run_workdir / FileNames.CONFIG,
             work_dir_path=self._full_run_workdir,
