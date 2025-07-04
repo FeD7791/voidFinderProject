@@ -19,7 +19,9 @@ void finder."""
 # =============================================================================
 # IMPORTS
 # =============================================================================
-
+import random
+import datetime
+import string
 
 import os
 import pathlib
@@ -33,7 +35,7 @@ import numpy as np
 from . import _svf_pc_postprocessing, _svf_pc_wrapper
 from ..core import VoidFinderABC
 from ..settings import SETTINGS
-
+from ..utils import images_manager
 
 class Paths:
     """
@@ -326,3 +328,87 @@ class SVFPopCorn(VoidFinderABC):
             model_find_parameters=dict(params)
         )
         return tracers_in_voids, centers, extra
+
+@attr.define
+class SVFPopcornAPT(SVFPopCorn):
+
+    #  By default this is the SVF path that points to apptainers
+    _svf_path = attr.define(
+        default=images_manager.GetEnv.CACHE_PATH/images_manager.GetEnv.POPCORN,
+        alias="svf_path"
+        )
+    
+
+    # Call attrs post init from the parent class (to create workdirs and stuff)
+    def __attrs_post_init__(self):
+        super().__attrs_post_init__()
+    
+    def _create_run_work_dir(self):
+        """
+        Creates and returns a unique temporary working directory.
+
+        Returns
+        -------
+        pathlib.Path
+            The path to the created working directory.
+        """
+        # Create a safe timestamp
+        timestamp = datetime.datetime.now().strftime("%Y%m%dT%H%M%S")
+
+        # Add a short random suffix to ensure uniqueness
+        rand_suffix = "".join(
+            random.choices(string.ascii_lowercase + string.digits, k=6)
+        )
+
+        # Create the full directory path
+        safe_dirname = f"run_{timestamp}_{rand_suffix}"
+        run_workdir = self._workdir / safe_dirname
+
+        # Now mkdir should never fail due to collision
+        run_workdir.mkdir(parents=True, exist_ok=False)
+
+        return run_workdir
+
+
+    # Also re-create the delete method to make it have proper functionality
+    def __del__(self):
+        return super().__del__()
+
+    def model_find(self, box):
+        
+
+        # Create config file on Workdir
+        _svf_pc_wrapper.config_file_maker(
+            # Files
+            trsfile=str(self._full_run_workdir / FileNames.TRSFILE),
+            filefmt="ASCII",
+            num_file=str(1),
+            sphfile=str(self._full_run_workdir / FileNames.SPHFILE),
+            popfile=str(self._full_run_workdir / FileNames.POPFILE),
+            auxfiles=str(self._auxfiles),
+            rawpopfile=str(self._full_run_workdir / FileNames.RAWPOPFILE),
+            pairsfile=str(self._full_run_workdir / FileNames.PAIRSFILE),
+            # Parameters
+            boxsize=str(self._boxsize),
+            densth=str(self._densth),
+            minradius=str(self._minradius),
+            maxradius=str(self._maxradius),
+            massmin=str(0),
+            eps=str(1e-5),
+            path=str(
+                self._full_run_workdir / FileNames.CONFIG
+            ),  # Workdir path
+        )
+
+        # Generate dataset file from box
+        _svf_pc_wrapper.popcorn_svf_input_data_builder(
+            box=box, file_path=str(self._full_run_workdir / FileNames.TRSFILE)
+        )  # Save File to workdir
+        # Run Void Finder
+        _svf_pc_wrapper.spherical_popcorn_void_finder_apptainer(
+            cores=self._cores,
+            bin_path=self.svf_path,
+            conf_file_path=self._full_run_workdir / FileNames.CONFIG,
+            work_dir_path=self._full_run_workdir,
+        )
+        return {"box": box}
