@@ -374,6 +374,9 @@ class SVFPopcornAPT(SVFPopCorn):
     # Call attrs post init from the parent class (to create workdirs and stuff)
     def __attrs_post_init__(self):
         super().__attrs_post_init__()
+        # Use this to get the image if not found
+        if not images_manager.GetEnv.check_sif(finder_option=images_manager.GetEnv.POPCORN):
+            images_manager.GetEnv.get_enviroment(finder_option=images_manager.GetEnv.POPCORN)
     
     def _create_run_work_dir(self):
         """
