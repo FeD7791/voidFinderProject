@@ -33,6 +33,7 @@ from voidfindertk.svf_popcorn import SVFPopCorn
 # TESTS
 # =============================================================================
 
+
 def test_svf_popcorn_initialization(mkbox):
     box = mkbox(seed=60)
     with tempfile.TemporaryDirectory() as tempdir:
@@ -143,7 +144,5 @@ def test_svfpopcorn(svf_popcorn_paths_and_names, mkbox):
         "get_tracers_in_voids"
     ].assert_called_once_with(
         box=box_,
-        popcorn_output_file_path=str(
-            run_work_dir_ / pn.SPHFILE
-        ),
+        popcorn_output_file_path=str(run_work_dir_ / pn.SPHFILE),
     )

@@ -32,18 +32,25 @@ from voidfindertk.zobov import ZobovVF
 
 
 # =============================================================================
+# APPTAINER TESTS
+# =============================================================================
+
+
+# =============================================================================
 # Tests
 # =============================================================================
+
 
 def test_zobov_initialization(mkbox):
     box = mkbox(seed=50)
 
     with tempfile.TemporaryDirectory() as tempdir:
-        zobov = ZobovVF(box_size = box.size(), workdir = tempdir)
+        zobov = ZobovVF(box_size=box.size(), workdir=tempdir)
         # If run_work_dir effectively created, then rmtree should remove it
         shutil.rmtree(zobov._run_work_dir)
         shutil.rmtree(zobov._workdir)
     assert zobov._run_work_dir.parent == zobov._workdir
+
 
 def test_zobovvf(zobov_paths_and_names, mkbox):
     zpn = zobov_paths_and_names()

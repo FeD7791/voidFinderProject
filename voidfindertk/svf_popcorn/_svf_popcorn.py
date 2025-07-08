@@ -19,10 +19,9 @@ void finder."""
 # =============================================================================
 # IMPORTS
 # =============================================================================
-import random
 import datetime
+import random
 import string
-
 import pathlib
 
 import attr
@@ -33,6 +32,7 @@ from . import _svf_pc_postprocessing, _svf_pc_wrapper
 from ..core import VoidFinderABC
 from ..settings import SETTINGS
 from ..utils import images_manager
+
 
 class Paths:
     """
@@ -133,7 +133,9 @@ class SVFPopCorn(VoidFinderABC):
             self._svf_path = Paths.SVF
         # xor Logic
         if (self.num_procs is None) != (self.omp_threads is None):
-            raise ValueError("Both num_procs, omp_threads suld be None [Run without MPI/Openmp] or int [Run with MPI/Openmp]")
+            raise ValueError(
+                "Both num_procs, omp_threads suld be None [Run without MPI/Openmp] or int [Run with MPI/Openmp]"
+            )
 
         # Use postinit of abc to set workdir
         super().__attrs_post_init__()
@@ -174,7 +176,7 @@ class SVFPopCorn(VoidFinderABC):
     def omp_threads(self):
         """Returns the OMP threads."""
         return self._omp_threads
-    
+
     @property
     def num_procs(self):
         """Returns num procs."""
@@ -334,6 +336,7 @@ class SVFPopCorn(VoidFinderABC):
         )
         return tracers_in_voids, centers, extra
 
+
 @attr.define
 class SVFPopcornAPT(SVFPopCorn):
     """Sperical Popcorn Apptainer interface.
@@ -364,20 +367,25 @@ class SVFPopcornAPT(SVFPopCorn):
     In order to constrain the mass of the input please use the box method:
     box.mass_cutoff(mass_threshold=<threshold>).
     """
+
     #  By default this is the SVF path that points to apptainers
     _svf_path = attr.field(
-        default=images_manager.GetEnv.CACHE_PATH/images_manager.GetEnv.POPCORN,
-        alias="svf_path"
-        )
-    
+        default=images_manager.GetEnv.CACHE_PATH
+        / images_manager.GetEnv.POPCORN,
+        alias="svf_path",
+    )
 
     # Call attrs post init from the parent class (to create workdirs and stuff)
     def __attrs_post_init__(self):
         super().__attrs_post_init__()
         # Use this to get the image if not found
-        if not images_manager.GetEnv.check_sif(finder_option=images_manager.GetEnv.POPCORN):
-            images_manager.GetEnv.get_enviroment(finder_option=images_manager.GetEnv.POPCORN)
-    
+        if not images_manager.GetEnv.check_sif(
+            finder_option=images_manager.GetEnv.POPCORN
+        ):
+            images_manager.GetEnv.get_enviroment(
+                finder_option=images_manager.GetEnv.POPCORN
+            )
+
     def _create_run_work_dir(self):
         """
         Creates and returns a unique temporary working directory.
@@ -404,13 +412,11 @@ class SVFPopcornAPT(SVFPopCorn):
 
         return run_workdir
 
-
     # Also re-create the delete method to make it have proper functionality
     def __del__(self):
         return super().__del__()
 
     def model_find(self, box):
-        
 
         # Create config file on Workdir
         _svf_pc_wrapper.config_file_maker(

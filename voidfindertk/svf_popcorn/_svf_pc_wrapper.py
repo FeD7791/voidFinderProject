@@ -191,10 +191,10 @@ def spherical_popcorn_void_finder(
         mpirun = sh.Command("mpirun")
         env = os.environ.copy()
 
-
         env["OMP_NUM_THREADS"] = str(omp_threads)
         print(
-            f"Running with MPI: {num_procs} processes and {omp_threads} threads per process"
+            f"Running with MPI: {num_procs} processes and {omp_threads} \
+            threads per process"
         )
         mpirun(
             "-np",
@@ -210,24 +210,19 @@ def spherical_popcorn_void_finder(
         )
 
 
-
-
 # =============================================================================
 # APPTAINER
 # =============================================================================
 class SphericalAPT:
     svf = pathlib.Path("/app/popcorn_void_finder/")
 
+
 def spherical_popcorn_void_finder_apptainer(
-        *,
-        bin_path,
-        conf_file_path,
-        work_dir_path, 
-        omp_threads,
-        num_procs
-        ):
+    *, bin_path, conf_file_path, work_dir_path, omp_threads, num_procs
+):
     """
-    Run the Spherical Popcorn Void Finder inside an Apptainer container with MPI and OpenMP.
+    Run the Spherical Popcorn Void Finder inside an Apptainer container with
+    MPI and OpenMP.
 
     Parameters
     ----------
@@ -247,7 +242,7 @@ def spherical_popcorn_void_finder_apptainer(
         # Run everything inside the container
         apptainer.exec(
             str(bin_path),
-            str(SphericalAPT.svf/"svf"),
+            str(SphericalAPT.svf / "svf"),
             f"config={conf_file_path}",
             _cwd=work_dir_path,
             _out=lambda line: print(line, end=""),
@@ -255,7 +250,8 @@ def spherical_popcorn_void_finder_apptainer(
         )
     else:
         print(
-            f"Running with MPI: {num_procs} processes and {omp_threads} threads per process"
+            f"Running with MPI: {num_procs} processes and {omp_threads} \
+            threads per process"
         )
         # Set OMP_NUM_THREADS for subprocesses
         env = os.environ.copy()
@@ -265,9 +261,11 @@ def spherical_popcorn_void_finder_apptainer(
         apptainer.exec(
             str(bin_path),
             "mpirun",
-            "-np", str(num_procs),
-            "--bind-to", "core",
-            str(SphericalAPT.svf/"svf"),
+            "-np",
+            str(num_procs),
+            "--bind-to",
+            "core",
+            str(SphericalAPT.svf / "svf"),
             f"config={conf_file_path}",
             _cwd=work_dir_path,
             _out=lambda line: print(line, end=""),

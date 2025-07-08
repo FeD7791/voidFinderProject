@@ -9,10 +9,105 @@
 # =============================================================================
 # IMPORTS
 # =============================================================================
-
+import os
+import pathlib
+import shutil
+import tempfile
 from unittest import mock
 
+import pytest
+
 from voidfindertk.popcorn import _pc_wrapper
+from voidfindertk.svf_popcorn import FileNames
+from voidfindertk.utils.images_manager import GetEnv
+
+# =============================================================================
+# TESTS APPTAINER
+# =============================================================================
+
+executables_path = pathlib.Path(GetEnv.CACHE_PATH) / GetEnv.POPCORN
+path_to_current_file = pathlib.Path(os.path.abspath(__file__))
+
+
+@pytest.mark.skipif(
+    not shutil.which("apptainer") or not executables_path.exists(),
+    reason="Popcorn SIF image not found, skipping test.",
+)
+def test_popcorn_pipeline_apptainer(mkbox):
+    box = mkbox(size=200, coordinates_scale=100)
+
+    params = {
+        "shot_noise_threshold": 15,
+    }
+    expected_files = []
+    # Paths for file
+    mock_dir = (
+        path_to_current_file.parent.parent
+        / "mock_data"
+        / "svf_apptainer_files"
+    )
+    fparams = {
+        "TRSFILE": mock_dir / FileNames.TRSFILE,
+        "SPHFILE": mock_dir / FileNames.SPHFILE,
+        "POPFILE": mock_dir / FileNames.POPFILE,
+        "AUXFILES": mock_dir,
+        "RAWPOPFILE": mock_dir / FileNames.RAWPOPFILE,
+        "PAIRSFILE": mock_dir / FileNames.PAIRSFILE,
+    }
+    # Frist i will modify parameterse of vars.conf related with the input files
+    for key, value in fparams.items():
+        _pc_wrapper.read_and_modify_config(
+            config_file_path=mock_dir / FileNames.CONFIG,
+            section="INPUT_PARAMS",
+            parameter=key,
+            new_value=str(value),
+        )
+
+    with tempfile.TemporaryDirectory() as tempdir:
+        dir = pathlib.Path(os.path.abspath(tempdir))
+
+        _pc_wrapper.read_and_modify_config(
+            config_file_path=mock_dir / FileNames.CONFIG,
+            section="INPUT_PARAMS",
+            parameter="MINRADIUS",
+            new_value=str(params["shot_noise_threshold"]),
+        )
+
+        # Run without openmp/mpi
+        _pc_wrapper.popcorn_void_finder_apptainer(
+            bin_path=executables_path,
+            conf_file_path=mock_dir / FileNames.CONFIG,
+            work_dir_path=dir,
+            omp_threads=None,
+            num_procs=None,
+        )
+
+        # Run with openmp/mpi
+        _pc_wrapper.popcorn_void_finder_apptainer(
+            bin_path=executables_path,
+            conf_file_path=mock_dir / FileNames.CONFIG,
+            work_dir_path=dir,
+            omp_threads=4,
+            num_procs=4,
+        )
+
+        _pc_wrapper.compute_intersects_apptainer(
+            bin_path=executables_path,
+            conf_file_path=mock_dir / FileNames.CONFIG,
+            work_dir_path=dir,
+        )
+
+        _pc_wrapper.clean_duplicates_apptainer(
+            bin_path=executables_path,
+            conf_file_path=mock_dir / FileNames.CONFIG,
+            work_dir_path=dir,
+        )
+        import ipdb
+
+        ipdb.set_trace()
+        output_files = os.listdir(dir)
+    assert sorted(output_files) == sorted(expected_files)
+
 
 # =============================================================================
 # TESTS

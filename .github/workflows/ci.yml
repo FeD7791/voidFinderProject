@@ -37,6 +37,22 @@ jobs:
           python -m pip install --upgrade pip
           pip install tox
 
+      - name: Try installing Apptainer from PPA
+        run: |
+          sudo apt update
+          sudo apt install -y software-properties-common
+          sudo add-apt-repository -y ppa:apptainer/ppa || echo "PPA failed, will try .deb later"
+          sudo apt update || true
+          sudo apt install -y apptainer || echo "PPA install failed"
+
+      - name: Install Apptainer from .deb if necessary
+        run: |
+          if ! command -v apptainer; then
+            export VERSION=1.3.0
+            curl -LO https://github.com/apptainer/apptainer/releases/download/v${VERSION}/apptainer_${VERSION}_amd64.deb
+            sudo apt install -y ./apptainer_${VERSION}_amd64.deb
+          fi
+
       - name: Run tox
         run: tox  # Run tox with the environments from tox.ini
 

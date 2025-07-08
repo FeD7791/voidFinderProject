@@ -32,7 +32,9 @@ import sh
 # https://gitlab.com/dante.paz/popcorn_void_finder#43-popcorn-void-finder
 
 
-def popcorn_void_finder(*, bin_path, conf_file_path, work_dir_path, omp_threads, num_procs):
+def popcorn_void_finder(
+    *, bin_path, conf_file_path, work_dir_path, omp_threads, num_procs
+):
     """
     Executes the Popcorn void finder with the specified configuration.
 
@@ -84,10 +86,8 @@ def popcorn_void_finder(*, bin_path, conf_file_path, work_dir_path, omp_threads,
             _cwd=work_dir_path,
             _out=lambda line: print(line, end=""),
             _err_to_out=True,
-            _env=env
+            _env=env,
         )
-
-        
 
 
 def compute_intersects(*, bin_path, conf_file_path, work_dir_path):
@@ -195,20 +195,17 @@ def read_and_modify_config(*, config_file_path, section, parameter, new_value):
     with open(config_file_path, "w") as configfile:
         config.write(configfile)
 
+
 # =============================================================================
 # APPTAINER
 # =============================================================================
 class PopcornAPT:
     popcorn = pathlib.Path("/app/popcorn_void_finder/")
 
+
 def popcorn_void_finder_apptainer(
-        *,
-        bin_path,
-        conf_file_path,
-        work_dir_path,
-        omp_threads,
-        num_procs
-        ):
+    *, bin_path, conf_file_path, work_dir_path, omp_threads, num_procs
+):
     """Wrapper for the popcorn executable , executed in apptainer.
 
     Parameters
@@ -233,7 +230,7 @@ def popcorn_void_finder_apptainer(
         # Execute the command to run popcorn
         apptainer.exec(
             str(bin_path),
-            str(PopcornAPT.popcorn/"popcorn"),
+            str(PopcornAPT.popcorn / "popcorn"),
             f"config={conf_file_path}",
             _cwd=work_dir_path,
             _out=lambda line: print(line, end=""),
@@ -251,14 +248,16 @@ def popcorn_void_finder_apptainer(
         apptainer.exec(
             str(bin_path),
             "mpirun",
-            "-np", str(num_procs),
-            "--bind-to", "core",
-            str(PopcornAPT.popcorn/"popcorn"),
+            "-np",
+            str(num_procs),
+            "--bind-to",
+            "core",
+            str(PopcornAPT.popcorn / "popcorn"),
             f"config={conf_file_path}",
             _cwd=work_dir_path,
             _out=lambda line: print(line, end=""),
             _err_to_out=True,
-            _env=env
+            _env=env,
         )
 
 
@@ -278,12 +277,13 @@ def clean_duplicates_apptainer(*, bin_path, conf_file_path, work_dir_path):
 
     apptainer.exec(
         str(bin_path),
-        str(PopcornAPT.popcorn/"clean_duplicates"),
+        str(PopcornAPT.popcorn / "clean_duplicates"),
         f"config={conf_file_path}",
         _cwd=work_dir_path,
         _out=lambda line: print(line, end=""),
         _err_to_out=True,
     )
+
 
 def compute_intersects_apptainer(*, bin_path, conf_file_path, work_dir_path):
     """Wrapper for the compute_intersects executable , executed in apptainer.
@@ -300,7 +300,7 @@ def compute_intersects_apptainer(*, bin_path, conf_file_path, work_dir_path):
     apptainer = sh.Command("apptainer")
     apptainer.exec(
         str(bin_path),
-        str(PopcornAPT.popcorn/"compute_intersecs"),
+        str(PopcornAPT.popcorn / "compute_intersecs"),
         f"config={conf_file_path}",
         _cwd=work_dir_path,
         _out=lambda line: print(line, end=""),
