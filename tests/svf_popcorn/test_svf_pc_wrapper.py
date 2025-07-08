@@ -18,15 +18,92 @@
 
 import os
 import pathlib
+import shutil
+import tempfile
 from unittest import mock
 
 
 import numpy as np
 
+import pytest
+
 import sh
 
 
-from voidfindertk.svf_popcorn import _svf_pc_wrapper
+from voidfindertk.svf_popcorn import FileNames, _svf_pc_wrapper
+from voidfindertk.utils.images_manager import GetEnv
+
+# =============================================================================
+# TEST WRAPPER APPTAINER
+# =============================================================================
+executables_path = pathlib.Path(GetEnv.CACHE_PATH) / GetEnv.POPCORN
+
+
+@pytest.mark.skipif(
+    not shutil.which("apptainer") or not executables_path.exists(),
+    reason="Popcorn SIF image not found, skipping test.",
+)
+def test_svf_popcorn_pipeline_apptainer(mkbox):
+    # Expected output files
+    expected_files = ["sphfile.dat", "trsfile.dat", "vars.conf"]
+    output_files = []
+
+    box = mkbox(size=200, coordinates_scale=100)
+    params = {
+        "boxsize": box.size(),
+        "denst": -0.8,
+        "minrad": 5,
+        "maxrad": 20,
+    }
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+        dir_ = pathlib.Path(os.path.abspath(tmp_dir))
+
+        # Create the config file
+        _svf_pc_wrapper.config_file_maker(
+            # Files
+            trsfile=str(dir_ / FileNames.TRSFILE),
+            filefmt="ASCII",
+            num_file=str(1),
+            sphfile=str(dir_ / FileNames.SPHFILE),
+            popfile=str(dir_ / FileNames.POPFILE),
+            auxfiles=str(dir_),
+            rawpopfile=str(dir_ / FileNames.RAWPOPFILE),
+            pairsfile=str(dir_ / FileNames.PAIRSFILE),
+            # Parameters
+            boxsize=str(params["boxsize"]),
+            densth=str(params["denst"]),
+            minradius=str(params["minrad"]),
+            maxradius=str(params["maxrad"]),
+            massmin=str(0),
+            eps=str(1e-5),
+            path=str(dir_ / FileNames.CONFIG),
+        )
+
+        # Build data
+        _svf_pc_wrapper.popcorn_svf_input_data_builder(
+            box=box, file_path=str(dir_ / FileNames.TRSFILE)
+        )
+
+        # Run finder without omp / openmpi
+        _svf_pc_wrapper.spherical_popcorn_void_finder_apptainer(
+            omp_threads=None,
+            num_procs=None,
+            bin_path=executables_path,
+            conf_file_path=dir_ / FileNames.CONFIG,
+            work_dir_path=dir_,
+        )
+        # Run finder with omp / openmpi
+        _svf_pc_wrapper.spherical_popcorn_void_finder_apptainer(
+            omp_threads=4,
+            num_procs=4,
+            bin_path=executables_path,
+            conf_file_path=dir_ / FileNames.CONFIG,
+            work_dir_path=dir_,
+        )
+        output_files = os.listdir(dir_)
+    assert sorted(output_files) == sorted(expected_files)
+
 
 # =============================================================================
 # TESTS

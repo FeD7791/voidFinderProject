@@ -15,9 +15,7 @@
 # =============================================================================
 # IMPORTS
 # =============================================================================
-import os
-import pathlib
-import pickle
+
 from unittest import mock
 
 import numpy as np
@@ -30,12 +28,6 @@ from voidfindertk.svf_popcorn import _svf_pc_postprocessing
 # =============================================================================
 
 
-# def test_get_tracers_in_voids_1():
-#     path = pathlib.Path(os.path.abspath("./mock_data/svf"))
-#     with open(path/"SVFPopCorn.pkl", "rb") as file:
-#         svf = pickle.load(file)
-
-#     ind_method = _svf_pc_postprocessing.get_tracers_in_voids(box=svf.box, path/"sphfile.dat")
 
 
 def test_get_tracers_in_voids(build_box_with_eq_voids, find_bubble_neighbors):

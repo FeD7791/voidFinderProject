@@ -60,18 +60,18 @@ class PopCorn(SVFPopCorn):
     _look_for_superpositions = attr.field(
         default=True, alias="look_for_superpositions"
     )
-    _clean_duplicates = attr.field(
-        default=True, alias="clean_duplicates"
-    )
+    _clean_duplicates = attr.field(default=True, alias="clean_duplicates")
 
     @property
     def shot_noise_threshold(self):
         """Return the shot noise threshold value."""
         return self._shot_noise_threshold
+
     @property
     def look_for_superpositions(self):
         """Return look_for_superpositions value."""
         return self._look_for_superpositions
+
     @property
     def clean_duplicates(self):
         """Return clean_duplicates value."""
@@ -94,19 +94,19 @@ class PopCorn(SVFPopCorn):
             conf_file_path=self._full_run_workdir / FileNames.CONFIG,
             work_dir_path=self._full_run_workdir,
             omp_threads=self._omp_threads,
-            num_procs=self._num_procs
+            num_procs=self._num_procs,
         )
         if self._look_for_superpositions:
             _pc_wrapper.compute_intersects(
-            bin_path=self._svf_path,
-            conf_file_path=self._full_run_workdir / FileNames.CONFIG,
-            work_dir_path=self._full_run_workdir,
+                bin_path=self._svf_path,
+                conf_file_path=self._full_run_workdir / FileNames.CONFIG,
+                work_dir_path=self._full_run_workdir,
             )
         if self._clean_duplicates:
             _pc_wrapper.clean_duplicates(
-            bin_path=self._svf_path,
-            conf_file_path=self._full_run_workdir / FileNames.CONFIG,
-            work_dir_path=self._full_run_workdir,
+                bin_path=self._svf_path,
+                conf_file_path=self._full_run_workdir / FileNames.CONFIG,
+                work_dir_path=self._full_run_workdir,
             )
         return model_find_parameters
 
@@ -126,7 +126,6 @@ class PopCorn(SVFPopCorn):
             regarding the files directory and effective radii.
         """
 
-
         tracers, popcorn_centers, extra = self._recover_files()
         return tracers, popcorn_centers, extra
 
@@ -144,7 +143,7 @@ class PopCorn(SVFPopCorn):
             conf_file_path=self._full_run_workdir / FileNames.CONFIG,
             work_dir_path=self._full_run_workdir,
             omp_threads=self._omp_threads,
-            num_procs=self._num_procs
+            num_procs=self._num_procs,
         )
         _pc_wrapper.compute_intersects(
             bin_path=self._svf_path,
@@ -193,17 +192,18 @@ class PopCorn(SVFPopCorn):
         popcorn_centers = np.array(class0_spheres[["x", "y", "z"]])
 
         return tracers, popcorn_centers, extra
-    
+
+
 # =============================================================================
 # APPTAINER POPCORN
 # =============================================================================
 @attr.define
 class PopCornAPT(SVFPopcornAPT, PopCorn):
     # Here SVFPopcornAPT should be first in the MRO (Method Resolution Order)
-    
-    def __attrs_post_init__(self): # This should be from SVFPopcornAPT
+
+    def __attrs_post_init__(self):  # This should be from SVFPopcornAPT
         return super().__attrs_post_init__()
-    
+
     # Override the workdir directory:
     def _create_run_work_dir(self):
         """
@@ -230,11 +230,11 @@ class PopCornAPT(SVFPopcornAPT, PopCorn):
         run_workdir.mkdir(parents=True, exist_ok=False)
 
         return run_workdir
-    
+
     # Bring del method
     def __del__(self):
         return super().__del__()
-    
+
     def model_find(self, box):
         # This should trigger SVFApptainer search
         model_find_parameters = super().model_find(box=box)
@@ -252,18 +252,18 @@ class PopCornAPT(SVFPopcornAPT, PopCorn):
             conf_file_path=self._full_run_workdir / FileNames.CONFIG,
             work_dir_path=self._full_run_workdir,
             omp_threads=self._omp_threads,
-            num_procs=self._num_procs
+            num_procs=self._num_procs,
         )
         if self._look_for_superpositions:
             _pc_wrapper.compute_intersects_apptainer(
-            bin_path=self._svf_path,
-            conf_file_path=self._full_run_workdir / FileNames.CONFIG,
-            work_dir_path=self._full_run_workdir,
+                bin_path=self._svf_path,
+                conf_file_path=self._full_run_workdir / FileNames.CONFIG,
+                work_dir_path=self._full_run_workdir,
             )
         if self._clean_duplicates:
             _pc_wrapper.clean_duplicates_apptainer(
-            bin_path=self._svf_path,
-            conf_file_path=self._full_run_workdir / FileNames.CONFIG,
-            work_dir_path=self._full_run_workdir,
+                bin_path=self._svf_path,
+                conf_file_path=self._full_run_workdir / FileNames.CONFIG,
+                work_dir_path=self._full_run_workdir,
             )
         return model_find_parameters

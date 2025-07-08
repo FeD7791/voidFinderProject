@@ -17,7 +17,6 @@
 # =============================================================================
 
 import pathlib
-import pickle
 import tempfile
 
 
@@ -31,10 +30,11 @@ from voidfindertk.io import read_table
 # TESTS
 # =============================================================================
 
+
 def test_load_from_pickle(generic_void_builder):
-    void = generic_void_builder(rad=30.)
+    void = generic_void_builder(rad=30.0)
     with tempfile.TemporaryDirectory() as tempdir:
-        path = pathlib.Path(tempdir)/"void.pkl"
+        path = pathlib.Path(tempdir) / "void.pkl"
         void.to_pickle(path)
         void_loaded = load_from_pickle(path)
         assert dir(void) == dir(void_loaded)

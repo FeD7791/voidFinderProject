@@ -15,7 +15,8 @@
 # =============================================================================
 # IMPORTS
 # =============================================================================
-
+from functools import partial
+from io import StringIO
 import ctypes
 import itertools
 import os
@@ -463,12 +464,16 @@ def write_input(*, box, path_executable, raw_file_path, txt_file_path):
         str(txt_file_path).encode("utf-8"),
     )
 
+
 # =============================================================================
 # APPTAINER
 # =============================================================================
+
+
 class ZobovAPTVersions:
     zobov12 = pathlib.Path("/app/voboz1.2/src/")
     zobov13 = pathlib.Path("/app/voboz1.3.2/src/")
+
 
 def run_voztie_apptainer(
     *,
@@ -499,21 +504,22 @@ def run_voztie_apptainer(
     ]
     args = [str(param) for param in params]
     apptainer_exec(
-        str(str(ZobovAPTVersions.zobov12/"voztie")),
+        str(str(ZobovAPTVersions.zobov12 / "voztie")),
         *args,
         _cwd=work_dir_path,
         _out=lambda line: print(line, end=""),
         _err_to_out=True,
     )
 
+
 def run_voz1b1_apptainer(
     *,
-    input_file_path, #1
-    buffer_size, #2
-    box_size, #3
-    executable_name, #4
-    number_of_divisions, #5
-    binary_division, # pass as tuple
+    input_file_path,  # 1
+    buffer_size,  # 2
+    box_size,  # 3
+    executable_name,  # 4
+    number_of_divisions,  # 5
+    binary_division,  # pass as tuple
     voz1b1_dir_path,
     work_dir_path,
 ):
@@ -556,7 +562,7 @@ def run_voz1b1_apptainer(
     args = [str(param) for param in params]
 
     apptainer_exec(
-        str(ZobovAPTVersions.zobov12/"voz1b1"),
+        str(ZobovAPTVersions.zobov12 / "voz1b1"),
         *args,
         _cwd=work_dir_path,
         _out=lambda line: print(line, end=""),
@@ -595,6 +601,7 @@ def run_vozinit_apptainer(
     work_dir_path : str
         Path to the working directory.
     """
+
     apptainer = sh.Command("apptainer")
     apptainer_exec = apptainer.bake("exec", str(vozinit_dir_path))
 
@@ -609,7 +616,7 @@ def run_vozinit_apptainer(
 
     # This runs: apptainer exec <container> vozinit <args>
     apptainer_exec(
-        str(ZobovAPTVersions.zobov12/"vozinit"),
+        str(ZobovAPTVersions.zobov12 / "vozinit"),
         *args,
         _cwd=work_dir_path,
         _out=lambda line: print(line, end=""),
@@ -659,7 +666,7 @@ def run_jozov_apptainer(
         f"{density_threshold}",
     )
     apptainer_exec(
-        str(ZobovAPTVersions.zobov12/"jozov"),
+        str(ZobovAPTVersions.zobov12 / "jozov"),
         *args,
         _cwd=work_dir_path,
         _out=lambda line: print(line, end=""),

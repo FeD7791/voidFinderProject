@@ -34,14 +34,15 @@ from voidfindertk.datasets import spherical_cloud
 # TESTS
 # =============================================================================
 
+
 def test_to_pickle(generic_void_builder):
-    void = generic_void_builder(rad=30.)
+    void = generic_void_builder(rad=30.0)
     with tempfile.TemporaryDirectory() as tempdir:
-        path = pathlib.Path(tempdir)/"void.pkl"
+        path = pathlib.Path(tempdir) / "void.pkl"
         void.to_pickle(path)
 
-        with open(path, 'rb') as f:
-            void_loaded =  pickle.load(f)
+        with open(path, "rb") as f:
+            void_loaded = pickle.load(f)
         assert dir(void) == dir(void_loaded)
 
 
@@ -121,7 +122,6 @@ def test_voids_create_new_instance(
     vds._create_new_instance(parameters=parameters)
 
 
-
 def test_void_galaxy_corr(generic_void_builder):
     rad = 30
     mu_bins = 10
@@ -134,12 +134,12 @@ def test_void_galaxy_corr(generic_void_builder):
         s_bins=s_bins,
         sigma_bins=sigma_bins,
         pi_bins=pi_bins,
-        max_rad=rad+10)
+        max_rad=rad + 10,
+    )
     xi_sigma_pi = vgcf.xi_sigma_pi_
     xi_mu_s = vgcf.xi_mu_s_
-    assert xi_sigma_pi[0].shape == (7,8)
-    assert xi_mu_s[0].shape == (10,9)
-
+    assert xi_sigma_pi[0].shape == (7, 8)
+    assert xi_mu_s[0].shape == (10, 9)
 
 
 def test_find_centers(build_box_with_eq_voids, find_bubble_neighbors):
@@ -198,7 +198,13 @@ def test_voids_chain_methods(build_box_with_eq_voids, find_bubble_neighbors):
     s_bins = 9
     sigma_bins = 7
     pi_bins = 8
-    vds3.void_galaxy_corr(max_rad=rad+10, mu_bins=mu_bins, s_bins=s_bins, sigma_bins=sigma_bins, pi_bins=pi_bins)
+    vds3.void_galaxy_corr(
+        max_rad=rad + 10,
+        mu_bins=mu_bins,
+        s_bins=s_bins,
+        sigma_bins=sigma_bins,
+        pi_bins=pi_bins,
+    )
     vds3.void_size_function(radius=vds3.extra_.radius)
 
 

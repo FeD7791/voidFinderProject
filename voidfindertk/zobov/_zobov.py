@@ -16,13 +16,13 @@ python wrapper methods in a coherent step by step."""
 # =============================================================================
 # IMPORTS
 # =============================================================================
-import random
-import string
+
 import datetime
 import os
 import pathlib
-import shutil
-import tempfile
+import random
+import string
+
 
 import attr
 
@@ -35,7 +35,6 @@ from . import _zb_wrapper as _wrap
 from ..core import VoidFinderABC
 from ..settings import SETTINGS
 from ..utils.images_manager import GetEnv
-from ..utils import images_manager
 
 # =============================================================================
 # HELPER CLASSES
@@ -216,8 +215,6 @@ class ZobovVF(VoidFinderABC):
 
         if self._center_method not in ["barycentre", "core_particle"]:
             raise ValueError("This is not a valid center_method")
-        
-
 
     # PROPERTIES ==============================================================
     @property
@@ -473,6 +470,7 @@ class ZobovVFApt(ZobovVF):
         Whether to clean up the working directory on deletion (default is
         False).
     """
+
     _zobov_path = attr.field(
         default=pathlib.Path(GetEnv.CACHE_PATH) / GetEnv.ZOBOV,
         alias="zobov_path",
@@ -482,8 +480,6 @@ class ZobovVFApt(ZobovVF):
         super().__attrs_post_init__()
         if not GetEnv.check_sif(finder_option=GetEnv.ZOBOV):
             GetEnv.get_enviroment(finder_option=GetEnv.ZOBOV)
-
-    
 
     def _create_run_work_dir(self):
         """
@@ -510,7 +506,7 @@ class ZobovVFApt(ZobovVF):
         run_workdir.mkdir(parents=True, exist_ok=False)
 
         return run_workdir
-    
+
     def __del__(self):
         return super().__del__()
 
@@ -559,7 +555,9 @@ class ZobovVFApt(ZobovVF):
         # VOZSTEP =============================================================
         # Run voz1b1
         # Generate combinations based on the number of divisions
-        combinations = _wrap.generate_division_combinations(numdiv=self.number_of_divisions)
+        combinations = _wrap.generate_division_combinations(
+            numdiv=self.number_of_divisions
+        )
         for combination in combinations:
             _wrap.run_voz1b1_apptainer(
                 input_file_path=tracers_raw_file_path,
@@ -568,16 +566,16 @@ class ZobovVFApt(ZobovVF):
                 executable_name=Names.OUTPUT_VOZINIT,
                 number_of_divisions=self.number_of_divisions,
                 binary_division=combination,
-                voz1b1_dir_path=pathlib.Path(GetEnv.CACHE_PATH)/GetEnv.ZOBOV,
-                work_dir_path=self._full_run_workdir
+                voz1b1_dir_path=pathlib.Path(GetEnv.CACHE_PATH) / GetEnv.ZOBOV,
+                work_dir_path=self._full_run_workdir,
             )
-        
-        # VOZTIE ===============================================================
+
+        # VOZTIE ==============================================================
         _wrap.run_voztie_apptainer(
             number_of_divisions=self.number_of_divisions,
             executable_name=Names.OUTPUT_VOZINIT,
-            voztie_dir_path=pathlib.Path(GetEnv.CACHE_PATH)/GetEnv.ZOBOV,
-            work_dir_path=self._full_run_workdir
+            voztie_dir_path=pathlib.Path(GetEnv.CACHE_PATH) / GetEnv.ZOBOV,
+            work_dir_path=self._full_run_workdir,
         )
 
         # JOZOV ===============================================================

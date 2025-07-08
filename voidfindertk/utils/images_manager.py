@@ -1,19 +1,20 @@
-import requests
-import hashlib
 import binascii
-import os
+import hashlib
+import requests
 import subprocess
-
 from pathlib import Path
-from platformdirs import user_cache_dir
-from tqdm import tqdm
 
 import attr
+
+from platformdirs import user_cache_dir
+
+from tqdm import tqdm
 
 
 class EnvironmentABC:
     def run(self, exe, *args):
         raise NotImplementedError()
+
 
 # =============================================================================
 # PATHS
@@ -29,10 +30,13 @@ class GetEnv:
 
     @staticmethod
     def get_enviroment(finder_option):
-        return Apptainer.from_url(GetEnv.MAIN_URL + finder_option, finder_option)
+        return Apptainer.from_url(
+            GetEnv.MAIN_URL + finder_option, finder_option
+        )
+
     @staticmethod
     def check_sif(finder_option):
-        return (GetEnv.CACHE_PATH/finder_option).exists()
+        return (GetEnv.CACHE_PATH / finder_option).exists()
 
 
 ################
@@ -182,9 +186,9 @@ def _raw_fetch_into(url, writer):
         raise RuntimeError(f"Could not download from {url}")
 
 
-def _compute_file_sum(filename, hash=None):
-    if not hash:
-        hash = hashlib.sha256()
+def _compute_file_sum(filename, hash_=None):
+    if not hash_:
+        hash_ = hashlib.sha256()
 
     with open(filename, "rb") as file:
         while True:
@@ -193,9 +197,9 @@ def _compute_file_sum(filename, hash=None):
             if not data:
                 break
 
-            hash.update(data)
+            hash_.update(data)
 
-    return hash.digest()
+    return hash_.digest()
 
 
 def _get_sig(url):

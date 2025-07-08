@@ -25,12 +25,14 @@ import numpy as np
 # VSF
 # =============================================================================
 
-def log_binning_and_log_output(bins_arg='bins'):
+
+def log_binning_and_log_output(bins_arg="bins"):
     """
     Decorator to:
     - Convert the `bins` argument from linear to log-spaced bins.
     - Apply np.log10 to the function's output.
     """
+
     def decorator(func):
         @wraps(func)
         def wrapper(*args, **kwargs):
@@ -42,11 +44,19 @@ def log_binning_and_log_output(bins_arg='bins'):
                     min_bin = np.min(bins)
                     max_bin = np.max(bins)
                     num_bins = len(bins) - 1
-                    kwargs[bins_arg] = np.logspace(np.log10(min_bin), np.log10(max_bin), num_bins + 1)
+                    kwargs[bins_arg] = np.logspace(
+                        np.log10(min_bin), np.log10(max_bin), num_bins + 1
+                    )
                 elif isinstance(bins, int):
-                    kwargs[bins_arg] = np.logspace(np.log10(0.5), np.log10(np.max(kwargs['radius'])), bins + 1)
+                    kwargs[bins_arg] = np.logspace(
+                        np.log10(0.5),
+                        np.log10(np.max(kwargs["radius"])),
+                        bins + 1,
+                    )
             else:
-                raise ValueError(f"'{bins_arg}' argument must be provided as a keyword argument")
+                raise ValueError(
+                    f"'{bins_arg}' argument must be provided as a keyword argument"
+                )
 
             # Call the original function
             radius, counts = func(*args, **kwargs)
@@ -55,10 +65,11 @@ def log_binning_and_log_output(bins_arg='bins'):
             return np.log10(radius.value), np.log10(counts)
 
         return wrapper
+
     return decorator
 
 
-@log_binning_and_log_output(bins_arg='bins')
+@log_binning_and_log_output(bins_arg="bins")
 def simple_vsf(
     *,
     radius,
@@ -77,13 +88,12 @@ def simple_vsf(
     # Mid values of the histogram
     mids = 0.5 * (bin_edges[:-1] + bin_edges[1:])
     # Differential number density
-    n = counts/(vol*np.diff(bin_edges))
+    n = counts / (vol * np.diff(bin_edges))
 
     # Remove bins with empty counts
-    index = np.where(n>0)[0]
+    index = np.where(n > 0)[0]
 
-
-    return mids[index]*unit, n[index]
+    return mids[index] * unit, n[index]
 
 
 def void_size_function(

@@ -206,9 +206,8 @@ class VoidPlotter(accabc.AccessorABC):
     #     return ax
 
     # vsf = void_size_function
-        
-    def void_size_function(self, bins, ax=None, **plot_kws):
 
+    def void_size_function(self, bins, ax=None, **plot_kws):
 
         # if no axis get the default
         ax = plt.gca() if ax is None else ax
@@ -220,9 +219,7 @@ class VoidPlotter(accabc.AccessorABC):
         plot_kws.setdefault("label", "Void Size Function")
         sns.lineplot(x=x, y=y, ax=ax, **plot_kws)
 
-        ax.set_xlabel(
-            r"$log_{10}(R)$" f"$R \\text{{in}}\\ h^{{-1}}$"
-        )
+        ax.set_xlabel(r"$log_{10}(R)$" f"$R \\text{{in}}\\ h^{{-1}}$")
         ax.set_ylabel(r"$\frac{1}{V} \frac{dN_v}{dlnR_v}$")
 
         ax.set_title(f"Void Size Function\n")

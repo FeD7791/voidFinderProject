@@ -50,7 +50,6 @@ def test_vfinderabc(mkbox):
     with tempfile.TemporaryDirectory() as tempdir:
         finder2 = TestVFinder(workdir=tempdir)
 
-
     # no copy
     voids = finder.find(box, box_copy=False, to_pickle=False)
     assert voids.method == "TestVFinder"

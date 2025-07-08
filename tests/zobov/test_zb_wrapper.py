@@ -9,14 +9,121 @@
 # =============================================================================
 # IMPORTS
 # =============================================================================
-
+import shutil
 import ctypes
 import os
 import pathlib
 from unittest import mock
+import tempfile
 
+import pytest
 
+from voidfindertk.utils.images_manager import GetEnv
 from voidfindertk.zobov import _zb_wrapper
+
+# =============================================================================
+# TESTS APPTAINER
+# =============================================================================
+executables_path = pathlib.Path(GetEnv.CACHE_PATH) / GetEnv.ZOBOV
+
+
+@pytest.mark.skipif(
+    not shutil.which("apptainer") or not executables_path.exists(),
+    reason="Zobov SIF image not found, skipping test.",
+)
+def test_run_zobov_pipeline_in_apptainer(mkbox):
+    """Test the apptainer run voztie apptainer interface.
+    Test the output of zobov1.2 vozinit.
+
+    Condition: Should have apptainer and the zobov1.2 image.
+    """
+
+    path_to_current_file = pathlib.Path(os.path.abspath(__file__))
+    box = mkbox()
+    zobov_params = {
+        "buffer_size": 0.8,
+        "box_size": box.size(),
+        "number_of_divisions": 2,
+        "density_threshold": 0.2,
+        "vozinit_exe": "output_vozinit",
+        "particles_in_zones": "part_in_zone",
+        "zones_in_void": "zones_in_void",
+        "output_jozov": "output_txt",
+    }
+    # A normal run should output the following files:
+    output_files = [
+        "zones_in_void.dat",
+        "out.txt",
+        "adjoutput_vozinit.dat",
+        "part.output_vozinit.00.00.01",
+        "scroutput_vozinit",
+        "voloutput_vozinit.dat",
+        "part.output_vozinit.01.01.01",
+        "part.output_vozinit.01.00.01",
+        "part.output_vozinit.00.00.00",
+        "part.output_vozinit.01.01.00",
+        "output_txt.dat",
+        "part_in_zone.dat",
+        "part.output_vozinit.00.01.01",
+        "part.output_vozinit.01.00.00",
+        "out.raw",
+        "part.output_vozinit.00.01.00",
+    ]
+
+    output_list = []
+
+    with tempfile.TemporaryDirectory() as dir:
+        path_dir = pathlib.Path(os.path.abspath(dir))
+        _zb_wrapper.write_input(
+            box=box,
+            path_executable=path_to_current_file.parent.parent.parent
+            / "voidfindertk/zobov/zobov_loader.so",
+            raw_file_path=path_dir / "out.raw",
+            txt_file_path=path_dir / "out.txt",
+        )
+
+        _zb_wrapper.run_vozinit_apptainer(
+            vozinit_dir_path=executables_path,
+            input_file_path=path_dir / "out.raw",
+            buffer_size=zobov_params["buffer_size"],
+            box_size=zobov_params["box_size"],
+            number_of_divisions=zobov_params["number_of_divisions"],
+            executable_name=zobov_params["vozinit_exe"],
+            work_dir_path=dir,
+        )
+
+        combinations = _zb_wrapper.generate_division_combinations(
+            numdiv=zobov_params["number_of_divisions"]
+        )
+        for combination in combinations:
+            _zb_wrapper.run_voz1b1_apptainer(
+                input_file_path=path_dir / "out.raw",
+                buffer_size=zobov_params["buffer_size"],
+                box_size=zobov_params["box_size"],
+                executable_name=zobov_params["vozinit_exe"],
+                number_of_divisions=zobov_params["number_of_divisions"],
+                binary_division=combination,
+                voz1b1_dir_path=executables_path,
+                work_dir_path=dir,
+            )
+        _zb_wrapper.run_voztie_apptainer(
+            number_of_divisions=zobov_params["number_of_divisions"],
+            executable_name=zobov_params["vozinit_exe"],
+            voztie_dir_path=executables_path,
+            work_dir_path=dir,
+        )
+        _zb_wrapper.run_jozov_apptainer(
+            jozov_dir_path=executables_path,
+            executable_name=zobov_params["vozinit_exe"],
+            output_name_particles_in_zones=zobov_params["particles_in_zones"],
+            output_name_zones_in_void=zobov_params["zones_in_void"],
+            output_name_text_file=zobov_params["output_jozov"],
+            density_threshold=zobov_params["density_threshold"],
+            work_dir_path=dir,
+        )
+        output_list = os.listdir(path_dir)
+    assert sorted(output_list) == sorted(output_files)
+
 
 # =============================================================================
 # TESTS
