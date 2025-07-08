@@ -34,7 +34,7 @@ path_to_current_file = pathlib.Path(os.path.abspath(__file__))
     reason="Popcorn SIF image not found, skipping test.",
 )
 def test_popcorn_pipeline_apptainer(mkbox):
-    box = mkbox(size=200, coordinates_scale=100)
+
 
     params = {
         "shot_noise_threshold": 15,
@@ -64,7 +64,7 @@ def test_popcorn_pipeline_apptainer(mkbox):
         )
 
     with tempfile.TemporaryDirectory() as tempdir:
-        dir = pathlib.Path(os.path.abspath(tempdir))
+        dir_ = pathlib.Path(os.path.abspath(tempdir))
 
         _pc_wrapper.read_and_modify_config(
             config_file_path=mock_dir / FileNames.CONFIG,
@@ -77,7 +77,7 @@ def test_popcorn_pipeline_apptainer(mkbox):
         _pc_wrapper.popcorn_void_finder_apptainer(
             bin_path=executables_path,
             conf_file_path=mock_dir / FileNames.CONFIG,
-            work_dir_path=dir,
+            work_dir_path=dir_,
             omp_threads=None,
             num_procs=None,
         )
@@ -86,7 +86,7 @@ def test_popcorn_pipeline_apptainer(mkbox):
         _pc_wrapper.popcorn_void_finder_apptainer(
             bin_path=executables_path,
             conf_file_path=mock_dir / FileNames.CONFIG,
-            work_dir_path=dir,
+            work_dir_path=dir_,
             omp_threads=4,
             num_procs=4,
         )
@@ -94,18 +94,18 @@ def test_popcorn_pipeline_apptainer(mkbox):
         _pc_wrapper.compute_intersects_apptainer(
             bin_path=executables_path,
             conf_file_path=mock_dir / FileNames.CONFIG,
-            work_dir_path=dir,
+            work_dir_path=dir_,
         )
 
         _pc_wrapper.clean_duplicates_apptainer(
             bin_path=executables_path,
             conf_file_path=mock_dir / FileNames.CONFIG,
-            work_dir_path=dir,
+            work_dir_path=dir_,
         )
         import ipdb
 
         ipdb.set_trace()
-        output_files = os.listdir(dir)
+        output_files = os.listdir(dir_)
     assert sorted(output_files) == sorted(expected_files)
 
 

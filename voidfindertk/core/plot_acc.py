@@ -219,10 +219,10 @@ class VoidPlotter(accabc.AccessorABC):
         plot_kws.setdefault("label", "Void Size Function")
         sns.lineplot(x=x, y=y, ax=ax, **plot_kws)
 
-        ax.set_xlabel(r"$log_{10}(R)$" f"$R \\text{{in}}\\ h^{{-1}}$")
+        ax.set_xlabel(r"$log_{10}(R)$" r"$R \\text{{in}}\\ h^{{-1}}$")
         ax.set_ylabel(r"$\frac{1}{V} \frac{dN_v}{dlnR_v}$")
 
-        ax.set_title(f"Void Size Function\n")
+        ax.set_title("Void Size Function\n")
 
         ax.grid(True)
 
@@ -243,11 +243,11 @@ class VGCFEstimatorPlotter(accabc.AccessorABC):
         # var = xi_.var
         mu_bin, s_bin = stats.bins
         # Build Mesh
-        X, Y = np.meshgrid(mu_bin, s_bin)
+        x, y = np.meshgrid(mu_bin, s_bin)
 
         # Plot begginig
         ax = plt.gca() if ax is None else ax
-        mesh = ax.pcolormesh(X, Y, xi.T, cmap="RdBu_r", shading="auto")
+        mesh = ax.pcolormesh(x, y, xi.T, cmap="RdBu_r", shading="auto")
         plt.colorbar(mesh, label=r"$\xi(s, \mu)$")
         ax.set_xlabel(r"$\mu$")
         ax.set_ylabel(r"$s$")
@@ -306,10 +306,10 @@ class VGCFEstimatorPlotter(accabc.AccessorABC):
         sigma_full = np.concatenate([-sigma_mids[::-1], sigma_mids])
         pi_full = np.concatenate([-pi_mids[::-1], pi_mids])
         # Mesh for plotting
-        X, Y = np.meshgrid(sigma_full, pi_full)
+        x, y = np.meshgrid(sigma_full, pi_full)
         # Plot Begginig
         ax = plt.gca() if ax is None else ax
-        mesh = ax.pcolormesh(X, Y, xi_full, cmap="RdBu_r", shading="nearest")
+        mesh = ax.pcolormesh(x, y, xi_full, cmap="RdBu_r", shading="nearest")
         plt.colorbar(mesh, label=r"$\xi(\pi, \sigma)$")
         ax.set_xlabel(r"$\sigma$")
         ax.set_ylabel(r"$\pi$")
@@ -428,12 +428,11 @@ class VelocityProfilePlotter:
         ax.scatter(self._v_vdensprof.radius.value, mean)
         ax.errorbar(self._v_vdensprof.radius.value, mean, yerr=std)
         ax.set_xlabel("radius")
-        # ax.set_ylabel(r"$\overline{v}$" f" in {self._v_vdensprof.radius.unit}")
         ax.set_ylabel(r"$\overline{v}$ in km/s")
         ax.grid(True)
         return ax
 
-    def mean_diff_velocity(self):
+    def mean_diff_velocity(self, ax=None):
         ax = plt.gca() if ax is None else ax
         mean, error = self._v_vdensprof.mean_diff_velocity()
         ax.errorbar(
@@ -442,7 +441,6 @@ class VelocityProfilePlotter:
             yerr=error,
             label="Mean Velocity Profile",
         )
-
         ax.legend()
         ax.grid(True)
         return ax
