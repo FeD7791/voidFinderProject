@@ -20,10 +20,9 @@ void finder."""
 # IMPORTS
 # =============================================================================
 import datetime
+import pathlib
 import random
 import string
-import pathlib
-
 import attr
 
 import numpy as np
@@ -111,7 +110,7 @@ class SVFPopCorn(VoidFinderABC):
     box.mass_cutoff(mass_threshold=<threshold>).
     """
 
-    _auxfiles = attr.field(default="true", alias="auxfiles")  # AUXILIARY FILES
+    _auxfiles = attr.field(default="true", alias="auxfiles") # AUXILIARY FILES
     # INPUT PARAMETERS
     _boxsize = attr.field(default=1000.0, alias="boxsize")
     _densth = attr.field(default=-0.9, alias="densth")
@@ -134,7 +133,8 @@ class SVFPopCorn(VoidFinderABC):
         # xor Logic
         if (self.num_procs is None) != (self.omp_threads is None):
             raise ValueError(
-                "Both num_procs, omp_threads suld be None [Run without MPI/Openmp] or int [Run with MPI/Openmp]"
+                "Both num_procs, omp_threads suld be None [Run without \
+                MPI/Openmp] or int [Run with MPI/Openmp]"
             )
 
         # Use postinit of abc to set workdir
@@ -363,7 +363,9 @@ class SVFPopcornAPT(SVFPopCorn):
     Notes
     -----
     MASSMIN popcorns parameter in vars.conf file is always set to zero when
-    using this interface. This way all the masses in the input file are considered.
+    using this interface. This way all the masses in the input file are
+    considered.
+    
     In order to constrain the mass of the input please use the box method:
     box.mass_cutoff(mass_threshold=<threshold>).
     """

@@ -9,14 +9,17 @@
 # =============================================================================
 # IMPORTS
 # =============================================================================
-import shutil
+
 import ctypes
 import os
 import pathlib
-from unittest import mock
+import shutil
 import tempfile
+from unittest import mock
+
 
 import pytest
+
 
 from voidfindertk.utils.images_manager import GetEnv
 from voidfindertk.zobov import _zb_wrapper
@@ -72,8 +75,8 @@ def test_run_zobov_pipeline_in_apptainer(mkbox):
 
     output_list = []
 
-    with tempfile.TemporaryDirectory() as dir:
-        path_dir = pathlib.Path(os.path.abspath(dir))
+    with tempfile.TemporaryDirectory() as dir_:
+        path_dir = pathlib.Path(os.path.abspath(dir_))
         _zb_wrapper.write_input(
             box=box,
             path_executable=path_to_current_file.parent.parent.parent
@@ -89,7 +92,7 @@ def test_run_zobov_pipeline_in_apptainer(mkbox):
             box_size=zobov_params["box_size"],
             number_of_divisions=zobov_params["number_of_divisions"],
             executable_name=zobov_params["vozinit_exe"],
-            work_dir_path=dir,
+            work_dir_path=dir_,
         )
 
         combinations = _zb_wrapper.generate_division_combinations(
@@ -104,13 +107,13 @@ def test_run_zobov_pipeline_in_apptainer(mkbox):
                 number_of_divisions=zobov_params["number_of_divisions"],
                 binary_division=combination,
                 voz1b1_dir_path=executables_path,
-                work_dir_path=dir,
+                work_dir_path=dir_,
             )
         _zb_wrapper.run_voztie_apptainer(
             number_of_divisions=zobov_params["number_of_divisions"],
             executable_name=zobov_params["vozinit_exe"],
             voztie_dir_path=executables_path,
-            work_dir_path=dir,
+            work_dir_path=dir_,
         )
         _zb_wrapper.run_jozov_apptainer(
             jozov_dir_path=executables_path,
@@ -119,7 +122,7 @@ def test_run_zobov_pipeline_in_apptainer(mkbox):
             output_name_zones_in_void=zobov_params["zones_in_void"],
             output_name_text_file=zobov_params["output_jozov"],
             density_threshold=zobov_params["density_threshold"],
-            work_dir_path=dir,
+            work_dir_path=dir_,
         )
         output_list = os.listdir(path_dir)
     assert sorted(output_list) == sorted(output_files)

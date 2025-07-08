@@ -12,10 +12,6 @@
 
 """Void-Galaxy Correlation Function Module."""
 
-## TO DO:
-# FIX JACKKNIFE SINCE I HAVE A WRONG FORMULAE ; EACH BATCH REMOVES K ELEMENTS NOT 1 (COMPARE WITH DENS OR VELOCITY)
-# NORMALIZATION FOR MULTIPLES
-
 # =============================================================================
 # IMPORTS
 # =============================================================================
@@ -304,9 +300,9 @@ class Estimator(ABC):
     def _estimator(self):
         pass
 
-    # =============================================================================
-    # Properties
-    # =============================================================================
+# =============================================================================
+# Properties
+# =============================================================================
     @property
     def mu_s_bins(self):
         return self.mu_s_bins
@@ -356,9 +352,9 @@ class Estimator(ABC):
         xi, variance, bins = self._estimator()
         return SimpleNamespace(xi=xi, var=variance, bins=[bins[0], bins[1]])
 
-    # =============================================================================
-    # Setters
-    # =============================================================================
+# =============================================================================
+# Setters
+# =============================================================================
     @mapping.setter
     def mapping(self, mapping_val):
         self._mapping = mapping_val
@@ -383,9 +379,9 @@ class Estimator(ABC):
     def beta_bins(self, beta):
         self._beta_bins = beta
 
-    # =============================================================================
-    # METHODS
-    # =============================================================================
+# =============================================================================
+# METHODS
+# =============================================================================
     def xi_s_multipoles(self, n):
         stats = self.statistics_
         bins = stats.bins
@@ -418,13 +414,15 @@ class Estimator(ABC):
             )
             if xy is not None
         }
-        # We will have for each kind of count that is not none, a list of 2d arrays in the desired coordinates
+        # We will have for each kind of count that is not none, a list of 2d
+        # arrays in the desired coordinates
         # A xy_counts_ is a list of (N,3) arrays
         return maps_
 
     # PERFORM ONE OF THIS FORE EACH MAPPED VALUE
     def _perform_histogram2d(self, xy_alpha_beta_counts):
-        # each xy_alpha_beta_counts has a list of (N,2) arrays (alpha, beta): (mu,s) or (sigma, pi)
+        # each xy_alpha_beta_counts has a list of (N,2) arrays (alpha, beta):
+        # (mu,s) or (sigma, pi)
         # Here N = number of voids
         """Calculates histogram2d for a given void
         Parameters
@@ -691,7 +689,8 @@ def _block_jackknife(var_: list, n_blocks: int):
     # 6)Flatten mean and each block (Generate B 1d arrays of abin+bbin long)
     blocks_reshaped = np.reshape(theta_blocks, (n_blocks, -1))
 
-    # Finally calculate matrix for variance, this should be  abin+bbin x abin+bbin
+    # Finally calculate matrix for variance, this should be  abin+bbin x
+    # abin+bbin
     matrix = blocks_reshaped.T @ blocks_reshaped
     # Multiply by factor to get the final covariance
     covariance = var_factor * matrix

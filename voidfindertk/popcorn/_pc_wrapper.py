@@ -73,7 +73,8 @@ def popcorn_void_finder(
         env["OMP_NUM_THREADS"] = str(omp_threads)
 
         print(
-            f"Running with MPI: {num_procs} processes and {omp_threads} threads per process"
+            f"Running with MPI: {num_procs} processes and {omp_threads} \
+            threads per process"
         )
 
         mpirun(
@@ -242,7 +243,8 @@ def popcorn_void_finder_apptainer(
         env["OMP_NUM_THREADS"] = str(omp_threads)
 
         print(
-            f"Running with MPI: {num_procs} processes and {omp_threads} threads per process"
+            f"Running with MPI: {num_procs} processes and {omp_threads} \
+            threads per process"
         )
 
         apptainer.exec(

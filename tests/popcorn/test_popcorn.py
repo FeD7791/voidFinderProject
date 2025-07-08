@@ -15,9 +15,10 @@
 # =============================================================================
 # IMPORTS
 # =============================================================================
+
+import pathlib
 import shutil
 import tempfile
-import pathlib
 from unittest import mock
 
 

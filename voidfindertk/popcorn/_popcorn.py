@@ -19,15 +19,15 @@ void finder."""
 import datetime
 import random
 import string
-import pathlib
+
 
 import attr
 
 import numpy as np
 
 from . import _pc_postprocessing, _pc_wrapper
-from ..svf_popcorn import FileNames, Paths, SVFPopCorn, SVFPopcornAPT
 from ..core.voids import Voids
+from ..svf_popcorn import FileNames, SVFPopCorn, SVFPopcornAPT
 
 
 # =============================================================================

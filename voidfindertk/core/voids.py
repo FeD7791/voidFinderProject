@@ -15,7 +15,6 @@
 # IMPORTS
 # =============================================================================
 import pickle
-import warnings
 
 import attrs
 
@@ -25,10 +24,10 @@ from . import center_finder
 from . import plot_acc, vsf
 from . import radius_finder
 from .box import Box
-from ..core import cleaners
-from ..core import vgcf
 from . import density_profile
 from . import velocity_profile
+from ..core import cleaners
+from ..core import vgcf
 from ..utils import Bunch, box_to_grid
 
 
