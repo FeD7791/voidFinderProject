@@ -53,6 +53,14 @@ jobs:
             sudo apt install -y ./apptainer_${VERSION}_amd64.deb
           fi
 
+      - name: Install wget
+        run: sudo apt-get update && sudo apt-get install -y wget
+
+      - name: Download sif images.
+        run: |
+          wget https://iate.oac.uncor.edu/~aschachner/vft-images/vft-1.0-popcorn.sif
+          wget https://iate.oac.uncor.edu/~aschachner/vft-images/vft-1.0-zobov.sif
+
       - name: Run tox
         run: tox  # Run tox with the environments from tox.ini
 

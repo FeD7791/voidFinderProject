@@ -1,12 +1,13 @@
 import binascii
 import hashlib
-import requests
 import subprocess
 from pathlib import Path
 
 import attr
 
 from platformdirs import user_cache_dir
+
+import requests
 
 from tqdm import tqdm
 
@@ -70,7 +71,7 @@ class Apptainer(EnvironmentABC):
 
     @staticmethod
     def from_url(url, path):
-        # Si yo uso esto, doy un path, y me inicializa un Apptainer con stored_path
+
         stored_path = get_or_fetch_from(path, url, post_sig_check=True)
         return Apptainer(stored_path)
 

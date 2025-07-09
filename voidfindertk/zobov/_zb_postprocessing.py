@@ -22,6 +22,10 @@ import struct
 
 import numpy as np
 
+import pandas as pd
+
+from voidfindertk.utils import periodicity
+
 
 # =============================================================================
 # FILE PARSERS
@@ -163,43 +167,15 @@ def _get_zones_in_void(zones_in_void_file_path):
 
 
 def get_tracers_in_voids(
-    *, properties_dataframe, tracers_in_zones_path, zones_in_void_path
+    *, tracers_in_zones_path, zones_in_void_path, jozov_output_path
 ):
-    """
-    Adds tracer information about indexes of tracers inside each void.
 
-    Parameters
-    ----------
-    properties_dataframe : pandas.DataFrame
-        A DataFrame containing properties of different voids or zones. This
-        DataFrame is obtained from the zobov output txt file with void proper-
-        ties.
-
-    tracers_in_zones_path : str
-        Path to the file that contains tracers in zones data.
-
-    zones_in_void_path : str
-        Path to the file that defines zones associated with each void.
-
-    Returns
-    -------
-    tuple
-        A tuple containing:
-        - properties_dataframe : pandas.DataFrame
-            The updated DataFrame with one additional column:
-            - 'Tracers_in_void': A column containing the combined tracers for
-            each void.
-        - tinv : list of numpy.ndarray
-            A list of arrays, where each array contains the indices of tracers
-            associated with each void. The list is sorted by the ascending or-
-            der of void indices.
-
-    Notes
-    -----
-    Indexes of tracers goes from [0,N] in zobov, so there is a direct mapping
-    with the box object.
-
-    """
+    # Get properties as dataframe
+    properties_dataframe = pd.read_csv(
+        jozov_output_path,
+        delim_whitespace=True,
+        header=1,
+    )
     # Get the tracers in zones from the parsed file
     # tracers_in_zones is a dict where each key is CoreParticle index value.
     # keys is sorted in ascending order of CoreParticle values.
@@ -360,7 +336,13 @@ def _get_tracers_xyz(*, box):
     return xyz_arr
 
 
-def _calculate_barycentre(*, tracers_xyz, tracers, tracer_volumes):
+def _calculate_barycentre(
+        *,
+        tracers_xyz,
+        index_tracers,
+        tracer_volumes,
+        box_lenght
+        ):
     """
     Calucates the barycentre of a single void.
 
@@ -373,10 +355,14 @@ def _calculate_barycentre(*, tracers_xyz, tracers, tracer_volumes):
     ----------
     tracers_xyz : numpy.array
         Array of [x,y,z] tracers positions
-    tracers : list
+    index_tracers : list
         List of indexes of each tracer that belongs to a particular void.
     tracer_volumes : numpy.array
         Array [v1,v2,v3...] of voronoi cell volumes of each particle.
+    core_particle_index : int
+        Index of the core particle.
+    box_lenght : float
+        Box lenght used to manage periodicity.
 
     Returns
     -------
@@ -385,10 +371,15 @@ def _calculate_barycentre(*, tracers_xyz, tracers, tracer_volumes):
 
 
     """
-    tracer_volumes = tracer_volumes[tracers]
-    arr = tracers_xyz[tracers]
-    center = np.average(arr, weights=tracer_volumes, axis=0)
-    return center
+    # Get tracer volumes
+    tracer_volumes = tracer_volumes[index_tracers]
+
+    # Get xyz positions of tracers within voids
+    arr = tracers_xyz[index_tracers]
+
+    # Apply min image convention
+    barycener = periodicity.find_barycenter(arr=arr, box_length=box_lenght, weights=tracer_volumes, ref=None)
+    return barycener
 
 
 def _centers_barycentre_method(
@@ -421,8 +412,9 @@ def _centers_barycentre_method(
     for tracers_in_void in tracers_in_voids:
         center = _calculate_barycentre(
             tracers_xyz=tracers_xyz,
-            tracers=tracers_in_void,
+            index_tracers=tracers_in_void,
             tracer_volumes=tracer_volumes,
+            box_lenght=box.size()
         )
         centers.append(center)
     centers = np.array(centers)

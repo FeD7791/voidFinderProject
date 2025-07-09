@@ -41,8 +41,6 @@ def load_from_pickle(filename):
         return pickle.load(f)
 
 
-
-
 def read_table(path_or_buffer, **kwargs):
     """Input reader.
 

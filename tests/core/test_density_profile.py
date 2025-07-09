@@ -9,7 +9,7 @@ def test_plot_cov_matrix(generic_void_builder):
     max_rad = 80
     bins0 = 50
     void = generic_void_builder(rad=30)
-    vdp = density_profile.VoidsDensityProfile.from_normalized_distance_counts(
+    vdp = density_profile.VoidsDensityProfile.initialize_vdp(
         box=void.box,
         bins=bins0,
         centers=void.centers,
@@ -25,7 +25,7 @@ def test_vol_norm(generic_void_builder):
     max_rad = 80
     bins0 = 50
     void = generic_void_builder(rad=30)
-    vdp = density_profile.VoidsDensityProfile.from_normalized_distance_counts(
+    vdp = density_profile.VoidsDensityProfile.initialize_vdp(
         box=void.box,
         bins=bins0,
         centers=void.centers,
@@ -45,7 +45,7 @@ def test_density_profile(generic_void_builder):
     bins1 = np.linspace(0, max_rad, 50)
     len_bin1_edges = len(bins1) - 1
     void = generic_void_builder(rad=30)
-    vdp = density_profile.VoidsDensityProfile.from_normalized_distance_counts(
+    vdp = density_profile.VoidsDensityProfile.initialize_vdp(
         box=void.box,
         bins=bins0,
         centers=void.centers,
@@ -54,7 +54,7 @@ def test_density_profile(generic_void_builder):
         n_batches=5,
     )
 
-    vdp1 = density_profile.VoidsDensityProfile.from_normalized_distance_counts(
+    vdp1 = density_profile.VoidsDensityProfile.initialize_vdp(
         box=void.box,
         bins=bins1,
         centers=void.centers,
@@ -122,7 +122,7 @@ def test_setters(generic_void_builder):
     max_rad = 80
     bins = 50
     void = generic_void_builder(rad=30)
-    vdp = density_profile.VoidsDensityProfile.from_normalized_distance_counts(
+    vdp = density_profile.VoidsDensityProfile.initialize_vdp(
         box=void.box,
         bins=bins,
         centers=void.centers,

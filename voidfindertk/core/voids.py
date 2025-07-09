@@ -15,21 +15,28 @@
 # IMPORTS
 # =============================================================================
 import pickle
+import types
 
 import attrs
 
 import numpy as np
 
 from . import center_finder
+from . import density_profile
 from . import plot_acc, vsf
 from . import radius_finder
-from .box import Box
-from . import density_profile
 from . import velocity_profile
+from .box import Box
 from ..core import cleaners
 from ..core import vgcf
 from ..utils import Bunch, box_to_grid
 
+def _centers_converter(centers):
+    if isinstance(centers, types.SimpleNamespace):
+        centers_ = centers
+    else:
+        centers_ = np.array(centers)
+    return centers_
 
 @attrs.define(frozen=True, repr=False)
 class Voids:
@@ -62,7 +69,7 @@ class Voids:
 
     # if end with "_" is calculated
     tracers_in_voids_: tuple = attrs.field(converter=tuple)
-    centers_: np.ndarray = attrs.field(converter=np.array)
+    centers_: np.ndarray = attrs.field(converter=_centers_converter)
     extra_: Bunch = attrs.field(converter=lambda e: Bunch("extra", e))
 
     # plot accessor
@@ -433,15 +440,20 @@ class Voids:
         weights=False,
         box_randoms=None,
         estimator="classic",
+        select_centers=None
     ):
+        if select_centers is not None:
+            centers = select_centers
+        else:
+            centers = self.centers_
         # Weight for void radius?
         if not weights:
-            weights = np.ones(len(self.centers_))
+            weights = np.ones(len(centers))
         else:
             weights = self.extra_.radius
 
         return vgcf.vgcf_statistic(
-            centers=self.centers_,
+            centers=centers,
             box=self.box,
             max_rad=max_rad / np.max(weights),  # Void radius Normalization
             box_randoms=box_randoms,
@@ -474,7 +486,7 @@ class Voids:
         if normalize:
             weights = self.extra_.radius
 
-        density_ = density_profile.VoidsDensityProfile.from_normalized_distance_counts(
+        density_ = density_profile.VoidsDensityProfile.initialize_vdp(
             box=self.box,
             centers=self.centers,
             max_rad=max_rad,
