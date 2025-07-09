@@ -35,6 +35,9 @@ from scipy.special import legendre
 from . import plot_acc
 
 
+from voidfindertk.utils import periodicity
+
+
 # =============================================================================
 # FUNCTIONS
 # =============================================================================
@@ -87,10 +90,6 @@ def _get_grispy_grid(xyz, **grispy_kwargs):
     return grid
 
 
-def _min_image_convention(arr, l):
-    return arr - l * np.round(arr / l)
-
-
 def _grispy_counter(max_rad, box, centers, weights, **grispy_kwargs):
 
     # Validators:
@@ -113,18 +112,30 @@ def _grispy_counter(max_rad, box, centers, weights, **grispy_kwargs):
     # Compute distances from void
     # Given a set of id of box within a void, calculate the distance from
     # that tracer to that void center.
-    xyz_center_tracer = [
-        _min_image_convention(arr=xyz[id] - center, l=box_size)
-        for id, center in zip(bubble_ind, centers)
-    ]
+    xyz_center_tracer = []
+    for id_, center in zip(bubble_ind, centers):
+        c_coordinates = periodicity.min_image_convention(
+            arr=xyz[id_],
+            box_length=box_size,
+            ref=center
+            )
+        
+        # Clean [0,0,0] values. This values are obtained when ref=center
+        # is one of the tracers
+
+        c_ = c_coordinates - center
+        mask = ~np.all(c_ == 0, axis=1)
+        xyz_center_tracer.append(c_[mask])
     # In this step we will normalize the distances to the weights
     # This weights could be for example the radius of a void
     # The number of weight should be the same number as voids and centers
+
     normalized_distances = [
         dist / w for dist, w in zip(xyz_center_tracer, weights)
     ]
     # You will then be returning (x,y,z) vectors that go from the center
     # of the void to each tracer within it
+
     return normalized_distances
 
 
@@ -196,6 +207,7 @@ class MuS(Mapping):
             np.abs(xyz.T[2] / np.linalg.norm(xyz, axis=1))
             for xyz in self.normalized_distance_vectors
         ]
+
         return cos_mu
 
     def _beta_mapping(self):
@@ -204,6 +216,7 @@ class MuS(Mapping):
             np.linalg.norm(xyz, axis=1)
             for xyz in self.normalized_distance_vectors
         ]
+
         return s
 
     def __repr__(self):
@@ -244,8 +257,8 @@ def selector(value):
 class Estimator(ABC):
     # For statistics also inputs
     n_batches = attrs.field(default=1)
-    mu_s_bins = attrs.field(default=None)
-    sigma_pi_bins = attrs.field(default=None)
+    _mu_s_bins = attrs.field(default=None)
+    _sigma_pi_bins = attrs.field(default=None)
     # input values (Read Only)
     _mapping = attrs.field(
         default="mu_s", converter=selector, repr=False
@@ -305,11 +318,11 @@ class Estimator(ABC):
 # =============================================================================
     @property
     def mu_s_bins(self):
-        return self.mu_s_bins
+        return self._mu_s_bins
 
     @property
     def sigma_pi_bins(self):
-        return self.sigma_pi_bins
+        return self._sigma_pi_bins
 
     @property
     def alpha_bins(self):
@@ -398,6 +411,7 @@ class Estimator(ABC):
         2. Build a list of 2D histograms, this list should be lenght equal to
         the number of batches.
         """
+
         # 1. Step
         maps_ = {
             label: MappingContext(

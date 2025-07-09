@@ -55,7 +55,8 @@ def log_binning_and_log_output(bins_arg="bins"):
                     )
             else:
                 raise ValueError(
-                    f"'{bins_arg}' argument must be provided as a keyword argument"
+                    f"'{bins_arg}' argument must be provided as a keyword \
+                        argument"
                 )
 
             # Call the original function

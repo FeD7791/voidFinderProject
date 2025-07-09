@@ -16,10 +16,9 @@ utilities."""
 # =============================================================================
 # IMPORTS
 # =============================================================================
-
-from configparser import ConfigParser
 import os
 import pathlib
+from configparser import ConfigParser
 
 import numpy as np
 

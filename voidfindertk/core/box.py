@@ -170,9 +170,7 @@ class Box:
         -------
             int : Lenght of box.
         """
-        return math.ceil(np.max(self.z.value)) - math.floor(
-            np.min(self.z.value)
-        )
+        return self.max_ - self.min_
 
     @property
     def min_(self):

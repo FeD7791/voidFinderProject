@@ -169,7 +169,7 @@ class VoidsDensityProfile:
         self._compute_profile()
 
     @classmethod
-    def from_normalized_distance_counts(
+    def initialize_vdp(
         cls, box, centers, max_rad, weights, bins, n_batches, **grispy_kwargs
     ):
 

@@ -22,6 +22,7 @@ import os
 import pathlib
 import random
 import string
+import types
 
 
 import attr
@@ -157,13 +158,7 @@ class ZobovVF(VoidFinderABC):
         False).
     dtype : numpy.dtype, optional
         Data type used for computations (default is np.float32).
-    center_method : str {"barycentre", "core_particle"}, default="barycentre".
-        Selects the kind of center to be asociated to the final output. If
-        barycentre is selected, (x,y,z) coordinates of centers will be
-        asociated to centers gotten from the weighted sum of the volumes of
-        voronoi cells asociated to a void. If core_particle is selected then
-        the centers (x,y,z) coordinates will be asociated to the positions of
-        the core particles in the watershed density algorythm.
+
 
 
     Methods
@@ -204,7 +199,7 @@ class ZobovVF(VoidFinderABC):
     _density_threshold = attr.field(default=0.2, alias="density_threshold")
     _zobov_path = attr.field(default=None, alias="zobov_path")
     _dtype = attr.field(default=np.float32, alias="dtype")
-    _center_method = attr.field(default="barycentre", alias="center_method")
+
 
     def __attrs_post_init__(self):
         """Post init Method."""
@@ -213,8 +208,6 @@ class ZobovVF(VoidFinderABC):
         # Use postinit of abc to set workdir
         super().__attrs_post_init__()
 
-        if self._center_method not in ["barycentre", "core_particle"]:
-            raise ValueError("This is not a valid center_method")
 
     # PROPERTIES ==============================================================
     @property
@@ -247,10 +240,6 @@ class ZobovVF(VoidFinderABC):
         """Return the data type used for computations."""
         return self._dtype
 
-    @property
-    def center_method(self):
-        """Return the centre calculation method."""
-        return self._center_method
 
     # INTERNAL ================================================================
 
@@ -339,42 +328,10 @@ class ZobovVF(VoidFinderABC):
         }
 
     def build_voids(self, model_find_parameters):
-        """
-        Build the final Voids object using specified model parameters.
 
-        This method is used to build the final object Voids (see Voids class
-        in this module). Each step will specify a mandatory attribute or
-        method of the Voids class.
-
-        Parameters
-        ----------
-        model_find_parameters : dict
-            The dictionary holds some relevant properties from the
-            model_find method (see model_find method within this class).
-            These properties are needed to run this module:
-            - run_work_dir: Directory path where the current run is
-            performed.
-            - box: Box object (see Box in box module) with the tracers
-            information.
-
-        Returns
-        -------
-        tuple
-            A tuple containing:
-            - tracers_in_voids: List of particles in each void.
-            - centers: Coordinates of the centers of the voids.
-            - extra: Dictionary with additional properties about the voids.
-        """
-        # Center Method:
-        center_method = self._center_method
         # Get box
         box = model_find_parameters["box"]
-        # Get properties as dataframe
-        df = pd.read_csv(
-            self._full_run_workdir / _Files.OUTPUT_JOZOV_VOIDS_DAT,
-            delim_whitespace=True,
-            header=1,
-        )
+
         # Process 1:
         # a) Parse tracers in zones raw file in the work directory
         _zb_postprocessing.parse_tracers_in_zones_output(
@@ -397,7 +354,7 @@ class ZobovVF(VoidFinderABC):
         # a) Get Tracers in voids
         # tinv stands for tracers in voids
         prop_df, tracers_in_voids = _zb_postprocessing.get_tracers_in_voids(
-            properties_dataframe=df,
+            jozov_output_path=self._full_run_workdir / _Files.OUTPUT_JOZOV_VOIDS_DAT,
             tracers_in_zones_path=(
                 self._full_run_workdir / _Files.PARTICLES_VS_ZONES_ASCII
             ),
@@ -412,22 +369,20 @@ class ZobovVF(VoidFinderABC):
         }
 
         # d) Get centers
-        if center_method == "barycentre":
-            barycentre = _zb_postprocessing.get_center_method("barycentre")
-            centers = barycentre(
-                tracers_volumes_file_path=(
-                    self._full_run_workdir / f"vol{Names.OUTPUT_VOZINIT}.dat"
-                ),
-                tracers_in_voids=tracers_in_voids,
-                box=box,
-            )
-        elif center_method == "core_particle":
-            core_particle = _zb_postprocessing.get_center_method(
-                "core_particle"
-            )
-            centers = core_particle(properties_df=prop_df, box=box)
 
-        return tuple(tracers_in_voids), centers, extra
+        barycentre = _zb_postprocessing.get_center_method("barycentre")
+        centers2 = barycentre(
+            tracers_volumes_file_path=(
+                self._full_run_workdir / f"vol{Names.OUTPUT_VOZINIT}.dat"
+            ),
+            tracers_in_voids=tracers_in_voids,
+            box=box,
+        )
+
+        core_particle = _zb_postprocessing.get_center_method("core_particle")
+        centers = core_particle(properties_df=prop_df, box=box)
+
+        return tuple(tracers_in_voids), types.SimpleNamespace(core_particle=centers, barycenter=centers2), extra
 
     def _recover_files(self, **params):
         tracers_in_voids, centers, extra = self.build_voids(
