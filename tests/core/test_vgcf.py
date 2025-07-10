@@ -50,19 +50,38 @@ def volume_sigmapi(sigmabin, pibin):
 
 
 def test_inicialization(generic_void_builder):
-    void = generic_void_builder(rad=30)
+    void = generic_void_builder(rad=10)
     vgcf_ = vgcf.vgcf_statistic(
         centers=void.centers_,
         box=void.box,
-        max_rad=60,
+        max_rad=20,
         box_randoms=None,
         weights=np.ones(len(void.centers_)),
-        n_batches=10,
         estimator="classic",
     )
     # Set bins
     vgcf_.mu_s_bins = [20, 60]
     vgcf_.sigma_pi_bins = [20, 60]
+
+    assert vgcf_.n_batches == 1
+    assert vgcf_.mu_s_bins == [20, 60]
+    assert vgcf_.sigma_pi_bins == [20, 60]
+    assert vgcf_.mapping == "mu_s"
+    assert vgcf_.box == void.box
+    assert vgcf_.box_randoms == None
+    assert vgcf_.centers == void.centers
+    assert vgcf_.centers_randoms == None
+    assert vgcf_.max_rad ==20
+    assert vgcf_.weights==np.ones(len(void.centers_))
+    import ipdb; ipdb.set_trace()
+    # For the classic estimator
+    assert vgcf_.dd_counts_
+    assert vgcf_.rr_counts_
+    assert vgcf_.dr_counts_
+    assert vgcf_.rd_counts_
+    assert vgcf_.alpha_bins==20
+    assert vgcf_.beta_bins==60
+
 
 
 def test_mappings(generic_void_builder):

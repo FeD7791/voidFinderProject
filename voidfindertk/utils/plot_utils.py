@@ -18,6 +18,8 @@
 
 import matplotlib.pyplot as plt
 
+from scipy.interpolate import griddata
+
 import numpy as np
 
 
@@ -84,3 +86,43 @@ def plot_sphere(x, y, z, r, alpha=0.5, ax=None, color="blue"):
     # ax.set_box_aspect([1, 1, 1])  # Equal aspect ratio (Matplotlib ≥3.3)
 
     return ax
+
+def build_grid_for_contour(matrix, n_dots):
+
+    # Grid of original data
+    x = np.arange(matrix.shape[1])
+    y = np.arange(matrix.shape[0])
+    X, Y = np.meshgrid(x, y)
+
+    # Create fine grid
+    x_fine = np.linspace(x.min(), x.max(), n_dots)
+    y_fine = np.linspace(y.min(), y.max(), n_dots)
+    X_fine, Y_fine = np.meshgrid(x_fine, y_fine)
+
+    # Interpolate onto fine grid
+    Z_fine = griddata(
+        (X.ravel(), Y.ravel()),         # original grid points
+        matrix.ravel(),                 # values at those points
+        (X_fine, Y_fine),               # fine grid mesh
+        method='cubic'
+    )
+
+    return X_fine, Y_fine, Z_fine
+
+def build_full_quadrants_shape_for_countour(matrix, n_dots):
+    X_fine, Y_fine, Z_fine = build_grid_for_contour(matrix=matrix, n_dots=n_dots)
+
+    Z_upper = np.concatenate([
+        np.rot90(Z_fine, k=2),
+        np.rot90(np.flip(Z_fine, axis=1), k=2)], axis=1)
+    Z_lower = np.concatenate([
+        np.rot90(np.flip(Z_fine, axis=1), k=0), Z_fine], axis=1)
+    Z_full = np.concatenate([Z_upper, Z_lower], axis=0)
+
+    # Build full X and Y grids
+    n = Z_fine.shape[0]
+    x = np.linspace(-n, n, Z_full.shape[1])
+    y = np.linspace(-n, n, Z_full.shape[0])
+    X_full, Y_full = np.meshgrid(x, y)
+
+    return X_full, Y_full, Z_full
