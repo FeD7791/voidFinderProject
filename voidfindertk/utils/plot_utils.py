@@ -1,0 +1,86 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+# Copyright (c) 2023 - 2024, Bustillos Federico, Gualpa Sebastian, Cabral Juan,
+#                            Paz Dante, Ruiz Andres, Correa Carlos
+# License: MIT
+# Full Text: https://github.com/FeD7791/voidFinderProject/blob/dev/LICENSE.txt
+# All rights reserved.
+
+# =============================================================================
+# DOCS
+# =============================================================================
+
+"""Plot utilities."""
+
+# =============================================================================
+# IMPORTS
+# =============================================================================
+
+import matplotlib.pyplot as plt
+
+import numpy as np
+
+
+# =============================================================================
+# FUNCTIONS
+# =============================================================================
+
+
+def set_axes_equal(ax):
+    """Set equal aspect ratio for 3D plot axes."""
+    x_limits = ax.get_xlim3d()
+    y_limits = ax.get_ylim3d()
+    z_limits = ax.get_zlim3d()
+
+    x_range = abs(x_limits[1] - x_limits[0])
+    x_middle = np.mean(x_limits)
+    y_range = abs(y_limits[1] - y_limits[0])
+    y_middle = np.mean(y_limits)
+    z_range = abs(z_limits[1] - z_limits[0])
+    z_middle = np.mean(z_limits)
+
+    plot_radius = 0.5 * max([x_range, y_range, z_range])
+
+    ax.set_xlim3d([x_middle - plot_radius, x_middle + plot_radius])
+    ax.set_ylim3d([y_middle - plot_radius, y_middle + plot_radius])
+    ax.set_zlim3d([z_middle - plot_radius, z_middle + plot_radius])
+
+
+def plot_sphere(x, y, z, r, alpha=0.5, ax=None, color="blue"):
+    """
+    Plot a 3D sphere centered at (x, y, z) with radius r and given \
+    transparency.
+
+    Parameters:
+    - x, y, z: float — Center coordinates of the sphere
+    - r: float — Radius of the sphere
+    - alpha: float — Transparency (0 to 1)
+    - ax: matplotlib 3D Axes — Optional; if None, a new figure is created
+    - color: str — Sphere color
+
+    Returns:
+    - ax: The matplotlib 3D Axes with the plotted sphere
+    """
+    # Sphere surface parameterization
+    u = np.linspace(0, 2 * np.pi, 50)
+    v = np.linspace(0, np.pi, 50)
+    xs = x + r * np.outer(np.cos(u), np.sin(v))
+    ys = y + r * np.outer(np.sin(u), np.sin(v))
+    zs = z + r * np.outer(np.ones_like(u), np.cos(v))
+
+    # Create a new figure/axes if needed
+    if ax is None:
+        fig = plt.figure()
+        ax = fig.add_subplot(111, projection="3d")
+
+    # Plot the sphere surface
+    ax.plot_surface(xs, ys, zs, color=color, alpha=alpha, edgecolor="k")
+
+    # Optional: Adjust limits to fit the sphere (if user doesn't set their own)
+    max_range = r * 1.5
+    ax.set_xlim(x - max_range, x + max_range)
+    ax.set_ylim(y - max_range, y + max_range)
+    ax.set_zlim(z - max_range, z + max_range)
+    # ax.set_box_aspect([1, 1, 1])  # Equal aspect ratio (Matplotlib ≥3.3)
+
+    return ax
