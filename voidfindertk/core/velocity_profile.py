@@ -41,7 +41,7 @@ def _find_tracers(box, centers, max_rad, **grispy_kwargs):
     return dist, index
 
 
-def _get_radial_unitary_vectors(dist, index, box, xyz_centers, max_rad):
+def _get_radial_unitary_vectors(dist, index, box, xyz_centers):
     """
     Parameters
     ----------
@@ -54,14 +54,14 @@ def _get_radial_unitary_vectors(dist, index, box, xyz_centers, max_rad):
         xyz_centers : numpy.ndarray, (n,3)
             2D (x,y,z) positions of void centers
     """
-    l = box.size()
+    boxsize = box.size()
     xyz_tracers = np.column_stack((box.arr_.x, box.arr_.y, box.arr_.z))
     rho = [
         (
             (
                 xyz_tracers[i_]
                 - center
-                - l * np.round((xyz_tracers[i_] - center) / l)
+                - boxsize * np.round((xyz_tracers[i_] - center) / boxsize)
             ).T
             / d_
         ).T
@@ -149,7 +149,8 @@ def _jackknife_resampling(hist_matrix, n_batches):
     shape = cov.shape[1]
     if shape > rank:
         warnings.warn(
-            f"Cov Matrix is singular! cause: rank is {rank} and shape is: {shape}"
+            f"Cov Matrix is singular! cause: rank is {rank} and \
+            shape is: {shape}"
         )
     return x_jack, cov
 

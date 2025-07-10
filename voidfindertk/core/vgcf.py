@@ -26,15 +26,11 @@ import grispy as gsp
 import numpy as np
 
 from scipy.integrate import simpson
-
 from scipy.ndimage import gaussian_filter1d
-
 from scipy.special import legendre
 
 
-from . import plot_acc
-
-
+from voidfindertk.core import plot_acc
 from voidfindertk.utils import periodicity
 
 
@@ -115,11 +111,9 @@ def _grispy_counter(max_rad, box, centers, weights, **grispy_kwargs):
     xyz_center_tracer = []
     for id_, center in zip(bubble_ind, centers):
         c_coordinates = periodicity.min_image_convention(
-            arr=xyz[id_],
-            box_length=box_size,
-            ref=center
-            )
-        
+            arr=xyz[id_], box_length=box_size, ref=center
+        )
+
         # Clean [0,0,0] values. This values are obtained when ref=center
         # is one of the tracers
 
@@ -313,9 +307,9 @@ class Estimator(ABC):
     def _estimator(self):
         pass
 
-# =============================================================================
-# Properties
-# =============================================================================
+    # =============================================================================
+    # Properties
+    # =============================================================================
     @property
     def mu_s_bins(self):
         return self._mu_s_bins
@@ -365,9 +359,9 @@ class Estimator(ABC):
         xi, variance, bins = self._estimator()
         return SimpleNamespace(xi=xi, var=variance, bins=[bins[0], bins[1]])
 
-# =============================================================================
-# Setters
-# =============================================================================
+    # =============================================================================
+    # Setters
+    # =============================================================================
     @mapping.setter
     def mapping(self, mapping_val):
         self._mapping = mapping_val
@@ -392,9 +386,9 @@ class Estimator(ABC):
     def beta_bins(self, beta):
         self._beta_bins = beta
 
-# =============================================================================
-# METHODS
-# =============================================================================
+    # =============================================================================
+    # METHODS
+    # =============================================================================
     def xi_s_multipoles(self, n):
         stats = self.statistics_
         bins = stats.bins

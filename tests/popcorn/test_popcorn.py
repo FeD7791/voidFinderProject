@@ -59,7 +59,8 @@ def test_popcorn_model_find(mkbox):
     box_ = mkbox(seed=42)
 
     with mock.patch.object(SVFPopCorn, "model_find") as svf_popcorn_mock:
-        model_find_parameters = PopCorn(**params).model_find(box=box_)
+        # model_find_parameters = PopCorn(**params).model_find(box=box_)
+        PopCorn(**params).model_find(box=box_)
 
     svf_popcorn_mock.assert_called_once()
     svf_popcorn_mock.assert_called_once_with(box=box_)

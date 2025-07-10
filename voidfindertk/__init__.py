@@ -25,7 +25,7 @@ __version__ = "0.0.1"
 
 from . import settings
 from .core import Box, VoidFinderABC, Voids
-from .io import read_table, load_from_pickle
+from .io import load_from_pickle, read_table
 
 
 # =============================================================================

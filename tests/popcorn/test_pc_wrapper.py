@@ -35,7 +35,6 @@ path_to_current_file = pathlib.Path(os.path.abspath(__file__))
 )
 def test_popcorn_pipeline_apptainer(mkbox):
 
-
     params = {
         "shot_noise_threshold": 15,
     }
