@@ -307,9 +307,9 @@ class Estimator(ABC):
     def _estimator(self):
         pass
 
-    # =============================================================================
-    # Properties
-    # =============================================================================
+# =============================================================================
+# Properties
+# =============================================================================
     @property
     def mu_s_bins(self):
         return self._mu_s_bins
@@ -359,21 +359,23 @@ class Estimator(ABC):
         xi, variance, bins = self._estimator()
         return SimpleNamespace(xi=xi, var=variance, bins=[bins[0], bins[1]])
 
-    # =============================================================================
-    # Setters
-    # =============================================================================
+# =============================================================================
+# Setters
+# =============================================================================
     @mapping.setter
     def mapping(self, mapping_val):
         self._mapping = mapping_val
 
     @mu_s_bins.setter
     def mu_s_bins(self, mus: list):
+        self._mu_s_bins = mus
         self.mapping = "mu_s"
         self.alpha_bins = mus[0]
         self.beta_bins = mus[1]
 
     @sigma_pi_bins.setter
     def sigma_pi_bins(self, sigmapi: list):
+        self._sigma_pi_bins = sigmapi
         self.mapping = "sigma_pi"
         self.alpha_bins = sigmapi[0]
         self.beta_bins = sigmapi[1]
@@ -386,9 +388,9 @@ class Estimator(ABC):
     def beta_bins(self, beta):
         self._beta_bins = beta
 
-    # =============================================================================
-    # METHODS
-    # =============================================================================
+# =============================================================================
+# METHODS
+# =============================================================================
     def xi_s_multipoles(self, n):
         stats = self.statistics_
         bins = stats.bins
