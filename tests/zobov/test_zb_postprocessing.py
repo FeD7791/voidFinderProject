@@ -235,6 +235,7 @@ def test_get_tracers_xyz(mkbox):
     box = mkbox()
     assert _zb_postprocessing._get_tracers_xyz(box=box).shape == (len(box), 3)
 
+
 @pytest.mark.parametrize(
     "center_coords",
     [
@@ -244,7 +245,7 @@ def test_get_tracers_xyz(mkbox):
         [499, 0, 0],
         [250, 250, 250],
         [10, 499, 480],
-    ]
+    ],
 )
 def test_calculate_barycentre(mkbox, find_bubble_neighbors, center_coords):
     """Calculate barycentre in a real circumstance."""
@@ -257,10 +258,7 @@ def test_calculate_barycentre(mkbox, find_bubble_neighbors, center_coords):
     max_rad = 50
 
     dist, index = find_bubble_neighbors(
-        box=box,
-        cloud_with_voids=xyz,
-        centers=centers,
-        rad=max_rad
+        box=box, cloud_with_voids=xyz, centers=centers, rad=max_rad
     )
 
     # Flatten indices if necessary
@@ -275,10 +273,9 @@ def test_calculate_barycentre(mkbox, find_bubble_neighbors, center_coords):
         box_lenght=box.size(),
     )
     # min imag conv
-    dc = np.abs(centers-center_)
-    dist = np.linalg.norm(dc-dc*np.round(dc/box.size()))
+    dc = np.abs(centers - center_)
+    dist = np.linalg.norm(dc - dc * np.round(dc / box.size()))
     assert dist < max_rad
-
 
 
 def test_centers_barycentre_method():

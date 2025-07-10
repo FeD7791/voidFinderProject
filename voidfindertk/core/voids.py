@@ -31,12 +31,14 @@ from ..core import cleaners
 from ..core import vgcf
 from ..utils import Bunch, box_to_grid
 
+
 def _centers_converter(centers):
     if isinstance(centers, types.SimpleNamespace):
         centers_ = centers
     else:
         centers_ = np.array(centers)
     return centers_
+
 
 @attrs.define(frozen=True, repr=False)
 class Voids:
@@ -440,7 +442,7 @@ class Voids:
         weights=False,
         box_randoms=None,
         estimator="classic",
-        select_centers=None
+        select_centers=None,
     ):
         if select_centers is not None:
             centers = select_centers

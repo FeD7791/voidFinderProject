@@ -23,7 +23,7 @@ import numpy as np
 
 import seaborn as sns
 
-from ..utils import accabc
+from ..utils import accabc, periodicity, plot_utils
 
 
 class BoxPlotter(accabc.AccessorABC):
@@ -133,79 +133,62 @@ class VoidPlotter(accabc.AccessorABC):
         """Set state."""
         self.__dict__.update(state)
 
-    # def void_size_function(self, *, ax=None, **kwargs):
-    #     """
-    #     Create a plot of the void size function.
+    def void(self, index, sphere=False, ax=None, **plot_kws):
+        # Get parameters
+        tracers = self._voids.tracers
+        box = self._voids.box
+        centers = self._voids.centers
 
-    #     This method generates a plot for the void size function using data
-    #     derived from the voids. It visualizes the relationship between the
-    #     logarithm of the radius and the density of voids.
+        # Get coordinates
+        xyz = np.column_stack((box.arr_.x, box.arr_.y, box.arr_.z))
+        xyz_ = xyz[tracers[index]]
 
-    #     Parameters
-    #     ----------
-    #     ax : matplotlib.axes.Axes, optional
-    #         The axes on which to plot. If None, the current axes are used.
-    #     vsf_kws : dict, optional
-    #         Additional keyword arguments passed to the void size function
-    #         calculation.
-    #     **kwargs :
-    #         Additional keyword arguments passed to the seaborn lineplot.
+        if ax is None:
+            fig, ax = plt.subplots(
+                1, 2, subplot_kw={"projection": "3d"}, figsize=(12, 6)
+            )
+        ax[0].scatter(xyz_.T[0], xyz_.T[1], xyz_.T[2], **plot_kws)
+        ax[0].scatter(
+            centers[index][0],
+            centers[index][1],
+            centers[index][2],
+        )
 
-    #     Returns
-    #     -------
-    #     ax : matplotlib.axes.Axes
-    #         The axes with the void size function plot.
+        # The other plot will show the clustered void
+        clustered_tracers = periodicity.min_image_convention(
+            arr=xyz[tracers[index]], box_length=box.size(), ref=centers[index]
+        )
+        ax[1].scatter(
+            clustered_tracers.T[0],
+            clustered_tracers.T[1],
+            clustered_tracers.T[2],
+            **plot_kws,
+        )
+        ax[1].scatter(
+            centers[index][0],
+            centers[index][1],
+            centers[index][2],
+        )
+        ax[1].set_title("Clustered")
 
-    #     Notes
-    #     -----
-    #     The x-axis is logarithmically scaled, and the y-axis represents
-    #     the density of voids. The plot includes a grid and is titled with
-    #     the density contrast.
-    #     """
-    #     vsf_inputs = [
-    #         "radius",
-    #         "delta",
-    #         "box",
-    #         "n_step1",
-    #         "n_step2",
-    #         "scale_1_num_samples",
-    #         "scale_2_num_samples",
-    #     ]
-    #     # confs
-    #     vsf_kws = {
-    #         key: value for key, value in kwargs.items() if key in vsf_inputs
-    #     }
+        # if sphere is true, plot an sphere
+        if sphere:
+            radius = self._voids.extra_.radius
+            plot_utils.plot_sphere(
+                x=centers[index][0],
+                y=centers[index][1],
+                z=centers[index][2],
+                r=radius[index],
+                alpha=0.1,
+                ax=ax[1],
+            )
 
-    #     plot_kws = {
-    #         key: value
-    #         for key, value in kwargs.items()
-    #         if key not in vsf_inputs
-    #     }
-
-    #     # if no axis get the default
-    #     ax = plt.gca() if ax is None else ax
-
-    #     # get the vsf
-    #     x, y, delta = self._voids.vsf(**vsf_kws)
-
-    #     plot_kws.setdefault("marker", "o")
-    #     plot_kws.setdefault("label", "Void Size Function")
-    #     sns.lineplot(x=x, y=y, ax=ax, **plot_kws)
-
-    #     ax.set_xlabel(
-    #         r"$log_{10}(R)$" f"$R \\text{{in}}\\ {x.unit}\\ h^{{-1}}$"
-    #     )
-    #     ax.set_ylabel(r"$\frac{1}{V} \frac{dN_v}{dlnR_v}$")
-
-    #     ax.set_yscale("log")
-
-    #     ax.set_title(f"Void Size Function\n Density Contrast {delta}")
-
-    #     ax.grid(True)
-
-    #     return ax
-
-    # vsf = void_size_function
+        # Set the axis equal
+        # plot_utils.set_axes_equal(ax=ax[0])
+        # plot_utils.set_axes_equal(ax=ax[1])
+        ax[0].set_box_aspect([1, 1, 1])
+        ax[1].set_box_aspect([1, 1, 1])
+        return ax
 
     def void_size_function(self, bins, ax=None, **plot_kws):
 

@@ -29,7 +29,6 @@ import attr
 
 import numpy as np
 
-import pandas as pd
 
 from . import _zb_postprocessing
 from . import _zb_wrapper as _wrap
@@ -200,14 +199,12 @@ class ZobovVF(VoidFinderABC):
     _zobov_path = attr.field(default=None, alias="zobov_path")
     _dtype = attr.field(default=np.float32, alias="dtype")
 
-
     def __attrs_post_init__(self):
         """Post init Method."""
         if self._zobov_path is None:
             self._zobov_path = _Paths.ZOBOV
         # Use postinit of abc to set workdir
         super().__attrs_post_init__()
-
 
     # PROPERTIES ==============================================================
     @property
@@ -239,7 +236,6 @@ class ZobovVF(VoidFinderABC):
     def dtype(self):
         """Return the data type used for computations."""
         return self._dtype
-
 
     # INTERNAL ================================================================
 
@@ -354,7 +350,8 @@ class ZobovVF(VoidFinderABC):
         # a) Get Tracers in voids
         # tinv stands for tracers in voids
         prop_df, tracers_in_voids = _zb_postprocessing.get_tracers_in_voids(
-            jozov_output_path=self._full_run_workdir / _Files.OUTPUT_JOZOV_VOIDS_DAT,
+            jozov_output_path=self._full_run_workdir
+            / _Files.OUTPUT_JOZOV_VOIDS_DAT,
             tracers_in_zones_path=(
                 self._full_run_workdir / _Files.PARTICLES_VS_ZONES_ASCII
             ),
@@ -382,7 +379,11 @@ class ZobovVF(VoidFinderABC):
         core_particle = _zb_postprocessing.get_center_method("core_particle")
         centers = core_particle(properties_df=prop_df, box=box)
 
-        return tuple(tracers_in_voids), types.SimpleNamespace(core_particle=centers, barycenter=centers2), extra
+        return (
+            tuple(tracers_in_voids),
+            types.SimpleNamespace(core_particle=centers, barycenter=centers2),
+            extra,
+        )
 
     def _recover_files(self, **params):
         tracers_in_voids, centers, extra = self.build_voids(

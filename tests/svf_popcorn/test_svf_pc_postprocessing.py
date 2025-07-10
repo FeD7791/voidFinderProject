@@ -28,8 +28,6 @@ from voidfindertk.svf_popcorn import _svf_pc_postprocessing
 # =============================================================================
 
 
-
-
 def test_get_tracers_in_voids(build_box_with_eq_voids, find_bubble_neighbors):
     # Notes: get_tracers_in_voids searches the tracers using grispy,
     # concretely bubble neighbors.

@@ -18,18 +18,12 @@
 # =============================================================================
 # IMPORTS
 # =============================================================================
-import time
-import warnings
-
 
 import numpy as np
 
-import pytest
-
 
 from voidfindertk.core import vgcf
-from voidfindertk.datasets import spherical_cloud
-from voidfindertk.utils import box_to_grid
+
 
 # =============================================================================
 # UTILS

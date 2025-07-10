@@ -337,12 +337,8 @@ def _get_tracers_xyz(*, box):
 
 
 def _calculate_barycentre(
-        *,
-        tracers_xyz,
-        index_tracers,
-        tracer_volumes,
-        box_lenght
-        ):
+    *, tracers_xyz, index_tracers, tracer_volumes, box_lenght
+):
     """
     Calucates the barycentre of a single void.
 
@@ -378,7 +374,9 @@ def _calculate_barycentre(
     arr = tracers_xyz[index_tracers]
 
     # Apply min image convention
-    barycener = periodicity.find_barycenter(arr=arr, box_length=box_lenght, weights=tracer_volumes, ref=None)
+    barycener = periodicity.find_barycenter(
+        arr=arr, box_length=box_lenght, weights=tracer_volumes, ref=None
+    )
     return barycener
 
 
@@ -414,7 +412,7 @@ def _centers_barycentre_method(
             tracers_xyz=tracers_xyz,
             index_tracers=tracers_in_void,
             tracer_volumes=tracer_volumes,
-            box_lenght=box.size()
+            box_lenght=box.size(),
         )
         centers.append(center)
     centers = np.array(centers)
