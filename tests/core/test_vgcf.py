@@ -21,6 +21,8 @@
 
 import numpy as np
 
+import pytest
+
 
 from voidfindertk.core import vgcf
 
@@ -49,7 +51,10 @@ def volume_sigmapi(sigmabin, pibin):
 # =============================================================================
 
 
-def test_inicialization(generic_void_builder):
+def test_inicialization_classic_peebles(generic_void_builder):
+    """
+    Purpose: check that properties behave the way they were intented to.
+    """
     void = generic_void_builder(rad=10)
     vgcf_ = vgcf.vgcf_statistic(
         centers=void.centers_,
@@ -61,64 +66,84 @@ def test_inicialization(generic_void_builder):
     )
     # Set bins
     vgcf_.mu_s_bins = [20, 60]
+    assert vgcf_.mapping.__name__=="MuS"
+    assert vgcf_.mu_s_bins == [20, 60]
     vgcf_.sigma_pi_bins = [20, 60]
+    assert vgcf_.mapping.__name__=="SigmaPi"
+    assert vgcf_.sigma_pi_bins == [20, 60]
 
     assert vgcf_.n_batches == 1
-    assert vgcf_.mu_s_bins == [20, 60]
-    assert vgcf_.sigma_pi_bins == [20, 60]
-    assert vgcf_.mapping == "mu_s"
     assert vgcf_.box == void.box
     assert vgcf_.box_randoms == None
-    assert vgcf_.centers == void.centers
+    assert np.all(vgcf_.centers == void.centers)
     assert vgcf_.centers_randoms == None
     assert vgcf_.max_rad ==20
-    assert vgcf_.weights==np.ones(len(void.centers_))
-    import ipdb; ipdb.set_trace()
+    assert np.all(vgcf_.weights==np.ones(len(void.centers_)))
+
     # For the classic estimator
-    assert vgcf_.dd_counts_
-    assert vgcf_.rr_counts_
-    assert vgcf_.dr_counts_
-    assert vgcf_.rd_counts_
+    assert vgcf_.dd_counts_!=None
+    assert vgcf_.rr_counts_==None
+    assert vgcf_.dr_counts_==None
+    assert vgcf_.rd_counts_==None
     assert vgcf_.alpha_bins==20
     assert vgcf_.beta_bins==60
 
+    # You are able to change this values
+    vgcf_.n_batches = 10
+    assert vgcf_.n_batches == 10
+
+    # This are FORBIDDEN to change values
+    with pytest.raises(AttributeError):
+        vgcf_.dd_counts_ = 5
+        vgcf_.rr_counts_ = 5
+        vgcf_.dr_counts_ = 5
+        vgcf_.rd_counts_ = 5
+        vgcf_.alpha_bins = 5
+        vgcf_.beta_bins = 5
+        vgcf_.mapping=5
+        vgcf_.box=5
+        vgcf_.box_randoms=5
+        vgcf_.centers=5
+        vgcf_.centers_randoms=5
+        vgcf_.max_rad=5
+        vgcf_.statistics_=5
+
+    # Is my estimator classicpeebles really?
+    assert type(vgcf_).__name__=="ClassicPeebles"
 
 
-def test_mappings(generic_void_builder):
-    void = generic_void_builder(rad=30)
-    vgcf_ = vgcf.vgcf_statistic(
-        centers=void.centers_,
-        box=void.box,
-        max_rad=60,
-        random_box=None,
-        weights=np.ones(len(void.centers_)),
-        n_batches=10,
-        estimator="classic",
-        mapping="mu_s",
-        alpha_bins=20,
-        beta_bins=20,
-    )
+def test_mus_mapping():
+    rng = np.random.default_rng(seed=42)
+    cloud = rng.uniform(0, 1000, size=(1000000, 3))
 
-    #  Get the counts
-    counts = vgcf_.dd_counts_
-    # Option a
-    musmap = vgcf.MappingContext(
-        strategy=vgcf.MuS(normalized_distance_vectors=counts)
-    ).alpha_beta
+    mus = vgcf.MuS(normalized_distance_vectors=[cloud])
+    alpha_beta = mus.alpha_beta_[0]
+    alpha = alpha_beta.T[0]
+    beta = alpha_beta.T[1]
 
-    # Stack all the arrays
-    musmap = np.concatenate(musmap)
+    # Imagine the center of the void is in (0,0,0)
+    assert np.floor(np.min(alpha)) == 0.
+    assert np.ceil(np.max(alpha)) == 1.
+    assert np.all(beta==np.linalg.norm(cloud, axis=1))
 
-    # Option b
-    stacked_counts = np.concatenate(counts)
-    musmap2 = vgcf.MappingContext(
-        strategy=vgcf.MuS(normalized_distance_vectors=[stacked_counts])
-    ).alpha_beta
+def test_sigmapi_mapping():
+    rng = np.random.default_rng(seed=42)
+    cloud = rng.uniform(0, 1000, size=(1000000, 3))
 
-    musmap3 = vgcf_._perform_mapping()
-    vgcf_.set_mapping(mapping="sigma_pi")
-    assert np.all(musmap == musmap2[0])
-    assert np.all(musmap == np.concatenate(musmap3[0]))
+    sigmapi = vgcf.SigmaPi(normalized_distance_vectors=[cloud])
+    alpha_beta = sigmapi.alpha_beta_[0]
+    alpha = alpha_beta.T[0]
+    beta = alpha_beta.T[1]
+
+
+    sigma = np.linalg.norm(np.vstack((cloud.T[0], cloud.T[1])).T, axis=1)
+    pi = cloud.T[2]
+
+    assert np.all(sigma==alpha)
+    assert np.all(pi==beta)
+
+
+
 
 
 def test_histogram(generic_void_builder):

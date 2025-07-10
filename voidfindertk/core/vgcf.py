@@ -249,7 +249,7 @@ def selector(value):
 
 @attrs.define
 class Estimator(ABC):
-    # For statistics also inputs
+    # Public -changeable- values
     n_batches = attrs.field(default=1)
     _mu_s_bins = attrs.field(default=None)
     _sigma_pi_bins = attrs.field(default=None)
@@ -264,10 +264,10 @@ class Estimator(ABC):
     _max_rad = attrs.field(default=None, repr=False)
     _weights = attrs.field(default=None, repr=False)
     # Calculated values
-    dd_counts_ = attrs.field(init=False, repr=False)
-    rr_counts_ = attrs.field(init=False, repr=False)
-    dr_counts_ = attrs.field(init=False, repr=False)
-    rd_counts_ = attrs.field(init=False, repr=False)
+    _dd_counts_ = attrs.field(init=False, repr=False)
+    _rr_counts_ = attrs.field(init=False, repr=False)
+    _dr_counts_ = attrs.field(init=False, repr=False)
+    _rd_counts_ = attrs.field(init=False, repr=False)
     # Dummy variables
     _alpha_bins = attrs.field(default=None, repr=False)
     _beta_bins = attrs.field(default=None, repr=False)
@@ -282,10 +282,10 @@ class Estimator(ABC):
 
     def __attrs_post_init__(self):
         # Perform counts
-        self.dd_counts_ = self._calculate_dd_counts()
-        self.rr_counts_ = self._calculate_rr_counts()
-        self.dr_counts_ = self._calculate_dr_counts()
-        self.rd_counts_ = self._calculate_rd_counts()
+        self._dd_counts_ = self._calculate_dd_counts()
+        self._rr_counts_ = self._calculate_rr_counts()
+        self._dr_counts_ = self._calculate_dr_counts()
+        self._rd_counts_ = self._calculate_rd_counts()
 
     @abstractmethod
     def _calculate_dd_counts(self):
@@ -310,6 +310,22 @@ class Estimator(ABC):
 # =============================================================================
 # Properties
 # =============================================================================
+    @property
+    def dd_counts_(self):
+        return self._dd_counts_
+
+    @property
+    def rr_counts_(self):
+        return self._rr_counts_
+
+    @property
+    def dr_counts_(self):
+        return self._dr_counts_
+
+    @property
+    def rd_counts_(self):
+        return self._rd_counts_
+
     @property
     def mu_s_bins(self):
         return self._mu_s_bins
@@ -370,23 +386,16 @@ class Estimator(ABC):
     def mu_s_bins(self, mus: list):
         self._mu_s_bins = mus
         self.mapping = "mu_s"
-        self.alpha_bins = mus[0]
-        self.beta_bins = mus[1]
+        self._alpha_bins = mus[0]
+        self._beta_bins = mus[1]
 
     @sigma_pi_bins.setter
     def sigma_pi_bins(self, sigmapi: list):
         self._sigma_pi_bins = sigmapi
         self.mapping = "sigma_pi"
-        self.alpha_bins = sigmapi[0]
-        self.beta_bins = sigmapi[1]
+        self._alpha_bins = sigmapi[0]
+        self._beta_bins = sigmapi[1]
 
-    @alpha_bins.setter
-    def alpha_bins(self, alpha):
-        self._alpha_bins = alpha
-
-    @beta_bins.setter
-    def beta_bins(self, beta):
-        self._beta_bins = beta
 
 # =============================================================================
 # METHODS
@@ -416,10 +425,10 @@ class Estimator(ABC):
             for label, xy in zip(
                 ["dd", "dr", "rr", "rd"],
                 [
-                    self.dd_counts_,
-                    self.dr_counts_,
-                    self.rr_counts_,
-                    self.rd_counts_,
+                    self._dd_counts_,
+                    self._dr_counts_,
+                    self._rr_counts_,
+                    self._rd_counts_,
                 ],
             )
             if xy is not None
