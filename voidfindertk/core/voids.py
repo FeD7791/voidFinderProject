@@ -179,67 +179,15 @@ class Voids:
             centers=self.centers_, box=self.box, extra=self.extra_, **kwargs
         )
 
-    def void_size_function(
-        self,
-        *,
-        radius,
-        delta=-0.8,
-        n_step1=2,
-        n_step2=10,
-        scale_1_num_samples=7,
-        scale_2_num_samples=2,
-    ):
-        """Calculate the void size distribution based on the effective radius.
 
-        This function computes the log of radius, count of voids, and delta
-        values using the provided parameters for scaling and sampling.
-
-        Parameters
-        ----------
-        n_step1 : int, optional
-            Steps for the first scale. Default is 2. The lower the more number
-            of tracers (See vsf.void_size_function)
-        n_step2 : int, optional
-            Steps for the second scale. Default is 10.
-        scale_1_num_samples : int, optional
-            Number of the first part of bins. Default is 7.
-        scale_2_num_samples : int, optional
-            Numbers of the second part of bins. Default is 2.
-        **kwargs : keyword arguments
-            Additional keyword arguments passed to the `effective_radius`
-            method.
-
-        Returns
-        -------
-        tuple
-            A tuple containing:
-            - log_of_radius : array
-                The logarithm of the effective radius values.
-            - count : array
-                The count of voids corresponding to each radius.
-            - delta : array
-                The delta values for the void size distribution.
-        """
-        log_of_radius, count, delta = vsf.void_size_function(
-            radius=radius,
-            delta=delta,
-            box=self.box,
-            n_step1=n_step1,
-            n_step2=n_step2,
-            scale_1_num_samples=scale_1_num_samples,
-            scale_2_num_samples=scale_2_num_samples,
-        )
-
-        return log_of_radius, count, delta
-
-    vsf = void_size_function
-
-    def simple_vsf(self, bins=20):
+    def void_size_function(self, bins=20):
         # Radius validator
         if "radius" not in self.extra_.keys():
             raise ValueError("Missing radius parameter for this void catalgue")
         return vsf.simple_vsf(
-            radius=self.extra_.radius, box=self.box, bins=bins
+            radius=self.extra_.radius,
+            boxsize=self.box.size(),
+            bins=bins
         )
 
     def _cleaner(

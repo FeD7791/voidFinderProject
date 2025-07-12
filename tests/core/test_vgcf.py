@@ -143,7 +143,44 @@ def test_sigmapi_mapping():
     assert np.all(pi==beta)
 
 
+def test_monopole(generic_void_builder):
+    voids = generic_void_builder(rad=30)
 
+    # Perform Counts
+    vgcf = voids.void_galaxy_corr(max_rad=100)
+
+    vgcf.n_batches=1
+    vgcf.mu_s_bins = [20,80]
+    integration_value, s_mids, integration_error = vgcf.xi_s_multipoles(n=0)
+
+    zeros = np.zeros(len(integration_value))
+
+
+    # Values of this should go to zero, otherwise there is a normalization
+    # problem.
+    np.testing.assert_allclose(
+        integration_value[-10:], zeros[-10:], rtol=1e-6, atol=0.1
+        )
+    np.testing.assert_allclose(
+        integration_value[-5:], zeros[-5:], rtol=1e-6, atol=0.05
+        )
+
+
+def test_quadrupole(generic_void_builder):
+    voids = generic_void_builder(rad=30)
+    # Perform Counts
+    vgcf = voids.void_galaxy_corr(max_rad=100)
+
+    vgcf.n_batches=1
+    vgcf.mu_s_bins = [20,40]
+
+    integration_value, s_mids, integration_error = vgcf.xi_s_multipoles(n=2)
+
+    zeros = np.zeros(len(integration_value))
+
+    np.testing.assert_allclose(
+        integration_value[-10:], zeros[-10:], rtol=1e-6, atol=0.1
+        )
 
 
 def test_histogram(generic_void_builder):
