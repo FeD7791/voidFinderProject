@@ -173,6 +173,11 @@ class Box:
         return self.max_ - self.min_
 
     @property
+    def xyz_(self):
+        """Gets (x,y,z) coordinates."""
+        return np.column_stack((self.arr_.x, self.arr_.y, self.arr_.z))
+
+    @property
     def min_(self):
         """
         Returns the minimun value, in length position of the box.
@@ -185,17 +190,8 @@ class Box:
             int
                 The lenght minimun value of the box.
         """
-        return int(
-            np.min(
-                np.array(
-                    [
-                        math.floor(np.min(self.x.value)),
-                        math.floor(np.min(self.y.value)),
-                        math.floor(np.min(self.z.value)),
-                    ]
-                )
-            )
-        )
+        return np.min(np.floor(self.xyz_))
+
 
     @property
     def max_(self):
@@ -210,17 +206,8 @@ class Box:
             int
                 The lenght maximun value of the box.
         """
-        return int(
-            np.max(
-                np.array(
-                    [
-                        math.ceil(np.max(self.x.value)),
-                        math.ceil(np.max(self.y.value)),
-                        math.ceil(np.max(self.z.value)),
-                    ]
-                )
-            )
-        )
+        return np.max(np.ceil(self.xyz_))
+
 
     def mass_cutoff(self, mass_threshold):
         """

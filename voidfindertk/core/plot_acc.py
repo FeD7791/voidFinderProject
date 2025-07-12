@@ -191,18 +191,40 @@ class VoidPlotter(accabc.AccessorABC):
         return ax
 
     def void_size_function(self, bins, ax=None, **plot_kws):
+        """
+        Plot the Void Size Function (VSF).
 
+        Parameters
+        ----------
+        bins : array-like
+            Bin edges for the void radius, in the same units as the simulation
+            box.
+        ax : matplotlib.axes.Axes, optional
+            The axis on which to plot. If `None`, uses the current active axis
+            (`plt.gca()`).
+        **plot_kws : dict, optional
+            Additional keyword arguments passed to `seaborn.lineplot`, e.g.,
+            color, linestyle, etc.
+
+        Returns
+        -------
+        ax : matplotlib.axes.Axes
+            The axis with the plotted Void Size Function.
+
+        """
         # if no axis get the default
         ax = plt.gca() if ax is None else ax
 
+        unit = self._voids.box.x.unit
+
         # get the vsf
-        x, y = self._voids.simple_vsf(bins=bins)
+        x, y = self._voids.void_size_function(bins=bins)
 
         plot_kws.setdefault("marker", "o")
         plot_kws.setdefault("label", "Void Size Function")
         sns.lineplot(x=x, y=y, ax=ax, **plot_kws)
 
-        ax.set_xlabel(r"$log_{10}(R)$" r"$R \\text{{in}}\\ h^{{-1}}$")
+        ax.set_xlabel(rf"$log_{10}(R{unit})$")
         ax.set_ylabel(r"$\frac{1}{V} \frac{dN_v}{dlnR_v}$")
 
         ax.set_title("Void Size Function\n")

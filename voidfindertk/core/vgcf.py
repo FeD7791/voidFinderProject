@@ -31,7 +31,7 @@ from scipy.special import legendre
 
 
 from voidfindertk.core import plot_acc
-from voidfindertk.utils import periodicity
+from voidfindertk.utils import periodicity, box_to_grid
 
 
 # =============================================================================
@@ -67,38 +67,53 @@ def vgcf_statistic(
 # =============================================================================
 
 
-def _get_grispy_grid(xyz, **grispy_kwargs):
-    grispy_kwargs.setdefault("N_cells", 64)
-    grispy_kwargs.setdefault("copy_data", False)
-
-    # Build a grispy grid using the box
-    grid = gsp.GriSPy(
-        xyz,
-        copy_data=grispy_kwargs["copy_data"],
-        N_cells=grispy_kwargs["N_cells"],
-    )
-    periodic = {
-        0: (np.floor(xyz).min(), np.ceil(xyz).max()),
-        1: (np.floor(xyz).min(), np.ceil(xyz).max()),
-        2: (np.floor(xyz).min(), np.ceil(xyz).max()),
-    }
-    grid.set_periodicity(periodic, inplace=True)
-    return grid
-
-
 def _grispy_counter(max_rad, box, centers, weights, **grispy_kwargs):
+    """
+    Compute normalized distances from centers to nearby tracers using a Grispy
+    grid.
 
+
+    Parameters
+    ----------
+    max_rad : float
+        Maximum search radius around each center.
+    box : Box
+        Simulation box object containing the tracers and the box properties.
+    centers : np.ndarray of shape (N, 3)
+        Coordinates of the center points from which distances to tracers will
+        be computed.
+    weights : np.ndarray of shape (N,)
+        Normalization weights for each center. Typically, these correspond to
+        a physical scale like void radii.
+    **grispy_kwargs
+        Additional keyword arguments passed to the `get_grispy_grid_from_box()`
+        function to customize the grid creation.
+
+    Returns
+    -------
+    normalized_distances : list of np.ndarray
+        A list of arrays, one for each center, containing the normalized
+        (x, y, z) distances from the center to each tracer found within
+        `max_rad`. Each array has shape (M_i, 3), where M_i is the number of
+        tracers found around center `i`.
+
+    Raises
+    ------
+    ValueError
+        If the number of centers and weights do not match.
+
+    """
     # Validators:
     # 1) centers.shape == weights.shape (both shall be np.ndarray)
     if not centers.shape[0] == weights.shape[0]:
         raise ValueError(
             "center and weight shall be numpy arrays of the same shape"
         )
-    # box or xyz
+    
+    xyz = box.xyz_
 
-    xyz = np.column_stack((box.arr_.x, box.arr_.y, box.arr_.z))
     # Map xyz ---> grid (Grispy)
-    grid = _get_grispy_grid(xyz=xyz, **grispy_kwargs)
+    grid = box_to_grid.get_grispy_grid_from_box(box=box, **grispy_kwargs)
 
     # Bubble search using grispy
     bubble_dist, bubble_ind = grid.bubble_neighbors(
@@ -144,7 +159,35 @@ def _grispy_counter(max_rad, box, centers, weights, **grispy_kwargs):
 
 @attrs.define
 class Mapping(ABC):
+    """
+    Abstract base class for coordinate mappings of normalized distance vectors.
 
+    This class defines the interface for computing two coordinate mappings, 
+    commonly referred to as alpha and beta, from normalized distance vectors.
+    Subclasses must implement the `_alpha_mapping` and `_beta_mapping` methods
+    to define how these coordinates are computed.
+
+    Attributes
+    ----------
+    normalized_distance_vectors : list of np.ndarray, optional
+        List of arrays containing normalized (x, y, z) distance vectors
+        from void centers to tracers.
+    
+    alpha_beta_ : list of np.ndarray of shape (N_i, 2)
+        List of 2D arrays where each array contains the mapped coordinates
+        (alpha, beta) for a void.
+
+    Methods
+    -------
+    _alpha_mapping()
+        Abstract method. Should be implemented to compute the alpha coordinates
+        for the normalized distance vectors.
+    
+    _beta_mapping()
+        Abstract method. Should be implemented to compute the beta coordinates
+        for the normalized distance vectors.
+
+    """
     # This are the distance vector from void center to box
     normalized_distance_vectors = attrs.field(default=None)
 
@@ -189,7 +232,29 @@ class MappingContext:
 
 @attrs.define(repr=False)
 class MuS(Mapping):
+    """
+    Mapping implementation for the (μ, s) coordinate system.
 
+    Attributes
+    ----------
+    normalized_distance_vectors : list of np.ndarray
+        List of arrays, each with shape (N_i, 3), containing normalized
+        (x, y, z) distance vectors from void centers to tracers.
+    
+    alpha_beta_ : list of np.ndarray of shape (N_i, 2)
+        List of 2D arrays where each array contains the (μ, s) coordinates for
+        the tracers in a given void. These are computed automatically during
+        initialization.
+
+    Methods
+    -------
+    _alpha_mapping()
+        Computes μ = |z / r| for each tracer distance vector.
+    
+    _beta_mapping()
+        Computes s = r, the Euclidean distance for each tracer.
+
+    """
     def _alpha_mapping(self):
         # Use this to map to the mu coordinate
         # $\mu = |cos(\theta)| = |z/r|$ ; xyz_void.T[2] = z , dist = r
@@ -219,7 +284,28 @@ class MuS(Mapping):
 
 @attrs.define(repr=False)
 class SigmaPi(Mapping):
+    """
+    Mapping implementation for the (σ, π) coordinate system.
 
+    Attributes
+    ----------
+    normalized_distance_vectors : list of np.ndarray
+        List of arrays, each with shape (N_i, 3), containing normalized
+        (x, y, z) distance vectors from void centers to tracers.
+    
+    alpha_beta_ : list of np.ndarray of shape (N_i, 2)
+        List of 2D arrays where each array contains the (σ, π) coordinates for
+        the tracers in a given void.
+
+    Methods
+    -------
+    _alpha_mapping()
+        Computes σ = sqrt(x² + y²) for each tracer distance vector.
+
+    _beta_mapping()
+        Computes π = |z| for each tracer distance vector.
+
+    """
     def _alpha_mapping(self):
         # sigma = sqrt(x**2 + y**2)
         sigma = [
@@ -237,15 +323,15 @@ class SigmaPi(Mapping):
         return "<SigmaPi>"
 
 
-def selector(value):
-    mappings = {"mu_s": MuS, "sigma_pi": SigmaPi}
-    return mappings[value]
 
 
 # =============================================================================
 # ABC -ESTIMATOR
 # =============================================================================
-
+def selector(value):
+    """Converter for Estimator Class."""
+    mappings = {"mu_s": MuS, "sigma_pi": SigmaPi}
+    return mappings[value]
 
 @attrs.define
 class Estimator(ABC):

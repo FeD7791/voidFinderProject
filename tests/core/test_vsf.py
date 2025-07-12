@@ -29,26 +29,29 @@ from voidfindertk.core import vsf
 rng = np.random.default_rng(seed=50)
 
 
-@pytest.mark.parametrize(
-    "radius, delta",
-    [
-        # Uniform Distribution
-        (rng.uniform(10, 100, size=(1000, 1)), -0.7),
-        (rng.uniform(10, 100, size=(1000, 1)), -0.8),
-        (rng.uniform(10, 100, size=(1000, 1)), -0.9),
-        # Normal Distribution
-        (rng.normal(loc=30, scale=15, size=(1000, 1)), -0.7),
-        (rng.normal(loc=30, scale=15, size=(1000, 1)), -0.8),
-        (rng.normal(loc=30, scale=15, size=(1000, 1)), -0.9),
-    ],
-)
-def test_void_size_function(mkbox, radius, delta):
-    box = mkbox(seed=42)
-    log_of_radius, counts, delta_out = vsf.void_size_function(
-        radius=np.ravel(radius), delta=delta, box=box
-    )
-    assert delta_out == delta
-    assert len(log_of_radius) > 0, "log_of_radius should not be empty"
-    assert len(counts) > 0, "counts should not be empty"
-    assert np.all(log_of_radius > 0), "log_of_radius values should be positive"
-    assert np.all(counts > 0), "counts should have non-zero values"
+
+def test_simple_vsf(generic_void_builder):
+    voids = generic_void_builder(rad=30)
+
+    radius = rng.normal(loc=30, scale=15, size=(1000, 1))
+    bins=20
+
+    mids, counts = vsf.simple_vsf(
+        radius=radius,
+        boxsize=voids.box.size(),
+        bins=bins
+        )
+    
+    mids2, counts2 = vsf.simple_vsf(
+        radius=radius,
+        boxsize=voids.box.size(),
+        bins=np.arange(5,50,1)
+        )
+
+
+    assert len(counts) == bins
+    assert len(mids2) == len(np.arange(5,50,1)) -1
+    assert np.all(10**mids > 0)
+    assert np.all(np.where(counts!=None, counts, -1) <= -1)
+
+
