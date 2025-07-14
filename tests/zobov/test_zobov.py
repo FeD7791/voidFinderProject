@@ -15,7 +15,7 @@
 # =============================================================================
 # IMPORTS
 # =============================================================================
-
+import os
 import pathlib
 import shutil
 import tempfile
@@ -28,7 +28,7 @@ import pytest
 
 
 from voidfindertk.datasets import spherical_cloud
-from voidfindertk.zobov import ZobovVF
+from voidfindertk.zobov import ZobovVF, ZobovVFApt
 
 
 # =============================================================================
@@ -39,6 +39,35 @@ from voidfindertk.zobov import ZobovVF
 # =============================================================================
 # Tests
 # =============================================================================
+
+def test_zobov_apptainer(build_box_with_eq_voids):
+    workdir = pathlib.Path(os.path.abspath(__file__))
+    cloud = spherical_cloud.build_cloud(lmin=0, lmax=1000)
+    box, threshold, centers, cloud_with_voids = build_box_with_eq_voids(
+        rad=30, cloud=cloud
+        )
+
+    model = ZobovVFApt(
+    buffer_size=0.8,
+    boxsize=box.size(),
+    number_of_divisions=2,
+    density_threshold=0.2,
+    workdir=workdir.parent.parent / "mock_data",
+    run_work_dir="zobov_apptainer_files"
+    )
+    voids = model.find(box=box)
+    import ipdb; ipdb.set_trace()
+
+
+# def test_zobov_build_from_existing_files():
+#     zobov_model = ZobovVF(
+#     buffer_size=0.8,
+#     boxsize=box.size(),
+#     number_of_divisions=2,
+#     density_threshold=0.2,
+#     workdir=workdir_path,
+#     run_work_dir="my_first_zobov_run"
+# )
 
 
 def test_zobov_initialization(mkbox):

@@ -173,7 +173,7 @@ def get_tracers_in_voids(
     # Get properties as dataframe
     properties_dataframe = pd.read_csv(
         jozov_output_path,
-        delim_whitespace=True,
+        sep='\s+',
         header=1,
     )
     # Get the tracers in zones from the parsed file

@@ -37,6 +37,21 @@ class VoidFinderABC(ABC):
     This class defines the interface for subclasses to implement the
     functionality to preprocess data, model the findings, and build voids.
 
+    Parameters
+    ----------
+        workdir : str
+            Path to the working directory. In this directory , subdirectories
+            run_work_dir are going to be created. Each run_work_dir will have
+            a particular run of a model.
+        run_work_dir : str
+            Name of the run_work_dir used to store this particular search.
+            If None the name is generated under a particular random suffix to
+            distinguish this run_work_dir from other inside workdir.
+        full_run_workdir : str
+            Full path to the run_work_dir.
+        workdir_clean : bool
+            Whether to clean or not the run_work_dir, this meaning erase all
+            its contents.
     """
 
     # Path to working directory
@@ -60,6 +75,10 @@ class VoidFinderABC(ABC):
         # Create the run working directory
         if self._run_work_dir is None:
             self._run_work_dir = self._create_run_work_dir()
+        else:
+            # Create directory if does not exists
+            directory = self._workdir / self.run_work_dir
+            directory.mkdir(exist_ok=True)
         # Generate final full_run_workdir
         self._full_run_workdir = self.workdir / self.run_work_dir
 
@@ -128,7 +147,7 @@ class VoidFinderABC(ABC):
         # Save to pickle file when to_pickle is True
         if to_pickle:
             filename = str(type(self).__name__) + ".pkl"
-            voids.to_pickle(self._workdir / filename)
+            voids.to_pickle(self._full_run_workdir / filename)
 
         return voids
 
@@ -167,7 +186,7 @@ class VoidFinderABC(ABC):
         # Save to pickle file when to_pickle is True
         if to_pickle:
             filename = str(type(self).__name__) + ".pkl"
-            voids.to_pickle(self._workdir / filename)
+            voids.to_pickle(self._full_run_workdir / filename)
 
         self.__del__()
         return voids

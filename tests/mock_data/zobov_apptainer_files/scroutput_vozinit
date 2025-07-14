@@ -1,0 +1,10 @@
+#!/bin/bash -f
+./voz1b1 /home/fede/vftk_local/voidFinderProject/tests/mock_data/zobov_apptainer_files/tracers_zobov.raw 0.8 1000 output_vozinit 2 0 0 0
+./voz1b1 /home/fede/vftk_local/voidFinderProject/tests/mock_data/zobov_apptainer_files/tracers_zobov.raw 0.8 1000 output_vozinit 2 0 0 1
+./voz1b1 /home/fede/vftk_local/voidFinderProject/tests/mock_data/zobov_apptainer_files/tracers_zobov.raw 0.8 1000 output_vozinit 2 0 1 0
+./voz1b1 /home/fede/vftk_local/voidFinderProject/tests/mock_data/zobov_apptainer_files/tracers_zobov.raw 0.8 1000 output_vozinit 2 0 1 1
+./voz1b1 /home/fede/vftk_local/voidFinderProject/tests/mock_data/zobov_apptainer_files/tracers_zobov.raw 0.8 1000 output_vozinit 2 1 0 0
+./voz1b1 /home/fede/vftk_local/voidFinderProject/tests/mock_data/zobov_apptainer_files/tracers_zobov.raw 0.8 1000 output_vozinit 2 1 0 1
+./voz1b1 /home/fede/vftk_local/voidFinderProject/tests/mock_data/zobov_apptainer_files/tracers_zobov.raw 0.8 1000 output_vozinit 2 1 1 0
+./voz1b1 /home/fede/vftk_local/voidFinderProject/tests/mock_data/zobov_apptainer_files/tracers_zobov.raw 0.8 1000 output_vozinit 2 1 1 1
+./voztie 2 output_vozinit

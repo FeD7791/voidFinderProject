@@ -138,7 +138,7 @@ class ZobovVF(VoidFinderABC):
         Buffer size for ZOBOV (default is 0.08). The buffer size sets the size
         in units such that the box size of the data cube is 1, of the buffer
         around each sub-box when calculating the Voronoi diagram.
-    box_size : int, optional
+    boxsize : int, optional
         Range of positions of particles in each dimension (default is 500).
     number_of_divisions : int, optional
         Number of divisions in each dimension of the box (default is 2).
@@ -193,7 +193,7 @@ class ZobovVF(VoidFinderABC):
     """
 
     _buffer_size = attr.field(default=0.08, alias="buffer_size")
-    _box_size = attr.field(default=500, alias="box_size")
+    _boxsize = attr.field(default=500, alias="boxsize")
     _number_of_divisions = attr.field(default=2, alias="number_of_divisions")
     _density_threshold = attr.field(default=0.2, alias="density_threshold")
     _zobov_path = attr.field(default=None, alias="zobov_path")
@@ -213,9 +213,9 @@ class ZobovVF(VoidFinderABC):
         return self._buffer_size
 
     @property
-    def box_size(self):
+    def boxsize(self):
         """Return the size of the box for particle positions."""
-        return self._box_size
+        return self._boxsize
 
     @property
     def number_of_divisions(self):
@@ -293,7 +293,7 @@ class ZobovVF(VoidFinderABC):
             vozinit_dir_path=pathlib.Path(self._zobov_path) / "src",
             input_file_path=tracers_raw_file_path,
             buffer_size=self.buffer_size,
-            box_size=self.box_size,
+            boxsize=self.boxsize,
             number_of_divisions=self.number_of_divisions,
             executable_name=Names.OUTPUT_VOZINIT,
             work_dir_path=self._full_run_workdir,
@@ -363,6 +363,7 @@ class ZobovVF(VoidFinderABC):
         extra = {
             "zobov_path": self._zobov_path,
             "properties": prop_df,
+            "volumes": prop_df.VoidVol
         }
 
         # d) Get centers
@@ -390,6 +391,18 @@ class ZobovVF(VoidFinderABC):
             model_find_parameters=dict(params)
         )
         return tracers_in_voids, centers, extra
+    
+    def find(self, box, box_copy=False, to_pickle=True):
+        # The returned voids have two centers
+        void = super().find(box=box, box_copy=box_copy, to_pickle=to_pickle)
+        return _get_void_from_core_particle_and_barycenter(void=void)
+    
+    def build_from_existing_files(self, box, to_pickle=False, **params):
+        void = super().build_from_existing_files(
+            box=box, to_pickle=to_pickle, **params
+        )
+        return _get_void_from_core_particle_and_barycenter(void=void)
+
 
 
 @attr.define
@@ -408,7 +421,7 @@ class ZobovVFApt(ZobovVF):
         Buffer size for ZOBOV (default is 0.08). The buffer size sets the size
         in units such that the box size of the data cube is 1, of the buffer
         around each sub-box when calculating the Voronoi diagram.
-    box_size : int, optional
+    boxsize : int, optional
         Range of positions of particles in each dimension (default is 500).
     number_of_divisions : int, optional
         Number of divisions in each dimension of the box (default is 2).
@@ -502,7 +515,7 @@ class ZobovVFApt(ZobovVF):
             vozinit_dir_path=pathlib.Path(GetEnv.CACHE_PATH) / GetEnv.ZOBOV,
             input_file_path=tracers_raw_file_path,
             buffer_size=self.buffer_size,
-            box_size=self.box_size,
+            boxsize=self.boxsize,
             number_of_divisions=self.number_of_divisions,
             executable_name=Names.OUTPUT_VOZINIT,
             work_dir_path=self._full_run_workdir,
@@ -518,7 +531,7 @@ class ZobovVFApt(ZobovVF):
             _wrap.run_voz1b1_apptainer(
                 input_file_path=tracers_raw_file_path,
                 buffer_size=self.buffer_size,
-                box_size=self.box_size,
+                boxsize=self.boxsize,
                 executable_name=Names.OUTPUT_VOZINIT,
                 number_of_divisions=self.number_of_divisions,
                 binary_division=combination,
@@ -548,3 +561,27 @@ class ZobovVFApt(ZobovVF):
             "run_work_dir": self._full_run_workdir,
             "box": box,
         }
+
+
+# =============================================================================
+# UTILS
+# =============================================================================
+
+def _get_void_from_core_particle_and_barycenter(void):
+    parameters = {
+            "method": void.method,
+            "box": void.box,
+            "tracers_in_voids_": void.tracers_in_voids_,
+            "extra_": void.extra_,
+        }
+
+    core_particle_voids = void._create_new_instance(
+        parameters=parameters.update({"centers_":void.centers.core_particle})
+    )
+    barycenter_voids = void._create_new_instance(
+        parameters=parameters.update({"centers_":void.centers.barycenter})
+    )
+    return types.SimpleNamespace(
+        core_particle=core_particle_voids,
+        barycenter=barycenter_voids
+        )
