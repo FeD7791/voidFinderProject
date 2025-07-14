@@ -42,16 +42,35 @@ class PopCorn(SVFPopCorn):
 
     Attributes
     ----------
-    _shot_noise_threshold : int
-        The threshold value for shot noise, default is 20.
+    auxfiles : str
+        Flag indicating the use of auxiliary files.
+    boxsize : float
+        Length of the box in the same units as the tracer input file.
+    densth : float
+        Density threshold for void identification.
+    minradius : int
+        Minimum radius of a sphere in input units.
+    maxradius : int
+        Maximum radius of a sphere in input units.
+    svf_path : pathlib.Path
+        Path to the source directory of the SVF.
+    workdir : pathlib.Path
+        Path to the working directory.
+    workdir_clean : bool
+        Flag to clean the working directory on deletion.
+    omp_threads : int
+        Number of threads per process. Specify omp_threads, and num_procs
+        as None for no parallel computation.
+    num_procs : int
+        Number of processes. Specify omp_threads, and num_procs
+        as None for no parallel computation.
+    shot_noise_threshold : float
+        shot_noise_threshold.
+    look_for_superpositions : bool , default=True
+        If True performs the look for superpostions step.
+    clean_duplicates : bool, default=True
+        If True performs the clean duplicates step.
 
-    Methods
-    -------
-    shot_noise_threshold
-        Property that returns the shot noise threshold.
-    build_voids(model_find_parameters)
-        Builds voids in the model using specified parameters and updates
-        configuration as necessary.
     """
 
     _shot_noise_threshold = attr.field(
@@ -199,6 +218,39 @@ class PopCorn(SVFPopCorn):
 # =============================================================================
 @attr.define
 class PopCornAPT(SVFPopcornAPT, PopCorn):
+    """Popcorn Apptainer Image interface.
+
+    Attributes
+    ----------
+    auxfiles : str
+        Flag indicating the use of auxiliary files.
+    boxsize : float
+        Length of the box in the same units as the tracer input file.
+    densth : float
+        Density threshold for void identification.
+    minradius : int
+        Minimum radius of a sphere in input units.
+    maxradius : int
+        Maximum radius of a sphere in input units.
+    svf_path : pathlib.Path
+        Path to the source directory of the SVF.
+    workdir : pathlib.Path
+        Path to the working directory.
+    workdir_clean : bool
+        Flag to clean the working directory on deletion.
+    omp_threads : int
+        Number of threads per process. Specify omp_threads, and num_procs
+        as None for no parallel computation.
+    num_procs : int
+        Number of processes. Specify omp_threads, and num_procs
+        as None for no parallel computation.
+    shot_noise_threshold : float
+        shot_noise_threshold.
+    look_for_superpositions : bool , default=True
+        If True performs the look for superpostions step.
+    clean_duplicates : bool, default=True
+        If True performs the clean duplicates step.
+    """
     # Here SVFPopcornAPT should be first in the MRO (Method Resolution Order)
 
     def __attrs_post_init__(self):  # This should be from SVFPopcornAPT

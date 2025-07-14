@@ -63,7 +63,7 @@ def run_vozinit(
     vozinit_dir_path,
     input_file_path,
     buffer_size,
-    box_size,
+    boxsize,
     number_of_divisions,
     executable_name,
     work_dir_path,
@@ -88,7 +88,7 @@ def run_vozinit(
     buffer_size : float
         Size of the buffer, in units such that the box size of the data
         cube is 1.
-    box_size : float
+    boxsize : float
         The range of positions of particles in each dimension.
     number_of_divisions : int
         Number of divisions (default 2). Must be at least 2; determines
@@ -114,7 +114,7 @@ def run_vozinit(
     params = (
         input_file_path,
         buffer_size,
-        box_size,
+        boxsize,
         number_of_divisions,
         executable_name,
     )
@@ -199,7 +199,7 @@ def run_voz1b1(
     *,
     input_file_path,
     buffer_size,
-    box_size,
+    boxsize,
     executable_name,
     number_of_divisions,
     binary_division,
@@ -227,7 +227,7 @@ def run_voz1b1(
         Path to the input file.
     buffer_size : int
         Sets the size, in units such that the box size of the data cube is 1.
-    box_size : int
+    boxsize : int
         Max value of the tracers in each x, y, z coordinates.
     executable_name : str
         Suffix of the created executable.
@@ -251,7 +251,7 @@ def run_voz1b1(
     params = [
         input_file_path,
         buffer_size,
-        box_size,
+        boxsize,
         executable_name,
         number_of_divisions,
         binary_division[0],
@@ -514,7 +514,7 @@ def run_voz1b1_apptainer(
     *,
     input_file_path,  # 1
     buffer_size,  # 2
-    box_size,  # 3
+    boxsize,  # 3
     executable_name,  # 4
     number_of_divisions,  # 5
     binary_division,  # pass as tuple
@@ -529,7 +529,7 @@ def run_voz1b1_apptainer(
         Path to the input file.
     buffer_size : int
         Sets the size, in units such that the box size of the data cube is 1.
-    box_size : int
+    boxsize : int
         Max value of the tracers in each x, y, z coordinates.
     executable_name : str
         Suffix of the created executable.
@@ -549,7 +549,7 @@ def run_voz1b1_apptainer(
     params = [
         input_file_path,
         buffer_size,
-        box_size,
+        boxsize,
         executable_name,
         number_of_divisions,
         binary_division[0],
@@ -573,7 +573,7 @@ def run_vozinit_apptainer(
     vozinit_dir_path,
     input_file_path,
     buffer_size,
-    box_size,
+    boxsize,
     number_of_divisions,
     executable_name,
     work_dir_path,
@@ -589,7 +589,7 @@ def run_vozinit_apptainer(
     buffer_size : float
         Size of the buffer, in units such that the box size of the data
         cube is 1.
-    box_size : float
+    boxsize : float
         The range of positions of particles in each dimension.
     number_of_divisions : int
         Number of divisions (default 2). Must be at least 2; determines
@@ -607,7 +607,7 @@ def run_vozinit_apptainer(
     args = [
         str(input_file_path),
         str(buffer_size),
-        str(box_size),
+        str(boxsize),
         str(number_of_divisions),
         str(executable_name),
     ]

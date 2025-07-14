@@ -104,6 +104,12 @@ class SVFPopCorn(VoidFinderABC):
         Path to the working directory.
     workdir_clean : bool
         Flag to clean the working directory on deletion.
+    omp_threads : int
+        Number of threads per process. Specify omp_threads, and num_procs
+        as None for no parallel computation.
+    num_procs : int
+        Number of processes. Specify omp_threads, and num_procs
+        as None for no parallel computation.
 
     Notes
     -----
@@ -362,6 +368,12 @@ class SVFPopcornAPT(SVFPopCorn):
         Path to the working directory.
     workdir_clean : bool
         Flag to clean the working directory on deletion.
+    omp_threads : int
+        Number of threads per process. Specify omp_threads, and num_procs
+        as None for no parallel computation.
+    num_procs : int
+        Number of processes. Specify omp_threads, and num_procs
+        as None for no parallel computation.
 
     Notes
     -----
