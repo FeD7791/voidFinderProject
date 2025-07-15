@@ -173,7 +173,7 @@ def get_tracers_in_voids(
     # Get properties as dataframe
     properties_dataframe = pd.read_csv(
         jozov_output_path,
-        sep='\s+',
+        sep=r'\s+',
         header=1,
     )
     # Get the tracers in zones from the parsed file
@@ -225,7 +225,7 @@ def get_tracers_in_voids(
 
 def get_center_method(center_method):
     """Perform method selection based on string reference."""
-    if center_method == "barycentre":
+    if center_method == "barycenter":
         return _centers_barycentre_method
     if center_method == "core_particle":
         return _center_core_particle_method
@@ -238,7 +238,7 @@ def get_center_method(center_method):
 # =============================================================================
 
 
-def _center_core_particle_method(*, properties_df, box):
+def _center_core_particle_method(*, properties_df, box, **kwargs):
     """
     Extracts the coordinates of core particles from a simulation box.
 
@@ -336,52 +336,8 @@ def _get_tracers_xyz(*, box):
     return xyz_arr
 
 
-def _calculate_barycentre(
-    *, tracers_xyz, index_tracers, tracer_volumes, box_lenght
-):
-    """
-    Calucates the barycentre of a single void.
-
-    A void is composed of several voronoi cells. Each particle is inside a
-    unique voronoi cell. The barycentre of a particular void iscalculated as
-    the weigthed sum of the particles position times the volume of its voronoi
-    cell divided the total volume of the void.
-
-    Parameters
-    ----------
-    tracers_xyz : numpy.array
-        Array of [x,y,z] tracers positions
-    index_tracers : list
-        List of indexes of each tracer that belongs to a particular void.
-    tracer_volumes : numpy.array
-        Array [v1,v2,v3...] of voronoi cell volumes of each particle.
-    core_particle_index : int
-        Index of the core particle.
-    box_lenght : float
-        Box lenght used to manage periodicity.
-
-    Returns
-    -------
-    center : numpy.array
-        [X,Y,Z] coordinates of the center of the void.
-
-
-    """
-    # Get tracer volumes
-    tracer_volumes = tracer_volumes[index_tracers]
-
-    # Get xyz positions of tracers within voids
-    arr = tracers_xyz[index_tracers]
-
-    # Apply min image convention
-    barycener = periodicity.find_barycenter(
-        arr=arr, box_length=box_lenght, weights=tracer_volumes, ref=None
-    )
-    return barycener
-
-
 def _centers_barycentre_method(
-    *, tracers_volumes_file_path, tracers_in_voids, box
+    *, tracers_volumes_file_path, tracers_in_voids, box, **kwargs
 ):
     """
     Calculates the center by barycentre method of each void.
@@ -405,16 +361,17 @@ def _centers_barycentre_method(
     tracer_volumes = _read_volume_file(filename=tracers_volumes_file_path)
     # Get tracers xyz coords
     tracers_xyz = _get_tracers_xyz(box=box)
+    #boxsize
+    boxsize=box.size()
     # Get centers
     centers = []
-    for tracers_in_void in tracers_in_voids:
-        center = _calculate_barycentre(
-            tracers_xyz=tracers_xyz,
-            index_tracers=tracers_in_void,
-            tracer_volumes=tracer_volumes,
-            box_lenght=box.size(),
+    for index in tracers_in_voids:
+        center = periodicity.find_barycenter(
+        arr=tracers_xyz[index],
+        box_length=boxsize,
+        weights=tracer_volumes[index],
+        ref=None
         )
         centers.append(center)
     centers = np.array(centers)
-
     return centers

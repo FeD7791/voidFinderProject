@@ -24,30 +24,66 @@ from unittest import mock
 
 import numpy as np
 
+import pandas as pd
+
 import pytest
 
 
 from voidfindertk.datasets import spherical_cloud
+from voidfindertk.utils.images_manager import GetEnv
 from voidfindertk.zobov import ZobovVF, ZobovVFApt
 
 
 # =============================================================================
 # APPTAINER TESTS
 # =============================================================================
-
+executables_path = pathlib.Path(GetEnv.CACHE_PATH) / GetEnv.ZOBOV
 
 # =============================================================================
 # Tests
 # =============================================================================
+@pytest.mark.skipif(
+    not shutil.which("apptainer") or not executables_path.exists(),
+    reason="Zobov SIF image not found, skipping test.",)
+@pytest.mark.parametrize("center_kind",["core_particle","barycenter"])
+def test_zobov_apptainer(build_box_with_eq_voids, center_kind):
+    cloud = spherical_cloud.build_cloud(lmin=0, lmax=1000, n_points=100**2)
+    box, threshold, centers, cloud_with_voids = build_box_with_eq_voids(
+        rad=30, cloud=cloud
+        )
+    
+    with tempfile.TemporaryDirectory() as tempdir:
+        workdir = pathlib.Path(tempdir)
 
-def test_zobov_apptainer(build_box_with_eq_voids):
+        model = ZobovVFApt(
+        center_kind=center_kind,
+        buffer_size=0.8,
+        boxsize=box.size(),
+        number_of_divisions=2,
+        density_threshold=0.2,
+        workdir=workdir,
+        run_work_dir="zobov_apptainer_files"
+        )
+        voids = model.find(box=box)
+    assert voids.box==box
+    assert isinstance(voids.extra_.properties, pd.DataFrame)
+    assert len(voids.centers_) > 0
+
+
+
+@pytest.mark.skipif(
+    not shutil.which("apptainer") or not executables_path.exists(),
+    reason="Zobov SIF image not found, skipping test.",)
+@pytest.mark.parametrize("center_kind",["core_particle","barycenter"])
+def test_zobov_build_from_existing_files(build_box_with_eq_voids, center_kind):
     workdir = pathlib.Path(os.path.abspath(__file__))
-    cloud = spherical_cloud.build_cloud(lmin=0, lmax=1000)
+    cloud = spherical_cloud.build_cloud(lmin=0, lmax=1000, n_points=100**2)
     box, threshold, centers, cloud_with_voids = build_box_with_eq_voids(
         rad=30, cloud=cloud
         )
 
-    model = ZobovVFApt(
+    zobov_model = ZobovVF(
+    center_kind=center_kind,
     buffer_size=0.8,
     boxsize=box.size(),
     number_of_divisions=2,
@@ -55,19 +91,10 @@ def test_zobov_apptainer(build_box_with_eq_voids):
     workdir=workdir.parent.parent / "mock_data",
     run_work_dir="zobov_apptainer_files"
     )
-    voids = model.find(box=box)
-    import ipdb; ipdb.set_trace()
-
-
-# def test_zobov_build_from_existing_files():
-#     zobov_model = ZobovVF(
-#     buffer_size=0.8,
-#     boxsize=box.size(),
-#     number_of_divisions=2,
-#     density_threshold=0.2,
-#     workdir=workdir_path,
-#     run_work_dir="my_first_zobov_run"
-# )
+    voids = zobov_model.build_from_existing_files(box=box)
+    assert voids.box==box
+    assert isinstance(voids.extra_.properties, pd.DataFrame)
+    assert len(voids.centers_) > 0
 
 
 def test_zobov_initialization(mkbox):

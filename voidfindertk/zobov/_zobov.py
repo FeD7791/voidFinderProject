@@ -91,6 +91,8 @@ class _Files:
     OUTPUT_JOZOV_VOIDS_DAT = f"{Names.OUTPUT_JOZOV_VOIDS}.dat"
     ZONES_VS_VOID_RAW = f"{Names.ZONES_IN_VOID}.dat"
     ZONES_VS_VOID_ASCII = f"{Names.ZONES_IN_VOID}_ascii.txt"
+    VOLUME_DAT = f"vol{Names.OUTPUT_VOZINIT}.dat"
+    ADJACENCY_DAT = f"adj{Names.OUTPUT_VOZINIT}.dat"
 
 
 @attr.define(frozen=True)
@@ -191,7 +193,7 @@ class ZobovVF(VoidFinderABC):
     The ZOBOV Void Finder is executed in several steps including VOZINIT,
     VOZSTEP, and JOZOV.
     """
-
+    _center_kind = attr.field(default="barycenter") # else core_particle
     _buffer_size = attr.field(default=0.08, alias="buffer_size")
     _boxsize = attr.field(default=500, alias="boxsize")
     _number_of_divisions = attr.field(default=2, alias="number_of_divisions")
@@ -368,21 +370,17 @@ class ZobovVF(VoidFinderABC):
 
         # d) Get centers
 
-        barycentre = _zb_postprocessing.get_center_method("barycentre")
-        centers2 = barycentre(
-            tracers_volumes_file_path=(
-                self._full_run_workdir / f"vol{Names.OUTPUT_VOZINIT}.dat"
-            ),
-            tracers_in_voids=tracers_in_voids,
+        center_method = _zb_postprocessing.get_center_method(self._center_kind)
+        centers = center_method(
+            properties_df=prop_df,
             box=box,
+            tracers_volumes_file_path=self.full_run_workdir / _Files.VOLUME_DAT,
+            tracers_in_voids=tracers_in_voids
         )
-
-        core_particle = _zb_postprocessing.get_center_method("core_particle")
-        centers = core_particle(properties_df=prop_df, box=box)
 
         return (
             tuple(tracers_in_voids),
-            types.SimpleNamespace(core_particle=centers, barycenter=centers2),
+            centers,
             extra,
         )
 
@@ -391,17 +389,6 @@ class ZobovVF(VoidFinderABC):
             model_find_parameters=dict(params)
         )
         return tracers_in_voids, centers, extra
-    
-    def find(self, box, box_copy=False, to_pickle=True):
-        # The returned voids have two centers
-        void = super().find(box=box, box_copy=box_copy, to_pickle=to_pickle)
-        return _get_void_from_core_particle_and_barycenter(void=void)
-    
-    def build_from_existing_files(self, box, to_pickle=False, **params):
-        void = super().build_from_existing_files(
-            box=box, to_pickle=to_pickle, **params
-        )
-        return _get_void_from_core_particle_and_barycenter(void=void)
 
 
 
@@ -561,27 +548,3 @@ class ZobovVFApt(ZobovVF):
             "run_work_dir": self._full_run_workdir,
             "box": box,
         }
-
-
-# =============================================================================
-# UTILS
-# =============================================================================
-
-def _get_void_from_core_particle_and_barycenter(void):
-    parameters = {
-            "method": void.method,
-            "box": void.box,
-            "tracers_in_voids_": void.tracers_in_voids_,
-            "extra_": void.extra_,
-        }
-
-    core_particle_voids = void._create_new_instance(
-        parameters=parameters.update({"centers_":void.centers.core_particle})
-    )
-    barycenter_voids = void._create_new_instance(
-        parameters=parameters.update({"centers_":void.centers.barycenter})
-    )
-    return types.SimpleNamespace(
-        core_particle=core_particle_voids,
-        barycenter=barycenter_voids
-        )
