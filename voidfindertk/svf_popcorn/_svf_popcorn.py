@@ -335,6 +335,7 @@ class SVFPopCorn(VoidFinderABC):
         # Build extra
         extra = {
             "radius": np.array(properties["r"]),
+            "volume":(4/3)*np.pi*np.array(properties["r"])**3,
             "properties": properties,
         }
         return tuple(tracers_in_voids), centers, extra

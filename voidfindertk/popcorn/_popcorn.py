@@ -205,6 +205,7 @@ class PopCorn(SVFPopCorn):
         class0_spheres = spheres[spheres["level"] == 0.0]
         extra = {
             "files_directory_path": self._full_run_workdir,
+            "volume": voids.volume,
             "voids": voids,
             "spheres": spheres,
         }

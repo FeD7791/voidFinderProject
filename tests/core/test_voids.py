@@ -34,6 +34,33 @@ from voidfindertk.datasets import spherical_cloud
 # TESTS
 # =============================================================================
 
+@pytest.mark.parametrize('param',['radius','volume'])
+def test_filter_by(generic_void_builder, param):
+
+    dummy_void_ = generic_void_builder(rad=30.0)
+
+    values = np.arange(0,1000,1)
+
+    extra={
+        'radius': values,
+        'volume': values
+    }
+
+    voids = Voids(
+            method="dummy_void",
+            box=dummy_void_.box,
+            tracers_in_voids_=dummy_void_.tracers,
+            centers_=dummy_void_.centers,
+            extra_=extra,
+        )
+
+
+    void2 = voids.filter_by(param, min=0, max=20)
+
+
+    assert np.all(void2.extra_[param]==np.where((extra[param]>=0)&(extra[param]<=20)))
+
+
 
 def test_to_pickle(generic_void_builder):
     void = generic_void_builder(rad=30.0)
