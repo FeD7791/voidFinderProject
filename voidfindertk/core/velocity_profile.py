@@ -9,6 +9,12 @@ import numpy as np
 from . import plot_acc
 from ..utils import box_to_grid, periodicity
 
+
+
+def velocity_interface(box, centers, max_rad, **grispy_kwargs):
+    v_projection, dist = _interface(box, centers, max_rad, grispy_kwargs)
+    return VelocityProfile(velocity_projection=v_projection, dist=dist)
+
 def _perform_radial_velocity_projection(rho, index, box):
     """
     Parameters
@@ -85,7 +91,7 @@ def _find_tracers(box, centers, max_rad, **grispy_kwargs):
 
 
 
-def interface(box, centers, max_rad, **grispy_kwargs):
+def _interface(box, centers, max_rad, **grispy_kwargs):
 
     # In this step we will find the tracers that are within an sphere of radius
     # max_rad

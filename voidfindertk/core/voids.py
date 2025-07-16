@@ -462,16 +462,12 @@ class Voids:
         return density_
 
     def void_velocity_profile(
-        self, max_rad=40, n_batches=20, bins=10, **grispy_kwargs
+        self, max_rad=40, **grispy_kwargs
     ):
-        return velocity_profile.compute_velocity_profiles(
-            box=self.box,
-            centers=self.centers,
-            max_rad=max_rad,
-            bins=bins,
-            n_batches=n_batches,
-            **grispy_kwargs,
+        return velocity_profile.velocity_interface(
+            box=self.box, centers=self.centers, max_rad=max_rad, **grispy_kwargs
         )
+
 
 # =============================================================================
 # UTILITIES
