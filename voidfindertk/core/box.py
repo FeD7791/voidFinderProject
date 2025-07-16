@@ -176,6 +176,11 @@ class Box:
     def xyz_(self):
         """Gets (x,y,z) coordinates."""
         return np.column_stack((self.arr_.x, self.arr_.y, self.arr_.z))
+    
+    @property
+    def v_xyz_(self):
+        """Gets (vx,vy,vz) coordinates."""
+        return np.column_stack((self.arr_.vx, self.arr_.vy, self.arr_.vz))
 
     @property
     def min_(self):
