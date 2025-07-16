@@ -116,6 +116,19 @@ class Voids:
         )
 
     # utilities ===============================================================
+    def filter_by(self, parameter, **kwargs):
+        """Filter for Void Properties.
+        Parameters
+        ----------
+            parameter : str, ['radius','volume']
+        Return
+        ------
+            Voids.
+                Void with the remaining elements.
+        """
+        filter_ = _filter_selector(kind_=parameter)
+        index = filter_(arr=self.extra_[parameter] ,**kwargs)
+        return self.filter_by_index(index=index)
 
     def filter_by_index(self, index):
         """Filters Voids based on Index."""
@@ -128,12 +141,13 @@ class Voids:
             ),
             "centers_": self.centers_[index],
         }
-        if "radius" in self.extra_.keys():
-            parameters["extra_"] = {
-                "radius": np.array(self.extra_["radius"])[index]
-            }
-        else:
-            parameters["extra_"] = {}
+        extra_params = ["radius", "volume"]
+        parameters["extra_"] = {}
+        for param in extra_params:
+            if param in self.extra_.keys():
+                parameters["extra_"].update(
+                    {param: np.array(self.extra_[param])[index]}
+                )
         return self._create_new_instance(parameters=parameters)
 
     def void_of(self, tracer):
@@ -458,3 +472,19 @@ class Voids:
             n_batches=n_batches,
             **grispy_kwargs,
         )
+
+# =============================================================================
+# UTILITIES
+# =============================================================================
+
+def _filter_selector(kind_):
+    if kind_=="radius":
+        return _arr_filter
+    if kind_=="volume":
+        return _arr_filter
+    else: 
+        raise ValueError("The parameter is not available!")
+
+def _arr_filter(arr, min, max):
+    index = np.where((arr>=min) & (arr<=max))[0]
+    return index
