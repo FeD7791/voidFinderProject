@@ -1,37 +1,35 @@
 import numpy as np
 
+import pytest
+
 from voidfindertk.core import velocity_profile
 
 
-def test_compute_velocity_profiles(generic_void_builder):
-    void = generic_void_builder(rad=30)
-    velocity_ = velocity_profile.compute_velocity_profiles(
-        box=void.box,
+@pytest.mark.parametrize('bins',[20, np.arange(0,40,2)])
+@pytest.mark.parametrize('stacked',[True, False])
+def test_velocity_interface(generic_void_builder, stacked, bins):
+    voids = generic_void_builder(rad=30)
+
+    vvp = velocity_profile.velocity_interface(
+        box=voids.box,
+        centers=voids.centers,
         max_rad=40,
-        centers=void.centers_,
-        bins=9,
-        n_batches=len(void.centers_),
+        weights=np.ones(len(voids.centers))
     )
-    velocity_.plot.mean_diff_velocity()
-    velocity_.plot.void_velocity_profile(n=1)
+
+    vvp.cummulative_profile(bins=bins, n_batches=1, stacked=stacked)
+    vvp.differential_profile(bins=bins, n_batches=1, stacked=stacked)
 
 
-def test_velocity_profile_from_void(generic_void_builder):
-    void = generic_void_builder(rad=30)
-    velocity_ = velocity_profile.compute_velocity_profiles(
-        box=void.box,
+@pytest.mark.parametrize('bins',[20, np.arange(0,40,2)])
+@pytest.mark.parametrize('stacked',[True, False])
+def test_velocity_profile_plots(generic_void_builder, stacked, bins):
+    voids = generic_void_builder(rad=30)
+    vvp = velocity_profile.velocity_interface(
+        box=voids.box,
+        centers=voids.centers,
         max_rad=40,
-        centers=void.centers_,
-        bins=9,
-        n_batches=len(void.centers_),
+        weights=np.ones(len(voids.centers))
     )
-    velocity_2 = void.void_velocity_profile(
-        max_rad=40, n_batches=len(void.centers_), bins=9
-    )
-    assert np.all(velocity_.velocity_profiles == velocity_2.velocity_profiles)
-    assert np.all(
-        velocity_.velocity_profiles_std == velocity_2.velocity_profiles_std
-    )
-    assert np.all(velocity_.radius == velocity_2.radius)
-    assert np.all(velocity_.cov == velocity_2.cov)
-    assert np.all(velocity_.mean_error == velocity_2.mean_error)
+    vvp.plot.cummulative_profile(bins=bins, n_batches=2)
+    vvp.plot.differential_profile(bins=bins, n_batches=2)

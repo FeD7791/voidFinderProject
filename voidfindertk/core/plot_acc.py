@@ -332,7 +332,7 @@ class VoidsDensityProfilePlotter(accabc.AccessorABC):
 
     def profiles_single(self, n, ax=None, **plot_kws):
         if ax is None:
-            fig, ax = plt.subplots(1, 2)
+            fig, ax = plt.subplots(1, 2, figsize=(12,5))
 
         # Defaul Values
         plot_kws.setdefault("marker", "o")
@@ -358,11 +358,14 @@ class VoidsDensityProfilePlotter(accabc.AccessorABC):
         # Set y-axis labels
         ax[0].set_ylabel(r"$\frac{\rho}{\overline{\rho}}$")
         ax[1].set_ylabel(r"$\frac{\rho}{\overline{\rho}}$")
+
+        ax[0].grid(True)
+        ax[1].grid(True)
         return ax
 
     def profiles_stacked(self, ax=None, **plot_kws):
         if ax is None:
-            fig, ax = plt.subplots(1, 2)
+            fig, ax = plt.subplots(1, 2, figsize=(12,5))
 
         # Defaul Values
         plot_kws.setdefault("marker", "o")
@@ -405,6 +408,9 @@ class VoidsDensityProfilePlotter(accabc.AccessorABC):
         # Set y-axis labels
         ax[0].set_ylabel(r"$\frac{\rho}{\overline{\rho}}$")
         ax[1].set_ylabel(r"$\frac{\rho}{\overline{\rho}}$")
+
+        ax[0].grid(True)
+        ax[1].grid(True)
         return ax
 
     def cov(self, ax=None, **plot_kws):
@@ -427,25 +433,76 @@ class VelocityProfilePlotter:
     _v_vdensprof: object
     _default_kind = "void_velocity_profile"
 
-    def void_velocity_profile(self, n, ax=None):
-        ax = plt.gca() if ax is None else ax
-        mean, std = self._v_vdensprof.void_velocity_profile(n)
-        ax.scatter(self._v_vdensprof.radius.value, mean)
-        ax.errorbar(self._v_vdensprof.radius.value, mean, yerr=std)
-        ax.set_xlabel("radius")
-        ax.set_ylabel(r"$\overline{v}$ in km/s")
-        ax.grid(True)
+    def differential_profile(self, bins, n_profiles=5, n_batches=2, ax=None, **plot_kws):
+
+        if ax is None:
+            fig, ax = plt.subplots(1,2, figsize=(12,5))
+
+
+        profile1, error1, mids = self._v_vdensprof.differential_profile(bins=bins, n_batches=n_batches, stacked=False)
+        profile2, error2, mids = self._v_vdensprof.differential_profile(bins=bins, n_batches=n_batches, stacked=True)
+
+        # Stacked Profile
+        sns.lineplot(x=mids, y=profile2, ax=ax[0], **plot_kws)
+        ax[0].errorbar(
+            x=mids,
+            y=profile2,
+            # yerr=np.diag(error2), **plot_kws)
+            yerr=error2, **plot_kws)
+
+        # Differential Profile , plot n_profiles
+        for i in np.arange(0, n_profiles, 1):
+            sns.lineplot(x=mids, y=profile1[i], ax=ax[1], **plot_kws)
+        
+        ax[0].set_xlabel(self._v_vdensprof.unit)
+        ax[0].set_ylabel(r"$v(r)$")
+        ax[1].set_xlabel(self._v_vdensprof.unit)
+        ax[1].set_ylabel(r"$v(r)$")
+
+        ax[0].grid(True)
+        ax[1].grid(True)
+
+        ax[0].set_title("Differential Profile")
+        ax[1].set_title(f"Number of profiles n={n_profiles}")
+        
+        plt.legend()
+        return ax
+    
+
+    def cummulative_profile(self, bins, n_profiles=5, n_batches=2, ax=None, **plot_kws):
+
+        if ax is None:
+            fig, ax = plt.subplots(1,2, figsize=(12,5))
+
+
+        profile1, error1, mids = self._v_vdensprof.cummulative_profile(bins=bins, n_batches=n_batches, stacked=False)
+        profile2, error2, mids = self._v_vdensprof.cummulative_profile(bins=bins, n_batches=n_batches, stacked=True)
+
+        # Stacked Profile
+        sns.lineplot(x=mids, y=profile2, ax=ax[0], **plot_kws)
+        ax[0].errorbar(
+            x=mids,
+            y=profile2,
+            # yerr=np.diag(error2), **plot_kws)
+            yerr=error2, **plot_kws)
+
+        # Differential Profile , plot n_profiles
+        for i in np.arange(0, n_profiles, 1):
+            sns.lineplot(x=mids, y=profile1[i], ax=ax[1], **plot_kws)
+        
+        
+        ax[0].set_xlabel(self._v_vdensprof.unit)
+        ax[0].set_ylabel(r"$v(r)$")
+        ax[1].set_xlabel(self._v_vdensprof.unit)
+        ax[1].set_ylabel(r"$v(r)$")
+
+        ax[0].grid(True)
+        ax[1].grid(True)
+
+        ax[0].set_title("Cummulative Profile")
+        ax[1].set_title(f"Number of profiles n={n_profiles}")
+        
+        plt.legend()
         return ax
 
-    def mean_diff_velocity(self, ax=None):
-        ax = plt.gca() if ax is None else ax
-        mean, error = self._v_vdensprof.mean_diff_velocity()
-        ax.errorbar(
-            self._v_vdensprof.radius.value,
-            mean,
-            yerr=error,
-            label="Mean Velocity Profile",
-        )
-        ax.legend()
-        ax.grid(True)
-        return ax
+
