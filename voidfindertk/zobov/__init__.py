@@ -20,7 +20,7 @@ from ._zb_postprocessing import (
     parse_tracers_in_zones_output,
     parse_zones_in_void_output,
 )
-from ._zobov import Names, ZobovVF, ZobovVFApt
+from ._zobov import Names, ZobovVF
 
 # =============================================================================
 # ALL
@@ -28,7 +28,6 @@ from ._zobov import Names, ZobovVF, ZobovVFApt
 
 __all__ = [
     "ZobovVF",
-    "ZobovVFApt",
     "Names",
     "parse_tracers_in_zones_output",
     "parse_zones_in_void_output",
