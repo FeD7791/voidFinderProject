@@ -1,166 +1,20 @@
 import binascii
 import hashlib
-import subprocess
-from pathlib import Path
-
-import attr
-
-from platformdirs import user_cache_dir
-
 import requests
 
+from pathlib import Path
+from platformdirs import user_cache_dir
 from tqdm import tqdm
 
-
-class EnvironmentABC:
-    def run(self, exe, *args):
-        raise NotImplementedError()
-
-
 # =============================================================================
-# PATHS
+# PRIVATE CONSTANTS
 # =============================================================================
 
-
-@attr.define(frozen=True)
-class GetEnv:
-    CACHE_PATH = Path(user_cache_dir("voidfinder-toolkit"))
-    MAIN_URL = "https://iate.oac.uncor.edu/~aschachner/vft-images/"
-    POPCORN = "vft-1.0-popcorn.sif"
-    ZOBOV = "vft-1.0-zobov.sif"
-
-    @staticmethod
-    def get_enviroment(finder_option):
-        return Apptainer.from_url(
-            GetEnv.MAIN_URL + finder_option, finder_option
-        )
-
-    @staticmethod
-    def check_sif(finder_option):
-        return (GetEnv.CACHE_PATH / finder_option).exists()
-
-
-################
-# Host interface
-################
-
-
-class Host(EnvironmentABC):
-    def __init__(self, path):
-        base = Path(path)
-
-        if not base.is_dir():
-            raise ValueError(f"'{path}' is not a valid directory")
-
-        self._base = base
-
-    def run(self, exe, *args):
-        exe_realpath = str(self._base / exe)
-
-        subprocess.run([exe_realpath, *args])
-
-
-#####################
-# Apptainer interface
-#####################
-
-
-class Apptainer(EnvironmentABC):
-    def __init__(self, path):
-        self._path = path  # Inicializamos con un path
-
-    @staticmethod
-    def from_url(url, path):
-
-        stored_path = get_or_fetch_from(path, url, post_sig_check=True)
-        return Apptainer(stored_path)
-
-    def run(self, exe, *args):
-        subprocess.run(["apptainer", "run", f"{self._path}", exe, *args])
-
-
-_CACHE_PATH = Path(user_cache_dir("voidfinder-toolkit"))
+_CACHE_PATH = Path(user_cache_dir("voidfindertk"))
 _HASH_BUF_SIZE = 65536
 
-
-##################
-# Public interface
-##################
-
-
-def as_temp_path(path):
-    return _CACHE_PATH / path
-
-
-def get_or_fetch_from(filename, url, *, post_sig_check=True):
-    """
-    Retrieve a file from cache or download it from a URL if not present or
-    invalid.
-
-    This function checks if the file specified by `filename` exists in the
-    local cache and passes a signature check. If not, it downloads the file
-    from the provided `url`, saves it under the cache directory, and optionally
-    verifies its integrity.
-
-    Parameters
-    ----------
-    filename : str or Path
-        The name of the file to store or retrieve from the cache directory.
-    url : str
-        The URL to download the file from if not already cached or if the
-        cached file fails the signature check.
-    post_sig_check : bool, optional
-        Whether to perform a signature check on the file after downloading.
-        Default is True.
-
-    Returns
-    -------
-    pathlib.Path
-        The path to the cached (or newly downloaded) file.
-
-    Raises
-    ------
-    IOError
-        If the file could not be downloaded or written to the cache directory.
-    ValueError
-        If the signature check fails after downloading (only when
-        `post_sig_check` is True).
-
-    Notes
-    -----
-    The function uses a global `_CACHE_PATH` variable to determine where to
-    store cached files. It also relies on helper functions `_get_sig`,
-    `_sig_check`, and `_raw_fetch_into` for fetching and validating the file.
-
-    Examples
-    --------
-    >>> path = get_or_fetch_from("example.txt", "https://example.com/data.txt")
-    >>> print(path.read_text())
-    """
-    out_filepath = _CACHE_PATH / filename
-    sig = _get_sig(url)
-
-    # check if the file is already downloaded and is valid
-    if out_filepath.is_file() and _sig_check(out_filepath, sig):
-        return out_filepath
-
-    # TODO: maybe handle this in a more robust way.
-    #       consider using tempfile.TemporaryDirectory as fallback.
-    if not _CACHE_PATH.is_dir():
-        _CACHE_PATH.mkdir(parents=True, exist_ok=True)
-
-    # stream the get request into the output file
-    with open(out_filepath, "wb") as file:
-        _raw_fetch_into(url, lambda data: file.write(data))
-
-    if post_sig_check:
-        _sig_check(out_filepath, sig, raise_on_failure=True)
-
-    return out_filepath
-
-
 # =============================================================================
-# UTILS: get_or_fetch_from
+# PRIVATE METHODS
 # =============================================================================
 
 
@@ -226,3 +80,76 @@ def _sig_check(filename, sig, *, raise_on_failure=False):
         )
 
     return check_success
+
+
+# =============================================================================
+# PUBLIC INTERFACE
+# =============================================================================
+
+
+def as_temp_path(path):
+    """
+    Prepend a temporary prefix to a path.
+    """
+    return _CACHE_PATH / path
+
+
+def get_or_fetch_from(filename, url, *, sig_check=True):
+    """
+    Retrieve a file from cache or download it from a URL if not present or
+    invalid.
+
+    This function checks if the file specified by `filename` exists in the
+    local cache and passes a signature check. If not, it downloads the file
+    from the provided `url`, saves it under the cache directory, and optionally
+    verifies its integrity.
+
+    Parameters
+    ----------
+    filename : str or Path
+        The name of the file to store or retrieve from the cache directory.
+    url : str
+        The URL to download the file from if not already cached or if the
+        cached file fails the signature check.
+    sig_check : bool, optional
+        Whether to perform a signature check on the file after downloading.
+        Default is True.
+
+    Returns
+    -------
+    pathlib.Path
+        The path to the cached (or newly downloaded) file.
+
+    Raises
+    ------
+    IOError
+        If the file could not be downloaded or written to the cache directory.
+    ValueError
+        If the signature check fails after downloading (only when `sig_check`
+        is True).
+
+    Examples
+    --------
+    >>> path = get_or_fetch_from("example.txt", "https://example.com/data.txt")
+    >>> print(path.read_text())
+    """
+    out_filepath = _CACHE_PATH / filename
+
+    # check if the file is already downloaded and is valid
+    if out_filepath.is_file():
+        return out_filepath
+
+    # TODO: maybe handle this in a more robust way.
+    #       consider using tempfile.TemporaryDirectory as fallback.
+    if not _CACHE_PATH.is_dir():
+        _CACHE_PATH.mkdir(parents=True, exist_ok=True)
+
+    # stream the get request into the output file
+    with open(out_filepath, "wb") as file:
+        _raw_fetch_into(url, lambda data: file.write(data))
+
+    sig = _get_sig(url)
+    if sig_check:
+        _sig_check(out_filepath, sig, raise_on_failure=True)
+
+    return out_filepath
