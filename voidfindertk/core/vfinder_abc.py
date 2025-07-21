@@ -15,9 +15,12 @@
 # IMPORTS
 # =============================================================================
 
+import datetime
 import os
 import pathlib
+import random
 import shutil
+import string
 import tempfile
 from abc import ABC, abstractmethod
 
@@ -109,16 +112,29 @@ class VoidFinderABC(ABC):
     # Run_workdir
     def _create_run_work_dir(self):
         """
-        Creates and returns a temporary working directory.
+        Creates and returns a unique temporary working directory.
 
         Returns
         -------
         pathlib.Path
             The path to the created working directory.
         """
-        run_workdir = make_workdir.create_run_work_dir(
-            workdir_path=self._workdir
+        # Create a safe timestamp
+        timestamp = datetime.datetime.now().strftime("%Y%m%dT%H%M%S")
+
+        # Add a short random suffix to ensure uniqueness
+        rand_suffix = "".join(
+            random.choices(string.ascii_lowercase + string.digits, k=6)
         )
+
+        # Create the full directory path
+
+        safe_dirname = f"{type(self).__name__}_{timestamp}_{rand_suffix}"
+        run_workdir = self._workdir / safe_dirname
+
+        # Now mkdir should never fail due to collision
+        run_workdir.mkdir(parents=True, exist_ok=False)
+
         return run_workdir
 
     # Directory Cleaner
