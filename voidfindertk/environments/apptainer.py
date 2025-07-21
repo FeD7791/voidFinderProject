@@ -1,0 +1,80 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+# Copyright (c) 2023 - 2025, Bustillos Federico, Gualpa Sebastian, Cabral Juan,
+#                            Paz Dante, Ruiz Andres, Correa Carlos, Alvaro Roy
+#                            Schachner
+# License: MIT
+# Full Text: https://github.com/FeD7791/voidFinderProject/blob/dev/LICENSE.txt
+# All rights reserved.
+
+# =============================================================================
+# DOCS
+# =============================================================================
+
+"""Apptainer environment API."""
+
+# =============================================================================
+# IMPORTS
+# =============================================================================
+
+import subprocess
+import warnings
+import shutil
+
+from ..core import EnvironmentABC
+from ..utils.images_manager import get_or_fetch_from
+
+# =============================================================================
+# APPTAINER IMPLEMENTATION
+# =============================================================================
+
+
+class Apptainer(EnvironmentABC):
+    """Apptainer environment.
+
+    Handles container-base execution with the use of Apptainer.
+
+    Parameters
+    ----------
+    container_path: pathlike
+        Full path to the location of the container, which is usually a
+        '.sif' file.
+    app_prefix: pathlike, optional
+        If present, the path of a directory that contains the executable
+        inside the container. If not present, assumes executables are
+        already accessible by the container.
+
+    Warnings
+    --------
+    UserWarning when an apptainer executable isn't found in the system.
+    """
+
+    _APPTAINER_EXE = "apptainer"
+
+    def __init__(self, container_path, app_prefix=None):
+        if not shutil.which(Apptainer._APPTAINER_EXE):
+            warnings.warn(
+                "Apptainer doesn't seem to be installed in the target system, "
+                "program execution might not work"
+            )
+
+        self._container_base = container_path
+        self._app_base = app_prefix
+
+    @staticmethod
+    def from_url(url, out_path, app_path=None):
+        stored_path = get_or_fetch_from(out_path, url, sig_check=True)
+        return Apptainer(stored_path, app_path)
+
+    def run(self, exe, *args):
+        exe_realpath = f"{self._app_base}/{exe}" if self._app_base else exe
+
+        subprocess.run(
+            [
+                Apptainer._APPTAINER_EXE,
+                "run",
+                f"{self._container_base}",
+                exe_realpath,
+                *args,
+            ]
+        )
