@@ -17,12 +17,9 @@ python wrapper methods in a coherent step by step."""
 # IMPORTS
 # =============================================================================
 
-import datetime
+
 import os
 import pathlib
-import random
-import string
-import types
 
 
 import attr
@@ -34,7 +31,7 @@ from . import _zb_postprocessing
 from . import _zb_wrapper as _wrap
 from ..core import VoidFinderABC
 from ..settings import SETTINGS
-from ..utils.images_manager import GetEnv
+from ..utils.enviroments import Apptainer, Host, ResourcesAPT
 
 # =============================================================================
 # HELPER CLASSES
@@ -198,17 +195,34 @@ class ZobovVF(VoidFinderABC):
     _boxsize = attr.field(default=500, alias="boxsize")
     _number_of_divisions = attr.field(default=2, alias="number_of_divisions")
     _density_threshold = attr.field(default=0.2, alias="density_threshold")
-    _zobov_path = attr.field(default=None, alias="zobov_path")
+    _zobov_path = attr.field(init=False, alias="zobov_path")
     _dtype = attr.field(default=np.float32, alias="dtype")
+    _env = attr.field(default=None)
 
     def __attrs_post_init__(self):
         """Post init Method."""
-        if self._zobov_path is None:
-            self._zobov_path = _Paths.ZOBOV
+        if self._env is None:
+            self.env = Apptainer.from_url(url=ResourcesAPT().url, path="vft-1.0-zobov.sif")
+            self._zobov_path = pathlib.Path("/app/voboz1.2/src/")
+            import ipdb; ipdb.set_trace()
+
+        if isinstance(self._env, Apptainer):
+            self._zobov_path = pathlib.Path("/app/voboz1.2/src/")
+        if isinstance(self._env, Host):
+            self._zobov_path = pathlib.Path("")
+
         # Use postinit of abc to set workdir
         super().__attrs_post_init__()
 
+    def __del__(self):
+        return super().__del__()
+
     # PROPERTIES ==============================================================
+    @property
+    def env(self):
+        """Returns enviroment."""
+        return self._env
+
     @property
     def buffer_size(self):
         """Return the buffer size for the ZOBOV void finder."""
@@ -272,6 +286,7 @@ class ZobovVF(VoidFinderABC):
         box : object
             Box object containing the data box to be analyzed.
         """
+        appdir = _wrap.ZobovAPTVersions.zobov12
         # Retrieve box from Box object
         box = box
 
@@ -291,39 +306,57 @@ class ZobovVF(VoidFinderABC):
 
         # VOZINIT =============================================================
 
-        _wrap.run_vozinit(
-            vozinit_dir_path=pathlib.Path(self._zobov_path) / "src",
-            input_file_path=tracers_raw_file_path,
-            buffer_size=self.buffer_size,
-            boxsize=self.boxsize,
-            number_of_divisions=self.number_of_divisions,
-            executable_name=Names.OUTPUT_VOZINIT,
-            work_dir_path=self._full_run_workdir,
+        vozinit_params = [
+        tracers_raw_file_path,
+        self.buffer_size,
+        self.boxsize,
+        self.number_of_divisions,
+        Names.OUTPUT_VOZINIT
+        ]
+        self.env.run(vozinit_params, exe=self._zobov_path / "vozinit", work_dir_path=self._full_run_workdir)
+
+
+        combinations = _wrap.generate_division_combinations(
+            numdiv=self.number_of_divisions
         )
 
-        # VOZSTEP =============================================================
-        # This step is mandatory if VOZINIT was run before
+        for combination in combinations:
+            voz1b1_params = [
+            self.buffer_size,
+            self.boxsize,
+            Names.OUTPUT_VOZINIT,
+            self.number_of_divisions,
+            combination[0],
+            combination[1],
+            combination[2],
+            ]
+            self.env.run(voz1b1_params, exe=self._zobov_path / "voz1b1", work_dir_path=self._full_run_workdir)
 
-        _wrap.run_voz_step(
-            preprocess_dir_path=self._full_run_workdir,
-            executable_name=Names.OUTPUT_VOZINIT,
-            work_dir_path=self._full_run_workdir,
-            voz_executables_path=pathlib.Path(self._zobov_path) / "src",
-        )
+
+        # VOZTIE ==============================================================
+        voztie_params = [
+            self.number_of_divisions,
+            Names.OUTPUT_VOZINIT,
+        ]
+        self.env.run(voztie_params, exe=self._zobov_path / "voztie", work_dir_path=self._full_run_workdir)
+
 
         # JOZOV ===============================================================
-        _wrap.run_jozov(
-            jozov_dir_path=pathlib.Path(self._zobov_path) / "src",
-            executable_name=Names.OUTPUT_VOZINIT,
-            output_name_particles_in_zones=Names.PARTICLES_IN_ZONES,
-            output_name_zones_in_void=Names.ZONES_IN_VOID,
-            output_name_text_file=Names.OUTPUT_JOZOV_VOIDS,
-            density_threshold=self._density_threshold,
-            work_dir_path=self._full_run_workdir,
-        )
+        jozov_params = [
+        f"adj{Names.OUTPUT_VOZINIT}.dat",
+        f"vol{Names.OUTPUT_VOZINIT}.dat",
+        f"{Names.PARTICLES_IN_ZONES}.dat",
+        f"{Names.ZONES_IN_VOID}.dat",
+        f"{Names.OUTPUT_JOZOV_VOIDS}.dat",
+        f"{self._density_threshold}",
+        ]
+        self.env.run(jozov_params, exe=self._zobov_path / "jozov", work_dir_path=self._full_run_workdir)
+
         return {
+            "run_work_dir": self._full_run_workdir,
             "box": box,
         }
+
 
     def build_voids(self, model_find_parameters):
 
@@ -389,162 +422,3 @@ class ZobovVF(VoidFinderABC):
             model_find_parameters=dict(params)
         )
         return tracers_in_voids, centers, extra
-
-
-
-@attr.define
-class ZobovVFApt(ZobovVF):
-    """
-    Wrapper for Zobov image from Apptainer.
-
-    Use this wrapper if you do not have installed Zobov. It will download
-    The zobov (version 1.2) Apptainer image if it does not find any.
-
-    By default the image is stored in the cache directory: ~/.cache/ (Linux),
-    ~/Library/Caches/ (macOS) or %LOCALAPPDATA% (Windwos) / voidfinder-toolkit.
-    Parameters
-    ----------
-    buffer_size : float, optional
-        Buffer size for ZOBOV (default is 0.08). The buffer size sets the size
-        in units such that the box size of the data cube is 1, of the buffer
-        around each sub-box when calculating the Voronoi diagram.
-    boxsize : int, optional
-        Range of positions of particles in each dimension (default is 500).
-    number_of_divisions : int, optional
-        Number of divisions in each dimension of the box (default is 2).
-    density_threshold : float (0< density_threshold <1), optional
-        Limits the growth in density of a Void in density_threshold*mean,
-        where mean is the mean density of the box. A value of 0.2 is
-        equivalent to a density contrast of -0.8.
-        (default is 0.2)
-    zobov_path : str or None, optional
-        Path to ZOBOV executable (default is None, uses internal path).
-    workdir : str or None, optional
-        Temporary working directory path (default is None, creates a new temp
-        directory).
-    workdir_clean : bool, optional
-        Whether to clean up the working directory on deletion (default is
-        False).
-    """
-
-    _zobov_path = attr.field(
-        default=pathlib.Path(GetEnv.CACHE_PATH) / GetEnv.ZOBOV,
-        alias="zobov_path",
-    )
-
-    def __attrs_post_init__(self):
-        super().__attrs_post_init__()
-        if not GetEnv.check_sif(finder_option=GetEnv.ZOBOV):
-            GetEnv.get_enviroment(finder_option=GetEnv.ZOBOV)
-
-    def _create_run_work_dir(self):
-        """
-        Creates and returns a unique temporary working directory.
-
-        Returns
-        -------
-        pathlib.Path
-            The path to the created working directory.
-        """
-        # Create a safe timestamp
-        timestamp = datetime.datetime.now().strftime("%Y%m%dT%H%M%S")
-
-        # Add a short random suffix to ensure uniqueness
-        rand_suffix = "".join(
-            random.choices(string.ascii_lowercase + string.digits, k=6)
-        )
-
-        # Create the full directory path
-        safe_dirname = f"run_zobov{timestamp}_{rand_suffix}"
-        run_workdir = self._workdir / safe_dirname
-
-        # Now mkdir should never fail due to collision
-        run_workdir.mkdir(parents=True, exist_ok=False)
-
-        return run_workdir
-
-    def __del__(self):
-        return super().__del__()
-
-    def model_find(self, box):
-        """
-        Execute the ZOBOV Void Finder algorithm on the provided Box object.
-
-        The execution of ZOBOV involves: write box data into raw files, run
-        VOZINIT ---> run VOZSTEP ---> run JOZOV.For a detailed explanation of
-        each step see: _wrapper.
-
-        Parameters
-        ----------
-        box : object
-            Box object containing the data box to be analyzed.
-        """
-        # Retrieve box from Box object
-        box = box
-
-        # the tracers files
-        tracers_raw_file_path = self._full_run_workdir / _Files.TRACERS_RAW
-        tracers_txt_file_path = self._full_run_workdir / _Files.TRACERS_TXT
-
-        # write the box in the files
-
-        _wrap.write_input(
-            box=box,
-            path_executable=_Paths.CURRENT_FILE_PATH
-            / _ExecutableNames.ZOBOV_LOADER_BIN,
-            raw_file_path=tracers_raw_file_path,
-            txt_file_path=tracers_txt_file_path,
-        )
-
-        # VOZINIT =============================================================
-
-        _wrap.run_vozinit_apptainer(
-            vozinit_dir_path=pathlib.Path(GetEnv.CACHE_PATH) / GetEnv.ZOBOV,
-            input_file_path=tracers_raw_file_path,
-            buffer_size=self.buffer_size,
-            boxsize=self.boxsize,
-            number_of_divisions=self.number_of_divisions,
-            executable_name=Names.OUTPUT_VOZINIT,
-            work_dir_path=self._full_run_workdir,
-        )
-
-        # VOZSTEP =============================================================
-        # Run voz1b1
-        # Generate combinations based on the number of divisions
-        combinations = _wrap.generate_division_combinations(
-            numdiv=self.number_of_divisions
-        )
-        for combination in combinations:
-            _wrap.run_voz1b1_apptainer(
-                input_file_path=tracers_raw_file_path,
-                buffer_size=self.buffer_size,
-                boxsize=self.boxsize,
-                executable_name=Names.OUTPUT_VOZINIT,
-                number_of_divisions=self.number_of_divisions,
-                binary_division=combination,
-                voz1b1_dir_path=pathlib.Path(GetEnv.CACHE_PATH) / GetEnv.ZOBOV,
-                work_dir_path=self._full_run_workdir,
-            )
-
-        # VOZTIE ==============================================================
-        _wrap.run_voztie_apptainer(
-            number_of_divisions=self.number_of_divisions,
-            executable_name=Names.OUTPUT_VOZINIT,
-            voztie_dir_path=pathlib.Path(GetEnv.CACHE_PATH) / GetEnv.ZOBOV,
-            work_dir_path=self._full_run_workdir,
-        )
-
-        # JOZOV ===============================================================
-        _wrap.run_jozov_apptainer(
-            jozov_dir_path=pathlib.Path(GetEnv.CACHE_PATH) / GetEnv.ZOBOV,
-            executable_name=Names.OUTPUT_VOZINIT,
-            output_name_particles_in_zones=Names.PARTICLES_IN_ZONES,
-            output_name_zones_in_void=Names.ZONES_IN_VOID,
-            output_name_text_file=Names.OUTPUT_JOZOV_VOIDS,
-            density_threshold=self._density_threshold,
-            work_dir_path=self._full_run_workdir,
-        )
-        return {
-            "run_work_dir": self._full_run_workdir,
-            "box": box,
-        }

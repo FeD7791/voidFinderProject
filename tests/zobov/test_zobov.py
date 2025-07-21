@@ -30,21 +30,20 @@ import pytest
 
 
 from voidfindertk.datasets import spherical_cloud
-from voidfindertk.utils.images_manager import GetEnv
-from voidfindertk.zobov import ZobovVF, ZobovVFApt
+from voidfindertk.zobov import ZobovVF
 
 
 # =============================================================================
 # APPTAINER TESTS
 # =============================================================================
-executables_path = pathlib.Path(GetEnv.CACHE_PATH) / GetEnv.ZOBOV
+
 
 # =============================================================================
 # Tests
 # =============================================================================
-@pytest.mark.skipif(
-    not shutil.which("apptainer") or not executables_path.exists(),
-    reason="Zobov SIF image not found, skipping test.",)
+# @pytest.mark.skipif(
+#     not shutil.which("apptainer") or not executables_path.exists(),
+#     reason="Zobov SIF image not found, skipping test.",)
 @pytest.mark.parametrize("center_kind",["core_particle","barycenter"])
 def test_zobov_apptainer(build_box_with_eq_voids, center_kind):
     cloud = spherical_cloud.build_cloud(lmin=0, lmax=1000, n_points=100**2)
@@ -55,7 +54,7 @@ def test_zobov_apptainer(build_box_with_eq_voids, center_kind):
     with tempfile.TemporaryDirectory() as tempdir:
         workdir = pathlib.Path(tempdir)
 
-        model = ZobovVFApt(
+        model = ZobovVF(
         center_kind=center_kind,
         buffer_size=0.8,
         boxsize=box.size(),
@@ -71,9 +70,9 @@ def test_zobov_apptainer(build_box_with_eq_voids, center_kind):
 
 
 
-@pytest.mark.skipif(
-    not shutil.which("apptainer") or not executables_path.exists(),
-    reason="Zobov SIF image not found, skipping test.",)
+# @pytest.mark.skipif(
+#     not shutil.which("apptainer") or not executables_path.exists(),
+#     reason="Zobov SIF image not found, skipping test.",)
 @pytest.mark.parametrize("center_kind",["core_particle","barycenter"])
 def test_zobov_build_from_existing_files(build_box_with_eq_voids, center_kind):
     workdir = pathlib.Path(os.path.abspath(__file__))
