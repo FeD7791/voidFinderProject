@@ -52,7 +52,8 @@ class Host(EnvironmentABC):
 
         self._base = base
 
-    def run(self, exe, *args):
+    def run(self, exe, *, args=None, env=None, working_dir=None):
         exe_realpath = str(self._base / exe) if self._base else exe
+        args = args if args else []
 
-        subprocess.run([exe_realpath, *args])
+        subprocess.run([exe_realpath, *args], env=env, cwd=working_dir)
