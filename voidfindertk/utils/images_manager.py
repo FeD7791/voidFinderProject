@@ -1,3 +1,22 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+# Copyright (c) 2023 - 2025, Bustillos Federico, Gualpa Sebastian, Cabral Juan,
+#                            Paz Dante, Ruiz Andres, Correa Carlos, Alvaro Roy
+#                            Schachner
+# License: MIT
+# Full Text: https://github.com/FeD7791/voidFinderProject/blob/dev/LICENSE.txt
+# All rights reserved.
+
+# =============================================================================
+# DOCS
+# =============================================================================
+
+"""TODO:"""
+
+# =============================================================================
+# IMPORTS
+# =============================================================================
+
 import binascii
 import hashlib
 import requests
@@ -111,7 +130,7 @@ def _sig_check(filename, sig, *, hash_=None, raise_on_failure=False):
         Raise an exception if the signature check fails.
     """
 
-    file_sum = _compute_file_sum(filename, hash_)
+    file_sum = _compute_file_sum(filename, hash_=hash_)
     raw_sig = binascii.unhexlify(sig)
 
     check_success = raw_sig == file_sum

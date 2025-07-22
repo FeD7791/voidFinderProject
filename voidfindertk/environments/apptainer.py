@@ -80,7 +80,7 @@ class Apptainer(EnvironmentABC):
             check the validity of the recently downloaded image.
         """
 
-        stored_path = get_or_fetch_from(out_path, url, sig_check)
+        stored_path = get_or_fetch_from(out_path, url, sig_check=sig_check)
         return Apptainer(stored_path, app_prefix)
 
     def run(self, exe, *args):
