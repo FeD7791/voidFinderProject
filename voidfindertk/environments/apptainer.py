@@ -17,6 +17,7 @@
 # IMPORTS
 # =============================================================================
 
+import os
 import subprocess
 import warnings
 import shutil
@@ -96,5 +97,41 @@ class Apptainer(EnvironmentABC):
                 *args,
             ],
             env=env,
+            cwd=working_dir,
+        )
+
+    def mpirun(
+        self,
+        exe,
+        *,
+        args=None,
+        num_procs=None,
+        num_cores=None,
+        env=None,
+        working_dir=None,
+    ):
+        args = args if args else []
+        num_procs = num_procs if num_procs else 1
+        num_cores = num_cores if num_cores else 1
+
+        subenv = os.environ.copy()
+        if env:
+            subenv.update(env)
+        subenv["OMP_NUM_THREADS"] = str(num_cores)
+
+        exe_realpath = f"{self._app_base}/{exe}" if self._app_base else exe
+
+        subprocess.run(
+            [
+                Apptainer._APPTAINER_EXE,
+                "run",
+                f"{self._container_base}",
+                "mpirun",
+                "-np",
+                str(num_procs),
+                exe_realpath,
+                *args,
+            ],
+            env=subenv,
             cwd=working_dir,
         )

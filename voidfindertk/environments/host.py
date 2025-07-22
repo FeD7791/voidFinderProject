@@ -17,6 +17,7 @@
 # IMPORTS
 # =============================================================================
 
+import os
 import subprocess
 from pathlib import Path
 
@@ -57,3 +58,30 @@ class Host(EnvironmentABC):
         args = args if args else []
 
         subprocess.run([exe_realpath, *args], env=env, cwd=working_dir)
+
+    def mpirun(
+        self,
+        exe,
+        *,
+        args=None,
+        num_procs=None,
+        num_cores=None,
+        env=None,
+        working_dir=None,
+    ):
+        args = args if args else []
+        num_procs = num_procs if num_procs else 1
+        num_cores = num_cores if num_cores else 1
+
+        subenv = os.environ.copy()
+        if env:
+            subenv.update(env)
+        subenv["OMP_NUM_THREADS"] = str(num_cores)
+
+        exe_realpath = str(self._base / exe) if self._base else exe
+
+        subprocess.run(
+            ["mpirun", "-np", str(num_procs), exe_realpath, *args],
+            env=subenv,
+            cwd=working_dir,
+        )
