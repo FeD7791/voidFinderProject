@@ -19,6 +19,18 @@ _HASH_BUF_SIZE = 65536
 
 
 def _raw_fetch_into(url, writer):
+    """
+    Fetch from a URL, streaming its contents into a writer, reporting the
+    progress into the console.
+
+    Parameters
+    ----------
+    url : str
+        Source of the request.
+    writer : Callable
+        Function that reacts to a piece of content, i.e. writing it into a
+        file or a buffer.
+    """
     response = requests.get(url, stream=True)
 
     total_size = int(response.headers.get("content-length", 0))
@@ -38,10 +50,20 @@ def _raw_fetch_into(url, writer):
             writer(data)
 
     if total_size != 0 and progress_bar.n != total_size:
-        raise RuntimeError(f"Could not download from {url}")
+        raise IOError(f"Could not download from {url}")
 
 
-def _compute_file_sum(filename, hash_=None):
+def _compute_file_sum(filename, *, hash_=None):
+    """Compute the sum of a file.
+
+    Parameters
+    ----------
+    filename : pathlike
+        Name of the file.
+    hash_ : Hasher, optional
+        Hash algorithm to use, default is sha256.
+    """
+
     if not hash_:
         hash_ = hashlib.sha256()
 
@@ -58,6 +80,14 @@ def _compute_file_sum(filename, hash_=None):
 
 
 def _get_sig(url):
+    """Attempt to fetch a sigfile of a resource and store it in memory.
+
+    Parameters
+    ----------
+    url : str
+        Source of the original resource.
+    """
+
     sig_url = f"{url}.sig"
     sig_buf = bytearray()
 
@@ -66,8 +96,22 @@ def _get_sig(url):
     return sig_buf.rstrip()
 
 
-def _sig_check(filename, sig, *, raise_on_failure=False):
-    file_sum = _compute_file_sum(filename)
+def _sig_check(filename, sig, *, hash_=None, raise_on_failure=False):
+    """Compute and check the signature of a file.
+
+    Parameters
+    ----------
+    filename : pathlike
+        Name of the file.
+    sig : bytearray
+        Signature to check the file against.
+    hash_ : Hasher, optional
+        Hash algorithm to use, default is sha256.
+    raise_on_failure:
+        Raise an exception if the signature check fails.
+    """
+
+    file_sum = _compute_file_sum(filename, hash_)
     raw_sig = binascii.unhexlify(sig)
 
     check_success = raw_sig == file_sum
@@ -124,7 +168,7 @@ def get_or_fetch_from(filename, url, *, sig_check=True):
     ------
     IOError
         If the file could not be downloaded or written to the cache directory.
-    ValueError
+    RuntimeError
         If the signature check fails after downloading (only when `sig_check`
         is True).
 
@@ -133,7 +177,7 @@ def get_or_fetch_from(filename, url, *, sig_check=True):
     >>> path = get_or_fetch_from("example.txt", "https://example.com/data.txt")
     >>> print(path.read_text())
     """
-    out_filepath = _CACHE_PATH / filename
+    out_filepath = Path(filename)
 
     # check if the file is already downloaded and is valid
     if out_filepath.is_file():
