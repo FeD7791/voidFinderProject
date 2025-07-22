@@ -28,8 +28,9 @@ import numpy as np
 
 from . import _zb_postprocessing
 from . import _zb_wrapper as _wrap
-from ..core import VoidFinderABC
+from ..core import VoidFinderABC, environment_abc
 from ..settings import SETTINGS
+from ..utils import images_manager as im
 from ..environments import Apptainer
 
 # =============================================================================
@@ -118,7 +119,7 @@ class _Paths:
 @attr.define(frozen=True)
 class _DefaultContainer:
     UPSTREAM = "https://iate.oac.uncor.edu/~aschachner/vft-images/vft-1.0.sif"
-    OUT_PATH = "vft-1.0.sif"  # TODO: store in temp path
+    OUT_PATH = as_temp_path("vft-1.0.sif")  # TODO: store in temp path | /home/fede/.cache/voidfindertk/
     APP_PREFIX = "/app/voboz1.2/bin"
 
 
@@ -214,6 +215,8 @@ class ZobovVF(VoidFinderABC):
                 _DefaultContainer.OUT_PATH,
                 app_prefix=_DefaultContainer.APP_PREFIX,
             )
+        else:
+            environment_abc.environment_validator(self._env)
 
         # Use postinit of abc to set workdir
         super().__attrs_post_init__()
@@ -290,8 +293,7 @@ class ZobovVF(VoidFinderABC):
         box : object
             Box object containing the data box to be analyzed.
         """
-        # TODO: delete
-        appdir = _wrap.ZobovAPTVersions.zobov12
+        
         # Retrieve box from Box object
         box = box
 
@@ -320,9 +322,8 @@ class ZobovVF(VoidFinderABC):
         ]
         self._env.run(
             "vozinit",
-            vozinit_params,
-            # TODO: implement this
-            work_dir_path=self._full_run_workdir,
+            args=[str(param) for param in vozinit_params],
+            working_dir=self._full_run_workdir,
         )
 
         combinations = _wrap.generate_division_combinations(
@@ -331,6 +332,7 @@ class ZobovVF(VoidFinderABC):
 
         for combination in combinations:
             voz1b1_params = [
+                _Files.TRACERS_RAW,
                 self.buffer_size,
                 self.boxsize,
                 Names.OUTPUT_VOZINIT,
@@ -341,8 +343,8 @@ class ZobovVF(VoidFinderABC):
             ]
             self._env.run(
                 "voz1b1",
-                voz1b1_params,
-                work_dir_path=self._full_run_workdir,
+                args=[str(param) for param in voz1b1_params],
+                working_dir=self._full_run_workdir,
             )
 
         # VOZTIE ==============================================================
@@ -352,8 +354,8 @@ class ZobovVF(VoidFinderABC):
         ]
         self._env.run(
             "voztie",
-            voztie_params,
-            work_dir_path=self._full_run_workdir,
+            args=[str(param) for param in voztie_params],
+            working_dir=self._full_run_workdir,
         )
 
         # JOZOV ===============================================================
@@ -367,8 +369,8 @@ class ZobovVF(VoidFinderABC):
         ]
         self._env.run(
             "jozov",
-            jozov_params,
-            work_dir_path=self._full_run_workdir,
+            args=jozov_params,
+            working_dir=self._full_run_workdir,
         )
 
         return {
@@ -408,7 +410,6 @@ class ZobovVF(VoidFinderABC):
 
         # c) Create extra
         extra = {
-            "zobov_path": self._zobov_path,
             "properties": prop_df,
             "volumes": prop_df.VoidVol,
         }
