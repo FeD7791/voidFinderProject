@@ -36,10 +36,10 @@ class Apptainer(EnvironmentABC):
 
     Parameters
     ----------
-    container_path: pathlike
+    container_path : pathlike
         Full path to the location of the container, which is usually a
         '.sif' file.
-    app_prefix: pathlike, optional
+    app_prefix : pathlike, optional
         If present, the path of a directory that contains the executable
         inside the container. If not present, assumes executables are
         already accessible by the container.
@@ -62,9 +62,26 @@ class Apptainer(EnvironmentABC):
         self._app_base = app_prefix
 
     @staticmethod
-    def from_url(url, out_path, app_path=None):
-        stored_path = get_or_fetch_from(out_path, url, sig_check=True)
-        return Apptainer(stored_path, app_path)
+    def from_url(url, out_path, app_prefix=None, sig_check=True):
+        """Create an apptainer image from a remote URL.
+
+        Parameters
+        ----------
+        url : str
+            The url to fetch the image from.
+        out_path : pathlike
+            Destination path to store the downloaded image.
+        app_prefix : pathlike, optional
+            If present, the path of a directory that contains the executable
+            inside the container. If not present, assumes executables are
+            already accessible by the container.
+        sig_check : bool, optional
+            If present, attempt to fetch a sig file from the same source and
+            check the validity of the recently downloaded image.
+        """
+
+        stored_path = get_or_fetch_from(out_path, url, sig_check)
+        return Apptainer(stored_path, app_prefix)
 
     def run(self, exe, *args):
         exe_realpath = f"{self._app_base}/{exe}" if self._app_base else exe
