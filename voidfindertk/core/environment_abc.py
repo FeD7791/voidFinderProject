@@ -86,12 +86,3 @@ class EnvironmentABC(ABC):
 
         raise NotImplementedError()
 
-
-# =============================================================================
-# VALIDATORS
-# =============================================================================
-
-def environment_validator(environment):
-    if not isinstance(environment, EnvironmentABC):
-        class_name = environment.__class__.__name__
-        raise TypeError(f"Unexpected type '{class_name}' for environment")
