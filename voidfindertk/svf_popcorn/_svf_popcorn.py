@@ -20,6 +20,7 @@ void finder."""
 # IMPORTS
 # =============================================================================
 import datetime
+import os
 import pathlib
 import random
 import string
@@ -29,11 +30,13 @@ import attr
 
 import numpy as np
 
+import sh
+
 
 from . import _svf_pc_postprocessing, _svf_pc_wrapper
 from ..core import VoidFinderABC
 from ..settings import SETTINGS
-from ..utils import images_manager
+from ..utils import images_manager, enviroments
 
 
 class Paths:
@@ -132,6 +135,7 @@ class SVFPopCorn(VoidFinderABC):
     # mpi flags:
     _omp_threads = attr.field(default=None, alias="omp_threads")
     _num_procs = attr.field(default=None, alias="num_procs")
+    _env = attr.field(default=None)
 
     # Set path to extra files
     def __attrs_post_init__(self):
@@ -148,6 +152,9 @@ class SVFPopCorn(VoidFinderABC):
 
         # Use postinit of abc to set workdir
         super().__attrs_post_init__()
+    
+    def __del__(self):
+        return super().__del__()
 
     # PROPERTIES ==============================================================
 
@@ -277,14 +284,27 @@ class SVFPopCorn(VoidFinderABC):
         _svf_pc_wrapper.popcorn_svf_input_data_builder(
             box=box, file_path=str(self._full_run_workdir / FileNames.TRSFILE)
         )  # Save File to workdir
+        
+        
         # Run Void Finder
-        _svf_pc_wrapper.spherical_popcorn_void_finder(
-            num_procs=self._num_procs,
-            omp_threads=self._omp_threads,
-            bin_path=Paths.SVF,
-            conf_file_path=self._full_run_workdir / FileNames.CONFIG,
-            work_dir_path=self._full_run_workdir,
-        )
+        svf_params = [f"config={self._full_run_workdir / FileNames.CONFIG}"]
+
+
+        # Run without mpi
+        if self.omp_threads is None and self.num_procs is None:
+            self._env.run(svf_params, exe="svf", run_work_dir=self._full_run_workdir)
+        # Run with mpi
+        else:
+            env = os.environ.copy()
+            env["OMP_NUM_THREADS"] = str(self.omp_threads)
+            before = sh.Command("mpirun").bake("-np", str(self.num_procs), "--bind-to", "core")
+            self._env.run(
+                svf_params,
+                exe="svf",
+                run_work_dir=self._full_run_workdir,
+                _before=before
+                )
+
         return {"box": box}
 
     def build_voids(self, model_find_parameters):
@@ -347,128 +367,3 @@ class SVFPopCorn(VoidFinderABC):
         return tracers_in_voids, centers, extra
 
 
-@attr.define
-class SVFPopcornAPT(SVFPopCorn):
-    """Sperical Popcorn Apptainer interface.
-
-    Attributes
-    ----------
-    auxfiles : str
-        Flag indicating the use of auxiliary files.
-    boxsize : float
-        Length of the box in the same units as the tracer input file.
-    densth : float
-        Density threshold for void identification.
-    minradius : int
-        Minimum radius of a sphere in input units.
-    maxradius : int
-        Maximum radius of a sphere in input units.
-    svf_path : pathlib.Path
-        Path to the source directory of the SVF.
-    workdir : pathlib.Path
-        Path to the working directory.
-    workdir_clean : bool
-        Flag to clean the working directory on deletion.
-    omp_threads : int
-        Number of threads per process. Specify omp_threads, and num_procs
-        as None for no parallel computation.
-    num_procs : int
-        Number of processes. Specify omp_threads, and num_procs
-        as None for no parallel computation.
-
-    Notes
-    -----
-    MASSMIN popcorns parameter in vars.conf file is always set to zero when
-    using this interface. This way all the masses in the input file are
-    considered.
-
-    In order to constrain the mass of the input please use the box method:
-    box.mass_cutoff(mass_threshold=<threshold>).
-    """
-
-    #  By default this is the SVF path that points to apptainers
-    _svf_path = attr.field(
-        default=images_manager.GetEnv.CACHE_PATH
-        / images_manager.GetEnv.POPCORN,
-        alias="svf_path",
-    )
-
-    # Call attrs post init from the parent class (to create workdirs and stuff)
-    def __attrs_post_init__(self):
-        super().__attrs_post_init__()
-        # Use this to get the image if not found
-        if not images_manager.GetEnv.check_sif(
-            finder_option=images_manager.GetEnv.POPCORN
-        ):
-            images_manager.GetEnv.get_enviroment(
-                finder_option=images_manager.GetEnv.POPCORN
-            )
-
-    def _create_run_work_dir(self):
-        """
-        Creates and returns a unique temporary working directory.
-
-        Returns
-        -------
-        pathlib.Path
-            The path to the created working directory.
-        """
-        # Create a safe timestamp
-        timestamp = datetime.datetime.now().strftime("%Y%m%dT%H%M%S")
-
-        # Add a short random suffix to ensure uniqueness
-        rand_suffix = "".join(
-            random.choices(string.ascii_lowercase + string.digits, k=6)
-        )
-
-        # Create the full directory path
-        safe_dirname = f"run_svf{timestamp}_{rand_suffix}"
-        run_workdir = self._workdir / safe_dirname
-
-        # Now mkdir should never fail due to collision
-        run_workdir.mkdir(parents=True, exist_ok=False)
-
-        return run_workdir
-
-    # Also re-create the delete method to make it have proper functionality
-    def __del__(self):
-        return super().__del__()
-
-    def model_find(self, box):
-
-        # Create config file on Workdir
-        _svf_pc_wrapper.config_file_maker(
-            # Files
-            trsfile=str(self._full_run_workdir / FileNames.TRSFILE),
-            filefmt="ASCII",
-            num_file=str(1),
-            sphfile=str(self._full_run_workdir / FileNames.SPHFILE),
-            popfile=str(self._full_run_workdir / FileNames.POPFILE),
-            auxfiles=str(self._auxfiles),
-            rawpopfile=str(self._full_run_workdir / FileNames.RAWPOPFILE),
-            pairsfile=str(self._full_run_workdir / FileNames.PAIRSFILE),
-            # Parameters
-            boxsize=str(self._boxsize),
-            densth=str(self._densth),
-            minradius=str(self._minradius),
-            maxradius=str(self._maxradius),
-            massmin=str(0),
-            eps=str(1e-5),
-            path=str(
-                self._full_run_workdir / FileNames.CONFIG
-            ),  # Workdir path
-        )
-
-        # Generate dataset file from box
-        _svf_pc_wrapper.popcorn_svf_input_data_builder(
-            box=box, file_path=str(self._full_run_workdir / FileNames.TRSFILE)
-        )  # Save File to workdir
-        # Run Void Finder
-        _svf_pc_wrapper.spherical_popcorn_void_finder_apptainer(
-            omp_threads=self._omp_threads,
-            num_procs=self._num_procs,
-            bin_path=self.svf_path,
-            conf_file_path=self._full_run_workdir / FileNames.CONFIG,
-            work_dir_path=self._full_run_workdir,
-        )
-        return {"box": box}
