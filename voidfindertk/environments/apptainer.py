@@ -82,17 +82,18 @@ class Apptainer(EnvironmentABC):
         """
 
         stored_path = get_or_fetch_from(out_path, url, sig_check=sig_check)
+
         return Apptainer(stored_path, app_prefix)
 
     def run(self, exe, *, args=None, env=None, working_dir=None):
-        exe_realpath = f"{self._app_base}/{exe}" if self._app_base else exe
+        exe_realpath = f"{self._app_base}/{exe}" if self._app_base else exe # '/home/fede/.cache/voidfindertk'
         args = args if args else []
 
         subprocess.run(
             [
                 Apptainer._APPTAINER_EXE,
                 "run",
-                f"{self._container_base}",
+                f"{os.path.abspath(self._container_base)}",
                 exe_realpath,
                 *args,
             ],
