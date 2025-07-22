@@ -28,9 +28,10 @@ import numpy as np
 
 from . import _zb_postprocessing
 from . import _zb_wrapper as _wrap
-from ..core import VoidFinderABC, environment_abc
+from ..core import VoidFinderABC
 from ..settings import SETTINGS
 from ..utils import images_manager as im
+from ..utils import validators
 from ..environments import Apptainer
 
 # =============================================================================
@@ -203,7 +204,6 @@ class ZobovVF(VoidFinderABC):
     _density_threshold = attr.field(default=0.2, alias="density_threshold")
     _zobov_path = attr.field(init=False, alias="zobov_path")
     _dtype = attr.field(default=np.float32, alias="dtype")
-    # TODO: add EnvironmentABC validator in utils
     _env = attr.field(default=None, alias="environment")
 
     def __attrs_post_init__(self):
@@ -216,7 +216,7 @@ class ZobovVF(VoidFinderABC):
                 app_prefix=_DefaultContainer.APP_PREFIX,
             )
         else:
-            environment_abc.environment_validator(self._env)
+            validators.environment_validator(self._env)
 
         # Use postinit of abc to set workdir
         super().__attrs_post_init__()
