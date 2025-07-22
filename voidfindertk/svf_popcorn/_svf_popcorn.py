@@ -19,11 +19,9 @@ void finder."""
 # =============================================================================
 # IMPORTS
 # =============================================================================
-import datetime
+
 import os
 import pathlib
-import random
-import string
 
 
 import attr
@@ -35,8 +33,11 @@ import sh
 
 from . import _svf_pc_postprocessing, _svf_pc_wrapper
 from ..core import VoidFinderABC
+from ..environments import Apptainer
 from ..settings import SETTINGS
-from ..utils import images_manager, enviroments
+from ..utils import images_manager as im
+from ..utils import validators
+
 
 
 class Paths:
@@ -83,6 +84,13 @@ class FileNames:
     POPFILE = "popfile.dat"
     RAWPOPFILE = "rawpopfile.dat"
     PAIRSFILE = "pairsfile.dat"
+
+
+@attr.define(frozen=True)
+class _DefaultContainer:
+    UPSTREAM = "https://iate.oac.uncor.edu/~aschachner/vft-images/vft-1.0.sif"
+    OUT_PATH = im._CACHE_PATH / "vft-1.0.sif" # TODO: store in temp path | /home/fede/.cache/voidfindertk/
+    APP_PREFIX = "/app/popcorn_void_finder/"
 
 
 @attr.define
@@ -135,20 +143,20 @@ class SVFPopCorn(VoidFinderABC):
     # mpi flags:
     _omp_threads = attr.field(default=None, alias="omp_threads")
     _num_procs = attr.field(default=None, alias="num_procs")
-    _env = attr.field(default=None)
+    _env = attr.field(default=None, alias="environment")
 
     # Set path to extra files
     def __attrs_post_init__(self):
-        """Post inicialization method."""
-        # svf_path
-        if self._svf_path is None:
-            self._svf_path = Paths.SVF
-        # xor Logic
-        if (self.num_procs is None) != (self.omp_threads is None):
-            raise ValueError(
-                "Both num_procs, omp_threads suld be None [Run without \
-                MPI/Openmp] or int [Run with MPI/Openmp]"
+        """Post init Method."""
+        if self._env is None:
+            # TODO: extract path into variable
+            self._env = Apptainer.from_url(
+                _DefaultContainer.UPSTREAM,
+                _DefaultContainer.OUT_PATH,
+                app_prefix=_DefaultContainer.APP_PREFIX,
             )
+        else:
+            validators.environment_validator(self._env)
 
         # Use postinit of abc to set workdir
         super().__attrs_post_init__()
@@ -289,21 +297,23 @@ class SVFPopCorn(VoidFinderABC):
         # Run Void Finder
         svf_params = [f"config={self._full_run_workdir / FileNames.CONFIG}"]
 
-
+        import ipdb; ipdb.set_trace()
         # Run without mpi
         if self.omp_threads is None and self.num_procs is None:
-            self._env.run(svf_params, exe="svf", run_work_dir=self._full_run_workdir)
+            self._env.run(
+                "svf",
+                args=svf_params,
+                working_dir=self._full_run_workdir
+                )
         # Run with mpi
         else:
-            env = os.environ.copy()
-            env["OMP_NUM_THREADS"] = str(self.omp_threads)
-            before = sh.Command("mpirun").bake("-np", str(self.num_procs), "--bind-to", "core")
-            self._env.run(
-                svf_params,
-                exe="svf",
-                run_work_dir=self._full_run_workdir,
-                _before=before
-                )
+            self._env.mpirun(
+                "svf",
+                args=svf_params,
+                num_procs=self._num_procs,
+                num_cores=self._omp_threads,
+                working_dir=self._full_run_workdir,
+            )
 
         return {"box": box}
 
