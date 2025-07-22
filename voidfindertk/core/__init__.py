@@ -10,11 +10,11 @@
 # =============================================================================
 """Void Finder Toolkit core modules."""
 
-
 # =============================================================================
 # IMPORTS
 # =============================================================================
 from .box import Box
+from .environment_abc import EnvironmentABC
 from .plot_acc import VoidPlotter
 from .radius_finder import spherical_density_mapping
 from .vfinder_abc import VoidFinderABC
@@ -25,6 +25,7 @@ from .voids import Voids
 # =============================================================================
 __all__ = [
     "Box",
+    "EnvironmentABC",
     "VoidFinderABC",
     "Voids",
     "VoidPlotter",
