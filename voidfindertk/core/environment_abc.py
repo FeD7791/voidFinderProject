@@ -37,16 +37,21 @@ class EnvironmentABC(ABC):
     `run` function.
     """
 
+    # TODO: add working_dir
     @abstractmethod
-    def run(self, exe, *args):
+    def run(self, exe, *, args=None, env=None, working_dir=None):
         """Runs a program with the specified arguments.
 
         Parameters
         ----------
         exe : str
             Executable name of the program.
-        args : str sequence
+        args : List[str], optional
             Zero or more arguments for the program.
+        env : Map[str, str], optional
+            Mapping of environment variables to bind prior to execution.
+        working_dir : pathlike, optional
+            Working directory to run the process.
         """
 
         raise NotImplementedError()
