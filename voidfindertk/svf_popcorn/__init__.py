@@ -17,10 +17,10 @@
 # IMPORTS
 # =============================================================================
 
-from ._svf_popcorn import FileNames, Paths, SVFPopCorn, SVFPopcornAPT
+from ._svf_popcorn import FileNames, Paths, SVFPopCorn
 
 # =============================================================================
 # ALL
 # =============================================================================
 
-__all__ = ["SVFPopCorn", "SVFPopcornAPT", "Paths", "FileNames"]
+__all__ = ["SVFPopCorn", "Paths", "FileNames"]
