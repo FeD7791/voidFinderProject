@@ -150,12 +150,6 @@ def _sig_check(filename, sig, *, hash_=None, raise_on_failure=False):
 # =============================================================================
 
 
-def as_temp_path(path):
-    """
-    Prepend a temporary prefix to a path.
-    """
-    return _CACHE_PATH / path
-
 
 def get_or_fetch_from(filename, url, *, sig_check=True):
     """
