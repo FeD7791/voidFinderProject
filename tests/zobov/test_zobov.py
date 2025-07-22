@@ -41,9 +41,7 @@ from voidfindertk.zobov import ZobovVF
 # =============================================================================
 # Tests
 # =============================================================================
-# @pytest.mark.skipif(
-#     not shutil.which("apptainer") or not executables_path.exists(),
-#     reason="Zobov SIF image not found, skipping test.",)
+
 @pytest.mark.parametrize("center_kind",["core_particle","barycenter"])
 def test_zobov_apptainer(build_box_with_eq_voids, center_kind):
     cloud = spherical_cloud.build_cloud(lmin=0, lmax=1000, n_points=100**2)
@@ -64,6 +62,7 @@ def test_zobov_apptainer(build_box_with_eq_voids, center_kind):
         run_work_dir="zobov_apptainer_files"
         )
         voids = model.find(box=box)
+
     assert voids.box==box
     assert isinstance(voids.extra_.properties, pd.DataFrame)
     assert len(voids.centers_) > 0
