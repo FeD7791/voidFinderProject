@@ -86,6 +86,24 @@ class Apptainer(EnvironmentABC):
         return Apptainer(stored_path, app_prefix)
 
     def run(self, exe, *, args=None, env=None, working_dir=None):
+        """
+        Run a single process inside the Apptainer container.
+
+        Parameters
+        ----------
+        exe : str
+            Name of the executable to run inside the container.
+        args : list of str, optional
+            Command-line arguments to pass to the executable.
+        env : dict, optional
+            Environment variables to set for the subprocess.
+        working_dir : pathlike, optional
+            Host-side working directory from which to run the container.
+
+        Returns
+        -------
+        None
+        """
         exe_realpath = f"{self._app_base}/{exe}" if self._app_base else exe
         args = args if args else []
 
@@ -111,6 +129,28 @@ class Apptainer(EnvironmentABC):
         env=None,
         working_dir=None,
     ):
+        """
+        Run a parallel MPI program inside the Apptainer container.
+
+        Parameters
+        ----------
+        exe : str
+            Name of the MPI-enabled executable to run inside the container.
+        args : list of str, optional
+            Command-line arguments to pass to the executable.
+        num_procs : int, optional
+            Number of MPI processes to spawn. Defaults to 1.
+        num_cores : int, optional
+            Number of OpenMP threads per process. Defaults to 1.
+        env : dict, optional
+            Additional environment variables to set for the subprocess.
+        working_dir : pathlike, optional
+            Host-side working directory from which to run the container.
+
+        Returns
+        -------
+        None
+        """
         args = args if args else []
         num_procs = num_procs or 1
         num_cores = num_cores or 1

@@ -54,6 +54,24 @@ class Host(EnvironmentABC):
         self._base = base
 
     def run(self, exe, *, args=None, env=None, working_dir=None):
+        """
+        Run a single process on the host system.
+
+        Parameters
+        ----------
+        exe : str
+            Name of the executable to run.
+        args : list of str, optional
+            Command-line arguments to pass to the executable.
+        env : dict, optional
+            Environment variables to set for the subprocess.
+        working_dir : pathlike, optional
+            Working directory from which to execute the command.
+
+        Returns
+        -------
+        None
+        """
         exe_realpath = str(self._base / exe) if self._base else exe
         args = args if args else []
 
@@ -69,6 +87,28 @@ class Host(EnvironmentABC):
         env=None,
         working_dir=None,
     ):
+        """
+        Run an MPI-enabled executable on the host system.
+
+        Parameters
+        ----------
+        exe : str
+            Name of the MPI-enabled executable to run.
+        args : list of str, optional
+            Command-line arguments to pass to the executable.
+        num_procs : int, optional
+            Number of MPI processes to launch. Defaults to 1.
+        num_cores : int, optional
+            Number of OpenMP threads per process. Defaults to 1.
+        env : dict, optional
+            Additional environment variables to set for the subprocess.
+        working_dir : pathlike, optional
+            Working directory from which to execute the command.
+
+        Returns
+        -------
+        None
+        """
         args = args if args else []
         num_procs = num_procs if num_procs else 1
         num_cores = num_cores if num_cores else 1
