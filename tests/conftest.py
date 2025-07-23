@@ -40,6 +40,7 @@ from scipy.spatial.distance import cdist
 from voidfindertk.core.box import Box
 from voidfindertk.core.voids import Voids
 from voidfindertk.datasets import spherical_cloud
+from voidfindertk.io import read_table
 from voidfindertk.settings import SETTINGS
 from voidfindertk.utils import box_to_grid
 from voidfindertk.zobov import ZobovVF
@@ -523,3 +524,22 @@ def generic_void_builder(build_box_with_eq_voids, find_bubble_neighbors):
         return vds
 
     return _generic_void_builder
+
+
+# =============================================================================
+# DATASETS
+# =============================================================================
+@pytest.fixture(scope="session")
+def dataset_box():
+    def _dataset_box(dataset):
+        if dataset == 'cosmicv':
+            box = _build_cosmicv()
+            return box
+    return _dataset_box
+
+datasets_path = pathlib.Path(os.path.abspath(__file__)).parent / "mock_data" / "datasets"
+
+def _build_cosmicv():
+    path = datasets_path / "cosmicv.dat"
+    box = read_table(path, usecols=[1,2,3], names=["x","y","z"], sep='\s+')
+    return box
