@@ -215,24 +215,22 @@ def spherical_popcorn_void_finder(
 class SphericalAPT:
     svf = pathlib.Path("/app/popcorn_void_finder/")
 
+
 def build_svf_params(
-        bin_path,
-        conf_file_path,
-        work_dir_path,
-        omp_threads,
-        num_procs
-        ):
+    bin_path, conf_file_path, work_dir_path, omp_threads, num_procs
+):
     if omp_threads is None and num_procs is None:
         params = [f"config={conf_file_path}"]
     else:
         [
-        "mpirun",
-        "-np",
-        str(num_procs),
-        "--bind-to",
-        "core",
-        str(SphericalAPT.svf / "svf"),
-        f"config={conf_file_path}",]
+            "mpirun",
+            "-np",
+            str(num_procs),
+            "--bind-to",
+            "core",
+            str(SphericalAPT.svf / "svf"),
+            f"config={conf_file_path}",
+        ]
 
 
 def spherical_popcorn_void_finder_apptainer(

@@ -20,15 +20,12 @@ void finder."""
 # IMPORTS
 # =============================================================================
 
-import os
 import pathlib
 
 
 import attr
 
 import numpy as np
-
-import sh
 
 
 from . import _svf_pc_postprocessing, _svf_pc_wrapper
@@ -37,7 +34,6 @@ from ..environments import Apptainer
 from ..settings import SETTINGS
 from ..utils import images_manager as im
 from ..utils import validators
-
 
 
 class Paths:
@@ -89,7 +85,9 @@ class FileNames:
 @attr.define(frozen=True)
 class _DefaultContainer:
     UPSTREAM = "https://iate.oac.uncor.edu/~aschachner/vft-images/vft-1.0.sif"
-    OUT_PATH = im._CACHE_PATH / "vft-1.0.sif" # TODO: store in temp path | /home/fede/.cache/voidfindertk/
+    OUT_PATH = (
+        im._CACHE_PATH / "vft-1.0.sif"
+    )  # TODO: store in temp path | /home/fede/.cache/voidfindertk/
     APP_PREFIX = "/app/popcorn_void_finder/"
 
 
@@ -160,7 +158,7 @@ class SVFPopCorn(VoidFinderABC):
 
         # Use postinit of abc to set workdir
         super().__attrs_post_init__()
-    
+
     def __del__(self):
         return super().__del__()
 
@@ -292,19 +290,15 @@ class SVFPopCorn(VoidFinderABC):
         _svf_pc_wrapper.popcorn_svf_input_data_builder(
             box=box, file_path=str(self._full_run_workdir / FileNames.TRSFILE)
         )  # Save File to workdir
-        
-        
+
         # Run Void Finder
         svf_params = [f"config={self._full_run_workdir / FileNames.CONFIG}"]
 
-        import ipdb; ipdb.set_trace()
         # Run without mpi
         if self.omp_threads is None and self.num_procs is None:
             self._env.run(
-                "svf",
-                args=svf_params,
-                working_dir=self._full_run_workdir
-                )
+                "svf", args=svf_params, working_dir=self._full_run_workdir
+            )
         # Run with mpi
         else:
             self._env.mpirun(
@@ -352,6 +346,9 @@ class SVFPopCorn(VoidFinderABC):
                 self._full_run_workdir / FileNames.SPHFILE
             )
         )
+        import ipdb
+
+        ipdb.set_trace()
         # Get tracers in void
         tracers_in_voids = _svf_pc_postprocessing.get_tracers_in_voids(
             box=box,
@@ -365,7 +362,7 @@ class SVFPopCorn(VoidFinderABC):
         # Build extra
         extra = {
             "radius": np.array(properties["r"]),
-            "volume":(4/3)*np.pi*np.array(properties["r"])**3,
+            "volume": (4 / 3) * np.pi * np.array(properties["r"]) ** 3,
             "properties": properties,
         }
         return tuple(tracers_in_voids), centers, extra
@@ -375,5 +372,3 @@ class SVFPopCorn(VoidFinderABC):
             model_find_parameters=dict(params)
         )
         return tracers_in_voids, centers, extra
-
-
