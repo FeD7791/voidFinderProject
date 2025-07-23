@@ -36,7 +36,8 @@ def environment_validator(environment):
     Raises
     ------
     TypeError
-        If `environment` is not an instance of `environment_abc.EnvironmentABC`.
+        If `environment` is not an instance of
+        `environment_abc.EnvironmentABC`.
     """
     if not isinstance(environment, environment_abc.EnvironmentABC):
         class_name = environment.__class__.__name__
