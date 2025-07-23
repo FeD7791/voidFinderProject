@@ -29,10 +29,10 @@ import numpy as np
 from . import _zb_postprocessing
 from . import _zb_wrapper as _wrap
 from ..core import VoidFinderABC
+from ..environments import Apptainer
 from ..settings import SETTINGS
 from ..utils import images_manager as im
 from ..utils import validators
-from ..environments import Apptainer
 
 # =============================================================================
 # HELPER CLASSES
@@ -122,9 +122,7 @@ class _Paths:
 @attr.define(frozen=True)
 class _DefaultContainer:
     UPSTREAM = "https://iate.oac.uncor.edu/~aschachner/vft-images/vft-1.0.sif"
-    OUT_PATH = (
-        im._CACHE_PATH / "vft-1.0.sif"
-    )
+    OUT_PATH = im._CACHE_PATH / "vft-1.0.sif"
     APP_PREFIX = "/app/voboz1.2/bin"
 
 

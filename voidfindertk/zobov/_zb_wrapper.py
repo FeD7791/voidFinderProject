@@ -21,7 +21,6 @@ import itertools
 import numpy as np
 
 
-
 def write_input(*, box, path_executable, raw_file_path, txt_file_path):
     """
     Generate input files for the ZOBOV void finder from the Box object.
@@ -91,7 +90,6 @@ def write_input(*, box, path_executable, raw_file_path, txt_file_path):
         str(raw_file_path).encode("utf-8"),
         str(txt_file_path).encode("utf-8"),
     )
-
 
 
 def generate_division_combinations(numdiv):
