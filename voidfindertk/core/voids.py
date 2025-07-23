@@ -490,6 +490,6 @@ def _filter_selector(kind_):
         raise ValueError("The parameter is not available!")
 
 
-def _arr_filter(arr, min, max):
-    index = np.where((arr >= min) & (arr <= max))[0]
+def _arr_filter(arr, min_, max_):
+    index = np.where((arr >= min_) & (arr <= max_))[0]
     return index
