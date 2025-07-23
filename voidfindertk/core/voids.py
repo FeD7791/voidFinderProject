@@ -127,7 +127,7 @@ class Voids:
                 Void with the remaining elements.
         """
         filter_ = _filter_selector(kind_=parameter)
-        index = filter_(arr=self.extra_[parameter] ,**kwargs)
+        index = filter_(arr=self.extra_[parameter], **kwargs)
         return self.filter_by_index(index=index)
 
     def filter_by_index(self, index):
@@ -193,15 +193,12 @@ class Voids:
             centers=self.centers_, box=self.box, extra=self.extra_, **kwargs
         )
 
-
     def void_size_function(self, bins=20):
         # Radius validator
         if "radius" not in self.extra_.keys():
             raise ValueError("Missing radius parameter for this void catalgue")
         return vsf.simple_vsf(
-            radius=self.extra_.radius,
-            boxsize=self.box.size(),
-            bins=bins
+            radius=self.extra_.radius, boxsize=self.box.size(), bins=bins
         )
 
     def _cleaner(
@@ -474,8 +471,8 @@ class Voids:
             box=self.box,
             centers=self.centers,
             max_rad=max_rad,
-            weights=weights, 
-            **grispy_kwargs
+            weights=weights,
+            **grispy_kwargs,
         )
 
 
@@ -483,14 +480,16 @@ class Voids:
 # UTILITIES
 # =============================================================================
 
+
 def _filter_selector(kind_):
-    if kind_=="radius":
+    if kind_ == "radius":
         return _arr_filter
-    if kind_=="volume":
+    if kind_ == "volume":
         return _arr_filter
-    else: 
+    else:
         raise ValueError("The parameter is not available!")
 
+
 def _arr_filter(arr, min, max):
-    index = np.where((arr>=min) & (arr<=max))[0]
+    index = np.where((arr >= min) & (arr <= max))[0]
     return index

@@ -176,7 +176,7 @@ class Box:
     def xyz_(self):
         """Gets (x,y,z) coordinates."""
         return np.column_stack((self.arr_.x, self.arr_.y, self.arr_.z))
-    
+
     @property
     def v_xyz_(self):
         """Gets (vx,vy,vz) coordinates."""
@@ -197,7 +197,6 @@ class Box:
         """
         return np.min(np.floor(self.xyz_))
 
-
     @property
     def max_(self):
         """
@@ -212,7 +211,6 @@ class Box:
                 The lenght maximun value of the box.
         """
         return np.max(np.ceil(self.xyz_))
-
 
     def mass_cutoff(self, mass_threshold):
         """

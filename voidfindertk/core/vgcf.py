@@ -107,7 +107,7 @@ def _grispy_counter(max_rad, box, centers, weights, **grispy_kwargs):
         raise ValueError(
             "center and weight shall be numpy arrays of the same shape"
         )
-    
+
     xyz = box.xyz_
 
     # Map xyz ---> grid (Grispy)
@@ -160,7 +160,7 @@ class Mapping(ABC):
     """
     Abstract base class for coordinate mappings of normalized distance vectors.
 
-    This class defines the interface for computing two coordinate mappings, 
+    This class defines the interface for computing two coordinate mappings,
     commonly referred to as alpha and beta, from normalized distance vectors.
     Subclasses must implement the `_alpha_mapping` and `_beta_mapping` methods
     to define how these coordinates are computed.
@@ -170,7 +170,7 @@ class Mapping(ABC):
     normalized_distance_vectors : list of np.ndarray, optional
         List of arrays containing normalized (x, y, z) distance vectors
         from void centers to tracers.
-    
+
     alpha_ : list of numpy.ndarray. len(alpha_) = n_voids
         List of alpha coordinates per void. Each element of the list is an
         array of tracers in alpha coordinates for a particular void.
@@ -184,12 +184,13 @@ class Mapping(ABC):
     _alpha_mapping()
         Abstract method. Should be implemented to compute the alpha coordinates
         for the normalized distance vectors.
-    
+
     _beta_mapping()
         Abstract method. Should be implemented to compute the beta coordinates
         for the normalized distance vectors.
 
     """
+
     # This are the distance vector from void center to box
     normalized_distance_vectors = attrs.field(default=None)
 
@@ -209,7 +210,6 @@ class Mapping(ABC):
         pass
 
 
-
 # =============================================================================
 # MAPPINGS
 # =============================================================================
@@ -225,7 +225,7 @@ class MuS(Mapping):
     normalized_distance_vectors : list of np.ndarray
         List of arrays, each with shape (N_i, 3), containing normalized
         (x, y, z) distance vectors from void centers to tracers.
-    
+
     alpha_beta_ : list of np.ndarray of shape (N_i, 2)
         List of 2D arrays where each array contains the (μ, s) coordinates for
         the tracers in a given void. These are computed automatically during
@@ -235,13 +235,15 @@ class MuS(Mapping):
     -------
     _alpha_mapping()
         Computes μ = |z / r| for each tracer distance vector.
-    
+
     _beta_mapping()
         Computes s = r, the Euclidean distance for each tracer.
 
     """
+
     mu = attrs.field(init=False)
     s = attrs.field(init=False)
+
     def __attrs_post_init__(self):
         super().__attrs_post_init__()
         self.mu = self.alpha_
@@ -284,7 +286,7 @@ class SigmaPi(Mapping):
     normalized_distance_vectors : list of np.ndarray
         List of arrays, each with shape (N_i, 3), containing normalized
         (x, y, z) distance vectors from void centers to tracers.
-    
+
     alpha_beta_ : list of np.ndarray of shape (N_i, 2)
         List of 2D arrays where each array contains the (σ, π) coordinates for
         the tracers in a given void.
@@ -298,6 +300,7 @@ class SigmaPi(Mapping):
         Computes π = |z| for each tracer distance vector.
 
     """
+
     sigma = attrs.field(init=False)
     pi = attrs.field(init=False)
 
@@ -323,8 +326,6 @@ class SigmaPi(Mapping):
         return "<SigmaPi>"
 
 
-
-
 # =============================================================================
 # ABC -ESTIMATOR
 # =============================================================================
@@ -340,7 +341,9 @@ class Estimator(ABC):
     _rd_counts_ = attrs.field(init=False, repr=False)
 
     # Dict that holds extra values if needed
-    _extra = attrs.field(repr=False, validator=attrs.validators.instance_of(dict))
+    _extra = attrs.field(
+        repr=False, validator=attrs.validators.instance_of(dict)
+    )
 
     # Plot accessor
     plot: "plot_acc.VGCFPlotter" = attrs.field(
@@ -351,26 +354,27 @@ class Estimator(ABC):
     )
 
     def __attrs_post_init__(self):
-       # Perform counts
-            dd_ = self._calculate_dd_counts()
-            rr_ = self._calculate_rr_counts()
-            dr_ = self._calculate_dr_counts()
-            rd_ = self._calculate_rd_counts()
+        # Perform counts
+        dd_ = self._calculate_dd_counts()
+        rr_ = self._calculate_rr_counts()
+        dr_ = self._calculate_dr_counts()
+        rd_ = self._calculate_rd_counts()
 
-            counts = [dd_, rr_, dr_, rd_]
+        counts = [dd_, rr_, dr_, rd_]
 
-            maps_ = [
-                (
+        maps_ = [
+            (
                 _perform_mapping(mapping="mu_s", ab=ab),
-                _perform_mapping(mapping="sigma_pi", ab=ab)
-                ) for ab in counts if counts is not None
-                ]
-            
-            self._dd_counts_ = maps_[0] # (MuS, SigmaPi)
-            self._rr_counts_ = maps_[1] # (MuS, SigmaPi)
-            self._dr_counts_ = maps_[2] # (MuS, SigmaPi)
-            self._rd_counts_ = maps_[3] # (MuS, SigmaPi)
+                _perform_mapping(mapping="sigma_pi", ab=ab),
+            )
+            for ab in counts
+            if counts is not None
+        ]
 
+        self._dd_counts_ = maps_[0]  # (MuS, SigmaPi)
+        self._rr_counts_ = maps_[1]  # (MuS, SigmaPi)
+        self._dr_counts_ = maps_[2]  # (MuS, SigmaPi)
+        self._rd_counts_ = maps_[3]  # (MuS, SigmaPi)
 
     @abstractmethod
     def _calculate_dd_counts(self):
@@ -417,22 +421,20 @@ class Estimator(ABC):
         return self._rd_counts_
 
 
-
-
-
 # =============================================================================
 # ESTIMATORS
 # =============================================================================
+
 
 @attrs.define
 class ClassicPeebles(Estimator):
 
     def _calculate_dd_counts(self):
         normalized_distances = _grispy_counter(
-            max_rad=self._extra['max_rad'],
-            box=self._extra['box'],
-            centers=self._extra['centers'],
-            weights=self._extra['weights'],
+            max_rad=self._extra["max_rad"],
+            box=self._extra["box"],
+            centers=self._extra["centers"],
+            weights=self._extra["weights"],
         )
 
         return normalized_distances
@@ -450,27 +452,26 @@ class ClassicPeebles(Estimator):
         return None
 
     def xi_mu_s(self, mu_bins, s_bins, n_batches):
-        
+
         # Select MuS coordinates
         mus_dd = self.dd_counts_[0]
 
-        
         # For DD perform histogram
         hist2d, mubin, sbin = _perform_histogram2d(
             alpha=mus_dd.mu,
             beta=mus_dd.s,
             alpha_bins=mu_bins,
-            beta_bins=s_bins
+            beta_bins=s_bins,
         )
 
         # calculate DR
         dr = _get_dr(
             map_="mu_s",
-            box=self._extra['box'],
-            centers=self._extra['centers'],
+            box=self._extra["box"],
+            centers=self._extra["centers"],
             alpha_bins=mubin,
-            beta_bins=sbin
-            )
+            beta_bins=sbin,
+        )
 
         counts_mean_jackknife, cov = _block_jackknife(
             var_=hist2d, n_blocks=n_batches
@@ -481,20 +482,14 @@ class ClassicPeebles(Estimator):
         xi_ = xi_ - 1
         return xi_, cov, mubin, sbin
 
-
-
     def multipoles(self, n, s_bins, mu_bins, n_batches=10):
         xi, cov, mubin, sbin = self.xi_mu_s(
-            mu_bins=mu_bins,
-            s_bins=s_bins,
-            n_batches=n_batches
-            )
+            mu_bins=mu_bins, s_bins=s_bins, n_batches=n_batches
+        )
         return xi_s_multipoles(xi=xi, s_bins=sbin, mu_bin=mubin, n=n)
 
-
-
     def xi_sigma_pi(self, sigma_bins, pi_bins, n_batches):
-        
+
         # Select SigmaPi coordinates
         sigma_pi_dd = self.dd_counts_[1]
 
@@ -503,18 +498,18 @@ class ClassicPeebles(Estimator):
             alpha=sigma_pi_dd.sigma,
             beta=sigma_pi_dd.pi,
             alpha_bins=sigma_bins,
-            beta_bins=pi_bins
+            beta_bins=pi_bins,
         )
 
         # calculate DR
         dr = _get_dr(
             map_="mu_s",
-            n_box=self._extra['n_box'],
-            n_voids=self._extra['n_voids'],
-            box_volume=self._extra['box_volume'],
+            n_box=self._extra["n_box"],
+            n_voids=self._extra["n_voids"],
+            box_volume=self._extra["box_volume"],
             alpha_bins=sigmabin,
-            beta_bins=pibin
-            )
+            beta_bins=pibin,
+        )
 
         counts_mean_jackknife, cov = _block_jackknife(
             var_=hist2d, n_blocks=n_batches
@@ -526,11 +521,10 @@ class ClassicPeebles(Estimator):
         return xi_, cov, sigmabin, pibin
 
 
-
-
 # =============================================================================
 # UTILS
 # =============================================================================
+
 
 def _get_dr(map_, box, centers, alpha_bins, beta_bins):
     """Calculates DR, based on bins.
@@ -553,7 +547,7 @@ def _get_dr(map_, box, centers, alpha_bins, beta_bins):
     """
     n_voids = len(centers)
     n_box = len(box)
-    box_volume = box.size()**3
+    box_volume = box.size() ** 3
     factor = n_voids * n_box / box_volume
 
     if map_ == "mu_s":
@@ -568,20 +562,21 @@ def _get_dr(map_, box, centers, alpha_bins, beta_bins):
 
     return factor * dr
 
+
 def _selector(value):
     """Converter for Estimator Class."""
     mappings = {"mu_s": MuS, "sigma_pi": SigmaPi}
     return mappings[value]
 
-def _perform_mapping(mapping, ab):
 
+def _perform_mapping(mapping, ab):
     """Maps counts in (x,y,z) coordinates to an specified coordinate.
 
     Parameters
     ----------
         mapping: str, ["mu_s", "sigma_pi"].
             Coordinate selection used to perform the mapping
-        
+
         ab: list
             List of (x,y,z) coordinates of tracers within array.
     """
@@ -590,9 +585,7 @@ def _perform_mapping(mapping, ab):
 
     mapped_values = map_(normalized_distance_vectors=ab)
 
-
     return mapped_values
-
 
 
 def _perform_histogram2d(alpha, beta, alpha_bins, beta_bins):
@@ -613,14 +606,13 @@ def _perform_histogram2d(alpha, beta, alpha_bins, beta_bins):
         bbin : np.ndarray of beta coordinates bins
     """
 
-
     hist2d = []
     for a, b in zip(alpha, beta):
         h, abin, bbin = np.histogram2d(
             x=a,
             y=b,
             bins=[alpha_bins, beta_bins],
-            range=[(np.min(a), np.max(a)), (np.min(b), np.max(b))]
+            range=[(np.min(a), np.max(a)), (np.min(b), np.max(b))],
         )
         hist2d.append(h)
     return hist2d, abin, bbin

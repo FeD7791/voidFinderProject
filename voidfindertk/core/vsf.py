@@ -69,8 +69,8 @@ def log_binning_and_log_output(bins_arg="bins"):
             # Return the log10 of the result, we guard for infinity values
             return (
                 np.log10(radius),
-                np.where(counts>0., np.log10(counts), np.nan)
-                )
+                np.where(counts > 0.0, np.log10(counts), np.nan),
+            )
 
         return wrapper
 
@@ -97,7 +97,7 @@ def simple_vsf(
             list must not be logarithmic, since bins are mapped to log scale.
     """
     # Volume of the simulation (Box volume)
-    vol = boxsize ** 3
+    vol = boxsize**3
 
     # Histogram calculation
     counts, bin_edges = np.histogram(radius, bins=bins)
@@ -108,4 +108,3 @@ def simple_vsf(
     n = counts / (vol * np.diff(bin_edges))
 
     return mids, n
-

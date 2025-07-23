@@ -11,16 +11,20 @@ from . import plot_acc
 from ..utils import box_to_grid, periodicity, statistics
 
 
-
-def velocity_interface(box, centers, max_rad, weights,**grispy_kwargs):
+def velocity_interface(box, centers, max_rad, weights, **grispy_kwargs):
     # Assume that if weights are provided, then you are normalizing by void
     # radius. In that case max_rad should be the units in void radius up to
     # the tracers are going to be searched for.
-    if len(set(weights))!=1:
-        max_rad = max_rad*np.max(weights)
+    if len(set(weights)) != 1:
+        max_rad = max_rad * np.max(weights)
 
-    v_projection, dist, unit = _interface(box, centers, max_rad, weights, **grispy_kwargs)
-    return VelocityProfile(radial_velocity_projections=v_projection, dist=dist, unit=unit)
+    v_projection, dist, unit = _interface(
+        box, centers, max_rad, weights, **grispy_kwargs
+    )
+    return VelocityProfile(
+        radial_velocity_projections=v_projection, dist=dist, unit=unit
+    )
+
 
 def _perform_radial_velocity_projection(rho, index, box):
     """
@@ -36,8 +40,7 @@ def _perform_radial_velocity_projection(rho, index, box):
     v_xyz = box.v_xyz_
 
     dot_product = [
-        np.einsum("ij,ij->i", v_xyz[i_], r_)
-        for r_, i_ in zip(rho, index)
+        np.einsum("ij,ij->i", v_xyz[i_], r_) for r_, i_ in zip(rho, index)
     ]
     return dot_product
 
@@ -51,15 +54,13 @@ def _get_radial_unitary_vectors(dist, index, box, xyz_centers):
     for index_, dist_, center in zip(index, dist, xyz_centers):
 
         cluster_tracers = periodicity.min_image_convention(
-            arr=xyz_tracers[index_],
-            box_length=boxsize,
-            ref=center
+            arr=xyz_tracers[index_], box_length=boxsize, ref=center
         )
 
         # dfov = distance_from_origin_vector.
         distance_from_origin_vector = cluster_tracers - center
         # Make each vector of the distribution unitary.
-        unitary_dfov = distance_from_origin_vector / dist_[:,np.newaxis]
+        unitary_dfov = distance_from_origin_vector / dist_[:, np.newaxis]
 
         rho.append(unitary_dfov)
 
@@ -97,11 +98,10 @@ def _find_tracers(box, centers, max_rad, **grispy_kwargs):
     return dist, index
 
 
-
 def _interface(box, centers, max_rad, weights, **grispy_kwargs):
 
-    if len(set(weights))==1:
-        unit = fr"{box.x.unit} $h^{-1}$"
+    if len(set(weights)) == 1:
+        unit = rf"{box.x.unit} $h^{-1}$"
     else:
         unit = r"$r_{v}$"
 
@@ -119,10 +119,11 @@ def _interface(box, centers, max_rad, weights, **grispy_kwargs):
     )
 
     # Weight distances
-    dist = [d_/w_ for d_,w_ in zip(dist, weights)]
+    dist = [d_ / w_ for d_, w_ in zip(dist, weights)]
 
     # You must return the dist also, because the binning will be in dist
     return v_projection, dist, unit
+
 
 # def _calculate_average_velocity_single_void(
 #     projected_velocity, digitize_index, available_indexes, logic_op
@@ -140,8 +141,6 @@ def _interface(box, centers, max_rad, weights, **grispy_kwargs):
 #         )
 
 #     return mean, std
-
-
 
 
 def _build_bins_and_digitize_index(bins, dist):
@@ -172,15 +171,12 @@ def _build_bins_and_digitize_index(bins, dist):
     if isinstance(bins, int):
         bins = np.linspace(0, max_rad, bins + 1)
 
-    
     index = [
         np.digitize(d_, bins=bins) - 1 for d_ in dist
     ]  # With this index starts from 0
     available_indexes = np.arange(0, len(bins) - 1)
 
     return bins, index, available_indexes
-
-
 
 
 # def _velocity_profile(*, v_projection, dist, bins, kind):
@@ -245,7 +241,6 @@ def _build_bins_and_digitize_index(bins, dist):
 #     return average_velocity_matrix , std_average_matrix, bins
 
 
-
 def _calculate_average_velocity_single_void(
     projected_velocity, digitize_index, available_indexes, logic_op
 ):
@@ -254,15 +249,11 @@ def _calculate_average_velocity_single_void(
     n_tracers = []
 
     for i in available_indexes:
-    
+
         indx_ = np.where(logic_op(i, digitize_index))[0]
 
-        sum_.append(
-            np.sum(projected_velocity[indx_])
-        )
-        std_.append(
-            np.std(projected_velocity[indx_])
-        )
+        sum_.append(np.sum(projected_velocity[indx_]))
+        std_.append(np.std(projected_velocity[indx_]))
         n_tracers.append(len(indx_))
 
     return sum_, n_tracers, std_
@@ -270,10 +261,10 @@ def _calculate_average_velocity_single_void(
 
 def _velocity_profile(*, v_projection, dist, bins, kind):
 
-    if kind == 'diff':
+    if kind == "diff":
         logic_op = operator.eq
-    if kind == 'cum':
-        logic_op = operator.ge # op(a,b) : a >= b
+    if kind == "cum":
+        logic_op = operator.ge  # op(a,b) : a >= b
 
     # Get the bins and digitize indexes.
     bins, index, available_indexes = _build_bins_and_digitize_index(bins, dist)
@@ -291,7 +282,7 @@ def _velocity_profile(*, v_projection, dist, bins, kind):
             projected_velocity=v_,
             digitize_index=i_,
             available_indexes=available_indexes,
-            logic_op=logic_op
+            logic_op=logic_op,
         )
 
         # Each element in mean is a mean value of velocities of elements
@@ -308,11 +299,9 @@ def _velocity_profile(*, v_projection, dist, bins, kind):
     n_tracers_matrix = np.nan_to_num(np.array(n_tracers_matrix), nan=0.0)
 
     # std Matrix of n_voids x n_bins
-    std_matrix = np.nan_to_num(
-        np.array(std_matrix), nan=0.0
-    )
+    std_matrix = np.nan_to_num(np.array(std_matrix), nan=0.0)
 
-    return average_velocity_sum_matrix , n_tracers_matrix, std_matrix, bins
+    return average_velocity_sum_matrix, n_tracers_matrix, std_matrix, bins
 
 
 @attrs.define
@@ -329,20 +318,19 @@ class VelocityProfile:
         ),
     )
 
-
     def differential_profile(self, bins, n_batches=1, stacked=False):
 
-        sum_ , n_, std_, bins = _velocity_profile(
+        sum_, n_, std_, bins = _velocity_profile(
             v_projection=self.radial_velocity_projections,
             dist=self.dist,
             bins=bins,
-            kind='diff'
-            )
+            kind="diff",
+        )
 
         if stacked:
             stacked_sum_ = np.sum(sum_, axis=0)
             stacked_n_ = np.sum(n_, axis=0)
-            profile = np.nan_to_num(stacked_sum_/stacked_n_, nan=0)
+            profile = np.nan_to_num(stacked_sum_ / stacked_n_, nan=0)
 
             # Error asociated to the stacked profile:
             p_, cov = statistics.jackknife_velocity_profile(V=sum_, C=n_)
@@ -352,7 +340,7 @@ class VelocityProfile:
             error = cov
 
         else:
-            profile = np.nan_to_num(sum_/n_, nan=0)
+            profile = np.nan_to_num(sum_ / n_, nan=0)
             error = std_
 
         # Mids
@@ -361,17 +349,17 @@ class VelocityProfile:
 
     def cummulative_profile(self, bins, n_batches=1, stacked=False):
 
-        sum_ , n_, std_, bins = _velocity_profile(
+        sum_, n_, std_, bins = _velocity_profile(
             v_projection=self.radial_velocity_projections,
             dist=self.dist,
             bins=bins,
-            kind='cum'
-            )
+            kind="cum",
+        )
 
         if stacked:
             stacked_sum_ = np.sum(sum_, axis=0)
             stacked_n_ = np.sum(n_, axis=0)
-            profile = np.nan_to_num(stacked_sum_/stacked_n_, nan=0)
+            profile = np.nan_to_num(stacked_sum_ / stacked_n_, nan=0)
 
             # Error asociated to the stacked profile:
             p_, cov = statistics.jackknife_velocity_profile(V=sum_, C=n_)
@@ -380,20 +368,13 @@ class VelocityProfile:
             # )
             error = cov
 
-
         else:
-            profile = np.nan_to_num(sum_/n_)
+            profile = np.nan_to_num(sum_ / n_)
             error = std_
 
         # Mids
         mids = (bins[1:] + bins[:-1]) / 2
         return profile, error, mids
-
-
-
-
-
-
 
 
 # def _get_radial_unitary_vectors(dist, index, box, xyz_centers):
@@ -423,8 +404,6 @@ class VelocityProfile:
 #         for d_, i_, center in zip(dist, index, xyz_centers)
 #     ]
 #     return rho
-
-
 
 
 # def _jackknife_resampling(hist_matrix, n_batches):
@@ -490,7 +469,6 @@ class VelocityProfile:
 #             shape is: {shape}"
 #         )
 #     return x_jack, cov
-
 
 
 # def _calculate_average_velocity_single_void(
