@@ -42,55 +42,55 @@ from voidfindertk.zobov import ZobovVF
 # Tests
 # =============================================================================
 
-@pytest.mark.parametrize("center_kind",["core_particle","barycenter"])
+
+@pytest.mark.parametrize("center_kind", ["core_particle", "barycenter"])
 def test_zobov_apptainer(build_box_with_eq_voids, center_kind):
     cloud = spherical_cloud.build_cloud(lmin=0, lmax=1000, n_points=100**2)
     box, threshold, centers, cloud_with_voids = build_box_with_eq_voids(
         rad=30, cloud=cloud
-        )
-    
+    )
+
     with tempfile.TemporaryDirectory() as tempdir:
         workdir = pathlib.Path(tempdir)
 
         model = ZobovVF(
-        center_kind=center_kind,
-        buffer_size=0.8,
-        boxsize=box.size(),
-        number_of_divisions=2,
-        density_threshold=0.2,
-        workdir=workdir,
-        run_work_dir="zobov_apptainer_files"
+            center_kind=center_kind,
+            buffer_size=0.8,
+            boxsize=box.size(),
+            number_of_divisions=2,
+            density_threshold=0.2,
+            workdir=workdir,
+            run_work_dir="zobov_apptainer_files",
         )
         voids = model.find(box=box)
 
-    assert voids.box==box
+    assert voids.box == box
     assert isinstance(voids.extra_.properties, pd.DataFrame)
     assert len(voids.centers_) > 0
-
 
 
 # @pytest.mark.skipif(
 #     not shutil.which("apptainer") or not executables_path.exists(),
 #     reason="Zobov SIF image not found, skipping test.",)
-@pytest.mark.parametrize("center_kind",["core_particle","barycenter"])
+@pytest.mark.parametrize("center_kind", ["core_particle", "barycenter"])
 def test_zobov_build_from_existing_files(build_box_with_eq_voids, center_kind):
     workdir = pathlib.Path(os.path.abspath(__file__))
     cloud = spherical_cloud.build_cloud(lmin=0, lmax=1000, n_points=100**2)
     box, threshold, centers, cloud_with_voids = build_box_with_eq_voids(
         rad=30, cloud=cloud
-        )
+    )
 
     zobov_model = ZobovVF(
-    center_kind=center_kind,
-    buffer_size=0.8,
-    boxsize=box.size(),
-    number_of_divisions=2,
-    density_threshold=0.2,
-    workdir=workdir.parent.parent / "mock_data",
-    run_work_dir="zobov_apptainer_files"
+        center_kind=center_kind,
+        buffer_size=0.8,
+        boxsize=box.size(),
+        number_of_divisions=2,
+        density_threshold=0.2,
+        workdir=workdir.parent.parent / "mock_data",
+        run_work_dir="zobov_apptainer_files",
     )
     voids = zobov_model.build_from_existing_files(box=box)
-    assert voids.box==box
+    assert voids.box == box
     assert isinstance(voids.extra_.properties, pd.DataFrame)
     assert len(voids.centers_) > 0
 
