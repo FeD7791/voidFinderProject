@@ -62,6 +62,11 @@ class PopCorn(SVFPopCorn):
     num_procs : int
         Number of processes. Specify omp_threads, and num_procs
         as None for no parallel computation.
+    env : EnvironmentABC or None
+        Execution environment used to run the void finder. This can be an
+        instance of a containerized environment such as `Apptainer`, or a
+        native host-based environment via `Host`. If `None`, the environment
+        must be set manually before executing any void finding operations.
     shot_noise_threshold : float
         shot_noise_threshold.
     look_for_superpositions : bool , default=True
