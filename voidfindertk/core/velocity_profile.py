@@ -332,7 +332,7 @@ class VelocityProfile:
             profile = np.nan_to_num(stacked_sum_ / stacked_n_, nan=0)
 
             # Error asociated to the stacked profile:
-            p_, cov = statistics.jackknife_velocity_profile(V=sum_, C=n_)
+            p_, cov = statistics.jackknife_velocity_profile(v=sum_, c=n_)
             # v_mean_jack, cov = statistics.matrix_block_jackknife(
             #     matrix=np.nan_to_num(sum_/n_, nan=0), n_batches=n_batches
             # )
@@ -361,7 +361,7 @@ class VelocityProfile:
             profile = np.nan_to_num(stacked_sum_ / stacked_n_, nan=0)
 
             # Error asociated to the stacked profile:
-            p_, cov = statistics.jackknife_velocity_profile(V=sum_, C=n_)
+            p_, cov = statistics.jackknife_velocity_profile(v=sum_, c=n_)
             # v_mean_jack, cov = statistics.matrix_block_jackknife(
             #     matrix=np.nan_to_num(sum_/n_, nan=0), n_batches=n_batches
             # )
