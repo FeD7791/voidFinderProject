@@ -93,41 +93,45 @@ def build_grid_for_contour(matrix, n_dots):
     # Grid of original data
     x = np.arange(matrix.shape[1])
     y = np.arange(matrix.shape[0])
-    X, Y = np.meshgrid(x, y)
+    X, Y = np.meshgrid(x, y)  # noqa: N806
 
     # Create fine grid
     x_fine = np.linspace(x.min(), x.max(), n_dots)
     y_fine = np.linspace(y.min(), y.max(), n_dots)
-    X_fine, Y_fine = np.meshgrid(x_fine, y_fine)
+    X_fine, Y_fine = np.meshgrid(x_fine, y_fine)  # noqa: N806
 
     # Interpolate onto fine grid
-    Z_fine = griddata(
-        (X.ravel(), Y.ravel()),  # original grid points
+    Z_fine = griddata(  # noqa: N806
+        (X.ravel(), Y.ravel()),  # noqa: N806
         matrix.ravel(),  # values at those points
-        (X_fine, Y_fine),  # fine grid mesh
+        (X_fine, Y_fine),  # noqa: N806
         method="cubic",
     )
 
-    return X_fine, Y_fine, Z_fine
+    return X_fine, Y_fine, Z_fine  # noqa: N806
 
 
 def build_full_quadrants_shape_for_countour(matrix, n_dots):
-    X_fine, Y_fine, Z_fine = build_grid_for_contour(
+    X_fine, Y_fine, Z_fine = build_grid_for_contour(  # noqa: N806
         matrix=matrix, n_dots=n_dots
     )
 
-    Z_upper = np.concatenate(
-        [np.rot90(Z_fine, k=2), np.rot90(np.flip(Z_fine, axis=1), k=2)], axis=1
+    Z_upper = np.concatenate(  # noqa: N806
+        [
+            np.rot90(Z_fine, k=2),  # noqa: N806
+            np.rot90(np.flip(Z_fine, axis=1), k=2),  # noqa: N806
+        ],
+        axis=1,
     )
-    Z_lower = np.concatenate(
-        [np.rot90(np.flip(Z_fine, axis=1), k=0), Z_fine], axis=1
+    Z_lower = np.concatenate(  # noqa: N806
+        [np.rot90(np.flip(Z_fine, axis=1), k=0), Z_fine], axis=1  # noqa: N806
     )
-    Z_full = np.concatenate([Z_upper, Z_lower], axis=0)
+    Z_full = np.concatenate([Z_upper, Z_lower], axis=0)  # noqa: N806
 
     # Build full X and Y grids
-    n = Z_fine.shape[0]
-    x = np.linspace(-n, n, Z_full.shape[1])
-    y = np.linspace(-n, n, Z_full.shape[0])
-    X_full, Y_full = np.meshgrid(x, y)
+    n = Z_fine.shape[0]  # noqa: N806
+    x = np.linspace(-n, n, Z_full.shape[1])  # noqa: N806
+    y = np.linspace(-n, n, Z_full.shape[0])  # noqa: N806
+    X_full, Y_full = np.meshgrid(x, y)  # noqa: N806
 
-    return X_full, Y_full, Z_full
+    return X_full, Y_full, Z_full  # noqa: N806
