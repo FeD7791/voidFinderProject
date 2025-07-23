@@ -532,14 +532,21 @@ def generic_void_builder(build_box_with_eq_voids, find_bubble_neighbors):
 @pytest.fixture(scope="session")
 def dataset_box():
     def _dataset_box(dataset):
-        if dataset == 'cosmicv':
+        if dataset == "cosmicv":
             box = _build_cosmicv()
             return box
+
     return _dataset_box
 
-datasets_path = pathlib.Path(os.path.abspath(__file__)).parent / "mock_data" / "datasets"
+
+datasets_path = (
+    pathlib.Path(os.path.abspath(__file__)).parent / "mock_data" / "datasets"
+)
+
 
 def _build_cosmicv():
     path = datasets_path / "cosmicv.dat"
-    box = read_table(path, usecols=[1,2,3], names=["x","y","z"], sep='\s+')
+    box = read_table(
+        path, usecols=[1, 2, 3], names=["x", "y", "z"], sep=r"\s+"
+    )
     return box

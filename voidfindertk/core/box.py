@@ -16,7 +16,6 @@
 # IMPORTS
 # =============================================================================
 
-import math
 
 from astropy import units as u
 

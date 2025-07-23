@@ -44,8 +44,6 @@ def test_popcorn_initialization(mkbox):
     assert popcorn._run_work_dir.parent == popcorn._workdir
 
 
-
-
 def test_popcorn_run(dataset_box):
     box = dataset_box("cosmicv")
     with tempfile.TemporaryDirectory() as tempdir:
@@ -57,35 +55,37 @@ def test_popcorn_run(dataset_box):
             maxradius=5,
             omp_threads=4,
             num_procs=4,
-            shot_noise_threshold=10.,
+            shot_noise_threshold=10.0,
             # look_for_superpositions=True,
             # clean_duplicates=True
         )
         popcorn.find(box=box)
 
 
-
-
-
 def test_build_popcorn_from_svf_popcorn():
-    path = pathlib.Path("/home/jorgefederico/vftk/voidFinderProject/tests_workdir/run_svf20250717T234824_6xcofo")
-    box = read_table(path / "trsfile.dat", usecols = [1,2,3,4,5,6], names=['x','y','z','vx','vy','vz'])
+    path = pathlib.Path(  # TODO : Change to a global path
+        "/home/jorgefederico/vftk/voidFinderProject/tests_workdir/run_svf\
+            20250717T234824_6xcofo"
+    )
+    box = read_table(
+        path / "trsfile.dat",
+        usecols=[1, 2, 3, 4, 5, 6],
+        names=["x", "y", "z", "vx", "vy", "vz"],
+    )
     popcorn = PopCorn(
-            boxsize=box.size(),
-            run_work_dir="run_svf20250717T234824_6xcofo",
-            workdir="/home/jorgefederico/vftk/voidFinderProject/tests_workdir/",
-            densth=-0.8,
-            minradius=1,
-            maxradius=5,
-            omp_threads=4,
-            num_procs=4,
-            shot_noise_threshold=10.,
-            look_for_superpositions=True,
-            clean_duplicates=True
-        )
+        boxsize=box.size(),
+        run_work_dir="run_svf20250717T234824_6xcofo",
+        workdir="/home/jorgefederico/vftk/voidFinderProject/tests_workdir/",
+        densth=-0.8,
+        minradius=1,
+        maxradius=5,
+        omp_threads=4,
+        num_procs=4,
+        shot_noise_threshold=10.0,
+        look_for_superpositions=True,
+        clean_duplicates=True,
+    )
     popcorn.build_popcorn_from_svf_popcorn(box=box)
-
-
 
 
 def test_popcorn_model_find(mkbox):

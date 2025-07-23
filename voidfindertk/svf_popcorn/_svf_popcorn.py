@@ -85,9 +85,7 @@ class FileNames:
 @attr.define(frozen=True)
 class _DefaultContainer:
     UPSTREAM = "https://iate.oac.uncor.edu/~aschachner/vft-images/vft-1.0.sif"
-    OUT_PATH = (
-        im._CACHE_PATH / "vft-1.0.sif"
-    )
+    OUT_PATH = im._CACHE_PATH / "vft-1.0.sif"
     APP_PREFIX = "/app/popcorn_void_finder/"
 
 

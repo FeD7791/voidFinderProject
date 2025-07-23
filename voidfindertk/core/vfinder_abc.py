@@ -29,7 +29,6 @@ import attr
 
 
 from .voids import Voids
-from ..utils import make_workdir
 
 
 @attr.define

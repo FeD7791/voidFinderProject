@@ -19,10 +19,13 @@
 
 import binascii
 import hashlib
+from pathlib import Path
+
+
+from platformdirs import user_cache_dir
+
 import requests
 
-from pathlib import Path
-from platformdirs import user_cache_dir
 from tqdm import tqdm
 
 # =============================================================================

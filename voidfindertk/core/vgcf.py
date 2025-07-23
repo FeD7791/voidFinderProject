@@ -28,7 +28,7 @@ from scipy.special import legendre
 
 
 from voidfindertk.core import plot_acc
-from voidfindertk.utils import periodicity, box_to_grid
+from voidfindertk.utils import box_to_grid, periodicity
 
 
 # =============================================================================

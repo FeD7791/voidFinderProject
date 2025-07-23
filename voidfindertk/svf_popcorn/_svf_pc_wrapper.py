@@ -145,7 +145,3 @@ def popcorn_svf_input_data_builder(*, box, file_path):
         index=False,
         header=False,  # float_format="%.2f"
     )
-
-
-
-

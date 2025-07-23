@@ -57,7 +57,7 @@ def test_svf_popcorn_run(dataset_box):
             omp_threads=4,
             num_procs=4,
         )
-        output = svf.find(box=box)
+        svf.find(box=box)
 
 
 @pytest.mark.skip(reason="Requires POPCORN Installed")

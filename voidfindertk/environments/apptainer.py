@@ -18,9 +18,9 @@
 # =============================================================================
 
 import os
+import shutil
 import subprocess
 import warnings
-import shutil
 
 from ..core import EnvironmentABC
 from ..utils.images_manager import get_or_fetch_from

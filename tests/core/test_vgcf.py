@@ -74,17 +74,17 @@ def test_inicialization_classic_peebles(generic_void_builder):
 
     assert vgcf_.n_batches == 1
     assert vgcf_.box == void.box
-    assert vgcf_.box_randoms == None
+    assert vgcf_.box_randoms is None
     assert np.all(vgcf_.centers == void.centers)
-    assert vgcf_.centers_randoms == None
+    assert vgcf_.centers_randoms is None
     assert vgcf_.max_rad == 20
     assert np.all(vgcf_.weights == np.ones(len(void.centers_)))
 
     # For the classic estimator
-    assert vgcf_.dd_counts_ != None
-    assert vgcf_.rr_counts_ == None
-    assert vgcf_.dr_counts_ == None
-    assert vgcf_.rd_counts_ == None
+    assert vgcf_.dd_counts_ is not None
+    assert vgcf_.rr_counts_ is None
+    assert vgcf_.dr_counts_ is None
+    assert vgcf_.rd_counts_ is None
     assert vgcf_.alpha_bins == 20
     assert vgcf_.beta_bins == 60
 

@@ -124,7 +124,6 @@ def _interface(box, centers, max_rad, weights, **grispy_kwargs):
     return v_projection, dist, unit
 
 
-
 def _build_bins_and_digitize_index(bins, dist):
     """Build bins and indexes by digitizing the distances of tracers to \
     void center.
@@ -159,8 +158,6 @@ def _build_bins_and_digitize_index(bins, dist):
     available_indexes = np.arange(0, len(bins) - 1)
 
     return bins, index, available_indexes
-
-
 
 
 def _calculate_average_velocity_single_void(
@@ -297,5 +294,3 @@ class VelocityProfile:
         # Mids
         mids = (bins[1:] + bins[:-1]) / 2
         return profile, error, mids
-
-
