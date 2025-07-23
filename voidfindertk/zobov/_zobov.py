@@ -112,7 +112,9 @@ class _Paths:
         Path to the src folder of ZOBOV.
     """
 
-    CURRENT_FILE_PATH = executable_path = pathlib.Path(os.path.abspath(__file__)).parent
+    CURRENT_FILE_PATH = executable_path = pathlib.Path(
+        os.path.abspath(__file__)
+    ).parent
     ZOBOV = pathlib.Path(SETTINGS.zobov_path)
     SO_PATHS = ZOBOV / "src"
 
@@ -120,7 +122,9 @@ class _Paths:
 @attr.define(frozen=True)
 class _DefaultContainer:
     UPSTREAM = "https://iate.oac.uncor.edu/~aschachner/vft-images/vft-1.0.sif"
-    OUT_PATH = im._CACHE_PATH / "vft-1.0.sif" # TODO: store in temp path | /home/fede/.cache/voidfindertk/
+    OUT_PATH = (
+        im._CACHE_PATH / "vft-1.0.sif"
+    )  # TODO: store in temp path | /home/fede/.cache/voidfindertk/
     APP_PREFIX = "/app/voboz1.2/bin"
 
 
@@ -293,7 +297,7 @@ class ZobovVF(VoidFinderABC):
         box : object
             Box object containing the data box to be analyzed.
         """
-        
+
         # Retrieve box from Box object
         box = box
 
@@ -387,25 +391,30 @@ class ZobovVF(VoidFinderABC):
         _zb_postprocessing.parse_tracers_in_zones_output(
             executable_path=_Paths.CURRENT_FILE_PATH
             / _ExecutableNames.TRACERS_IN_ZONES_BIN,
-            input_file_path=self._full_run_workdir / _Files.PARTICLES_VS_ZONES_RAW,
-            output_file_path=self._full_run_workdir / _Files.PARTICLES_VS_ZONES_ASCII,
+            input_file_path=self._full_run_workdir
+            / _Files.PARTICLES_VS_ZONES_RAW,
+            output_file_path=self._full_run_workdir
+            / _Files.PARTICLES_VS_ZONES_ASCII,
         )
         # b) Parse zones in voids raw file in the work directory
         _zb_postprocessing.parse_zones_in_void_output(
             executable_path=_Paths.CURRENT_FILE_PATH
             / _ExecutableNames.ZONES_IN_VOIDS_BIN,
             input_file_path=self._full_run_workdir / _Files.ZONES_VS_VOID_RAW,
-            output_file_path=self._full_run_workdir / _Files.ZONES_VS_VOID_ASCII,
+            output_file_path=self._full_run_workdir
+            / _Files.ZONES_VS_VOID_ASCII,
         )
         # Process 2:
         # a) Get Tracers in voids
         # tinv stands for tracers in voids
         prop_df, tracers_in_voids = _zb_postprocessing.get_tracers_in_voids(
-            jozov_output_path=self._full_run_workdir / _Files.OUTPUT_JOZOV_VOIDS_DAT,
+            jozov_output_path=self._full_run_workdir
+            / _Files.OUTPUT_JOZOV_VOIDS_DAT,
             tracers_in_zones_path=(
                 self._full_run_workdir / _Files.PARTICLES_VS_ZONES_ASCII
             ),
-            zones_in_void_path=self._full_run_workdir / _Files.ZONES_VS_VOID_ASCII,
+            zones_in_void_path=self._full_run_workdir
+            / _Files.ZONES_VS_VOID_ASCII,
         )
 
         # c) Create extra
@@ -420,7 +429,8 @@ class ZobovVF(VoidFinderABC):
         centers = center_method(
             properties_df=prop_df,
             box=box,
-            tracers_volumes_file_path=self.full_run_workdir / _Files.VOLUME_DAT,
+            tracers_volumes_file_path=self.full_run_workdir
+            / _Files.VOLUME_DAT,
             tracers_in_voids=tracers_in_voids,
         )
 

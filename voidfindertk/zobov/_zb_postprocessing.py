@@ -173,7 +173,7 @@ def get_tracers_in_voids(
     # Get properties as dataframe
     properties_dataframe = pd.read_csv(
         jozov_output_path,
-        sep=r'\s+',
+        sep=r"\s+",
         header=1,
     )
     # Get the tracers in zones from the parsed file
@@ -361,16 +361,16 @@ def _centers_barycentre_method(
     tracer_volumes = _read_volume_file(filename=tracers_volumes_file_path)
     # Get tracers xyz coords
     tracers_xyz = _get_tracers_xyz(box=box)
-    #boxsize
-    boxsize=box.size()
+    # boxsize
+    boxsize = box.size()
     # Get centers
     centers = []
     for index in tracers_in_voids:
         center = periodicity.find_barycenter(
-        arr=tracers_xyz[index],
-        box_length=boxsize,
-        weights=tracer_volumes[index],
-        ref=None
+            arr=tracers_xyz[index],
+            box_length=boxsize,
+            weights=tracer_volumes[index],
+            ref=None,
         )
         centers.append(center)
     centers = np.array(centers)
