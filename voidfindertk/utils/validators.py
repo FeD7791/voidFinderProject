@@ -25,6 +25,19 @@ from ..core import environment_abc
 
 
 def environment_validator(environment):
+    """
+    Validate that the input is an instance of `EnvironmentABC`.
+
+    Parameters
+    ----------
+    environment : Any
+        The object to validate.
+
+    Raises
+    ------
+    TypeError
+        If `environment` is not an instance of `environment_abc.EnvironmentABC`.
+    """
     if not isinstance(environment, environment_abc.EnvironmentABC):
         class_name = environment.__class__.__name__
         raise TypeError(f"Unexpected type '{class_name}' for environment")
