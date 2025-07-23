@@ -16,17 +16,12 @@ void finder."""
 # =============================================================================
 # IMPORTS
 # =============================================================================
-import datetime
-import os
-import random
-import string
 
 
 import attr
 
 import numpy as np
 
-import sh
 
 from . import _pc_postprocessing, _pc_wrapper
 from ..core.voids import Voids
@@ -235,7 +230,7 @@ class PopCorn(SVFPopCorn):
         return voids
 
     def _recover_files(self):
-        import ipdb;ipdb.set_trace()
+
         # Get popvoids
         voids, spheres = _pc_postprocessing.get_properties(
             filename=self._full_run_workdir / FileNames.POPFILE
