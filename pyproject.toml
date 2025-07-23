@@ -66,6 +66,10 @@ dependencies = [
     # Makefile
     "py-make",
 
+    # Apptainer utilities
+    "platformdirs",
+    "tqdm"
+
 ]
 
 urls = { Repository = "https://github.com/FeD7791/voidFinderProject.git" }
