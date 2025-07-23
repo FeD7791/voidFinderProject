@@ -128,9 +128,9 @@ def jackknife_velocity_profile(v, c):
 
     Parameters
     ----------
-    V : ndarray of shape (n_voids, n_bins)
+    v : ndarray of shape (n_voids, n_bins)
         Per-void sum of radial velocities.
-    C : ndarray of shape (n_voids, n_bins)
+    c : ndarray of shape (n_voids, n_bins)
         Per-void count of tracers.
 
     Returns
