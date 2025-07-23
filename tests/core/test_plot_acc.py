@@ -26,6 +26,7 @@ from voidfindertk.datasets import spherical_cloud
 
 rng = np.random.default_rng(seed=50)
 
+
 def test_hist2d(mkbox):
     box = mkbox(seed=42, size=1000)
     plotter = plot_acc.BoxPlotter(box)
@@ -46,7 +47,7 @@ def test_invalid_kind(mkbox):
         plotter(kind="_private_method")
 
 
-@pytest.mark.parametrize("bins",[10, np.arange(5,50,1)])
+@pytest.mark.parametrize("bins", [10, np.arange(5, 50, 1)])
 def test_void_size_function(generic_void_builder, bins):
 
     radius = rng.normal(loc=30, scale=15, size=(1000, 1))
@@ -59,8 +60,6 @@ def test_void_size_function(generic_void_builder, bins):
 
     assert ax.get_xlabel() == rf"$log_{10}(R{unit})$"
     assert ax.get_ylabel() == r"$\frac{1}{V} \frac{dN_v}{dlnR_v}$"
-
-
 
 
 def test_invalid_kind_void(build_box_with_eq_voids, find_bubble_neighbors):
