@@ -178,6 +178,11 @@ class SVFPopCorn(VoidFinderABC):
         return self._densth
 
     @property
+    def env(self):
+        """Returns enviroment."""
+        return self._env
+
+    @property
     def minradius(self):
         """Returns the minimum radius for void detection."""
         return self._minradius
