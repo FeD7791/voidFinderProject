@@ -122,7 +122,7 @@ def _theta_i(batches, n_samples):
     return theta_i
 
 
-def jackknife_velocity_profile(V, C):
+def jackknife_velocity_profile(v, c):
     """
     Jackknife error estimation for stacked velocity profile.
 
@@ -140,20 +140,20 @@ def jackknife_velocity_profile(V, C):
     jk_error : ndarray of shape (n_bins,)
         Jackknife standard error per bin.
     """
-    n_voids, n_bins = V.shape
+    n_voids, n_bins = v.shape
     # Full profile
-    total_V = np.sum(V, axis=0)
-    total_C = np.sum(C, axis=0)
+    total_v = np.sum(v, axis=0)
+    total_c = np.sum(c, axis=0)
     with np.errstate(divide="ignore", invalid="ignore"):
-        full_profile = np.where(total_C > 0, total_V / total_C, 0.0)
+        full_profile = np.where(total_c > 0, total_v / total_c, 0.0)
 
     # Jackknife resamples
     jk_profiles = np.zeros((n_voids, n_bins))
     for i in range(n_voids):
-        V_jk = total_V - V[i]
-        C_jk = total_C - C[i]
+        v_jk = total_v - v[i]
+        c_jk = total_c - c[i]
         with np.errstate(divide="ignore", invalid="ignore"):
-            jk_profiles[i] = np.where(C_jk > 0, V_jk / C_jk, 0.0)
+            jk_profiles[i] = np.where(c_jk > 0, v_jk / c_jk, 0.0)
 
     # Jackknife error
     mean_jk = np.mean(jk_profiles, axis=0)
