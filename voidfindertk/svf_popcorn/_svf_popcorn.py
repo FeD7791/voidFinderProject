@@ -84,9 +84,7 @@ class FileNames:
 
 @attr.define(frozen=True)
 class _DefaultContainer:
-    UPSTREAM = "https://iate.oac.uncor.edu/~aschachner/vft-images/vft-1.0.sif"
-    OUT_PATH = im._CACHE_PATH / "vft-1.0.sif"
-    APP_PREFIX = "/app/popcorn_void_finder/"
+    APP_PREFIX = "/app/popcorn_void_finder"
 
 
 @attr.define
@@ -150,10 +148,7 @@ class SVFPopCorn(VoidFinderABC):
     def __attrs_post_init__(self):
         """Post init Method."""
         if self._env is None:
-            # TODO: extract path into variable
-            self._env = Apptainer.from_url(
-                _DefaultContainer.UPSTREAM,
-                _DefaultContainer.OUT_PATH,
+            self._env = Apptainer.vft_current_release(
                 app_prefix=_DefaultContainer.APP_PREFIX,
             )
         else:

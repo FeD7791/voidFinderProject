@@ -19,24 +19,16 @@
 
 import binascii
 import hashlib
-from pathlib import Path
-
-
-from platformdirs import user_cache_dir
-
 import requests
 
+from .arch import arch_name
+from pathlib import Path
+from platformdirs import user_cache_dir
 from tqdm import tqdm
 
-# =============================================================================
-# PRIVATE CONSTANTS
-# =============================================================================
-
-_CACHE_PATH = Path(user_cache_dir("voidfindertk"))
-_HASH_BUF_SIZE = 65536
 
 # =============================================================================
-# PRIVATE METHODS
+# FETCH IMAGE
 # =============================================================================
 
 
@@ -73,6 +65,13 @@ def _raw_fetch_into(url, writer):
 
     if total_size != 0 and progress_bar.n != total_size:
         raise IOError(f"Could not download from {url}")
+
+
+# =============================================================================
+# SIGCHECK
+# =============================================================================
+
+_HASH_BUF_SIZE = 65536
 
 
 def _compute_file_sum(filename, *, hash_=None):
@@ -149,27 +148,42 @@ def _sig_check(filename, sig, *, hash_=None, raise_on_failure=False):
 
 
 # =============================================================================
-# PUBLIC INTERFACE
+# CACHE
 # =============================================================================
 
+_CACHE_PATH = Path(user_cache_dir("voidfindertk"))
 
-def get_or_fetch_from(filename, url, *, sig_check=True):
+
+def _as_cache_path(path):
+    # TODO: maybe handle this in a more robust way.
+    #       consider using tempfile.TemporaryDirectory as fallback.
+    if not _CACHE_PATH.is_dir():
+        _CACHE_PATH.mkdir(parents=True, exist_ok=True)
+
+    return _CACHE_PATH / path
+
+
+# =============================================================================
+# IMAGE FETCHING
+# =============================================================================
+
+_PREFIX = "vft"
+# TODO: sync this with __version__
+_VERSION = "1.0"
+_ARCH = arch_name()
+_UPSTREAM = "https://iate.oac.uncor.edu/~aschachner/vft-images/"
+
+IMAGE_FULL_NAME = f"{_PREFIX}-{_VERSION}-{_ARCH}.sif"
+IMAGE_UPSTREAM = f"{_UPSTREAM}/{IMAGE_FULL_NAME}"
+
+
+def current_release(*, sig_check=True):
     """
-    Retrieve a file from cache or download it from a URL if not present or
-    invalid.
-
-    This function checks if the file specified by `filename` exists in the
-    local cache and passes a signature check. If not, it downloads the file
-    from the provided `url`, saves it under the cache directory, and optionally
-    verifies its integrity.
+    Retrieve the release of the voidfinder toolkit that matches the current
+    release of the library.
 
     Parameters
     ----------
-    filename : str or Path
-        The name of the file to store or retrieve from the cache directory.
-    url : str
-        The URL to download the file from if not already cached or if the
-        cached file fails the signature check.
     sig_check : bool, optional
         Whether to perform a signature check on the file after downloading.
         Default is True.
@@ -186,22 +200,15 @@ def get_or_fetch_from(filename, url, *, sig_check=True):
     RuntimeError
         If the signature check fails after downloading (only when `sig_check`
         is True).
-
-    Examples
-    --------
-    >>> path = get_or_fetch_from("example.txt", "https://example.com/data.txt")
-    >>> print(path.read_text())
     """
-    out_filepath = Path(filename)
+    url = IMAGE_UPSTREAM
+    filename = IMAGE_FULL_NAME
+
+    out_filepath = _as_cache_path(filename)
 
     # check if the file is already downloaded and is valid
     if out_filepath.is_file():
         return out_filepath
-
-    # TODO: maybe handle this in a more robust way.
-    #       consider using tempfile.TemporaryDirectory as fallback.
-    if not _CACHE_PATH.is_dir():
-        _CACHE_PATH.mkdir(parents=True, exist_ok=True)
 
     # stream the get request into the output file
     with open(out_filepath, "wb") as file:

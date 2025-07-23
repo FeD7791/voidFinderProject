@@ -23,7 +23,7 @@ import subprocess
 import warnings
 
 from ..core import EnvironmentABC
-from ..utils.images_manager import get_or_fetch_from
+from ..utils import images_manager
 
 # =============================================================================
 # APPTAINER IMPLEMENTATION
@@ -63,15 +63,12 @@ class Apptainer(EnvironmentABC):
         self._app_base = app_prefix
 
     @staticmethod
-    def from_url(url, out_path, app_prefix=None, sig_check=True):
-        """Create an apptainer image from a remote URL.
+    def vft_current_release(app_prefix=None, *, sig_check=True):
+        """Create an apptainer image based on the current release of the
+        toolkit.
 
         Parameters
         ----------
-        url : str
-            The url to fetch the image from.
-        out_path : pathlike
-            Destination path to store the downloaded image.
         app_prefix : pathlike, optional
             If present, the path of a directory that contains the executable
             inside the container. If not present, assumes executables are
@@ -80,10 +77,9 @@ class Apptainer(EnvironmentABC):
             If present, attempt to fetch a sig file from the same source and
             check the validity of the recently downloaded image.
         """
+        release_path = images_manager.current_release(sig_check=sig_check)
 
-        stored_path = get_or_fetch_from(out_path, url, sig_check=sig_check)
-
-        return Apptainer(stored_path, app_prefix)
+        return Apptainer(release_path, app_prefix)
 
     def run(self, exe, *, args=None, env=None, working_dir=None):
         """
