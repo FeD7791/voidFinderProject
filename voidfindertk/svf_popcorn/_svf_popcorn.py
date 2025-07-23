@@ -346,9 +346,7 @@ class SVFPopCorn(VoidFinderABC):
                 self._full_run_workdir / FileNames.SPHFILE
             )
         )
-        import ipdb
 
-        ipdb.set_trace()
         # Get tracers in void
         tracers_in_voids = _svf_pc_postprocessing.get_tracers_in_voids(
             box=box,
