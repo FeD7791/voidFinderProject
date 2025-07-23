@@ -35,19 +35,30 @@ from voidfindertk.svf_popcorn import SVFPopCorn
 
 
 def test_svf_popcorn_initialization(generic_void_builder):
-    voids = generic_void_builder(rad= 30)
+    voids = generic_void_builder(rad=30)
     with tempfile.TemporaryDirectory() as tempdir:
-        svf = SVFPopCorn(boxsize=voids.box, workdir=tempdir, densth=-0.8)
+        svf = SVFPopCorn(
+            boxsize=voids.box.size(), workdir=tempdir, densth=-0.8
+        )
         shutil.rmtree(svf._run_work_dir)
         shutil.rmtree(svf._workdir)
     assert svf._run_work_dir.parent == svf._workdir
 
 
-def test_svf_popcorn_run(mkbox):
-    box = mkbox(seed=60)
+def test_svf_popcorn_run(dataset_box):
+    box = dataset_box("cosmicv")
     with tempfile.TemporaryDirectory() as tempdir:
-        svf = SVFPopCorn(boxsize=box, workdir=tempdir)
-        voids = svf.find(box=box)
+        svf = SVFPopCorn(
+            boxsize=box.size(),
+            workdir=tempdir,
+            densth=-0.8,
+            minradius=1,
+            maxradius=5,
+            omp_threads=4,
+            num_procs=4,
+        )
+        output = svf.find(box=box)
+
 
 @pytest.mark.skip(reason="Requires POPCORN Installed")
 @pytest.mark.parametrize("cores", [8])
