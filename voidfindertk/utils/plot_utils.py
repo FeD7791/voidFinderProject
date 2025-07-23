@@ -87,6 +87,7 @@ def plot_sphere(x, y, z, r, alpha=0.5, ax=None, color="blue"):
 
     return ax
 
+
 def build_grid_for_contour(matrix, n_dots):
 
     # Grid of original data
@@ -101,22 +102,26 @@ def build_grid_for_contour(matrix, n_dots):
 
     # Interpolate onto fine grid
     Z_fine = griddata(
-        (X.ravel(), Y.ravel()),         # original grid points
-        matrix.ravel(),                 # values at those points
-        (X_fine, Y_fine),               # fine grid mesh
-        method='cubic'
+        (X.ravel(), Y.ravel()),  # original grid points
+        matrix.ravel(),  # values at those points
+        (X_fine, Y_fine),  # fine grid mesh
+        method="cubic",
     )
 
     return X_fine, Y_fine, Z_fine
 
-def build_full_quadrants_shape_for_countour(matrix, n_dots):
-    X_fine, Y_fine, Z_fine = build_grid_for_contour(matrix=matrix, n_dots=n_dots)
 
-    Z_upper = np.concatenate([
-        np.rot90(Z_fine, k=2),
-        np.rot90(np.flip(Z_fine, axis=1), k=2)], axis=1)
-    Z_lower = np.concatenate([
-        np.rot90(np.flip(Z_fine, axis=1), k=0), Z_fine], axis=1)
+def build_full_quadrants_shape_for_countour(matrix, n_dots):
+    X_fine, Y_fine, Z_fine = build_grid_for_contour(
+        matrix=matrix, n_dots=n_dots
+    )
+
+    Z_upper = np.concatenate(
+        [np.rot90(Z_fine, k=2), np.rot90(np.flip(Z_fine, axis=1), k=2)], axis=1
+    )
+    Z_lower = np.concatenate(
+        [np.rot90(np.flip(Z_fine, axis=1), k=0), Z_fine], axis=1
+    )
     Z_full = np.concatenate([Z_upper, Z_lower], axis=0)
 
     # Build full X and Y grids

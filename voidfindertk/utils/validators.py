@@ -19,11 +19,10 @@
 from ..core import environment_abc
 
 
-
-
 # =============================================================================
 # VALIDATORS
 # =============================================================================
+
 
 def environment_validator(environment):
     if not isinstance(environment, environment_abc.EnvironmentABC):

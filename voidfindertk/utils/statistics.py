@@ -23,6 +23,7 @@ import numpy as np
 # JACKKNIFE
 # =============================================================================
 
+
 # Block Jacknife
 def matrix_block_jackknife(matrix, n_batches):
     """
@@ -69,16 +70,12 @@ def matrix_block_jackknife(matrix, n_batches):
     theta_jack_2d = theta_jack.reshape(-1, n_bins)
 
     # 5. Compute Block Jackknife factor:
-    factor = ((n_batches - 1) / n_batches)
+    factor = (n_batches - 1) / n_batches
 
     # 6. Compute Jackknife covariance.
-    covariance = factor * (
-        theta_jack_2d.T @ theta_jack_2d
-    )
+    covariance = factor * (theta_jack_2d.T @ theta_jack_2d)
 
     return theta_jack_2d, covariance
-
-
 
 
 def _theta_i(batches, n_samples):
@@ -116,16 +113,13 @@ def _theta_i(batches, n_samples):
         # This is equivalent to remove its contribution to the total sum
         sum_without_single_batch = full_sum - np.sum(batch, axis=0)
 
-
         factor = 1 / np.where(
-            (n_samples - len(batch))>0, # Allowed values
-            (n_samples - len(batch)), 
-            1 # 1 if zero or negative values
-            )
+            (n_samples - len(batch)) > 0,  # Allowed values
+            (n_samples - len(batch)),
+            1,  # 1 if zero or negative values
+        )
         theta_i.append(factor * sum_without_single_batch)
     return theta_i
-
-
 
 
 def jackknife_velocity_profile(V, C):
@@ -150,7 +144,7 @@ def jackknife_velocity_profile(V, C):
     # Full profile
     total_V = np.sum(V, axis=0)
     total_C = np.sum(C, axis=0)
-    with np.errstate(divide='ignore', invalid='ignore'):
+    with np.errstate(divide="ignore", invalid="ignore"):
         full_profile = np.where(total_C > 0, total_V / total_C, 0.0)
 
     # Jackknife resamples
@@ -158,7 +152,7 @@ def jackknife_velocity_profile(V, C):
     for i in range(n_voids):
         V_jk = total_V - V[i]
         C_jk = total_C - C[i]
-        with np.errstate(divide='ignore', invalid='ignore'):
+        with np.errstate(divide="ignore", invalid="ignore"):
             jk_profiles[i] = np.where(C_jk > 0, V_jk / C_jk, 0.0)
 
     # Jackknife error

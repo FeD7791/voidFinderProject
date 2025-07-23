@@ -10,8 +10,7 @@
 # DOCS
 # =============================================================================
 
-"""Modulus for various pair counting strategies.
-"""
+"""Modulus for various pair counting strategies."""
 
 # =============================================================================
 # IMPORTS
@@ -23,6 +22,7 @@ from . import box_to_grid
 # =============================================================================
 # COUNTERS
 # =============================================================================
+
 
 def grispy_bubble_counter(box, centers, max_rad, **grispy_kwargs):
     """

@@ -150,7 +150,6 @@ def _sig_check(filename, sig, *, hash_=None, raise_on_failure=False):
 # =============================================================================
 
 
-
 def get_or_fetch_from(filename, url, *, sig_check=True):
     """
     Retrieve a file from cache or download it from a URL if not present or
