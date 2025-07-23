@@ -86,7 +86,7 @@ class Apptainer(EnvironmentABC):
         return Apptainer(stored_path, app_prefix)
 
     def run(self, exe, *, args=None, env=None, working_dir=None):
-        exe_realpath = f"{self._app_base}/{exe}" if self._app_base else exe # '/home/fede/.cache/voidfindertk'
+        exe_realpath = f"{self._app_base}/{exe}" if self._app_base else exe
         args = args if args else []
 
         subprocess.run(
@@ -112,8 +112,8 @@ class Apptainer(EnvironmentABC):
         working_dir=None,
     ):
         args = args if args else []
-        num_procs = num_procs if num_procs else 1
-        num_cores = num_cores if num_cores else 1
+        num_procs = num_procs or 1
+        num_cores = num_cores or 1
 
         subenv = os.environ.copy()
         if env:
