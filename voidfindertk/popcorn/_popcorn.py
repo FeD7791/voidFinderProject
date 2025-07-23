@@ -30,7 +30,7 @@ import sh
 
 from . import _pc_postprocessing, _pc_wrapper
 from ..core.voids import Voids
-from ..svf_popcorn import FileNames, SVFPopCorn, SVFPopcornAPT
+from ..svf_popcorn import FileNames, SVFPopCorn
 
 
 # =============================================================================
@@ -98,12 +98,26 @@ class PopCorn(SVFPopCorn):
     def clean_duplicates(self):
         """Return clean_duplicates value."""
         return self._clean_duplicates
-    
+
+    def __attrs_post_init__(self):
+        return super().__attrs_post_init__()
+
     def __del__(self):
         return super().__del__()
 
     def model_find(self, box):
-        """Performs PopCorn Search."""
+        """Performs PopCorn Search.
+
+        Parameters
+        ----------
+            box : voidfindertk.box
+                Input tracers object.
+
+        Returns
+        -------
+            model_find_parameters : dict
+                Parameters from obtained from model_find of svf_popcorn.
+        """
         model_find_parameters = super().model_find(box=box)
 
         # Before continuing minradius must be re-configured
@@ -118,25 +132,31 @@ class PopCorn(SVFPopCorn):
             f"config={self._full_run_workdir / FileNames.CONFIG}"
         ]
 
-        if self.omp_threads is None and self.num_procs is None:
-            self._env.run(popcorn_params, exe="popcorn", run_work_dir=self._full_run_workdir)
-            
-
-        else:
-            env = os.environ.copy()
-            env["OMP_NUM_THREADS"] = str(self.omp_threads)
-            before = sh.Command("mpirun").bake("-np", str(self.num_procs), "--bind-to", "core")
-            self._env.run(
-                popcorn_params,
-                exe="popcorn",
-                run_work_dir=self._full_run_workdir,
-                _before=before
-                )
-            
+        # Manage processes
+        processes = ["popcorn"]  # Defaul process
         if self._clean_duplicates:
-            self._env.run(popcorn_params, exe="clean_duplicates", run_work_dir=self._full_run_workdir)
-        elif self.look_for_superpositions:
-            self._env.run(popcorn_params, exe="compute_intersecs", run_work_dir=self._full_run_workdir)
+            processes.append("clean_duplicates")
+        elif self._look_for_superpositions:
+            processes.append("compute_intersecs")
+
+        # Run without mpi
+        if self.omp_threads is None and self.num_procs is None:
+            for proc in processes:
+                self._env.run(
+                    proc,
+                    args=popcorn_params,
+                    working_dir=self._full_run_workdir,
+                )
+        # Run with mpi
+        else:
+            for proc in processes:
+                self._env.mpirun(
+                    proc,
+                    args=popcorn_params,
+                    num_procs=self._num_procs,
+                    num_cores=self._omp_threads,
+                    working_dir=self._full_run_workdir,
+                )
 
         return model_find_parameters
 
@@ -173,18 +193,30 @@ class PopCorn(SVFPopCorn):
             f"config={self._full_run_workdir / FileNames.CONFIG}"
         ]
 
-        if self.omp_threads is None and self.num_procs is None:
-            self._env.run(popcorn_params, exe="popcorn", run_work_dir=self._full_run_workdir)
+        # Manage processes
+        processes = ["popcorn"]  # Defaul process
+        if self._clean_duplicates:
+            processes.append("clean_duplicates")
+        elif self._look_for_superpositions:
+            processes.append("compute_intersecs")
 
+        # Run without mpi
+        if self.omp_threads is None and self.num_procs is None:
+            for proc in processes:
+                self._env.run(
+                    proc,
+                    args=popcorn_params,
+                    working_dir=self._full_run_workdir,
+                )
+        # Run with mpi
         else:
-            env = os.environ.copy()
-            env["OMP_NUM_THREADS"] = str(self.omp_threads)
-            before = sh.Command("mpirun").bake("-np", str(self.num_procs), "--bind-to", "core")
-            self._env.run(
-                popcorn_params,
-                exe="popcorn",
-                run_work_dir=self._full_run_workdir,
-                _before=before
+            for proc in processes:
+                self._env.mpirun(
+                    proc,
+                    args=popcorn_params,
+                    num_procs=self._num_procs,
+                    num_cores=self._omp_threads,
+                    working_dir=self._full_run_workdir,
                 )
         tracers, popcorn_centers, extra = self._recover_files()
 
@@ -202,7 +234,8 @@ class PopCorn(SVFPopCorn):
 
         return voids
 
-    def _recover_files(self, **params):
+    def _recover_files(self):
+        import ipdb;ipdb.set_trace()
         # Get popvoids
         voids, spheres = _pc_postprocessing.get_properties(
             filename=self._full_run_workdir / FileNames.POPFILE
@@ -224,4 +257,3 @@ class PopCorn(SVFPopCorn):
         popcorn_centers = np.array(class0_spheres[["x", "y", "z"]])
 
         return tracers, popcorn_centers, extra
-
