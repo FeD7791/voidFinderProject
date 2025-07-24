@@ -302,7 +302,7 @@ def _stacked_profile(*, radial_velocity_arr, dist, bins, kind, n_batches):
     distances_ = np.concatenate(dist)
 
 
-    v_matrix, std_matrix, bins_ = _velocity_profile(
+    v_arr, _, bins_ = _velocity_profile(
         v_projection=[v_r],
         dist=[distances_],
         bins=bins,
@@ -310,13 +310,13 @@ def _stacked_profile(*, radial_velocity_arr, dist, bins, kind, n_batches):
         m_or_s=np.mean)
     
     # Covariance calculation
-
+    # TODO : Fijarse porque las covarianzas dan tan altas.
     v_matrix_sum, _, _ = _velocity_profile(
         v_projection=vr,
         dist=dist,
         bins=bins_,
         kind=kind,
-        m_or_s=np.sum)
+        m_or_s=np.mean)
     
     cov = statistics.jackknife_1d(
         matrix=v_matrix_sum,
@@ -325,7 +325,7 @@ def _stacked_profile(*, radial_velocity_arr, dist, bins, kind, n_batches):
         )
 
 
-    return v_matrix, cov, bins_
+    return v_arr.ravel(), cov, bins_
 
 
 
