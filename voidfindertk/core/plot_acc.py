@@ -434,18 +434,18 @@ class VelocityProfilePlotter:
     _default_kind = "void_velocity_profile"
 
     def differential_profile(
-        self, bins, n_profiles=5, n_batches=2, ax=None, **plot_kws
+        self, bins, n_profiles=5, n_batches=5, ax=None, **plot_kws
     ):
 
         if ax is None:
             fig, ax = plt.subplots(1, 2, figsize=(12, 5))
 
         profile1, error1, mids = self._v_vdensprof.differential_profile(
-            bins=bins, n_batches=n_batches, stacked=False
+            bins=bins
         )
-        profile2, error2, mids = self._v_vdensprof.differential_profile(
-            bins=bins, n_batches=n_batches, stacked=True
-        )
+        profile2, error2, mids = self._v_vdensprof.stacked_profile(
+            bins=bins, n_batches=n_batches
+            )
 
         # Stacked Profile
         sns.lineplot(x=mids, y=profile2, ax=ax[0], **plot_kws)
@@ -453,7 +453,7 @@ class VelocityProfilePlotter:
             x=mids,
             y=profile2,
             # yerr=np.diag(error2), **plot_kws)
-            yerr=error2,
+            yerr=np.sqrt(np.diag(error2)),
             **plot_kws,
         )
 
@@ -483,11 +483,12 @@ class VelocityProfilePlotter:
             fig, ax = plt.subplots(1, 2, figsize=(12, 5))
 
         profile1, error1, mids = self._v_vdensprof.cummulative_profile(
-            bins=bins, n_batches=n_batches, stacked=False
+            bins=bins
         )
-        profile2, error2, mids = self._v_vdensprof.cummulative_profile(
-            bins=bins, n_batches=n_batches, stacked=True
-        )
+        
+        profile2, error2, mids = self._v_vdensprof.stacked_profile(
+            bins=bins, n_batches=n_batches, kind="cum"
+            )
 
         # Stacked Profile
         sns.lineplot(x=mids, y=profile2, ax=ax[0], **plot_kws)
@@ -495,7 +496,7 @@ class VelocityProfilePlotter:
             x=mids,
             y=profile2,
             # yerr=np.diag(error2), **plot_kws)
-            yerr=error2,
+            yerr=np.sqrt(np.diag(error2)),
             **plot_kws,
         )
 
