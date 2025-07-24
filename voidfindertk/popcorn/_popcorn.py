@@ -34,7 +34,7 @@ from ..svf_popcorn import FileNames, SVFPopCorn
 
 
 @attr.define
-class PopCorn(SVFPopCorn):
+class PopCorn(SVFPopCorn): # TODO : Change names
     """
     A class to represent a popcorn void finder.
 
