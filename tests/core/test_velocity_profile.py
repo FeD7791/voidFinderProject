@@ -27,11 +27,25 @@ def test_velocity_interface(generic_void_builder, bins):
     assert profile_c.shape == error_c.shape
     assert profile_p.shape == error_p.shape
 
+def test_stacked_velocity_profile(generic_void_builder):
+    voids = generic_void_builder(rad=30)
+
+    bins=20
+
+    vvp = velocity_profile.velocity_interface(
+        box=voids.box,
+        centers=voids.centers,
+        max_rad=40,
+        weights=np.ones(len(voids.centers)),
+    )
+
+    v_matrix, cov, mids = vvp.stacked_profile(bins=bins, n_batches=5)
+
+    assert v_matrix.shape == (1, bins)
 
 
 @pytest.mark.parametrize("bins", [20, np.arange(0, 40, 2)])
-@pytest.mark.parametrize("stacked", [True, False])
-def test_velocity_profile_plots(generic_void_builder, stacked, bins):
+def test_velocity_profile_plots(generic_void_builder, bins):
     voids = generic_void_builder(rad=30)
     vvp = velocity_profile.velocity_interface(
         box=voids.box,
