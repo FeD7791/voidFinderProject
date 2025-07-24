@@ -161,24 +161,26 @@ def _build_bins_and_digitize_index(bins, dist):
 
 
 def _calculate_average_velocity_single_void(
-    projected_velocity, digitize_index, available_indexes, logic_op
+    projected_velocity, digitize_index, available_indexes, logic_op, m_or_s
 ):
-    sum_ = []
+    # m_or_s is np.mean or np.sum
+    mean_ = []
     std_ = []
-    n_tracers = []
 
     for i in available_indexes:
-
+        # Retrieve, all the values whose distance is:
+        # a) [b_i, b_i+1]
+        # b) [0, b_i+1]
+        # Depending on logic_op which has two options: == or <=
         indx_ = np.where(logic_op(i, digitize_index))[0]
 
-        sum_.append(np.sum(projected_velocity[indx_]))
+        mean_.append(m_or_s(projected_velocity[indx_]))
         std_.append(np.std(projected_velocity[indx_]))
-        n_tracers.append(len(indx_))
 
-    return sum_, n_tracers, std_
+    return mean_,std_
 
 
-def _velocity_profile(*, v_projection, dist, bins, kind):
+def _velocity_profile(*, v_projection, dist, bins, kind, m_or_s):
 
     if kind == "diff":
         logic_op = operator.eq
@@ -188,8 +190,7 @@ def _velocity_profile(*, v_projection, dist, bins, kind):
     # Get the bins and digitize indexes.
     bins, index, available_indexes = _build_bins_and_digitize_index(bins, dist)
 
-    average_velocity_sum_matrix = []
-    n_tracers_matrix = []
+    average_velocity_matrix = []
     std_matrix = []
 
     # For each void we will take the tracers within a distance bin.
@@ -197,30 +198,28 @@ def _velocity_profile(*, v_projection, dist, bins, kind):
         # For each void, you are providing the unitary projected velocity
         # vectors, that are going to be split using the function below by
         # the indexes in index.
-        sum_, n_tracers, std_ = _calculate_average_velocity_single_void(
+        mean_, std_ = _calculate_average_velocity_single_void(
             projected_velocity=v_,
             digitize_index=i_,
             available_indexes=available_indexes,
             logic_op=logic_op,
+            m_or_s=m_or_s
         )
 
         # Each element in mean is a mean value of velocities of elements
         # that have the same bin index.
-        average_velocity_sum_matrix.append(sum_)
-        n_tracers_matrix.append(n_tracers)
+        average_velocity_matrix.append(mean_)
         std_matrix.append(std_)
 
-    # Build a 2D matrix, n_voids x n_bins
+    # list to array:, n_voids x n_bins
     average_velocity_sum_matrix = np.nan_to_num(
-        np.array(average_velocity_sum_matrix), nan=0.0
+        np.array(average_velocity_matrix), nan=0.0
     )
-
-    n_tracers_matrix = np.nan_to_num(np.array(n_tracers_matrix), nan=0.0)
 
     # std Matrix of n_voids x n_bins
     std_matrix = np.nan_to_num(np.array(std_matrix), nan=0.0)
 
-    return average_velocity_sum_matrix, n_tracers_matrix, std_matrix, bins
+    return average_velocity_sum_matrix, std_matrix, bins
 
 
 @attrs.define
@@ -237,60 +236,97 @@ class VelocityProfile:
         ),
     )
 
-    def differential_profile(self, bins, n_batches=1, stacked=False):
+    def differential_profile(self, bins):
 
-        sum_, n_, std_, bins = _velocity_profile(
+        mean_, std_, bins = _velocity_profile(
             v_projection=self.radial_velocity_projections,
             dist=self.dist,
             bins=bins,
             kind="diff",
+            m_or_s=np.mean
         )
 
-        if stacked:
-            stacked_sum_ = np.sum(sum_, axis=0)
-            stacked_n_ = np.sum(n_, axis=0)
-            profile = np.nan_to_num(stacked_sum_ / stacked_n_, nan=0)
-
-            # Error asociated to the stacked profile:
-            p_, cov = statistics.jackknife_velocity_profile(v=sum_, c=n_)
-            # v_mean_jack, cov = statistics.matrix_block_jackknife(
-            #     matrix=np.nan_to_num(sum_/n_, nan=0), n_batches=n_batches
-            # )
-            error = cov
-
-        else:
-            profile = np.nan_to_num(sum_ / n_, nan=0)
-            error = std_
+        profile = np.nan_to_num(mean_, nan=0)
+        error = std_
 
         # Mids
         mids = (bins[1:] + bins[:-1]) / 2
         return profile, error, mids
 
-    def cummulative_profile(self, bins, n_batches=1, stacked=False):
+    def cummulative_profile(self, bins):
 
-        sum_, n_, std_, bins = _velocity_profile(
+        mean_, std_, bins = _velocity_profile(
             v_projection=self.radial_velocity_projections,
             dist=self.dist,
             bins=bins,
             kind="cum",
+            m_or_s=np.mean
         )
 
-        if stacked:
-            stacked_sum_ = np.sum(sum_, axis=0)
-            stacked_n_ = np.sum(n_, axis=0)
-            profile = np.nan_to_num(stacked_sum_ / stacked_n_, nan=0)
-
-            # Error asociated to the stacked profile:
-            p_, cov = statistics.jackknife_velocity_profile(v=sum_, c=n_)
-            # v_mean_jack, cov = statistics.matrix_block_jackknife(
-            #     matrix=np.nan_to_num(sum_/n_, nan=0), n_batches=n_batches
-            # )
-            error = cov
-
-        else:
-            profile = np.nan_to_num(sum_ / n_)
-            error = std_
+        profile = np.nan_to_num(mean_)
+        error = std_
 
         # Mids
         mids = (bins[1:] + bins[:-1]) / 2
         return profile, error, mids
+    
+    def stacked_profile(self, bins, n_batches, kind="diff"):
+        v_matrix, cov, bins = _stacked_profile(
+            radial_velocity_arr=self.radial_velocity_projections,
+            dist=self.dist,
+            bins=bins,
+            kind=kind,
+            n_batches=n_batches
+
+        )
+        mids = (bins[1:] + bins[:-1]) / 2
+        return v_matrix, cov, mids
+
+
+def _stacked_profile(*, radial_velocity_arr, dist, bins, kind, n_batches):
+    """Calculates the stacked profile of radial velocities.
+
+    Parameters
+    ----------
+        radial_velocity_arr : list
+            List of radial velocities arrays, shape=(n,)
+        dist : list
+            List of arrays of distances to void centers, shape=(n,)
+        bins : int, array
+            Bins for digitize.
+    """
+    vr = radial_velocity_arr # Used for covariance
+
+
+    v_r = np.concatenate(vr)
+    distances_ = np.concatenate(dist)
+
+
+    v_matrix, std_matrix, bins_ = _velocity_profile(
+        v_projection=[v_r],
+        dist=[distances_],
+        bins=bins,
+        kind=kind,
+        m_or_s=np.mean)
+    
+    # Covariance calculation
+
+    v_matrix_sum, _, _ = _velocity_profile(
+        v_projection=vr,
+        dist=dist,
+        bins=bins_,
+        kind=kind,
+        m_or_s=np.sum)
+    
+    cov = statistics.jackknife_1d(
+        matrix=v_matrix_sum,
+        n_batches=n_batches,
+        estimator=statistics.estimator_wrapper(estimator=np.mean, axis=0)
+        )
+
+
+    return v_matrix, cov, bins_
+
+
+
+
