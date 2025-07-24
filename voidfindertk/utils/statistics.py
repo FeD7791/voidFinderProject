@@ -15,17 +15,47 @@
 # =============================================================================
 # IMPORTS
 # =============================================================================
+import itertools
+import math
 
 import numpy as np
 
+# TODO : agregar a alvaro a todos los header
 
 # =============================================================================
 # JACKKNIFE
 # =============================================================================
 
 
+def estimator_wrapper(estimator, **kwargs):
+    """
+    Wrap an estimator function to accept a single `values` argument.
+
+    This wrapper is useful for adapting functions that take additional keyword
+    arguments, so they can be used in contexts that require a unary function.
+
+    Parameters
+    ----------
+    estimator : callable
+        The function to be wrapped. It must accept `values` as its first
+        argument and optionally any number of keyword arguments.
+    **kwargs : dict
+        Additional keyword arguments to be passed to `estimator` when the
+        wrapped function is called.
+
+    Returns
+    -------
+    callable
+        A function that takes a single argument `values` and internally calls
+        `estimator(values, **kwargs)`.
+    """
+    def _estimator_(values):
+        return estimator(values, **kwargs)
+    return _estimator_
+
+
 # Block Jacknife
-def matrix_block_jackknife(matrix, n_batches):
+def jackknife_1d(matrix, n_batches, estimator):
     """
     Perform block jackknife resampling to estimate the covariance.
 
@@ -46,118 +76,132 @@ def matrix_block_jackknife(matrix, n_batches):
         The number of batches (blocks) to split `matrix` into for
         jackknife resampling.
 
+    estimator : callable
+        The estimator that is going to be used for the jackknife calculation.
+        Examples: np.mean, np.sum or any other.
+
     Returns
     -------
-    theta_jack_2d : ndarray of shape (1, n_bins)
-        The mean jackknife estimate of the binned statistic, reshaped as 2D.
 
-    covariance : ndarray of shape (n_bins, n_bins)
+    cov : ndarray of shape (n_bins, n_bins)
         The covariance matrix estimated from the jackknife resampling.
     """
-    n_bins = len(matrix[0])
-    # hist matrix is a np.ndarray shape (n_samples, n_bins)
-    # 1. Split the matrix in n_batches, it returns a list
-    batches = np.array_split(matrix, n_batches, axis=0)
-
-    # 2. Built theta_i removing a batch at a time
-    # theta_i is a list of arrays
-    theta_i = _theta_i(batches=batches, n_samples=len(matrix))
-
-    # 3. Calculate theta_jack
-    theta_jack = (1 / n_batches) * np.sum(theta_i, axis=0)
-
-    # 4. Cast theta_jack from 1xn_bins to 2D
-    theta_jack_2d = theta_jack.reshape(-1, n_bins)
-
-    # 5. Compute Block Jackknife factor:
-    factor = (n_batches - 1) / n_batches
-
-    # 6. Compute Jackknife covariance.
-    covariance = factor * (theta_jack_2d.T @ theta_jack_2d)
-
-    return theta_jack_2d, covariance
 
 
-def _theta_i(batches, n_samples):
-    """
-    Compute leave-one-batch-out estimates.
+    coef, theta_i_theta_dot = _block(
+        matrix=matrix,
+        n_batches=n_batches,
+        estimator= estimator
+        )
+    
+    # Covariance Matrix: This matrix is n_bins x n_bins
+    cov = (coef * theta_i_theta_dot.T) @ theta_i_theta_dot
 
-    This function calculates the theta(i) for a block jackknife resampling.
+
+    return cov
+
+
+# =============================================================================
+# BLOCK
+# =============================================================================
+
+def _batches_block(matrix, n_batches):
+    return np.array_split(matrix, n_batches, axis=0)
+
+def _block(*, matrix, n_batches, estimator):
+
+    batches = _batches_block(matrix=matrix, n_batches=n_batches)
+
+    theta_i_theta_dot = _calculate_theta_i_block(
+        batches=batches, estimator=estimator
+        )
+
+    # Calcualte coef
+    # coef = [_coef_remove_d(n_elements=n_elements, d_removed=d) for d in d_]
+    coef = _coef_block(n_batches=n_batches)
+
+    return coef, theta_i_theta_dot
+
+
+
+def _calculate_theta_i_block(*, batches, estimator):
+    """Applies the estimator to the variables in batches to obtain theta(i).
 
     Parameters
     ----------
-    batches : list of lists
-        List where each element is a list of k (k may vary from list to list)
-        numpy.ndarray of shape (n_bin,). The total number of arrays in batches
-        is equal to n_samples (Usually voids).
-
-    n_samples : int
-        Total number of voids across all batches, i.e., sum of all `n_i`.
-
+        batches: list, lenght: n_batches.
+            List of array elements, where each array are values in bins for
+            a variable. Each array element has shape=(k,n_bins).
+        estimator: callable
+            A function that symbolizes an estimator. Example: the np.mean.
     Returns
     -------
-    theta_i : list of ndarray
-        List of arrays, each corresponding to the statistic computed by
-        removing one batch from the full set.
-
-    Notes
-    -----
-    This function is used in the context of a block jackknife calculation.
+        theta_i_theta_dot: numpy.ndarray , shape(n_batches, n_bins)
+            Here 
     """
-    # Get the total contribution of all the batches.
-    full_sum = np.sum(np.concatenate(batches), axis=0)
+    theta_i = []
+    for indx_, batch_ in enumerate(batches):
+        # TODO find better way to do this
+        arr = np.vstack(batches[:indx_] + batches[indx_+1:])
+        theta_i.append(estimator(arr)) # axis=0
+
+    theta_dot = np.mean(theta_i, axis=0)
+
+    theta_i_theta_dot = np.array([ti -td for ti,td in zip(theta_i, theta_dot)])
+
+    return theta_i_theta_dot
+
+def _coef_block(*, n_batches):
+    coef = (n_batches - 1) / n_batches
+    return coef
+
+
+# =============================================================================
+# LEAVE D Out
+# =============================================================================
+
+
+def _coef_remove_d(*, n_elements, d_removed):
+    """Calculates the Jackknife coefficient of the case leave d out.
+    Parameters
+    ----------
+        n_elements: int.
+            Number of total elements in the sample, wihout dividing
+            them. This is the whole sample.
+        d_removed: int.
+            Number of removed elements for the leave d out.
+    
+    returns
+    -------
+        coef : float
+            Value of the coefficient
+    """
+    coef = (n_elements - d_removed)/ (d_removed * math.comb(n_elements, d_removed))
+    return coef
+
+
+
+# TODO : Terminar de separar esto y llevarlo todo a un objeto.
+
+def _leave_d(*, matrix, n_batches, estimator):
+
+    n = matrix.shape[0]
+    d = 2  # number of elements to leave out
+
+    # Generate all indices of length d to leave out
+    all_combinations = list(itertools.combinations(range(n), d))
 
     theta_i = []
-    for batch in batches:
-        # "Remove" batch
-        # This is equivalent to remove its contribution to the total sum
-        sum_without_single_batch = full_sum - np.sum(batch, axis=0)
+    for indices_to_remove in all_combinations:
+        # Select rows NOT in indices_to_remove
+        indices_to_keep = [i for i in range(n) if i not in indices_to_remove]
+        submatrix = matrix[indices_to_keep, :]
+        
+        theta_i.append(estimator(submatrix))
 
-        factor = 1 / np.where(
-            (n_samples - len(batch)) > 0,  # Allowed values
-            (n_samples - len(batch)),
-            1,  # 1 if zero or negative values
-        )
-        theta_i.append(factor * sum_without_single_batch)
-    return theta_i
+    theta_dot = np.mean(theta_i, axis=0)
 
+    theta_i_theta_dot = np.array([ti -td for ti,td in zip(theta_i, theta_dot)])
 
-def jackknife_velocity_profile(v, c):
-    """
-    Jackknife error estimation for stacked velocity profile.
+    return theta_i_theta_dot
 
-    Parameters
-    ----------
-    v : ndarray of shape (n_voids, n_bins)
-        Per-void sum of radial velocities.
-    c : ndarray of shape (n_voids, n_bins)
-        Per-void count of tracers.
-
-    Returns
-    -------
-    profile : ndarray of shape (n_bins,)
-        Stacked velocity profile (tracer-weighted mean).
-    jk_error : ndarray of shape (n_bins,)
-        Jackknife standard error per bin.
-    """
-    n_voids, n_bins = v.shape
-    # Full profile
-    total_v = np.sum(v, axis=0)
-    total_c = np.sum(c, axis=0)
-    with np.errstate(divide="ignore", invalid="ignore"):
-        full_profile = np.where(total_c > 0, total_v / total_c, 0.0)
-
-    # Jackknife resamples
-    jk_profiles = np.zeros((n_voids, n_bins))
-    for i in range(n_voids):
-        v_jk = total_v - v[i]
-        c_jk = total_c - c[i]
-        with np.errstate(divide="ignore", invalid="ignore"):
-            jk_profiles[i] = np.where(c_jk > 0, v_jk / c_jk, 0.0)
-
-    # Jackknife error
-    mean_jk = np.mean(jk_profiles, axis=0)
-    squared_diffs = (jk_profiles - mean_jk) ** 2
-    jk_error = np.sqrt((n_voids - 1) / n_voids * np.sum(squared_diffs, axis=0))
-
-    return full_profile, jk_error
