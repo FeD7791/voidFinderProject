@@ -337,10 +337,6 @@ class Estimator(ABC):
     _dr_counts_ = attrs.field(init=False, repr=False)
     _rd_counts_ = attrs.field(init=False, repr=False)
 
-    # Dict that holds extra values if needed
-    _extra = attrs.field(
-        repr=False, validator=attrs.validators.instance_of(dict)
-    )
 
     # Plot accessor
     plot: "plot_acc.VGCFPlotter" = attrs.field(
@@ -425,6 +421,8 @@ class Estimator(ABC):
 
 @attrs.define
 class ClassicPeebles(Estimator):
+
+    _dr_factor = attrs.field(default=None, validator=attrs.validators.instance_of(float))
 
     def _calculate_dd_counts(self):
         normalized_distances = _grispy_counter(
