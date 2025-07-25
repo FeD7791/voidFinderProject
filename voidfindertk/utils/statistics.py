@@ -101,6 +101,70 @@ def jackknife_1d(matrix, n_batches, estimator):
     return cov
 
 
+
+def _split_list(lst, n):
+    """
+    Split a list into n parts as evenly as possible.
+
+    Parameters:
+        lst (list): The list to split.
+        n (int): The number of parts to split into.
+
+    Returns:
+        List of lists: A list containing n sublists.
+    """
+    k, r = divmod(len(lst), n)
+    return [
+        lst[i * k + min(i, r) : (i + 1) * k + min(i + 1, r)] for i in range(n)
+    ]
+
+
+# TODO : finish this for vgcf
+# def _block_2d()
+
+# def _block_jackknife(var_: list, n_blocks: int):
+#     """
+#     Parameters
+#     ----------
+#         var_ : list
+#             List of the estochastic variable var to be used to calculate the
+#             covariance matrix.
+#         n_blocks : int
+#             Number of blocks the list input of var_ is going to be devided.
+#             Each batch will contain m var_ elements.
+#     Notes
+#     -----
+#         We are asuming that var_ has a list of N values, and the covariance
+#         matrix is calculted using the remove 1 element at a time.
+#     """
+#     # 1) Divide data in B blocks
+#     blocks = _split_list(var_, n_blocks)
+
+#     # 2) For each block we remove block i and calculate theta(i)
+#     list_of_theta_i = _remove_single_block_and_calculate_theta_i(
+#         blocks=blocks, n_var=len(var_)
+#     )
+
+#     # 3) Build theta_jack summing over the theta_i (This is the mean)
+#     theta_jack = (1 / n_blocks) * np.sum(list_of_theta_i, axis=0)
+
+#     # 4) Compute the variance factor
+#     var_factor = (n_blocks - 1) / n_blocks
+
+#     # 5) Construct theta(i)-theta_{jack}
+#     theta_blocks = list_of_theta_i - theta_jack
+
+#     # 6)Flatten mean and each block (Generate B 1d arrays of abin+bbin long)
+#     blocks_reshaped = np.reshape(theta_blocks, (n_blocks, -1))
+
+#     # Finally calculate matrix for variance, this should be  abin+bbin x
+#     # abin+bbin
+#     matrix = blocks_reshaped.T @ blocks_reshaped
+#     # Multiply by factor to get the final covariance
+#     covariance = var_factor * matrix
+#     return theta_jack, covariance
+
+
 # =============================================================================
 # BLOCK
 # =============================================================================
