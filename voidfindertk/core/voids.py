@@ -121,6 +121,7 @@ class Voids:
         Parameters
         ----------
             parameter : str, ['radius','volume']
+            Allowed values min_, max_ for filtering.
         Return
         ------
             Voids.
