@@ -15,6 +15,9 @@
 # =============================================================================
 from .box import Box
 from .environment_abc import EnvironmentABC
+from .estimator_abc import Estimator
+from .estimators import ClassicPeebles
+from .estimators import ClassicPeeblesNoRandoms
 from .plot_acc import VoidPlotter
 from .radius_finder import spherical_density_mapping
 from .vfinder_abc import VoidFinderABC
