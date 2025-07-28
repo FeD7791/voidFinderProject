@@ -7,7 +7,7 @@ import numpy as np
 
 
 from . import plot_acc
-from ..utils import box_to_grid, periodicity, statistics
+from ..utils import box_to_grid, periodicity, statistics, counters, counter_tools
 
 
 def velocity_interface(box, centers, max_rad, weights, **grispy_kwargs):
@@ -104,15 +104,21 @@ def _interface(box, centers, max_rad, weights, **grispy_kwargs):
     else:
         unit = r"$r_{v}$"
 
-    # In this step we will find the tracers that are within an sphere of radius
-    # max_rad
-    dist, index = _find_tracers(
-        box=box, centers=centers, max_rad=max_rad, **grispy_kwargs
+    counter_ = counters.GrispyBubbleCounter(
+        tracers = box,
+        centers = centers
     )
 
-    rho = _get_radial_unitary_vectors(
-        dist=dist, index=index, box=box, xyz_centers=centers
-    )
+    # This will get counts with
+    # 1. Periodicity (min image conv)
+    # 2. xyz = (x,y,z) - (x_c, y_c, z_c)
+    # counts has: counts.xyz, counts.dist, counts.index
+    counts = counter_.get_counts(max_rad=max_rad, min_imag_conv=True, radial=True)
+
+    # Get unitary vectors:
+    rho = counter_tools.get_unitary_xyz(xyz=counts.xyz, dist=counts.dist)
+
+
     v_projection = _perform_radial_velocity_projection(
         rho=rho, index=index, box=box
     )
