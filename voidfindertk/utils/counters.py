@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-# Copyright (c) 2023 - 2024, Bustillos Federico, Gualpa Sebastian, Cabral Juan,
-#                            Paz Dante, Ruiz Andres, Correa Carlos
+# Copyright (c) 2023 - 2025, Bustillos Federico, Gualpa Sebastian, Cabral Juan,
+#                            Paz Dante, Ruiz Andres, Correa Carlos, Alvaro Roy
+#                            Schachner
 # License: MIT
 # Full Text: https://github.com/FeD7791/voidFinderProject/blob/dev/LICENSE.txt
 # All rights reserved.
@@ -16,7 +17,7 @@
 # IMPORTS
 # =============================================================================
 
-
+from types import SimpleNamespace
 
 import attrs
 
@@ -40,78 +41,67 @@ def select_counter(value):
 @attrs.define
 class GrispyBubbleCounter(counter_abc.Counter):
 
-    def get_dd_counts(self, max_rad, min_image_conv=True, radial=False):
-        if self._xyz_centers is None or self._box_tracers is None:
-            return None
-
-        xyz = _grispy_bubble_counter_interface(
-            box=self.box_tracers,
-            centers=self._xyz_centers,
+    def perform_counts(self, *, max_rad, min_image_conv, radial):
+        xyz, dist, index = _grispy_bubble_counter_interface(
+            box=self._tracers,
+            centers=self._centers,
             max_rad=max_rad,
             min_image_conv=min_image_conv
         )
-        return _transform_to_radial(xyz=xyz, centers=self._xyz_centers) if radial else xyz
+        return (_transform_to_radial(
+                xyz=xyz, centers=self._centers) if radial else xyz,
+                dist,
+                index
+                )
 
 
-    def get_dr_counts(self, max_rad, min_image_conv=True, radial=False):
-        if self._xyz_centers is None or self._box_tracers is None:
-            return None
-
-        xyz = _grispy_bubble_counter_interface(
-            box=self.box_tracers,
-            centers=self._xyz_centers_random,
-            max_rad=max_rad,
-            min_image_conv=min_image_conv
-        )
-        return _transform_to_radial(xyz=xyz, centers=self._xyz_centers) if radial else xyz
 
 
-        
+
+
+def _grispy_bubble_counter_interface(*, box, centers, max_rad, min_image_conv, **grispy_kwargs):
+    """Interface for the Grispy bubble counter.
+
+    Parameters
+    ----------
+        box : voidfindertk.box
+            Box with the tracers data.
+        centers : numpy.ndarray
+            Center (x,y,z) coordinates of the void centers.
+        max_rad : float
+            Max radius of bubble search.
+        min_image_con : bool
+            Wether to apply or not the min image convention.
+        grispy_kwargs : dict
+            Grispy bubble search arguments.
     
-    def get_rd_counts(self, max_rad, min_image_conv=True, radial=False):
-        if self._xyz_centers is None or self._box_tracers is None:
-            return None
-        
-        xyz = _grispy_bubble_counter_interface(
-            box=self.box_tracers_random,
-            centers=self._xyz_centers,
-            max_rad=max_rad,
-            min_image_conv=min_image_conv
-            )
-        return _transform_to_radial(xyz=xyz, centers=self._xyz_centers) if radial else xyz
+    Returns
+    -------
+        xyz : list
+            List of the tracers within a radial distance of max_rad from the
+            void center for each input void.
+    """
 
-        
-    
-    def get_rr_counts(self, max_rad, min_image_conv=True, radial=False):
-        if self._xyz_centers is None or self._box_tracers is None:
-            return None
-        xyz = _grispy_bubble_counter_interface(
-            box=self.box_tracers_random,
-            centers=self._xyz_centers_random,
-            max_rad=max_rad,
-            min_image_conv=min_image_conv
-            )
-        return _transform_to_radial(xyz=xyz, centers=self._xyz_centers) if radial else xyz
-
-
-def _grispy_bubble_counter_interface(*, box, centers, max_rad, min_image_conv):
+    # Perform grispy serach
     dist, index = _grispy_bubble_counter(
                 box=box,
                 centers=centers,
-                max_rad=max_rad
+                max_rad=max_rad,
+                grispy_kwargs=grispy_kwargs
                 )
 
     xyz = [box.xyz_[idx] for idx in index]
 
+    # Apply min image conv if needed
     if min_image_conv:
         boxsize = box.size()
         xyz_ = [periodicity.min_image_convention(
             arr=arr,
             box_length=boxsize,
             ref=center) for arr,center in zip(xyz, centers)]
-        return xyz_
+        return xyz_, dist, index
     else:
-        return xyz
+        return xyz, dist, index
 
 
 
@@ -146,6 +136,9 @@ def _grispy_bubble_counter(box, centers, max_rad, **grispy_kwargs):
     return dist, index
 
 def _transform_to_radial(xyz, centers):
+    """Performs the transformation coordinates (x,y,z) - (x_c, y_c, z_c) \
+    where _c means center coordinates.
+    """
     radial_vectors = []
     for x, c in zip(xyz, centers):
         c_ = x - c
