@@ -140,3 +140,27 @@ class SigmaPi(mapping_abc.Mapping):
 
     def __repr__(self):
         return "<SigmaPi>"
+    
+
+
+def dot_product(arr1, arr2):
+    """
+    Parameters
+    ----------
+        arr1 : list
+            List of arrays of shape (n,3).
+
+        arr2 : list
+            List of arrays of shape (n,3).
+    Returns
+    -------
+        dot_product : list
+            List of arrays of shape (n,).
+    """
+    import ipdb; ipdb.set_trace()
+
+    dot_product = [
+        np.einsum("ij,ij->i", arr1, arr2) for a1,a2 in zip(arr1, arr2)
+    ]
+
+    return dot_product
