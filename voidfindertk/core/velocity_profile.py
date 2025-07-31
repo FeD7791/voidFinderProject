@@ -7,10 +7,10 @@ import numpy as np
 
 
 from . import plot_acc
-from ..utils import box_to_grid, periodicity, statistics, counters, counter_tools
+from ..utils import statistics, counters, counter_tools, coordinates
 
 
-def velocity_interface(box, centers, max_rad, weights, **grispy_kwargs):
+def velocity_interface(box, centers, max_rad, weights, remove_bulk, **grispy_kwargs):
     # Assume that if weights are provided, then you are normalizing by void
     # radius. In that case max_rad should be the units in void radius up to
     # the tracers are going to be searched for.
@@ -18,91 +18,21 @@ def velocity_interface(box, centers, max_rad, weights, **grispy_kwargs):
         max_rad = max_rad * np.max(weights)
 
     v_projection, dist, unit = _interface(
-        box, centers, max_rad, weights, **grispy_kwargs
+        box=box,
+        centers=centers,
+        max_rad=max_rad,
+        weights=weights,
+        remove_bulk=remove_bulk,
+        **grispy_kwargs
     )
     return VelocityProfile(
         radial_velocity_projections=v_projection, dist=dist, unit=unit
     )
 
 
-def _perform_radial_velocity_projection(rho, index, box):
-    """
-    Parameters
-    ----------
-        rho : list
-            List of arrays of shape (n,3) of unitary vectors.
-        index : list
-            List of arrays of indexes from tracers within a void
-        box : voidfindertk.box.Box
-            Box object
-    """
-    v_xyz = box.v_xyz_
 
-    dot_product = [
-        np.einsum("ij,ij->i", v_xyz[i_], r_) for r_, i_ in zip(rho, index)
-    ]
-    return dot_product
+def _interface(box, centers, max_rad, weights, remove_bulk, **grispy_kwargs):
 
-
-def _get_radial_unitary_vectors(dist, index, box, xyz_centers):
-
-    boxsize = box.size()
-    xyz_tracers = box.xyz_
-
-    rho = []
-    for index_, dist_, center in zip(index, dist, xyz_centers):
-
-        cluster_tracers = periodicity.min_image_convention(
-            arr=xyz_tracers[index_], box_length=boxsize, ref=center
-        )
-
-        # dfov = distance_from_origin_vector.
-        distance_from_origin_vector = cluster_tracers - center
-        # Make each vector of the distribution unitary.
-        unitary_dfov = distance_from_origin_vector / dist_[:, np.newaxis]
-
-        rho.append(unitary_dfov)
-
-    return rho
-
-
-def _find_tracers(box, centers, max_rad, **grispy_kwargs):
-    """
-    Given a box of tracers and void centers this function will find the tracers
-    up to a given distance from a center
-
-    Parameters
-    ----------
-        box : Box
-            Box with the tracers.
-
-        centers : np.ndarray, shape (n,3)
-            Array of (x,y,z) positions of void centers
-
-        max_rad : float
-            Maximun radius to perform search.
-
-    Returns
-    -------
-        dist, index : tuple
-        Tuple of lists of :
-            - dist: distances from tracer to a particular center
-            - index: indexes of the tracers that lie close to the center
-    """
-    grid = box_to_grid.get_grispy_grid_from_box(box=box, **grispy_kwargs)
-    dist, index = grid.bubble_neighbors(
-        centres=centers, distance_upper_bound=max_rad, sorted=True
-    )
-
-    return dist, index
-
-
-def _interface(box, centers, max_rad, weights, **grispy_kwargs):
-
-    if len(set(weights)) == 1:
-        unit = rf"{box.x.unit} $h^{-1}$"
-    else:
-        unit = r"$r_{v}$"
 
     counter_ = counters.GrispyBubbleCounter(
         tracers = box,
@@ -113,18 +43,32 @@ def _interface(box, centers, max_rad, weights, **grispy_kwargs):
     # 1. Periodicity (min image conv)
     # 2. xyz = (x,y,z) - (x_c, y_c, z_c)
     # counts has: counts.xyz, counts.dist, counts.index
-    counts = counter_.get_counts(max_rad=max_rad, min_imag_conv=True, radial=True)
+    counts = counter_.perform_counts(
+        max_rad=max_rad, min_image_conv=True, radial=True, **grispy_kwargs
+        )
 
     # Get unitary vectors:
     rho = counter_tools.get_unitary_xyz(xyz=counts.xyz, dist=counts.dist)
 
+    if remove_bulk:
+        velocity_ = counter_tools.remove_bulk(
+            arr=box.v_xyz_, index=counts.index
+            )
+    else:
+        velocity_ = counter_tools.get_property_by_index(
+            arr=box.v_xyz_, index=counts.index
+            )
 
-    v_projection = _perform_radial_velocity_projection(
-        rho=rho, index=index, box=box
-    )
+    #Perform radial velocity Projection
+    v_projection = coordinates.dot_product_2d(arr1=rho, arr2=velocity_)
 
-    # Weight distances
-    dist = [d_ / w_ for d_, w_ in zip(dist, weights)]
+    if weights is not None:
+        dist = [d_ / w_ for d_, w_ in zip(counts.dist, weights)]
+        unit = r"$r_{v}$"
+    else:
+        dist = counts.dist
+        unit = rf"{box.x.unit} $h^{-1}$"
+
 
     # You must return the dist also, because the binning will be in dist
     return v_projection, dist, unit
