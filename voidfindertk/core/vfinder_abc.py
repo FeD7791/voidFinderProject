@@ -79,10 +79,10 @@ class VoidFinderABC(ABC):
             self._run_work_dir = self._create_run_work_dir()
         else:
             # Create directory if does not exists
-            directory = self._workdir / self.run_work_dir
+            directory = self._workdir / self._run_work_dir
             directory.mkdir(exist_ok=True)
         # Generate final full_run_workdir
-        self._full_run_workdir = self.workdir / self.run_work_dir
+        self._full_run_workdir = self._workdir / self._run_work_dir
 
     @property
     def workdir_clean(self):
