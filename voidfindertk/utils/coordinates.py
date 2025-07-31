@@ -143,8 +143,8 @@ class SigmaPi(mapping_abc.Mapping):
     
 
 
-def dot_product(arr1, arr2):
-    """
+def dot_product_2d(arr1, arr2):
+    """Performs dot product to a list of 2D numpy.ndarray rowwise.
     Parameters
     ----------
         arr1 : list
@@ -157,10 +157,16 @@ def dot_product(arr1, arr2):
         dot_product : list
             List of arrays of shape (n,).
     """
-    import ipdb; ipdb.set_trace()
+
 
     dot_product = [
-        np.einsum("ij,ij->i", arr1, arr2) for a1,a2 in zip(arr1, arr2)
+        single_2d_dot_product(a1, a2) for a1,a2 in zip(arr1, arr2)
     ]
 
     return dot_product
+
+def single_2d_dot_product(arr1, arr2):
+    """Perform dot product to two 2D numpy.ndarray rowwise.
+    
+    """
+    return np.einsum("ij,ij->i", arr1, arr2)
