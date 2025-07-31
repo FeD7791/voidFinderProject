@@ -460,11 +460,11 @@ class Voids:
         return density_
 
     def void_velocity_profile(
-        self, max_rad=40, normalize=False, **grispy_kwargs
+        self, max_rad=40, normalize=False, remove_bulk=True, **grispy_kwargs
     ):
         if not normalize:
             # False stands for no radius normalization
-            weights = np.ones(len(self.centers))
+            weights = None
         if normalize:
             weights = self.extra_.radius
 
@@ -473,6 +473,7 @@ class Voids:
             centers=self.centers,
             max_rad=max_rad,
             weights=weights,
+            remove_bulk=remove_bulk,
             **grispy_kwargs,
         )
 
