@@ -6,7 +6,9 @@ from voidfindertk.core import velocity_profile
 
 
 @pytest.mark.parametrize("bins", [20, np.arange(0, 40, 2)])
-def test_velocity_interface(generic_void_builder, bins):
+@pytest.mark.parametrize("remove_bulk", [True, False])
+# @pytest.mark.parametrize("weights", [False, np.ones(25)])
+def test_velocity_interface(generic_void_builder, bins, remove_bulk):
     voids = generic_void_builder(rad=30)
 
     n_voids = len(voids.centers)
@@ -16,6 +18,8 @@ def test_velocity_interface(generic_void_builder, bins):
         centers=voids.centers,
         max_rad=40,
         weights=np.ones(len(voids.centers)),
+        remove_bulk=remove_bulk
+
     )
 
     profile_c, error_c, mids_c = vvp.cummulative_profile(bins=bins)
