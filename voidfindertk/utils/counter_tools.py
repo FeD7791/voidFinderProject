@@ -30,6 +30,23 @@ import numpy as np
 # METHODS
 # =============================================================================
 
+def remove_bulk(arr, index):
+
+    return [arr[idx] - np.mean(arr[idx], axis=0) for idx in index]
+
+
+def single_property_by_index(arr, index):
+    """Given a property arr, get all the arr[index]
+    """
+    return arr[index]
+
+def get_property_by_index(arr, index):
+    
+    props = [arr[idx] for idx in index]
+    return props
+
+
+
 def normalize_counts_by_weight(xyz, weights):
 
     """Normalize counter coordinates by weights."""
