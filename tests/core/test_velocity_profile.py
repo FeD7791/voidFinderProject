@@ -5,6 +5,31 @@ import pytest
 from voidfindertk.core import velocity_profile
 
 
+def test_velocity_dispersion_plot(generic_void_builder):
+    voids = generic_void_builder(rad=30)
+    vvp = velocity_profile.velocity_interface(
+        box=voids.box,
+        centers=voids.centers,
+        max_rad=40,
+        weights=np.ones(len(voids.centers)),
+        remove_bulk=False
+    )
+    vvp.plot.velocity_dispersion(bins=20)
+
+
+def test_velocity_dispersion(generic_void_builder):
+    voids = generic_void_builder(rad=30)
+    vvp = velocity_profile.velocity_interface(
+        box=voids.box,
+        centers=voids.centers,
+        max_rad=40,
+        weights=np.ones(len(voids.centers)),
+        remove_bulk=False
+    )
+    sigma, mids = vvp.velocity_dispersion(bins=20)
+
+    assert len(sigma) == 20
+
 @pytest.mark.parametrize("bins", [20, np.arange(0, 40, 2)])
 @pytest.mark.parametrize("remove_bulk", [True, False])
 # @pytest.mark.parametrize("weights", [False, np.ones(25)])
