@@ -517,3 +517,12 @@ class VelocityProfilePlotter:
 
         plt.legend()
         return ax
+    
+    def velocity_dispersion(self, bins, ax=None, **plot_kws):
+        ax = plt.gca() if ax is None else ax
+        sigma, mids = self._v_vdensprof.velocity_dispersion(bins)
+        sns.lineplot(x=mids, y=sigma, ax=ax, **plot_kws)
+
+        ax.set_xlabel(self._v_vdensprof.unit)
+        ax.set_ylabel(r"$\sigma (r) / \sigma$")
+        return ax
