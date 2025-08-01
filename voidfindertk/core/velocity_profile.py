@@ -110,55 +110,22 @@ def _build_bins_and_digitize_index(bins, dist):
     return bins, index, available_indexes
 
 
-def _error_interface(v_projection, bins, dist, kind, n_batches):
-    """Interface used to calculate Jackknife errors."""
 
-    if kind == "diff":
-        logic_op = operator.eq
-    if kind == "cum":
-        logic_op = operator.ge  # op(a,b) : a >= b
-
-    bins, index, available_indexes = _build_bins_and_digitize_index(bins, dist)
-    average_velocity_matrix = []
-    n_items_per_bin = []
-
-    # For each void we will take the tracers within a distance bin.
-    for v_, i_ in zip(v_projection, index):
-        # For each void, you are providing the unitary projected velocity
-        # vectors, that are going to be split using the function below by
-        # the indexes in index.
-        sum_, std_, n_values_ = _calculate_average_velocity_single_void(
-            projected_velocity=v_,
-            digitize_index=i_,
-            available_indexes=available_indexes,
-            logic_op=logic_op,
-            m_or_s=np.sum
-        )
-
-        # Each element in mean is a mean value of velocities of elements
-        # that have the same bin index.
-        average_velocity_matrix.append(sum_)
-        n_items_per_bin.append(n_values_)
-
-    stacked_n_items = np.sum(n_items_per_bin, axis=0) # shape: (n_bins,)
+def _get_tracers_velocity_per_bins(*, digitize_index, projected_velocity, available_indexes):
 
 
-    # list to array:, n_voids x n_bins
-    average_velocity_sum_matrix = np.nan_to_num(
-        np.array(average_velocity_matrix), nan=0.0
-    )
-
-    cov = statistics.jackknife_1d(
-        matrix=average_velocity_sum_matrix,
-        n_batches=n_batches,
-        estimator=statistics.estimator_wrapper(estimator=np.mean, axis=0)
-        )
-
-    return cov , stacked_n_items
+    velocities_per_bin = []
+    for i in available_indexes:
+        index_ = np.where(digitize_index == i)[0]
+        if len(index_) != 0:
+            velocities_per_bin.append(projected_velocity[index_])
+        else:
+            velocities_per_bin.append(0)
+    return velocities_per_bin
 
 
 
-def _calculate_average_velocity_single_void(
+def _calculate_average_velocity_single_void_per_bin(
     projected_velocity, digitize_index, available_indexes, logic_op, m_or_s
 ):
     # m_or_s is np.mean or np.sum
@@ -173,16 +140,9 @@ def _calculate_average_velocity_single_void(
         # Depending on logic_op which has two options: == or <=
         indx_ = np.where(logic_op(i, digitize_index))[0]
 
-        # if len(indx_) != 0:
-
         mean_.append(m_or_s(projected_velocity[indx_]))
         std_.append(np.std(projected_velocity[indx_]))
         n_values.append(len(indx_))
-
-        # else:
-        #     mean_.append(0)
-        #     std_.append(0)
-        #     n_values.append(0)
 
     return mean_, std_, n_values
 
@@ -206,7 +166,7 @@ def _velocity_profile(*, v_projection, dist, bins, kind, m_or_s):
         # For each void, you are providing the unitary projected velocity
         # vectors, that are going to be split using the function below by
         # the indexes in index.
-        mean_, std_, n_values = _calculate_average_velocity_single_void(
+        mean_, std_, n_values = _calculate_average_velocity_single_void_per_bin(
             projected_velocity=v_,
             digitize_index=i_,
             available_indexes=available_indexes,
@@ -290,6 +250,15 @@ class VelocityProfile:
         )
         mids = (bins[1:] + bins[:-1]) / 2
         return v_matrix, cov, mids
+    
+    def velocity_dispersion(self, bins):
+        sigma, bins = _velocity_dispersion(
+            bins=bins,
+            dist=self.dist,
+            projected_velocity=self.radial_velocity_projections
+            )
+        mids = (bins[1:] + bins[:-1]) / 2
+        return sigma, mids
 
 
 def _stacked_profile(*, radial_velocity_arr, dist, bins, kind, n_batches):
@@ -333,9 +302,34 @@ def _stacked_profile(*, radial_velocity_arr, dist, bins, kind, n_batches):
         estimator=statistics.estimator_wrapper(estimator=np.mean, axis=0)
         )
 
-    import ipdb; ipdb.set_trace()
     return v_arr.ravel(), np.sqrt(np.diag(cov)) / np.sum(n_matrix, axis=0), bins_
 
 
+def _velocity_dispersion(*, bins, dist, projected_velocity):
+
+    # Ensure dist, and projected_velocity is the stacked quantities
+    dist = np.concatenate(dist)
+    projected_velocity = np.concatenate(projected_velocity)
+
+    bins_, index, available_indexes = _build_bins_and_digitize_index(bins, [dist])
 
 
+    v_per_bin = _get_tracers_velocity_per_bins(
+        digitize_index=index[0],
+        projected_velocity=projected_velocity,
+        available_indexes=available_indexes
+        )
+
+    sigma = []
+    for v_ in v_per_bin:
+        sigma.append(_sigma(velocities_in_bin=v_))
+    
+    # Normalize all by last sigma value For that you have to look far enough
+
+    return sigma/sigma[-1], bins_
+
+def _sigma(velocities_in_bin):
+    v_ = velocities_in_bin
+    v_mean = np.mean(v_)
+    delta_v = (v_ - v_mean)**2
+    return np.sqrt(np.mean(delta_v))
