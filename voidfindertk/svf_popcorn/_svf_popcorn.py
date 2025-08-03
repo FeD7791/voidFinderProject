@@ -145,6 +145,7 @@ class SVFPopCorn(VoidFinderABC):
     _env = attr.field(default=None, alias="environment")
 
     # Set path to extra files
+    # TODO: Todo lo referido a environment enviarlo a vf_abc ya es generico
     def __attrs_post_init__(self):
         """Post init Method."""
         if self._env is None:
