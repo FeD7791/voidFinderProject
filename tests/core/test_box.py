@@ -29,6 +29,14 @@ from voidfindertk.core.box import Box
 # TESTS
 # =============================================================================
 
+def test_box_rho_med(mkbox):
+    box = mkbox()
+    len_box_side = box.size()
+    n_tracers = len(box)
+    
+    rho = box.rho_med_
+    assert rho == n_tracers/len_box_side**3
+
 
 def test_box_set_redshift(mkbox):
     redshift = 0.6
