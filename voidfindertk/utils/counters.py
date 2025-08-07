@@ -41,7 +41,7 @@ def select_counter(value):
 @attrs.define
 class GrispyBubbleCounter(counter_abc.Counter):
 
-    def perform_counts(self, *, max_rad, min_image_conv, radial, **grispy_kwargs):
+    def _perform_counts(self, *, max_rad, min_image_conv, radial, **grispy_kwargs):
         xyz, dist, index = _grispy_bubble_counter_interface(
             box=self._tracers,
             centers=self._centers,
@@ -49,11 +49,12 @@ class GrispyBubbleCounter(counter_abc.Counter):
             min_image_conv=min_image_conv,
             **grispy_kwargs
         )
-        return SimpleNamespace(xyz=_transform_to_radial(
+        return (_transform_to_radial(
                 xyz=xyz, centers=self._centers) if radial else xyz,
-                dist=dist,
-                index=index
+                dist,
+                index
                 )
+
 
 
 
