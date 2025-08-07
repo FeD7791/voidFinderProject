@@ -30,9 +30,11 @@ from .core import box
 
 def load_from_pickle(filename):
     """Loads Void data from filename.
+
     Parameters
     ----------
         filename : file location of the pickle object (.pkl)
+
     Returns
     -------
         voidfindertk.Voids : Void object.

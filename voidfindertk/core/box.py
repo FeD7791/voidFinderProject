@@ -285,7 +285,7 @@ class Box:
 
     def set_units(self, prop, unit):
         """
-        Set new units for the box properties: Postion , Velocities
+        Set new units for the box properties: Postion , Velocities.
 
         Parameters
         ----------
@@ -310,7 +310,7 @@ class Box:
 
     def set_redshift(self, redshift):
         """Creates a copy of the Box with the desired redshift value for \
-        each tracer
+        each tracer.
 
         Parameters
         ----------

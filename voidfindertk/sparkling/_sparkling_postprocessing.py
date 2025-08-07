@@ -28,12 +28,24 @@ from voidfindertk.utils import counters
 # FUNCTIONS
 # =============================================================================
 
+
 def read_output(path):
     names = [
-        'radius','x','y','z','vx','vy','vz',
-        'delta','delta_r_2_3','poisson_prob','sigma']
-    df = pd.read_table(filepath_or_buffer=path, names=names, sep=r'\s+')
+        "radius",
+        "x",
+        "y",
+        "z",
+        "vx",
+        "vy",
+        "vz",
+        "delta",
+        "delta_r_2_3",
+        "poisson_prob",
+        "sigma",
+    ]
+    df = pd.read_table(filepath_or_buffer=path, names=names, sep=r"\s+")
     return df
+
 
 def find_tracers_in_voids(box, centers, radius):
     """Finds tracers within voids, and provides various values.
@@ -60,9 +72,8 @@ def find_tracers_in_voids(box, centers, radius):
     """
     counter = counters.GrispyBubbleCounter(tracers=box, centers=centers)
     counts = counter.get_counts(
-        max_rad=radius,
-        min_image_conv=False,
-        radial=False)
+        max_rad=radius, min_image_conv=False, radial=False
+    )
     rho_void = _delta(tracers=counts.xyz, radius=radius)
     return counts, rho_void
 
@@ -77,17 +88,20 @@ def _delta(tracers, radius):
         radius : list
             list of float
     """
-    n_ = list(map(len,tracers))
+    n_ = list(map(len, tracers))
 
-    sphere_factor = (4/3)*np.pi
-    v_ = [sphere_factor*r**3 for r in radius]
+    sphere_factor = (4 / 3) * np.pi
+    v_ = [sphere_factor * r**3 for r in radius]
 
-    return [n/v for n,v in zip(n_,v_)]
+    return [n / v for n, v in zip(n_, v_)]
+
 
 def read_sparkling_tracers(path):
     """Module for reading sparkling tracers file."""
     box = read_table(
         path_or_buffer=path,
-        names=['x', 'y', 'z', 'vx', 'vy', 'vz'],
-        sep=r'\s+', usecols=[0,1,2,3,4,5])
+        names=["x", "y", "z", "vx", "vy", "vz"],
+        sep=r"\s+",
+        usecols=[0, 1, 2, 3, 4, 5],
+    )
     return box

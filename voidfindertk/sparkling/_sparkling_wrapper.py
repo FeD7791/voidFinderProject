@@ -18,8 +18,6 @@
 # IMPORTS
 # =============================================================================
 
-from configparser import ConfigParser
-
 import numpy as np
 
 from astropy.cosmology import LambdaCDM
@@ -33,15 +31,16 @@ from astropy.cosmology import LambdaCDM
 # BOX PARAMETERS
 # =============================================================================
 
+
 def build_parameter_file(
-        path,
-        global_params,
-        centering_params,
-        redshift_params,
-        geometrical_params,
-        void_profiles_params,
-        outher_shell_params
-        ):
+    path,
+    global_params,
+    centering_params,
+    redshift_params,
+    geometrical_params,
+    void_profiles_params,
+    outher_shell_params,
+):
     """Build Sparkling Parameter file.
 
     Parameters
@@ -69,40 +68,35 @@ def build_parameter_file(
         redshift_params,
         geometrical_params,
         void_profiles_params,
-        outher_shell_params
+        outher_shell_params,
     ]
-
 
     with open(path, "w") as f:
         for section in sections:
             _write_space_config(file=f, config=section)
 
 
-
-
 def _write_space_config(file, config):
-        """Config parameter writter.
-        """
-        for key, value in config.items():
-            file.write(f"{key:<20} {value}\n")
-
+    """Config parameter writter."""
+    for key, value in config.items():
+        file.write(f"{key:<20} {value}\n")
 
 
 def global_parameter_box_params(
-        omp_cores,
-        boxsize,
-        maxradiussearch,
-        proxygridsize,
-        deltathreshold,
-        deltaseed,
-        overlaptol,
-        formattracers,
-        numfiles,
-        filetracers,
-        filevoids,
-        scalepos,
-        scalevel,
-        ):
+    omp_cores,
+    boxsize,
+    maxradiussearch,
+    proxygridsize,
+    deltathreshold,
+    deltaseed,
+    overlaptol,
+    formattracers,
+    numfiles,
+    filetracers,
+    filevoids,
+    scalepos,
+    scalevel,
+):
     """
     Build dictionary of global and box-related simulation parameters.
 
@@ -141,8 +135,8 @@ def global_parameter_box_params(
         Dictionary with parameter names as keys and stringified values.
     """
     params = {
-        "OMPcores" : omp_cores,
-        "BoxSize" : boxsize,
+        "OMPcores": omp_cores,
+        "BoxSize": boxsize,
         "MaxRadiusSearch": maxradiussearch,
         "ProxyGridSize": proxygridsize,
         "DeltaThreshold": deltathreshold,
@@ -155,14 +149,14 @@ def global_parameter_box_params(
         "ScalePos": scalepos,
         "ScaleVel": scalevel,
     }
-    params = {key: str(value) for key,value in params.items()}
+    params = {key: str(value) for key, value in params.items()}
     return params
 
 
 def centering_box_params(
-        numranstop,
-        radincrement,
-        randomseed,
+    numranstop,
+    radincrement,
+    randomseed,
 ):
     """
     Build dictionary of parameters for the box recentering process.
@@ -182,20 +176,20 @@ def centering_box_params(
         Dictionary with parameter names as keys and stringified values.
     """
     params = {
-        "NumRanStop" : numranstop,
-        "RadIncrement" : radincrement,
-        "RandomSeed" : randomseed,
+        "NumRanStop": numranstop,
+        "RadIncrement": radincrement,
+        "RandomSeed": randomseed,
     }
-    params = {key: str(value) for key,value in params.items()}
+    params = {key: str(value) for key, value in params.items()}
     return params
 
 
 def redshift_box_params(
-        rsdist,
-        redshift,
-        omegamatter,
-        omegalambda,
-        hubble,
+    rsdist,
+    redshift,
+    omegamatter,
+    omegalambda,
+    hubble,
 ):
     """
     Build dictionary of redshift-space distortion and cosmological parameters.
@@ -219,37 +213,37 @@ def redshift_box_params(
         Dictionary with parameter names as keys and stringified values.
     """
     params = {
-        "RSDist" : rsdist,
-        "Redshift" : redshift,
-        "OmegaMatter" : omegamatter,
-        "OmegaLambda" : omegalambda,
-        "Hubble" : hubble,
+        "RSDist": rsdist,
+        "Redshift": redshift,
+        "OmegaMatter": omegamatter,
+        "OmegaLambda": omegalambda,
+        "Hubble": hubble,
     }
-    params = {key: str(value) for key,value in params.items()}
+    params = {key: str(value) for key, value in params.items()}
     return params
 
 
 def geometrical_dist_box_params(
-        gdist,
-        fidomegamatter,
-        fidomegalambda,
-        fidhubble,
+    gdist,
+    fidomegamatter,
+    fidomegalambda,
+    fidhubble,
 ):
-    params ={
-        "GDist" : gdist,
-        "FidOmegaMatter" : fidomegamatter,
-        "FidOmegaLambda" : fidomegalambda,
-        "FidHubble" : fidhubble,
+    params = {
+        "GDist": gdist,
+        "FidOmegaMatter": fidomegamatter,
+        "FidOmegaLambda": fidomegalambda,
+        "FidHubble": fidhubble,
     }
-    params = {key: str(value) for key,value in params.items()}
+    params = {key: str(value) for key, value in params.items()}
     return params
 
 
 def void_profiles_box_params(
-        writeprofiles,
-        maxprofiledist,
-        numprofilebins,
-        pathprofiles,
+    writeprofiles,
+    maxprofiledist,
+    numprofilebins,
+    pathprofiles,
 ):
     """
     Build dictionary of geometrical distortion and fiducial cosmology \
@@ -272,17 +266,18 @@ def void_profiles_box_params(
         Dictionary with parameter names as keys and stringified values.
     """
     params = {
-        "WriteProfiles" : writeprofiles,
-        "MaxProfileDist" : maxprofiledist,
-        "NumProfileBins" : numprofilebins,
-        "PathProfiles" : pathprofiles,
+        "WriteProfiles": writeprofiles,
+        "MaxProfileDist": maxprofiledist,
+        "NumProfileBins": numprofilebins,
+        "PathProfiles": pathprofiles,
     }
-    params = {key: str(value) for key,value in params.items()}
+    params = {key: str(value) for key, value in params.items()}
     return params
 
+
 def outher_shell_box_params(
-        innershell,
-        outershell,
+    innershell,
+    outershell,
 ):
     """
     Build dictionary of shell parameters for velocity and mass displacement\
@@ -303,14 +298,16 @@ def outher_shell_box_params(
         Dictionary with parameter names as keys and stringified values.
     """
     params = {
-        "InnerShell" : innershell,
-        "OuterShell" : outershell,
+        "InnerShell": innershell,
+        "OuterShell": outershell,
     }
-    params = {key: str(value) for key,value in params.items()}
+    params = {key: str(value) for key, value in params.items()}
     return params
 
 
-def build_box_with_redshift(*, box, redshift, omegamatter, omegalambda, hubble):
+def build_box_with_redshift(
+    *, box, redshift, omegamatter, omegalambda, hubble
+):
     # Build cosmo
     cosmo = LambdaCDM(H0=hubble, Om0=omegamatter, Ode0=omegalambda)
     boxrd = box.set_redshift(redshift=redshift)
@@ -336,7 +333,7 @@ def build_tracers_file(box, path):
         The function writes the data to a file and returns nothing.
     """
     xyz = box.xyz_
-    v_xyz =  box.v_xyz_
+    v_xyz = box.v_xyz_
 
     data = np.column_stack((xyz, v_xyz))
     np.savetxt(path, data, delimiter="\t")

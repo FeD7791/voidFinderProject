@@ -27,8 +27,7 @@ import numpy as np
 
 
 def log_binning_and_log_output(bins_arg="bins"):
-    """
-    Decorator to:
+    """Decorator to:
     - Convert the `bins` argument from linear to log-spaced bins.
     - Apply np.log10 to the function's output.
     """

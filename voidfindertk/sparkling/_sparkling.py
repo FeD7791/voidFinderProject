@@ -29,6 +29,7 @@ from voidfindertk.core import VoidFinderABC
 # SPARKLING
 # =============================================================================
 
+
 @attr.define(kw_only=True)
 class BoxSparkling(VoidFinderABC):
     """
@@ -117,6 +118,7 @@ class BoxSparkling(VoidFinderABC):
         Whether to clean or not the run_work_dir, this meaning erase all
         its contents.
     """
+
     # Global Params
     _omp_cores = attr.field()
     _boxsize = attr.field()
@@ -157,114 +159,143 @@ class BoxSparkling(VoidFinderABC):
     _innershell = attr.field(default=0.8)
     _outershell = attr.field(default=1.2)
 
-
-
     @property
     def omp_cores(self):
         return self._omp_cores
+
     @property
     def boxsize(self):
         return self._boxsize
+
     @property
     def maxradiussearch(self):
         return self._maxradiussearch
+
     @property
     def proxygridsize(self):
         return self._proxygridsize
+
     @property
     def deltathreshold(self):
         return self._deltathreshold
+
     @property
     def deltaseed(self):
         return self._deltaseed
+
     @property
     def overlaptol(self):
         return self._overlaptol
+
     @property
     def formattracers(self):
         return self._formattracers
+
     @property
     def numfiles(self):
         return self._numfiles
+
     @property
     def filetracers(self):
         return self._filetracers
+
     @property
     def filevoids(self):
         return self._filevoids
+
     @property
     def scalepos(self):
         return self._scalepos
+
     @property
     def scalevel(self):
         return self._scalevel
+
     # Centering Box params
     @property
     def numranstop(self):
         return self._numranstop
+
     @property
     def radincrement(self):
         return self._radincrement
+
     @property
     def randomseed(self):
         return self._randomseed
+
     # Redshift
     @property
     def rsdist(self):
         return self._rsdist
+
     @property
     def redshift(self):
         return self._redshift
+
     @property
     def omegamatter(self):
         return self._omegamatter
+
     @property
     def omegalambda(self):
         return self._omegalambda
+
     @property
     def hubble(self):
         return self._hubble
+
     # Geometrical
     @property
     def gdist(self):
         return self._gdist
+
     @property
     def fidomegamatter(self):
         return self._fidomegamatter
+
     @property
     def fidomegalambda(self):
         return self._fidomegalambda
+
     @property
     def fidhubble(self):
         return self._fidhubble
+
     # Profiles
     @property
     def writeprofiles(self):
         return self._writeprofiles
+
     @property
     def maxprofiledist(self):
         return self._maxprofiledist
+
     @property
     def numprofilebins(self):
         return self._numprofilebins
+
     @property
     def pathprofiles(self):
         return self._pathprofiles
+
     # Shell variables
     @property
     def innershell(self):
         return self._innershell
+
     @property
     def outershell(self):
         return self._outershell
+
     # TODO : MOVE THIS TO ABC
     @property
     def env(self):
         self._env
+
     @boxsize.setter
     def boxsize(self, value):
         self._boxsize = value
-
 
     def __attrs_post_init__(self):
         super().__attrs_post_init__()
@@ -274,10 +305,10 @@ class BoxSparkling(VoidFinderABC):
 
     def preprocess(self, box):
         return box
-    
+
     def model_find(self, procesed_box):
         """Performs voids search using Sparkling.
-        
+
         Parameters
         ----------
             procesed_box : voidfindertk.Box
@@ -303,19 +334,19 @@ class BoxSparkling(VoidFinderABC):
             filetracers=self._filetracers,
             filevoids=self._filevoids,
             scalepos=self._scalepos,
-            scalevel=self._scalevel
+            scalevel=self._scalevel,
         )
         centering_box_params = wrapper.centering_box_params(
             numranstop=self._numranstop,
             radincrement=self._radincrement,
-            randomseed=self._randomseed
+            randomseed=self._randomseed,
         )
         redshift_params = wrapper.redshift_box_params(
-            rsdist = self._rsdist,
-            redshift = self._redshift,
-            omegamatter = self._omegamatter,
-            omegalambda = self._omegalambda,
-            hubble = self._hubble,
+            rsdist=self._rsdist,
+            redshift=self._redshift,
+            omegamatter=self._omegamatter,
+            omegalambda=self._omegalambda,
+            hubble=self._hubble,
         )
         gemoetrical_params = wrapper.geometrical_dist_box_params(
             gdist=self._gdist,
@@ -340,16 +371,16 @@ class BoxSparkling(VoidFinderABC):
             redshift_params=redshift_params,
             geometrical_params=gemoetrical_params,
             void_profiles_params=void_profiles_params,
-            outher_shell_params=outher_shell_params
+            outher_shell_params=outher_shell_params,
         )
 
         self._env.run(
-                "sparkling_box", args=[
-                    self._full_run_workdir / "sparkling_box.param"],
-                    working_dir=self._full_run_workdir
-            )
-        return {"box":procesed_box}
-    
+            "sparkling_box",
+            args=[self._full_run_workdir / "sparkling_box.param"],
+            working_dir=self._full_run_workdir,
+        )
+        return {"box": procesed_box}
+
     def build_voids(self, model_find_parameters):
         """Builds voidfindertk.Void object.
 
@@ -361,11 +392,12 @@ class BoxSparkling(VoidFinderABC):
         box = model_find_parameters["box"]
         output_df = postprocess.read_output(path=self._filevoids)
 
-        centers = output_df[['x','y','z']].to_numpy()
+        centers = output_df[["x", "y", "z"]].to_numpy()
         radius = output_df.radius.to_numpy()
 
         counts, _ = postprocess.find_tracers_in_voids(
-            box, centers=centers, radius=radius)
+            box, centers=centers, radius=radius
+        )
 
         extra = {
             "radius": radius,
@@ -373,12 +405,12 @@ class BoxSparkling(VoidFinderABC):
             "properties": output_df,
         }
         return tuple(counts.index), centers, extra
-    
+
     def _recover_files(self):
         """Module for file recovery."""
         box = postprocess.read_sparkling_tracers(path=self._filetracers)
-        self.boxsize=box.size()
+        self.boxsize = box.size()
         tracers_in_voids, centers, extra = self.build_voids(
-            model_find_parameters={"box":box}
+            model_find_parameters={"box": box}
         )
         return tracers_in_voids, centers, extra, box
