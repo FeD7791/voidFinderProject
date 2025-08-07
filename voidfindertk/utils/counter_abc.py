@@ -33,10 +33,10 @@ class Counter(ABC):
     
 
     @abstractmethod
-    def perform_counts(self):
+    def _perform_counts(self):
         pass
 
     def get_counts(self, **kwargs):
         """Standarized output for all counters."""
-        xyz, dist, index = self.perform_counts(**kwargs)
+        xyz, dist, index = self._perform_counts(**kwargs)
         return SimpleNamespace(xyz=xyz, dist=dist, index=index)
