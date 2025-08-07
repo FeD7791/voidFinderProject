@@ -20,6 +20,8 @@
 
 import attr
 
+from . import _sparkling_postprocessing as postprocess
+from . import _sparkling_wrapper as wrapper
 from voidfindertk.core import VoidFinderABC
 
 
@@ -27,16 +29,104 @@ from voidfindertk.core import VoidFinderABC
 # SPARKLING
 # =============================================================================
 
-@attr.define
+@attr.define(kw_only=True)
 class BoxSparkling(VoidFinderABC):
+    """
+    Box Sparkling interface.
+
+    Parameters
+    ----------
+    omp_cores : int
+       Number of cores for OpenMP sections.
+    boxsize : float
+       Box size of the simulation in [Mpc/h].
+    maxradiussearch : float
+       Maximum expected void radius in [Mpc/h].
+    deltathreshold : float
+       Integrated density contrast threshold to define a void.
+    env : any
+        Environment or context object (usage-specific).
+    workdir : str
+        Path to the working directory. In this directory , subdirectories
+        run_work_dir are going to be created. Each run_work_dir will have
+        a particular run of a model.
+    run_work_dir : str
+        Name of the run_work_dir used to store this particular search.
+        If None the name is generated under a particular random suffix to
+        distinguish this run_work_dir from other inside workdir.
+
+    proxygridsize : float, default=5.0
+       Proxy for the size of the grid in [Mpc/h].
+    deltaseed : float, default=-0.7
+       Density contrast threshold for seeding void candidates.
+    overlaptol : float, default=0.0
+       Tolerance for void overlap in cleaning procedure.
+    formattracers : str, default="ASCII"
+       Format of the tracer files. Options: "ASCII", "GADGET", "MXXL", \
+           "BINARY".
+    numfiles : int, default=32
+       Number of tracer files (used only for GADGET or MXXL formats).
+    filetracers : str
+       Path to the file(s) containing tracers (set internally).
+    filevoids : str
+       Path to the file containing void catalogue (set internally).
+    scalepos : float, default=1.0
+       Factor to scale tracer positions to [Mpc/h].
+    scalevel : float, default=1.0
+       Factor to scale tracer velocities to [km/s].
+    numranstop : int, default=50
+       Number of failed steps before stopping recentering random sampling.
+    radincrement : float, default=0.0
+       Minimum relative increment in void radius to continue recentering.
+    randomseed : int, default=1234
+       Random seed used for recentering and stochastic processes.
+    rsdist : int, default=0
+       Apply redshift-space distortions (0 = No, 1 = Yes).
+    redshift : float, default=0.99
+       Redshift of the tracer catalogue.
+    omegamatter : float, default=0.25
+       Matter density parameter of the catalogue.
+    omegalambda : float, default=0.75
+       Lambda density parameter of the catalogue.
+    hubble : float, default=0.73
+       Hubble parameter in [Mpc/km/s].
+    gdist : int, default=0
+       Apply geometrical distortions (0 = No, 1 = Yes).
+    fidomegamatter : float, default=0.2
+       Fiducial matter density parameter.
+    fidomegalambda : float, default=0.8
+       Fiducial lambda density parameter.
+    fidhubble : float, default=0.7
+       Fiducial Hubble parameter in [Mpc/km/s].
+    writeprofiles : int, default=1
+       Write void profiles (0 = No, 1 = ASCII, 2 = Binary).
+    maxprofiledist : float, default=3.0
+       Maximum distance (in Rvoid units) to compute void profiles.
+    numprofilebins : float, default=30.0
+       Number of radial bins to compute void profiles.
+    pathprofiles : str
+       Output path for writing profile data (set internally).
+    innershell : float, default=0.8
+       Inner radius (in Rvoid units) to compute void velocities/masses.
+    outershell : float, default=1.2
+       Outer radius (in Rvoid units) to compute void velocities/masses.
+
+    full_run_workdir : str
+        Full path to the run_work_dir.
+    workdir_clean : bool
+        Whether to clean or not the run_work_dir, this meaning erase all
+        its contents.
+    """
     # Global Params
     _omp_cores = attr.field()
     _boxsize = attr.field()
     _maxradiussearch = attr.field()
-    _proxygridsize = attr.field()
     _deltathreshold = attr.field()
-    _deltaseed = attr.field()
-    _overlaptol = attr.field()
+    _env = attr.field()
+    # Default Attributes
+    _proxygridsize = attr.field(default=5.0)
+    _deltaseed = attr.field(default=-0.7)
+    _overlaptol = attr.field(default=0.0)
     _formattracers = attr.field(default="ASCII")
     _numfiles = attr.field(default=32)
     _filetracers = attr.field(init=False)
@@ -48,26 +138,26 @@ class BoxSparkling(VoidFinderABC):
     _radincrement = attr.field(default=0.0)
     _randomseed = attr.field(default=1234)
     # Redshift Params
-    _rsdist = attr.field()
-    _redshift = attr.field()
-    _omegamatter = attr.field()
-    _omegalambda = attr.field()
-    _hubble = attr.field()
+    _rsdist = attr.field(default=0)
+    _redshift = attr.field(default=0.99)
+    _omegamatter = attr.field(default=0.25)
+    _omegalambda = attr.field(default=0.75)
+    _hubble = attr.field(default=0.73)
     # Geometrical dist
-    _gdist = attr.field()
-    _fidomegamatter = attr.field()
-    _fidomegalambda = attr.field()
-    _fidhubble = attr.field()
+    _gdist = attr.field(default=0)
+    _fidomegamatter = attr.field(default=0.2)
+    _fidomegalambda = attr.field(default=0.8)
+    _fidhubble = attr.field(default=0.7)
     # Write Profiles
     _writeprofiles = attr.field(default=1)
-    _maxprofiledist = attr.field(3.0)
-    _numprofilebins = attr.field(30.0)
+    _maxprofiledist = attr.field(default=3.0)
+    _numprofilebins = attr.field(default=30.0)
     _pathprofiles = attr.field(init=False)
     # Velocity Mass Centers
     _innershell = attr.field(default=0.8)
     _outershell = attr.field(default=1.2)
 
-    _env = attr.field()
+
 
     @property
     def omp_cores(self):
@@ -167,33 +257,128 @@ class BoxSparkling(VoidFinderABC):
     @property
     def outershell(self):
         return self._outershell
-    
-    @rsdist.setter
-    def rsdist(self, value):
-        self._rsdist = value
-    @redshift.setter
-    def redshift(self, value):
-        self._redshift = value
-    @omegamatter.setter
-    def omegamatter(self, value):
-        self._omegamatter = value
-    @omegalambda.setter
-    def omegalambda(self, value):
-        self._omegalambda = value
-    @hubble.setter
-    def hubble(self, value):
-        self._hubble = value
-    
     # TODO : MOVE THIS TO ABC
     @property
     def env(self):
         self._env
+    @boxsize.setter
+    def boxsize(self, value):
+        self._boxsize = value
+
 
     def __attrs_post_init__(self):
         super().__attrs_post_init__()
         self._filetracers = self._full_run_workdir / "tracers.dat"
         self._filevoids = self._full_run_workdir / "voids.dat"
-        self._pathprofiles = self._full_run_workdir / "profiles.dat"
+        self._pathprofiles = self._full_run_workdir
 
     def preprocess(self, box):
+        return box
+    
+    def model_find(self, procesed_box):
+        """Performs voids search using Sparkling.
         
+        Parameters
+        ----------
+            procesed_box : voidfindertk.Box
+                Input Box parameter.
+        Returns
+        -------
+            dict :
+                Dict with voidfindertk.Box parameter.
+        """
+        # Build tracers file
+        wrapper.build_tracers_file(box=procesed_box, path=self._filetracers)
+        # Build Param file
+        global_params = wrapper.global_parameter_box_params(
+            omp_cores=self._omp_cores,
+            boxsize=self._boxsize,
+            maxradiussearch=self._maxradiussearch,
+            proxygridsize=self._proxygridsize,
+            deltathreshold=self._deltathreshold,
+            deltaseed=self._deltaseed,
+            overlaptol=self._overlaptol,
+            formattracers=self._formattracers,
+            numfiles=self._numfiles,
+            filetracers=self._filetracers,
+            filevoids=self._filevoids,
+            scalepos=self._scalepos,
+            scalevel=self._scalevel
+        )
+        centering_box_params = wrapper.centering_box_params(
+            numranstop=self._numranstop,
+            radincrement=self._radincrement,
+            randomseed=self._randomseed
+        )
+        redshift_params = wrapper.redshift_box_params(
+            rsdist = self._rsdist,
+            redshift = self._redshift,
+            omegamatter = self._omegamatter,
+            omegalambda = self._omegalambda,
+            hubble = self._hubble,
+        )
+        gemoetrical_params = wrapper.geometrical_dist_box_params(
+            gdist=self._gdist,
+            fidomegamatter=self._fidomegamatter,
+            fidomegalambda=self._fidomegalambda,
+            fidhubble=self._fidhubble,
+        )
+        void_profiles_params = wrapper.void_profiles_box_params(
+            writeprofiles=self._writeprofiles,
+            maxprofiledist=self._maxprofiledist,
+            numprofilebins=self._numprofilebins,
+            pathprofiles=self._pathprofiles,
+        )
+        outher_shell_params = wrapper.outher_shell_box_params(
+            innershell=self._innershell,
+            outershell=self._outershell,
+        )
+        wrapper.build_parameter_file(
+            path=self._full_run_workdir / "sparkling_box.param",
+            global_params=global_params,
+            centering_params=centering_box_params,
+            redshift_params=redshift_params,
+            geometrical_params=gemoetrical_params,
+            void_profiles_params=void_profiles_params,
+            outher_shell_params=outher_shell_params
+        )
+
+        self._env.run(
+                "sparkling_box", args=[
+                    self._full_run_workdir / "sparkling_box.param"],
+                    working_dir=self._full_run_workdir
+            )
+        return {"box":procesed_box}
+    
+    def build_voids(self, model_find_parameters):
+        """Builds voidfindertk.Void object.
+
+        Parameters
+        ----------
+            model_find_parameters : dict
+                {"box": box} parameter expected.
+        """
+        box = model_find_parameters["box"]
+        output_df = postprocess.read_output(path=self._filevoids)
+
+        centers = output_df[['x','y','z']].to_numpy()
+        radius = output_df.radius.to_numpy()
+
+        counts, _ = postprocess.find_tracers_in_voids(
+            box, centers=centers, radius=radius)
+
+        extra = {
+            "radius": radius,
+            "volume": postprocess.volume(radius=radius),
+            "properties": output_df,
+        }
+        return tuple(counts.index), centers, extra
+    
+    def _recover_files(self):
+        """Module for file recovery."""
+        box = postprocess.read_sparkling_tracers(path=self._filetracers)
+        self.boxsize=box.size()
+        tracers_in_voids, centers, extra = self.build_voids(
+            model_find_parameters={"box":box}
+        )
+        return tracers_in_voids, centers, extra, box
