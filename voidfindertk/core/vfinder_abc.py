@@ -147,10 +147,8 @@ class VoidFinderABC(ABC):
         if self._workdir_clean:
             shutil.rmtree(self._run_work_dir)
 
-    def build_from_existing_files(self, box, to_pickle=False, **params):
-        tracers_in_voids, centers, extra = self._recover_files(
-            **{"box": box} | dict(params)
-        )
+    def build_from_existing_files(self, to_pickle=False, **params):
+        tracers_in_voids, centers, extra, box = self._recover_files(**params)
 
         voids = Voids(
             method=type(self).__name__,
