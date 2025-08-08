@@ -16,6 +16,7 @@
 # =============================================================================
 # IMPORTS
 # =============================================================================
+from types import SimpleNamespace
 
 import numpy as np
 
@@ -105,3 +106,59 @@ def read_sparkling_tracers(path):
         usecols=[0, 1, 2, 3, 4, 5],
     )
     return box
+
+def _read_profile(path):
+    """Returns profile data in each row.
+    Parameters
+    ----------
+        path : pathlike
+            Path to the file.
+    Returns
+    -------
+        numpy.ndarray , shape (4,30)
+        Output data of the profile with the following values based on rows
+        1: mids
+        2: rho_dif
+        3: rho_cum
+        4: vel_profile
+    """
+    data = np.loadtxt(path)
+    columns = [1,3,4,5]
+    return data.T[columns]
+
+def build_profiles(path, n_voids):
+    """Build void several Void Profiles.
+
+    Parameters
+    ----------
+        path : pathlike
+            Path to the profiles Directory.
+        n_voids : int
+            Number of available Voids
+    Returns
+    -------
+        types.SimpleNamespace
+            Output mids and profiles: mids, rho_diff, rho_cum and vel_profile \
+            rho_diff, rho_cum, vel_profile are numpy.ndarrays of shape \
+            (n_voids, n_bins)
+    """
+    rho_dif = []
+    rho_cum = []
+    vel_profile = []
+    for i in range(n_voids):
+        data = _read_profile(path=path / f"profile_void_{i}.dat")
+        rho_dif.append(data[1])
+        rho_cum.append(data[2])
+        vel_profile.append(data[3])
+    mids = data[0]
+
+    rho_diff_ = SimpleNamespace(radius=mids, rho_diff=np.vstack(rho_dif))
+    rho_cum_ = SimpleNamespace(radius=mids, rho_cum = np.vstack(rho_cum))
+    vel_profile_ = SimpleNamespace(
+        radius=mids,
+        velocity_profile = np.vstack(vel_profile)
+    )
+    return rho_diff_, rho_cum_, vel_profile_
+
+
+
