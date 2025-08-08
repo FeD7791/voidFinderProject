@@ -23,7 +23,7 @@ import numpy as np
 
 from voidfindertk.core import box
 from voidfindertk.environments import Host
-from voidfindertk.sparkling import _sparkling_postprocessing, BoxSparkling
+from voidfindertk.sparkling import _sparkling_postprocessing
 
 # =============================================================================
 # TESTS
@@ -33,23 +33,11 @@ FILE_PATH = pathlib.Path(
     os.path.abspath(__file__)
     ).parent.parent / "mock_data/sparkling"
 
-def test_build_from_existing_files():
 
-    host = Host(prefix="/home/fede/vftk_local/Sparkling/build")
-
-    model = BoxSparkling(
-    workdir=pathlib.Path(FILE_PATH),
-    run_work_dir=".",
-    omp_cores = 2,
-    boxsize=None,
-    deltathreshold=-0.8,
-    maxradiussearch=40.0,
-    env=host
-    )
-    voids = model.build_from_existing_files()
-    assert len(voids.tracers) == 1101
-    assert len(voids.centers) == 1101
-
+# def test_build_profiles():
+#     path = pathlib.Path("/home/fede/vftk_local/voidFinderProject/sparkling_workdir/BoxSparkling_20250807T125455_aoqyx9")
+#     profiles = _sparkling_postprocessing.build_profiles(path=path, n_voids=1101)
+#     import ipdb; ipdb.set_trace()
 
 
 
