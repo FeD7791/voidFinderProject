@@ -11,6 +11,12 @@ from . import plot_acc
 
 @attrs.define
 class Estimator(ABC):
+    """Estimator ABC.
+
+    Parameters
+    ----------
+        dr_mu_s : 
+    """
 
     # Calculated values
     _dr_mu_s = attrs.field()
