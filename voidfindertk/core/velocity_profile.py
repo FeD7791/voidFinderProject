@@ -15,7 +15,9 @@ def velocity_interface(box, centers, max_rad, weights, remove_bulk, **grispy_kwa
     # radius. In that case max_rad should be the units in void radius up to
     # the tracers are going to be searched for.
     if weights is not None:
-        max_rad = max_rad * np.max(weights)
+        # In this mode if max_rad = 5 then each search is performed by
+        # 5*r_void
+        max_rad = max_rad * weights
 
     v_projection, dist, unit = _interface(
         box=box,
@@ -43,7 +45,7 @@ def _interface(box, centers, max_rad, weights, remove_bulk, **grispy_kwargs):
     # 1. Periodicity (min image conv)
     # 2. xyz = (x,y,z) - (x_c, y_c, z_c)
     # counts has: counts.xyz, counts.dist, counts.index
-    counts = counter_.perform_counts(
+    counts = counter_.get_counts(
         max_rad=max_rad, min_image_conv=True, radial=True, **grispy_kwargs
         )
 
