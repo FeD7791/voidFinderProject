@@ -17,6 +17,7 @@
 # =============================================================================
 # IMPORTS
 # =============================================================================
+import pathlib
 
 import attr
 
@@ -28,6 +29,12 @@ from voidfindertk.core import VoidFinderABC
 # =============================================================================
 # SPARKLING
 # =============================================================================
+
+@attr.define(frozen=True)
+class FILENAMES:
+    tracers_filename = "tracers.dat"
+    voids_filename = "voids.dat"
+    params_filename = "paramfile.param"
 
 
 @attr.define(kw_only=True)
@@ -299,9 +306,16 @@ class BoxSparkling(VoidFinderABC):
 
     def __attrs_post_init__(self):
         super().__attrs_post_init__()
-        self._filetracers = self._full_run_workdir / "tracers.dat"
-        self._filevoids = self._full_run_workdir / "voids.dat"
-        self._pathprofiles = self._full_run_workdir
+        self._filetracers = self._full_run_workdir / FILENAMES.tracers_filename
+        self._filevoids = self._full_run_workdir / FILENAMES.voids_filename
+        if self._writeprofiles ==1:
+            profiles_path = pathlib.Path(self._full_run_workdir) / "profiles"
+            profiles_path.mkdir(exist_ok=True)
+            self._pathprofiles = str(profiles_path)
+
+    
+    def __del__(self):
+        return super().__del__()
 
     def preprocess(self, box):
         return box
@@ -365,7 +379,7 @@ class BoxSparkling(VoidFinderABC):
             outershell=self._outershell,
         )
         wrapper.build_parameter_file(
-            path=self._full_run_workdir / "sparkling_box.param",
+            path=self._full_run_workdir / FILENAMES.params_filename,
             global_params=global_params,
             centering_params=centering_box_params,
             redshift_params=redshift_params,
@@ -376,7 +390,7 @@ class BoxSparkling(VoidFinderABC):
 
         self._env.run(
             "sparkling_box",
-            args=[self._full_run_workdir / "sparkling_box.param"],
+            args=[self._full_run_workdir / FILENAMES.params_filename],
             working_dir=self._full_run_workdir,
         )
         return {"box": procesed_box}
@@ -399,10 +413,18 @@ class BoxSparkling(VoidFinderABC):
             box, centers=centers, radius=radius
         )
 
+        if self._writeprofiles==1:
+            profiles = postprocess.build_profiles(
+                path=self._pathprofiles, n_voids=output_df.shape[0]
+            )
+
         extra = {
             "radius": radius,
             "volume": postprocess.volume(radius=radius),
             "properties": output_df,
+            "rho_diff_profile":profiles[0],
+            "rho_cum_profile":profiles[1],
+            "velocity_profile":profiles[2]
         }
         return tuple(counts.index), centers, extra
 
