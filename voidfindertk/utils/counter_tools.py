@@ -30,9 +30,9 @@ import numpy as np
 # METHODS
 # =============================================================================
 
-def remove_bulk(arr, index):
-
-    return [arr[idx] - np.mean(arr[idx], axis=0) for idx in index]
+def remove_bulk(arr, index, mean):
+    """Perform arr - mean for each void."""
+    return [arr[idx] - mean_ for idx, mean_ in zip(index, mean)]
 
 
 def single_property_by_index(arr, index):
