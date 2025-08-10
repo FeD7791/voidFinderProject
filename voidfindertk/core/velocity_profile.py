@@ -10,30 +10,28 @@ from . import plot_acc
 from ..utils import statistics, counters, counter_tools, coordinates
 
 
-def velocity_interface(box, centers, max_rad, weights, remove_bulk, **grispy_kwargs):
+def velocity_interface(box, centers, max_rad, weights, remove_bulk, mean_velocity_voids, **grispy_kwargs):
     # Assume that if weights are provided, then you are normalizing by void
     # radius. In that case max_rad should be the units in void radius up to
     # the tracers are going to be searched for.
-    if weights is not None:
-        # In this mode if max_rad = 5 then each search is performed by
-        # 5*r_void
-        max_rad = max_rad * weights
+    max_rad = max_rad * weights
 
-    v_projection, dist, unit = _interface(
+    v_projection, dist = _interface(
         box=box,
         centers=centers,
         max_rad=max_rad,
         weights=weights,
         remove_bulk=remove_bulk,
+        mean_velocity=mean_velocity_voids,
         **grispy_kwargs
     )
     return VelocityProfile(
-        radial_velocity_projections=v_projection, dist=dist, unit=unit
+        radial_velocity_projections=v_projection, dist=dist, radius=weights
     )
 
 
 
-def _interface(box, centers, max_rad, weights, remove_bulk, **grispy_kwargs):
+def _interface(box, centers, max_rad, weights, remove_bulk, mean_velocity, **grispy_kwargs):
 
 
     counter_ = counters.GrispyBubbleCounter(
@@ -53,8 +51,9 @@ def _interface(box, centers, max_rad, weights, remove_bulk, **grispy_kwargs):
     rho = counter_tools.get_unitary_xyz(xyz=counts.xyz, dist=counts.dist)
 
     if remove_bulk:
+        # Here we perform v_tracers - v_mean_void
         velocity_ = counter_tools.remove_bulk(
-            arr=box.v_xyz_, index=counts.index
+            arr=box.v_xyz_, index=counts.index, mean=mean_velocity
             )
     else:
         velocity_ = counter_tools.get_property_by_index(
@@ -63,17 +62,12 @@ def _interface(box, centers, max_rad, weights, remove_bulk, **grispy_kwargs):
 
     #Perform radial velocity Projection
     v_projection = coordinates.dot_product_2d(arr1=rho, arr2=velocity_)
-
-    if weights is not None:
-        dist = [d_ / w_ for d_, w_ in zip(counts.dist, weights)]
-        unit = r"$r_{v}$"
-    else:
-        dist = counts.dist
-        unit = rf"{box.x.unit} $h^{-1}$"
+    dist = [d_/w_ for d_,w_ in zip(counts.dist, weights)]
 
 
     # You must return the dist also, because the binning will be in dist
-    return v_projection, dist, unit
+    return v_projection, dist
+
 
 
 def _build_bins_and_digitize_index(bins, dist):
@@ -98,7 +92,7 @@ def _build_bins_and_digitize_index(bins, dist):
             then we will have indexes from 1 to n.
     """
 
-    max_rad = np.max(np.concatenate(dist))
+    max_rad = np.max(np.ceil(np.concatenate(dist)))
 
     # If the bins provided where int, then build them artificially
     if isinstance(bins, int):
@@ -195,9 +189,19 @@ def _velocity_profile(*, v_projection, dist, bins, kind, m_or_s):
 
 @attrs.define
 class VelocityProfile:
-    radial_velocity_projections = attrs.field()
-    dist = attrs.field()
-    unit = attrs.field()
+    _radial_velocity_projections = attrs.field()
+    _dist = attrs.field()
+    _radius = attrs.field()
+
+    @property
+    def radial_velocity_projections(self):
+        return self._radial_velocity_projections
+    @property
+    def dist(self):
+        return self._dist
+    @property
+    def radius(self):
+        return self._radius
 
     # Plot accessor
     plot: "plot_acc.VelocityProfilePlotter" = attrs.field(
@@ -209,7 +213,7 @@ class VelocityProfile:
 
     def differential_profile(self, bins):
 
-        mean_, std_, bins = _velocity_profile(
+        mean_, std_, bins, _ = _velocity_profile(
             v_projection=self.radial_velocity_projections,
             dist=self.dist,
             bins=bins,
@@ -226,7 +230,7 @@ class VelocityProfile:
 
     def cummulative_profile(self, bins):
 
-        mean_, std_, bins = _velocity_profile(
+        mean_, std_, bins, _ = _velocity_profile(
             v_projection=self.radial_velocity_projections,
             dist=self.dist,
             bins=bins,
