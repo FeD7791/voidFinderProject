@@ -311,7 +311,7 @@ class BoxSparkling(VoidFinderABC):
         if self._writeprofiles ==1:
             profiles_path = pathlib.Path(self._full_run_workdir) / "profiles"
             profiles_path.mkdir(exist_ok=True)
-            self._pathprofiles = str(profiles_path)
+            self._pathprofiles = profiles_path
 
     
     def __del__(self):
