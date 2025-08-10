@@ -106,6 +106,11 @@ class Voids:
     def centers(self):
         """Returns the center/s of void/s."""
         return self.centers_
+    
+    @property
+    def void_mean_velocity(self):
+        v_xyz = self.box.v_xyz_
+        return [np.mean(v_xyz[idx], axis=0) for idx in self.tracers_in_voids_]
 
     # REPR ====================================================================
     def __repr__(self):
@@ -474,8 +479,10 @@ class Voids:
             max_rad=max_rad,
             weights=weights,
             remove_bulk=remove_bulk,
+            mean_velocity_voids=self.void_mean_velocity,
             **grispy_kwargs,
         )
+
 
 
 # =============================================================================
