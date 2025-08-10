@@ -461,9 +461,9 @@ class VelocityProfilePlotter:
         for i in np.arange(0, n_profiles, 1):
             sns.lineplot(x=mids, y=profile1[i], ax=ax[1], **plot_kws)
 
-        ax[0].set_xlabel(self._v_vdensprof.unit)
+        ax[0].set_xlabel(r"$r_{v}$")
         ax[0].set_ylabel(r"$v(r)$")
-        ax[1].set_xlabel(self._v_vdensprof.unit)
+        ax[1].set_xlabel(r"$r_{v}$")
         ax[1].set_ylabel(r"$v(r)$")
 
         ax[0].grid(True)
@@ -504,9 +504,9 @@ class VelocityProfilePlotter:
         for i in np.arange(0, n_profiles, 1):
             sns.lineplot(x=mids, y=profile1[i], ax=ax[1], **plot_kws)
 
-        ax[0].set_xlabel(self._v_vdensprof.unit)
+        ax[0].set_xlabel(r"$r_{v}$")
         ax[0].set_ylabel(r"$v(r)$")
-        ax[1].set_xlabel(self._v_vdensprof.unit)
+        ax[1].set_xlabel(r"$r_{v}$")
         ax[1].set_ylabel(r"$v(r)$")
 
         ax[0].grid(True)
@@ -523,6 +523,6 @@ class VelocityProfilePlotter:
         sigma, mids = self._v_vdensprof.velocity_dispersion(bins)
         sns.lineplot(x=mids, y=sigma, ax=ax, **plot_kws)
 
-        ax.set_xlabel(self._v_vdensprof.unit)
+        ax.set_xlabel(r"$r_{v}$")
         ax.set_ylabel(r"$\sigma (r) / \sigma$")
         return ax
