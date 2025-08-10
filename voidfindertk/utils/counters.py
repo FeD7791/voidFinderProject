@@ -36,6 +36,51 @@ from . import periodicity
 def select_counter(value):
     if value=="grispy_bubble":
         return GrispyBubbleCounter
+    if value=="grispy_shell":
+        return GrispyShellCounter
+
+# =============================================================================
+# SHELL
+# =============================================================================
+
+@attrs.define
+class GrispyShellCounter(counter_abc.Counter):
+    
+    def _perform_counts(self,*, r_min, r_max, min_image_conv, **grispy_kwargs):
+        xyz, dist, index = _grispy_shell_counter_interface(
+            box=self._tracers,
+            centers=self._centers,
+            r_min=r_min, r_max=r_max, min_image_conv=min_image_conv, **grispy_kwargs)
+        return xyz, dist, index
+
+
+
+def _grispy_shell_counter_interface(*, box, r_min, r_max, centers, min_image_conv, **grispy_kwargs):
+
+    dist, index = _grispy_shell_counter(box=box, r_min=r_min, r_max=r_max, centers=centers, **grispy_kwargs)
+
+    xyz, dist, index = _apply_min_image_conv_and_find_xyz(
+        box=box,
+        min_image_conv=min_image_conv,
+        centers=centers,
+        dist=dist,
+        index=index
+    )
+    return xyz, dist, index
+
+
+def _grispy_shell_counter(*, box, r_min, r_max, centers, **grispy_kwargs):
+    grid = box_to_grid.get_grispy_grid_from_box(box=box, **grispy_kwargs)
+    dist, index = grid.shell_neighbors(
+        centres=centers,
+        distance_lower_bound=r_min,
+        distance_upper_bound=r_max
+        )
+    return dist, index
+
+# =============================================================================
+# BUBBLE
+# =============================================================================
 
 
 @attrs.define
@@ -91,19 +136,16 @@ def _grispy_bubble_counter_interface(*, box, centers, max_rad, min_image_conv, *
                 max_rad=max_rad,
                 grispy_kwargs=grispy_kwargs
                 )
+    
+    xyz, dist, index = _apply_min_image_conv_and_find_xyz(
+        box=box,
+        min_image_conv=min_image_conv,
+        centers=centers,
+        dist=dist,
+        index=index
+    )
 
-    xyz = [box.xyz_[idx] for idx in index]
-
-    # Apply min image conv if needed
-    if min_image_conv:
-        boxsize = box.size()
-        xyz_ = [periodicity.min_image_convention(
-            arr=arr,
-            box_length=boxsize,
-            ref=center) for arr,center in zip(xyz, centers)]
-        return xyz_, dist, index
-    else:
-        return xyz, dist, index
+    return xyz, dist, index
 
 
 
@@ -150,3 +192,20 @@ def _transform_to_radial(xyz, centers):
         radial_vectors.append(c_[mask])
     return radial_vectors
 
+# =============================================================================
+# UTILS
+# =============================================================================
+
+def _apply_min_image_conv_and_find_xyz(*, box, min_image_conv, centers, dist, index):
+    xyz = [box.xyz_[idx] for idx in index]
+
+    # Apply min image conv if needed
+    if min_image_conv:
+        boxsize = box.size()
+        xyz_ = [periodicity.min_image_convention(
+            arr=arr,
+            box_length=boxsize,
+            ref=center) for arr,center in zip(xyz, centers)]
+        return xyz_, dist, index
+    else:
+        return xyz, dist, index
