@@ -160,5 +160,18 @@ def build_profiles(path, n_voids):
     )
     return rho_diff_, rho_cum_, vel_profile_
 
-
+def volume(radius):
+    """Performs radius to volume mapping.
+    
+    Parameters
+    ----------
+        radius : numpy.ndarray
+            radius of voids.
+    Return
+    ------
+        numpy.ndarray
+            Void volumes.
+    """
+    factor = (4/3)*np.pi
+    return factor * radius**3
 
