@@ -269,3 +269,9 @@ def _leave_d(*, matrix, n_batches, estimator):
 
     return theta_i_theta_dot
 
+# =============================================================================
+# UTILS
+# =============================================================================
+
+def std(cov:np.ndarray):
+    return np.sqrt(np.diag(cov))
