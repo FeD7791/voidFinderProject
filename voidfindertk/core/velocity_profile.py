@@ -10,100 +10,41 @@ from . import plot_acc
 from ..utils import statistics, counters, counter_tools, coordinates
 
 
-def velocity_interface(box, centers, max_rad, weights, remove_bulk, mean_velocity_voids, **grispy_kwargs):
-    # Assume that if weights are provided, then you are normalizing by void
-    # radius. In that case max_rad should be the units in void radius up to
-    # the tracers are going to be searched for.
-    max_rad = max_rad * weights
 
-    v_projection, dist = _interface(
-        box=box,
-        centers=centers,
-        max_rad=max_rad,
-        weights=weights,
-        remove_bulk=remove_bulk,
-        mean_velocity=mean_velocity_voids,
-        **grispy_kwargs
-    )
-    return VelocityProfile(
-        radial_velocity_projections=v_projection, dist=dist, radius=weights
-    )
-
-
-
-def _interface(box, centers, max_rad, weights, remove_bulk, mean_velocity, **grispy_kwargs):
-
-
-    counter_ = counters.GrispyBubbleCounter(
-        tracers = box,
-        centers = centers
-    )
-
-    # This will get counts with
-    # 1. Periodicity (min image conv)
-    # 2. xyz = (x,y,z) - (x_c, y_c, z_c)
-    # counts has: counts.xyz, counts.dist, counts.index
-    counts = counter_.get_counts(
-        max_rad=max_rad, min_image_conv=True, radial=True, **grispy_kwargs
-        )
+def interface(counts, box, radius, void_mean_velocity, remove_bulk):
 
     # Get unitary vectors:
     rho = counter_tools.get_unitary_xyz(xyz=counts.xyz, dist=counts.dist)
 
-    if remove_bulk:
-        # Here we perform v_tracers - v_mean_void
-        velocity_ = counter_tools.remove_bulk(
-            arr=box.v_xyz_, index=counts.index, mean=mean_velocity
-            )
-    else:
-        velocity_ = counter_tools.get_property_by_index(
-            arr=box.v_xyz_, index=counts.index
-            )
-
     #Perform radial velocity Projection
+    velocity_ = _remove_bulk(remove_bulk=remove_bulk, counts=counts, void_mean_velocity=void_mean_velocity, box=box)
+
     v_projection = coordinates.dot_product_2d(arr1=rho, arr2=velocity_)
-    dist = [d_/w_ for d_,w_ in zip(counts.dist, weights)]
+
+    return VelocityProfile(
+        radial_velocity_projections=v_projection, dist=counts.dist, radius=radius
+    )
 
 
-    # You must return the dist also, because the binning will be in dist
-    return v_projection, dist
+def _digitize(bins, dist):
 
+    digitize_index = []
+    for b_, d_ in zip(bins, dist):
+        min_ = np.min(b_)
+        max_ = np.max(b_)
+        mask = (d_ >= min_) & (d_ < max_)
 
+        # Apply digitize only to in-range values
+        bin_indices = np.full_like(d_, fill_value=-1, dtype=int)  # -1 means "out of range"
+        bin_indices[mask] = np.digitize(d_[mask], b_) - 1  # subtract 1 to make it 0-based
+        digitize_index.append(bin_indices)
 
-def _build_bins_and_digitize_index(bins, dist):
-    """Build bins and indexes by digitizing the distances of tracers to \
-    void center.
+    # digitize_index = [
+    #     np.digitize(d_, bins=b_) - 1 for d_, b_ in zip(dist, bins)
+    # ]  # With this index starts from 0
+    available_indexes = np.arange(0, bins.shape[1])
 
-    Parameters
-    ----------
-        bins : int or arraylike
-            Bins to divide the distances.
-        dist : list
-            List of array distances.
-    Returns
-    -------
-        bins : numpy.ndarray
-            Array of bins.
-        index : list
-            List of digitize indexes for each void. Each index here, is a
-            int value that indicates which bin the tracer belongs to.
-        available_indexes : numpy.ndarray
-            Array of all the posible values of indexes, if we have n bins
-            then we will have indexes from 1 to n.
-    """
-
-    max_rad = np.max(np.ceil(np.concatenate(dist)))
-
-    # If the bins provided where int, then build them artificially
-    if isinstance(bins, int):
-        bins = np.linspace(0, max_rad, bins + 1)
-
-    index = [
-        np.digitize(d_, bins=bins) - 1 for d_ in dist
-    ]  # With this index starts from 0
-    available_indexes = np.arange(0, len(bins) - 1)
-
-    return bins, index, available_indexes
+    return digitize_index, available_indexes
 
 
 
@@ -128,7 +69,6 @@ def _calculate_average_velocity_single_void_per_bin(
     mean_ = []
     std_ = []
     n_values = []
-
     for i in available_indexes:
         # Retrieve, all the values whose distance is:
         # a) [b_i, b_i+1]
@@ -151,7 +91,8 @@ def _velocity_profile(*, v_projection, dist, bins, kind, m_or_s):
         logic_op = operator.ge  # op(a,b) : a >= b
 
     # Get the bins and digitize indexes.
-    bins, index, available_indexes = _build_bins_and_digitize_index(bins, dist)
+    # bins, index, available_indexes = _build_bins_and_digitize_index(bins, dist)
+    index, available_indexes = _digitize(bins=bins, dist=dist)
 
     average_velocity_matrix = []
     std_matrix = []
@@ -175,16 +116,15 @@ def _velocity_profile(*, v_projection, dist, bins, kind, m_or_s):
         average_velocity_matrix.append(mean_)
         std_matrix.append(std_)
         n_values_matrix.append(n_values)
-
     # list to array:, n_voids x n_bins
     average_velocity_sum_matrix = np.nan_to_num(
-        np.array(average_velocity_matrix), nan=0.0
+        average_velocity_matrix, nan=0.0
     )
 
     # std Matrix of n_voids x n_bins
-    std_matrix = np.nan_to_num(np.array(std_matrix), nan=0.0)
+    std_matrix = np.nan_to_num(std_matrix, nan=0.0)
 
-    return average_velocity_sum_matrix, std_matrix, bins, n_values_matrix
+    return average_velocity_sum_matrix, std_matrix, np.array(n_values_matrix)
 
 
 @attrs.define
@@ -211,9 +151,12 @@ class VelocityProfile:
         ),
     )
 
-    def differential_profile(self, bins):
+    def differential_profile(self, bins, range=[0,1]):
 
-        mean_, std_, bins, _ = _velocity_profile(
+        if isinstance(bins, int):
+            bins = _build_bins(range=range, n_bins=bins, radius=self._radius)
+
+        mean_, std_, _ = _velocity_profile(
             v_projection=self.radial_velocity_projections,
             dist=self.dist,
             bins=bins,
@@ -225,12 +168,15 @@ class VelocityProfile:
         error = std_
 
         # Mids
-        mids = (bins[1:] + bins[:-1]) / 2
+        mids = _mids(bins=bins) / self.radius[:, None]
         return profile, error, mids
 
-    def cummulative_profile(self, bins):
+    def cummulative_profile(self, bins, range=[0,1]):
 
-        mean_, std_, bins, _ = _velocity_profile(
+        if isinstance(bins, int):
+            bins = _build_bins(range=range, n_bins=bins, radius=self._radius)
+
+        mean_, std_, _ = _velocity_profile(
             v_projection=self.radial_velocity_projections,
             dist=self.dist,
             bins=bins,
@@ -242,10 +188,14 @@ class VelocityProfile:
         error = std_
 
         # Mids
-        mids = (bins[1:] + bins[:-1]) / 2
+        mids = _mids(bins=bins) / self.radius[:, None]
         return profile, error, mids
     
-    def stacked_profile(self, bins, n_batches, kind="diff"):
+    def stacked_profile(self, bins, n_batches, kind="diff", range=[0,1]):
+        
+        if isinstance(bins, int):
+            bins = _build_bins(range=range, n_bins=bins, radius=self._radius)
+
         v_matrix, cov, bins = _stacked_profile(
             radial_velocity_arr=self.radial_velocity_projections,
             dist=self.dist,
@@ -254,16 +204,20 @@ class VelocityProfile:
             n_batches=n_batches
 
         )
-        mids = (bins[1:] + bins[:-1]) / 2
-        return v_matrix, cov, mids
+        mids = _mids(bins=bins) / self.radius[:, None]
+        return v_matrix, cov, mids[0]
     
     def velocity_dispersion(self, bins):
+
+        if isinstance(bins, int):
+            bins = _build_bins(range=range, n_bins=bins, radius=self._radius)
+
         sigma, bins = _velocity_dispersion(
             bins=bins,
             dist=self.dist,
             projected_velocity=self.radial_velocity_projections
             )
-        mids = (bins[1:] + bins[:-1]) / 2
+        mids = _mids(bins=bins) / self.radius[:, None]
         return sigma, mids
 
 
@@ -317,7 +271,7 @@ def _velocity_dispersion(*, bins, dist, projected_velocity):
     dist = np.concatenate(dist)
     projected_velocity = np.concatenate(projected_velocity)
 
-    bins_, index, available_indexes = _build_bins_and_digitize_index(bins, [dist])
+    bins_, index, available_indexes = _digitize(bins, [dist])
 
 
     v_per_bin = _get_tracers_velocity_per_bins(
@@ -339,3 +293,44 @@ def _sigma(velocities_in_bin):
     v_mean = np.mean(v_)
     delta_v = (v_ - v_mean)**2
     return np.sqrt(np.mean(delta_v))
+
+
+
+def _build_bins(range:tuple, n_bins:int, radius):
+    range = _range(range=range, radius=radius)
+    bins = _bins(range=range, bins=n_bins)
+    return bins
+
+def _bins(*, range, bins):
+    bins_ = []
+    for r in range:
+        bins_.append(np.linspace(r[0], r[1], num=bins + 1)) # Numpy standard
+    return np.array(bins_)
+
+
+def _range(*, range, radius):
+    if range is not None:
+        min_ = range[0] * radius
+        max_ = range[1] * radius
+        range = np.column_stack((min_, max_))
+    else:
+        range = len(radius) * [None]
+    return range
+
+def _mids(*, bins:np.ndarray):
+    if len(bins.shape) == 2:
+        return (bins[:, 1:] + bins[:, :-1]) / 2
+    if len(bins.shape) == 1:
+        return (bins[1:] + bins[:-1]) / 2
+    
+def _remove_bulk(remove_bulk:bool, counts, void_mean_velocity, box):
+    if remove_bulk:
+        # Here we perform v_tracers - v_mean_void
+        velocity_ = counter_tools.remove_bulk(
+            arr=box.v_xyz_, index=counts.index, mean=void_mean_velocity
+            )
+    else:
+        velocity_ = counter_tools.get_property_by_index(
+            arr=box.v_xyz_, index=counts.index
+            )
+    return velocity_
