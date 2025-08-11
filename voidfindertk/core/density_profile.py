@@ -21,7 +21,6 @@ import attr
 
 import numpy as np
 
-from voidfindertk.utils import statistics, counter_tools
 
 
 
@@ -35,15 +34,15 @@ from voidfindertk.utils import statistics, counter_tools
 def interface(counts, box, radius):
     dist = counts.dist
     rho_mean = box.rho_med_
-    return VoidsDensityProfile(dist=dist, rho_mean=rho_mean, count_type=str(counts.__class__.__name__), radius=radius)
+    return VoidsDensityProfile(dist=dist, rho_mean=rho_mean, radius=radius)
 
 
 @attr.define(repr=False)
 class VoidsDensityProfile:
+    # TODO: Add plot accesor and repr
 
     _rho_mean = attr.field()
     _dist = attr.field()
-    _count_type = attr.field()
     _radius = attr.field()
 
     @property
@@ -53,59 +52,54 @@ class VoidsDensityProfile:
     def rho_mean(self):
         return self._rho_mean
     @property
-    def count_type(self):
-        return self._count_type
-    @property
     def radius(self):
         return self._radius
     
-    def diff_profile(self, bins):
-        bins_= _bins(bins=bins, dist=self._dist, counter_type=self._count_type)
+    def diff_profile(self, bins, range=None):
 
-        rho = _diff_profile(dist=self._dist, bins=bins_)
-
+        range = _range(range=range, radius=self._radius)
+        rho, bins_ = _diff_profile(dist=self._dist, bins=bins, range=range)
         return _rho(rho=rho, rho_mean=self._rho_mean) , _mids(bins=bins_) / self.radius[:, None]
     
-    def cum_profile(self, bins):
-        bins_= _bins(bins=bins, dist=self._dist, counter_type=self._count_type)
+    def cum_profile(self, bins, range=None):
 
-        rho = _cum_profile(dist=self._dist, bins=bins_)
+        range = _range(range=range, radius=self._radius)
+        rho, bins_ = _cum_profile(dist=self._dist, bins=bins, range=range)
         return _rho(rho=rho, rho_mean=self._rho_mean) , _mids(bins=bins_) / self.radius[:, None]
     
-    def stacked_profile(self, bins, n_batches):
-        bins_= _bins(bins=bins, dist=self._dist, counter_type=self._count_type)
+    def stacked_profile(self, bins, n_batches, range=None):
 
-        rho =_stacked_profile(dist=self._dist, bins=bins_)
+        range = _range(range=range, radius=self._radius)
+        rho, bins_ =_stacked_profile(dist=self._dist, bins=bins, range=range)
         return np.average(_rho(rho=rho, rho_mean=self._rho_mean), axis=0) , (_mids(bins=bins_) / self.radius[:, None])[0] #, statistics.std(cov=cov)
 
 
 
 
 
-def _diff_profile(dist:list, bins:int):
+def _diff_profile(*, dist:list, bins:int, range):
     """dist: normalized dist ; bins : [0 , rv]"""
 
+    
+    n_tracers_matrix, bins_ = _histogram_1d(dist=dist, bins=bins, range=range)
+    volumes = _volumes_from_bins(bins=bins_)
+
+    return n_tracers_matrix / volumes, bins_
+
+def _cum_profile(*, dist:list, bins:int, range):
 
 
-    n_tracers_matrix = _histogram_1d(dist=dist, bins=bins)
-    volumes = _volumes_from_bins(bins=bins)
-
-    return n_tracers_matrix / volumes
-
-def _cum_profile(dist:list, bins:int):
-
-
-    n_tracers_matrix = _histogram_1d(dist=dist, bins=bins)
-    volumes = _volumes_from_bins(bins=bins)
+    n_tracers_matrix, bins_ = _histogram_1d(dist=dist, bins=bins, range=range)
+    volumes = _volumes_from_bins(bins=bins_)
     cum_n_tracers_matrix = np.cumsum(n_tracers_matrix, axis=1)
 
-    return cum_n_tracers_matrix / volumes
+    return cum_n_tracers_matrix / volumes, bins_
 
 
-def _stacked_profile(dist:list, bins:int):
+def _stacked_profile(*, dist:list, bins:int, range):
 
-    n_tracers_matrix = _histogram_1d(dist=dist, bins=bins)
-    volumes = _volumes_from_bins(bins=bins)
+    n_tracers_matrix, bins_ = _histogram_1d(dist=dist, bins=bins, range=range)
+    volumes = _volumes_from_bins(bins=bins_)
 
     densities = n_tracers_matrix / volumes
 
@@ -114,7 +108,7 @@ def _stacked_profile(dist:list, bins:int):
     #     n_batches=n_batches,
     #     estimator=statistics.estimator_wrapper(estimator=np.mean, axis=0)
     #     )
-    return densities
+    return densities, bins_
 
 
 
@@ -122,23 +116,36 @@ def _stacked_profile(dist:list, bins:int):
 
 
 
-def _histogram_1d(*, dist, bins):
+def _histogram_1d(*, dist, bins, range):
     """Perform np.histogram per void."""
     n_tracers = []
+    bins_ = []
 
-    for d_, b_ in zip(dist,bins):
-        counts, _ = np.histogram(d_, bins=b_)
+    for d_, r_  in zip(dist, range):
+        counts, bin_ = np.histogram(d_, bins=bins, range=r_)
         n_tracers.append(counts)
+        bins_.append(bin_)
     # Transform to matrix of shape: n_tracers.shape = (n_voids, n_bins)
     n_tracers = np.array(n_tracers)
+    bins_ = np.array(bins_)
 
-    return n_tracers
+    return n_tracers, bins_
 
-def _volumes_from_bins(*, bins):
-    if len(bins.shape) == 2:
-        dr = (bins[:, 1:]**3 - bins[:, :-1]**3)
-    if len(bins.shape) == 1:
-        dr = (bins[1:]**3 - bins[:-1]**3)
+def _volumes_from_bins(*, bins:np.ndarray):
+    """Maps bins to spherical volume.
+
+    Parameters
+    ----------
+        bins : numpy.ndarray
+            2D array of bins for each void.
+    Returns
+    -------
+        volumes : numpy.ndarray
+            2D array of spherical volumes per bin for each void.
+    """
+
+    dr = (bins[:, 1:]**3 - bins[:, :-1]**3)
+
     volumes = (4 / 3) * np.pi * dr
     return volumes
 
@@ -151,9 +158,11 @@ def _mids(*, bins:np.ndarray):
 def _rho(*, rho:np.ndarray, rho_mean:float):
     return rho/ rho_mean - 1
 
-def _bins(*, bins, dist, counter_type):
-    if not isinstance(bins,int):
-        return bins
+def _range(*, range, radius):
+    if range is not None:
+        min_ = range[0] * radius
+        max_ = range[1] * radius
+        range = np.column_stack((min_, max_))
     else:
-        bins_= counter_tools.bins(dist=dist, n_bins=bins, counter_type=counter_type)
-        return bins_
+        range = len(radius) * [None]
+    return range
