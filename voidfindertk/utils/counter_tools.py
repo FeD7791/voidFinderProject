@@ -30,35 +30,6 @@ import numpy as np
 # METHODS
 # =============================================================================
 
-def bins(dist:list, n_bins:int, counter_type):
-    """Builds bins for each void based in void radius unit.
-    
-    Parameters
-    ----------
-        dist : list
-            Counter dist.
-        n_bins : int
-            Number of bins.
-        r_void : numpy.ndarray
-            Array of void radius. Or n*r_void
-    Returns
-    -------
-        tuple of:
-            numpy.ndarray , shape=(n_vois, n_bins)
-                Bins for each void.
-            numpy.ndarray , shape=(n_voids, n_bins)
-                Normalized bins for each void.
-    """
-    if counter_type=="GrispyBubbleCounter":
-        min_ = 0.
-    else:
-        # min_ = np.floor(list(map(np.min, dist)))
-        min_ = np.zeros(len(dist))
-    max_ = np.ceil(list(map(np.max, dist)))
-
-    bins = [np.linspace(minval, maxval, n_bins+1) for minval, maxval in zip(min_, max_)]
-    return np.array(bins)
-
 
 def remove_bulk(arr, index, mean):
     """Perform arr - mean for each void."""
