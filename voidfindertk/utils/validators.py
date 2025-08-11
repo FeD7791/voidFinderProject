@@ -23,6 +23,10 @@ from ..core import environment_abc
 # VALIDATORS
 # =============================================================================
 
+def integer_validator(value):
+    if not isinstance(value, int):
+        raise ValueError("Input of value must be int.")
+
 
 def environment_validator(environment):
     """
