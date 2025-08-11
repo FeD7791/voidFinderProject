@@ -145,12 +145,13 @@ def build_profiles(path, n_voids):
     rho_dif = []
     rho_cum = []
     vel_profile = []
+    mids = []
     for i in range(n_voids):
         data = _read_profile(path=path / f"profile_void_{i}.dat")
         rho_dif.append(data[1])
         rho_cum.append(data[2])
         vel_profile.append(data[3])
-    mids = data[0]
+        mids.append(data[0])
 
     rho_diff_ = SimpleNamespace(radius=mids, rho_diff=np.vstack(rho_dif))
     rho_cum_ = SimpleNamespace(radius=mids, rho_cum = np.vstack(rho_cum))
