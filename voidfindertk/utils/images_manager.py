@@ -171,13 +171,13 @@ _PREFIX = "vft"
 # TODO: sync this with __version__
 _VERSION = "1.0"
 _ARCH = arch_name()
-_UPSTREAM = "https://iate.oac.uncor.edu/~aschachner/vft-images/"
+_UPSTREAM = "https://iate.oac.uncor.edu/~aschachner/vft-images"
 
 IMAGE_FULL_NAME = f"{_PREFIX}-{_VERSION}-{_ARCH}.sif"
 IMAGE_UPSTREAM = f"{_UPSTREAM}/{IMAGE_FULL_NAME}"
 
 
-def current_release(*, sig_check=True):
+def fetch_current_release(*, sig_check=True):
     """
     Retrieve the release of the voidfinder toolkit that matches the current
     release of the library.
