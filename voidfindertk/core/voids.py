@@ -29,7 +29,7 @@ from . import velocity_profile
 from .box import Box
 from ..core import cleaners
 from ..core import vgcf
-from ..utils import Bunch, box_to_grid
+from ..utils import Bunch, box_to_grid, counters
 
 
 def _centers_converter(centers):
@@ -441,28 +441,18 @@ class Voids:
         with open(filename, "wb") as f:
             pickle.dump(self, f, **kwargs)
 
-    def void_density_profile(
-        self, max_rad, bins=10, n_batches=12, normalize=False, **grispy_kwargs
-    ):
+    def void_density_profile(self, counts=None, **kwargs):
 
-        # Validator 1: if radius normalization is needed then void object hast
-        # to have radius
-        if not normalize:
-            # False stands for no radius normalization
-            weights = np.ones(len(self.centers))
-        if normalize:
-            weights = self.extra_.radius
+        if counts is None:
+            counter = counters.GrispyBubbleCounter(
+                tracers = self.box,
+                centers = self.centers
+            )
+            if "max_rad" not in kwargs:
+                raise ValueError("Provide max_rad in units of void radius")
+            counts = counter.get_counts(max_rad=kwargs["max_rad"]*self.extra_.radius, min_image_conv=False, radial=False)
 
-        density_ = density_profile.VoidsDensityProfile.initialize_vdp(
-            box=self.box,
-            centers=self.centers,
-            max_rad=max_rad,
-            weights=weights,
-            n_batches=n_batches,
-            bins=bins,
-            **grispy_kwargs,
-        )
-        return density_
+        return density_profile.interface(counts=counts, box=self.box, radius=self.extra_.radius)
 
     def void_velocity_profile(
         self, max_rad=40, normalize=False, remove_bulk=True, **grispy_kwargs
