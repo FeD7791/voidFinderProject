@@ -147,7 +147,7 @@ class ClassicPeeblesNoRandoms(ClassicPeebles):
         )
 
         dr = _get_dr(
-            map_="mu _s",
+            map_="mu_s",
             factor=self.dr_factor,
             alpha_bins=mu_bins,
             beta_bins=s_bins
