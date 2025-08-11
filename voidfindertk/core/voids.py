@@ -454,24 +454,23 @@ class Voids:
 
         return density_profile.interface(counts=counts, box=self.box, radius=self.extra_.radius)
 
-    def void_velocity_profile(
-        self, max_rad=40, normalize=False, remove_bulk=True, **grispy_kwargs
-    ):
-        if not normalize:
-            # False stands for no radius normalization
-            weights = None
-        if normalize:
-            weights = self.extra_.radius
+    def void_velocity_profile(self, counts=None, remove_bulk=True, **kwargs):
+        if counts is None:
+            counter = counters.GrispyBubbleCounter(
+                tracers = self.box,
+                centers = self.centers
+            )
+            if "max_rad" not in kwargs:
+                raise ValueError("Provide max_rad in units of void radius")
+            counts = counter.get_counts(max_rad=kwargs["max_rad"]*self.extra_.radius, min_image_conv=True, radial=True)
 
-        return velocity_profile.velocity_interface(
+        return velocity_profile.interface(
+            counts=counts,
             box=self.box,
-            centers=self.centers,
-            max_rad=max_rad,
-            weights=weights,
-            remove_bulk=remove_bulk,
-            mean_velocity_voids=self.void_mean_velocity,
-            **grispy_kwargs,
-        )
+            radius=self.extra_.radius,
+            void_mean_velocity=self.void_mean_velocity,
+            remove_bulk=remove_bulk
+            )
 
 
 
