@@ -220,6 +220,45 @@ def _coef_block(*, n_batches):
     return coef
 
 
+def simple_1d_jackknife(matrix, n_batches, estimator=np.mean):
+    """Block Jackknife.
+
+    Parameters
+    ----------
+        matrix : numpy.ndarray, shape=(n_voids, n_bins)
+            Matrix with voids property divided by bin. In this case density.
+        n_batches : int
+            Number of batches to split the matrix into
+        estimator : function
+            Estimator desired for calculation.
+    Returns
+    -------
+        cov : numpy.ndarray, shape=(n_bins, n_bins)
+            Final covariance.
+    """
+    splits = np.array_split(matrix, n_batches, axis=0)
+
+    splits = [np.vstack(comb) for comb in list(itertools.combinations(splits, n_batches - 1))]
+
+    theta_i = np.array([estimator(split, axis=0) for split in splits])
+
+    theta_mean = estimator(theta_i, axis=0)
+
+    coef = (n_batches - 1) / n_batches
+
+    jack = theta_i - theta_mean
+
+    jack2 = [np.outer(j_, j_) for j_ in jack]
+
+    cov = coef* np.sum(jack2, axis=0)
+
+    return cov
+
+
+def _combs(splits):
+    indexes = np.arange(len(splits))
+    combs = list(itertools.combinations(splits, 3))
+
 # =============================================================================
 # LEAVE D Out
 # =============================================================================
