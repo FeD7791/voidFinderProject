@@ -32,7 +32,6 @@ from . import _svf_pc_postprocessing, _svf_pc_wrapper
 from ..core import VoidFinderABC
 from ..environments import Apptainer
 from ..settings import SETTINGS
-from ..utils import images_manager as im
 from ..utils import validators
 
 
