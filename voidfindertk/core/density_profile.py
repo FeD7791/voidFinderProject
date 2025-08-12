@@ -21,11 +21,7 @@ import attr
 
 import numpy as np
 
-
-
-
-# @attr.define(repr=False)
-# class VoidsDensityProfile:
+from voidfindertk.utils import statistics
 
 # =============================================================================
 # FUNCTIONS
@@ -67,11 +63,32 @@ class VoidsDensityProfile:
         rho, bins_ = _cum_profile(dist=self._dist, bins=bins, range=range)
         return _rho(rho=rho, rho_mean=self._rho_mean) , _mids(bins=bins_) / self.radius[:, None]
     
-    def stacked_profile(self, bins, n_batches, range=None):
+    def stacked_profile(self, bins, n_batches, range=None, idx=None):
 
         range = _range(range=range, radius=self._radius)
         rho, bins_ =_stacked_profile(dist=self._dist, bins=bins, range=range)
-        return np.average(_rho(rho=rho, rho_mean=self._rho_mean), axis=0) , (_mids(bins=bins_) / self.radius[:, None])[0] #, statistics.std(cov=cov)
+
+
+
+        if idx is not None:
+            rho = rho[idx]
+            bins_ = bins_[idx]
+            radius = self._radius[idx]
+
+            cov = statistics.simple_1d_jackknife(
+                matrix=_rho(rho=rho, rho_mean=self._rho_mean),
+                n_batches=n_batches,
+                )
+
+            return np.average(_rho(rho=rho, rho_mean=self._rho_mean), axis=0) , (_mids(bins=bins_) / radius[:, None])[0], cov
+        else:
+
+            cov = statistics.simple_1d_jackknife(
+                matrix=_rho(rho=rho, rho_mean=self._rho_mean),
+                n_batches=n_batches,
+                )
+
+            return np.average(_rho(rho=rho, rho_mean=self._rho_mean), axis=0) , (_mids(bins=bins_) / self.radius[:, None])[0], cov
 
 
 
