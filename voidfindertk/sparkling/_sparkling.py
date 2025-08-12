@@ -21,9 +21,11 @@ import pathlib
 
 import attr
 
+from ..environments import Apptainer
 from . import _sparkling_postprocessing as postprocess
 from . import _sparkling_wrapper as wrapper
 from voidfindertk.core import VoidFinderABC
+from ..utils import validators
 
 
 # =============================================================================
@@ -35,6 +37,10 @@ class FILENAMES:
     tracers_filename = "tracers.dat"
     voids_filename = "voids.dat"
     params_filename = "paramfile.param"
+
+@attr.define(frozen=True)
+class _DefaultContainer:
+    APP_PREFIX = "/app/sparkling/build"
 
 
 @attr.define(kw_only=True)
@@ -131,7 +137,7 @@ class BoxSparkling(VoidFinderABC):
     _boxsize = attr.field()
     _maxradiussearch = attr.field()
     _deltathreshold = attr.field()
-    _env = attr.field()
+    _env = attr.field(default=None, alias="environment")
     # Default Attributes
     _proxygridsize = attr.field(default=5.0)
     _deltaseed = attr.field(default=-0.7)
@@ -305,6 +311,12 @@ class BoxSparkling(VoidFinderABC):
         self._boxsize = value
 
     def __attrs_post_init__(self):
+        if self._env is None:
+            self._env = Apptainer.vft_current_release(
+                app_prefix=_DefaultContainer.APP_PREFIX,
+            )
+        else:
+            validators.environment_validator(self._env)
         super().__attrs_post_init__()
         self._filetracers = self._full_run_workdir / FILENAMES.tracers_filename
         self._filevoids = self._full_run_workdir / FILENAMES.voids_filename
