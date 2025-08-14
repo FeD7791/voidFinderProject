@@ -121,6 +121,19 @@ class Voids:
         )
 
     # utilities ===============================================================
+
+    def mean_velocity(self, range=[0,1], counts=None):
+        v_xyz = self.box.v_xyz_
+        index = counts.index
+        dist = counts.dist
+        radius = self.extra_.radius
+
+        range_ = np.array([[range[0]*rv, range[1]*rv] for rv in radius])
+        v_mean = [np.mean(v_xyz[idx][np.where((d_>ran[0])&(d_<= ran[1]))[0]], axis=0) for d_,ran, idx in zip(dist, range_, index)]
+        return np.array(v_mean)
+
+
+
     def filter_by(self, parameter, **kwargs):
         """Filter for Void Properties.
         Parameters
