@@ -29,8 +29,18 @@ import numpy as np
 def  interface(method):
     if method == "density":
         return _density_classification
+    
 
-def _density_classification(*, density_profile, n_bins, range, method):
+
+def _mean_rho(*, rho):
+    classification = np.array([np.sum(r_) for r_ in rho])
+    return classification
+
+def _number_elements(*, rho):
+    classification = np.array([len(np.where(r_>0)[0]) - len(np.where(r_<0)[0]) for r_ in rho])
+    return classification
+
+def _density_classification(*, density_profile, n_bins, range, method=_mean_rho):
     """Performs S,R void classification using the density profile of voids.
 
     Parameters
@@ -57,6 +67,7 @@ def _density_classification(*, density_profile, n_bins, range, method):
         r=classification['r'],
         w=classification['w']
         )
+
 
 
 def _density_class(*, rho, method):
@@ -96,10 +107,3 @@ def _density_class(*, rho, method):
     return {'s':idx_positive, 'r':idx_negative, 'w':none_}
 
 
-def _mean_rho(*, rho):
-    classification = np.array([np.sum(r_) for r_ in rho])
-    return classification
-
-def _number_elements(*, rho):
-    classification = np.array([len(np.where(r_>0)[0]) - len(np.where(r_<0)[0]) for r_ in rho])
-    return classification
