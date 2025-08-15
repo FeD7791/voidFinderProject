@@ -27,8 +27,7 @@ from . import plot_acc, vsf
 from . import radius_finder
 from . import velocity_profile
 from .box import Box
-from ..core import cleaners
-from ..core import vgcf
+from ..core import cleaners, vgcf, s_r_class
 from ..utils import Bunch, box_to_grid, counters
 
 
@@ -121,6 +120,14 @@ class Voids:
         )
 
     # utilities ===============================================================
+
+    def r_s_class(self, bins, range=[2,3], density_profile=None, counts=None, **count_kwargs):
+        if density_profile is None:
+            density_profile = self.void_density_profile(counts=counts, **count_kwargs)
+
+        rs_class = s_r_class.interface(method="density")
+        return rs_class(n_bins=bins, range=range, density_profile=density_profile)
+
 
     def mean_velocity(self, range=[0,1], counts=None):
         v_xyz = self.box.v_xyz_
@@ -454,28 +461,17 @@ class Voids:
         with open(filename, "wb") as f:
             pickle.dump(self, f, **kwargs)
 
-    def void_density_profile(self, counts=None, **kwargs):
+    def void_density_profile(self, counts=None, **counts_kwargs):
 
         if counts is None:
-            counter = counters.GrispyBubbleCounter(
-                tracers = self.box,
-                centers = self.centers
-            )
-            if "max_rad" not in kwargs:
-                raise ValueError("Provide max_rad in units of void radius")
-            counts = counter.get_counts(max_rad=kwargs["max_rad"]*self.extra_.radius, min_image_conv=False, radial=False)
+            counts = self.perform_nn_search(**counts_kwargs)
 
         return density_profile.interface(counts=counts, box=self.box, radius=self.extra_.radius)
 
-    def void_velocity_profile(self, counts=None, remove_bulk=True, **kwargs):
+    def void_velocity_profile(self, counts=None, remove_bulk=True, **counts_kwargs):
+
         if counts is None:
-            counter = counters.GrispyBubbleCounter(
-                tracers = self.box,
-                centers = self.centers
-            )
-            if "max_rad" not in kwargs:
-                raise ValueError("Provide max_rad in units of void radius")
-            counts = counter.get_counts(max_rad=kwargs["max_rad"]*self.extra_.radius, min_image_conv=True, radial=True)
+            counts = self.perform_nn_search(**counts_kwargs)
 
         return velocity_profile.interface(
             counts=counts,
@@ -484,6 +480,14 @@ class Voids:
             void_mean_velocity=self.void_mean_velocity,
             remove_bulk=remove_bulk
             )
+    
+    def perform_nn_search(self, *, max_rad, min_image_conv=False, radial=False, nn_search_method=counters.GrispyBubbleCounter):
+        counter = nn_search_method(
+                tracers = self.box,
+                centers = self.centers
+            )
+        counts = counter.get_counts(max_rad=max_rad*self.extra_.radius, min_image_conv=min_image_conv, radial=radial)
+        return counts
 
 
 
