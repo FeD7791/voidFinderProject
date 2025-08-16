@@ -421,32 +421,11 @@ class Voids:
         }
         return self._create_new_instance(parameters=parameters)
 
-    def void_galaxy_corr(
-        self,
-        max_rad,
-        weights=False,
-        box_randoms=None,
-        estimator="classic",
-        select_centers=None,
-    ):
-        if select_centers is not None:
-            centers = select_centers
-        else:
-            centers = self.centers_
-        # Weight for void radius?
-        if not weights:
-            weights = np.ones(len(centers))
-        else:
-            weights = self.extra_.radius
-
-        return vgcf.vgcf_statistic(
-            centers=centers,
-            box=self.box,
-            max_rad=max_rad / np.max(weights),  # Void radius Normalization
-            box_randoms=box_randoms,
-            weights=weights,
-            estimator=estimator,
-        )
+    def void_galaxy_corr(self, counts=None, **counts_kwargs):
+        if counts is None:
+            counts = self.perform_nn_search(**counts_kwargs)
+        vgcf.interface(counts=counts, radius=self.extra_.radius, box=self.box)
+        
 
     def to_pickle(self, filename, **kwargs):
         """Saves Void to pickle.
@@ -481,7 +460,7 @@ class Voids:
             remove_bulk=remove_bulk
             )
     
-    def perform_nn_search(self, *, max_rad, min_image_conv=False, radial=False, nn_search_method=counters.GrispyBubbleCounter):
+    def perform_nn_search(self, *, max_rad, min_image_conv=True, radial=True, nn_search_method=counters.GrispyBubbleCounter):
         counter = nn_search_method(
                 tracers = self.box,
                 centers = self.centers

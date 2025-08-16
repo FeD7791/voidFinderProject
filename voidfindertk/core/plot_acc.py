@@ -241,18 +241,20 @@ class VGCFEstimatorPlotter(accabc.AccessorABC):
     _vgcf: object
     _default_kind = "vgcf"
 
-    def xi_s_mu(self, ax=None):
-        stats = self._vgcf.statistics_
+    def xi_s_mu(self, s_bins=20, mu_bins=10, mu_range=[0,1], s_range=[0,1], ax=None):
+        output =  self._vgcf.xi_mu_s(mu_bins=mu_bins, s_bins=s_bins, mu_range=mu_range, s_range=s_range)
         # Set varables
-        xi = stats.xi
-        # var = xi_.var
-        mu_bin, s_bin = stats.bins
+
+        xi = output.xi
+
+
         # Build Mesh
-        x, y = np.meshgrid(mu_bin, s_bin)
+        x, y = np.meshgrid(output.mu_bins[0], output.s_bins[0] / self._vgcf._radius[0])
 
         # Plot begginig
         ax = plt.gca() if ax is None else ax
         mesh = ax.pcolormesh(x, y, xi.T, cmap="RdBu_r", shading="auto")
+
         plt.colorbar(mesh, label=r"$\xi(s, \mu)$")
         ax.set_xlabel(r"$\mu$")
         ax.set_ylabel(r"$s$")
@@ -260,9 +262,9 @@ class VGCFEstimatorPlotter(accabc.AccessorABC):
         ax.grid(True)
         return ax
 
-    def xi_s_multipoles(self, n, ax=None, **plot_kws):
+    def xi_s_multipoles(self, n, s_bins=20, mu_bins=10, mu_range=[0,1], s_range=[0,1], ax=None, **plot_kws):
 
-        mpols, s_mids, errors = self._vgcf.xi_s_multipoles(n=n)
+        mpols, s_mids, errors = self._vgcf.xi_s_multipoles(n, s_bins=s_bins, mu_bins=mu_bins, mu_range=mu_range, s_range=s_range)
 
         # Defaul Values
         plot_kws.setdefault("marker", "o")
@@ -275,11 +277,13 @@ class VGCFEstimatorPlotter(accabc.AccessorABC):
         ax.grid(True)
         return ax
 
-    def xi_sigma_pi(self, ax=None):
+    def xi_sigma_pi(self, sigma_bins=20, pi_bins=20, sigma_range=[0,1], pi_range=[0,1] ,ax=None):
 
+        stats =  self._vgcf.xi_sigma_pi(sigma_bins=sigma_bins, pi_bins=pi_bins, sigma_range=sigma_range, pi_range=pi_range)
         # Set dummy variable that represent xi(sigma,pi) matrix.
-        stats = self._vgcf.statistics_
-        sigma_bin, pi_bin = stats.bins
+        sigma_bin = stats.sigma_bins[0] / self._vgcf._radius[0]
+        pi_bin = stats.pi_bins[0] / self._vgcf._radius[0]
+
 
         # Concatenate mirrored sides of the plot
         # To read this properly go from the inside to out

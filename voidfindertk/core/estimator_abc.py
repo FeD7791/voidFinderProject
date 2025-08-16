@@ -72,6 +72,6 @@ class Estimator(ABC):
         pass
 
     @abstractmethod
-    def xi_mu_s_multiples(self):
+    def xi_s_multipoles(self):
         pass
 

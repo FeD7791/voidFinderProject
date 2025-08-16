@@ -16,6 +16,9 @@
 # IMPORTS
 # =============================================================================
 
+from types import SimpleNamespace
+
+
 import attrs
 
 import numpy as np
@@ -30,6 +33,9 @@ import numpy as np
 from scipy.integrate import simpson
 from scipy.ndimage import gaussian_filter1d
 from scipy.special import legendre
+
+
+from voidfindertk.utils import format_outputs
 
 
 
@@ -47,11 +53,6 @@ def select_estimator(value):
 
 @attrs.define
 class ClassicPeebles(Estimator):
-    def __attrs_post_init__(self):
-        self._rd_mu_s = None
-        self._rd_sigma_pi = None
-        self._rr_mu_s = None
-        self._rr_sigma_pi = None
 
 
 
@@ -83,7 +84,7 @@ class ClassicPeebles(Estimator):
         # return xi_, cov, mubin, sbin
         return xi_, mubin, sbin
 
-    def xi_mu_s_multiples(self, n, s_bins, mu_bins, n_batches=10):
+    def xi_s_multipoles(self, n, s_bins, mu_bins, n_batches=10):
         xi, mubin, sbin = self.xi_mu_s(
             mu_bins=mu_bins, s_bins=s_bins, n_batches=n_batches
         )
@@ -98,6 +99,7 @@ class ClassicPeebles(Estimator):
             beta=self._dd_sigma_pi.pi,
             alpha_bins=sigma_bins,
             beta_bins=pi_bins,
+            
         )
 
 
@@ -121,21 +123,36 @@ class ClassicPeebles(Estimator):
     
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 @attrs.define
 class ClassicPeeblesNoRandoms(ClassicPeebles):
 
     _dr_factor = attrs.field()
+    _radius = attrs.field()
 
-    def __attrs_post_init__(self):
-        super().__attrs_post_init__()
-        self.dr_mu_s = None
-        self.dr_sigma_pi = None
 
     @property
     def dr_factor(self):
         return self._dr_factor
 
-    def xi_mu_s(self, mu_bins, s_bins, n_batches):
+    def xi_mu_s(self, mu_bins, s_bins, mu_range=[0,1], s_range=[0,1]):
 
 
         # For DD perform histogram
@@ -144,53 +161,78 @@ class ClassicPeeblesNoRandoms(ClassicPeebles):
             beta=self._dd_mu_s.s,
             alpha_bins=mu_bins,
             beta_bins=s_bins,
+            a_range=mu_range,
+            b_range=s_range,
+            rad=self._radius
         )
 
-        dr = _get_dr(
-            map_="mu_s",
-            factor=self.dr_factor,
-            alpha_bins=mu_bins,
-            beta_bins=s_bins
-            )
+        dr = []
+        for mu_, s_ in zip(mubin, sbin):
+            dr.append(_get_dr(
+                map_="mu_s",
+                factor=self.dr_factor,
+                alpha_bins=mu_,
+                beta_bins=s_,
+                ))
         
-        xi_ = np.sum(dd, axis=0) / dr
+        
+        xi_ = [dd_/dr_ for dd_,dr_ in zip(dd, dr)]
+
+        xi_ = np.sum(xi_, axis=0)
         xi_ = xi_ - 1
 
-        return xi_, mubin, sbin
+        return format_outputs.Namespace(xi=xi_, mu_bins=mubin, s_bins=sbin)
+
     
-    def xi_sigma_pi(self, sigma_bins, pi_bins, n_batches):
+    def xi_sigma_pi(self, sigma_bins, pi_bins, sigma_range=[0,1], pi_range=[0,1]):
 
 
         # For DD perform histogram
-        dd, sigmabin, pibin = _perform_histogram2d(
+        dd, sigmabin, pibin = _perform_histogram2d_sigmapi(
             alpha=self._dd_sigma_pi.sigma,
             beta=self._dd_sigma_pi.pi,
             alpha_bins=sigma_bins,
             beta_bins=pi_bins,
+            a_range=sigma_range,
+            b_range=pi_range,
+            rad=self._radius
         )
 
-        dr = _get_dr(
-            map_="sigma_pi",
-            factor=self.dr_factor,
-            alpha_bins=sigma_bins,
-            beta_bins=pi_bins
-            )
-        
-        xi_ = np.sum(dd, axis=0) / dr
+        dr = []
+        for sig_, pi_ in zip(sigmabin, pibin):
+            dr.append(_get_dr(
+                map_="sigma_pi",
+                factor=self.dr_factor,
+                alpha_bins=sig_,
+                beta_bins=pi_,
+                ))
+
+        xi_ = [dd_/dr_ for dd_,dr_ in zip(dd, dr)]
+
+        xi_ = np.sum(xi_, axis=0)
         xi_ = xi_ - 1
 
-        return xi_, sigmabin, pibin
+        return format_outputs.Namespace(xi=xi_, sigma_bins=sigmabin, pi_bins=pibin)
+
+    
+
+    def xi_s_multipoles(self, n, s_bins, mu_bins, mu_range=[0,1], s_range=[0,1]):
+        out = self.xi_mu_s(
+            mu_bins=mu_bins, s_bins=s_bins, mu_range=mu_range, s_range=s_range
+        )
+
+        integration_value, s_mids, integration_error = _xi_s_multipoles(
+            xi=out.xi, s_bin=out.s_bins, mu_bin=out.mu_bins, n=n
+            )
+        return format_outputs.Namespace(
+            xi_s = integration_value,
+            s_mids = s_mids
+        )
 
 
 # =============================================================================
 # UTILS
 # =============================================================================
-
-def _calculate_spherical_shell_volume_using_bins(bins):
-    """Calculate the volume of a diferential spherical shell using radial bins.
-
-    dV = 4 pi r^2 dr
-    """
 
 
 
@@ -251,7 +293,8 @@ def _simpson_integration(x, y):
 def _xi_s_multipoles(xi, mu_bin, s_bin, n):
 
     # Elaborate mu bins
-    mu_mids = 0.5 * (mu_bin[1:] + mu_bin[:-1])
+    mu_mids = 0.5 * (mu_bin[:, 1:] + mu_bin[:,:-1])
+    mu_mids = mu_mids[0]
 
     # Set legendre polinomial of n degree
     pol = legendre(n)
@@ -262,7 +305,8 @@ def _xi_s_multipoles(xi, mu_bin, s_bin, n):
 
     # Perform integration
     # mpols = np.sum((xi.T*weights).T, axis=0)
-    mpols = (xi.T * weights).T
+
+    mpols = xi * weights[:, None]
 
     # Now perform integration on each row:
     integration_full_out = np.array(
@@ -273,11 +317,11 @@ def _xi_s_multipoles(xi, mu_bin, s_bin, n):
     integration_error = integration_full_out.T[1]
 
     # Calculate mids of s coordinates
-    s_mids = 0.5 * (s_bin[1:] + s_bin[:-1])
+    s_mids = 0.5 * (s_bin[:, 1:] + s_bin[:, :-1])
 
-    return integration_value, s_mids, integration_error
+    return integration_value, s_mids[0], integration_error
 
-def _perform_histogram2d(alpha, beta, alpha_bins, beta_bins):
+def _perform_histogram2d(alpha, beta, alpha_bins, beta_bins, a_range, b_range, rad):
     # each xy_alpha_beta_counts has a list of (N,2) arrays (alpha, beta):
     # (mu,s) or (sigma, pi)
     # Here N = number of voids
@@ -294,14 +338,64 @@ def _perform_histogram2d(alpha, beta, alpha_bins, beta_bins):
         abin : np.ndarray of alpha coordinates bins
         bbin : np.ndarray of beta coordinates bins
     """
+    a_range = np.array(a_range)
+    b_range = np.array(b_range)
+    a_range = np.array([a_range*1 for r in rad])
+    b_range = np.array([b_range*r for r in rad])
 
     hist2d = []
-    for a, b in zip(alpha, beta):
+    abins = []
+    bbins = []
+    for a, b, ar, br in zip(alpha, beta, a_range, b_range):
         h, abin, bbin = np.histogram2d(
             x=a,
             y=b,
             bins=[alpha_bins, beta_bins],
-            range=[(np.min(a), np.max(a)), (np.min(b), np.max(b))],
+            # range=[(np.min(a), np.max(a)), (np.min(b), np.max(b))],
+            range=[(ar[0], ar[1]), (br[0], br[1])],
         )
         hist2d.append(h)
-    return hist2d, abin, bbin
+        abins.append(abin)
+        bbins.append(bbin)
+
+    return hist2d, np.array(abins), np.array(bbins)
+
+
+def _perform_histogram2d_sigmapi(alpha, beta, alpha_bins, beta_bins, a_range, b_range, rad):
+    # each xy_alpha_beta_counts has a list of (N,2) arrays (alpha, beta):
+    # (mu,s) or (sigma, pi)
+    # Here N = number of voids
+    """Calculates histogram2d for a given void
+    Parameters
+    ----------
+        xy_alpha_beta_counts : list
+            List of (alpha, beta) coordinates for each void. The list has
+            length of N, where N is the number of voids
+    Returns
+    -------
+        hist2d, abin, bbin : tuple
+        hist2d : List of 2d histograms for each of the N voids.
+        abin : np.ndarray of alpha coordinates bins
+        bbin : np.ndarray of beta coordinates bins
+    """
+    a_range = np.array(a_range)
+    b_range = np.array(b_range)
+    a_range = np.array([a_range*r for r in rad])
+    b_range = np.array([b_range*r for r in rad])
+
+    hist2d = []
+    abins = []
+    bbins = []
+
+    for a, b, ar, br in zip(alpha, beta, a_range, b_range):
+        h, abin, bbin = np.histogram2d(
+            x=a,
+            y=b,
+            bins=[alpha_bins, beta_bins],
+            # range=[(np.min(a), np.max(a)), (np.min(b), np.max(b))],
+            range=[(ar[0], ar[1]), (br[0], br[1])],
+        )
+        hist2d.append(h)
+        abins.append(abin)
+        bbins.append(bbin)
+    return hist2d, np.array(abins), np.array(bbins)
