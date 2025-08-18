@@ -241,7 +241,7 @@ class VGCFEstimatorPlotter(accabc.AccessorABC):
     _vgcf: object
     _default_kind = "vgcf"
 
-    def xi_s_mu(self, s_bins=20, mu_bins=10, mu_range=[0,1], s_range=[0,1], ax=None):
+    def xi_mu_s(self, s_bins=20, mu_bins=10, mu_range=[0,1], s_range=[0,1], ax=None):
         output =  self._vgcf.xi_mu_s(mu_bins=mu_bins, s_bins=s_bins, mu_range=mu_range, s_range=s_range)
         # Set varables
 
@@ -264,13 +264,15 @@ class VGCFEstimatorPlotter(accabc.AccessorABC):
 
     def xi_s_multipoles(self, n, s_bins=20, mu_bins=10, mu_range=[0,1], s_range=[0,1], ax=None, **plot_kws):
 
-        mpols, s_mids, errors = self._vgcf.xi_s_multipoles(n, s_bins=s_bins, mu_bins=mu_bins, mu_range=mu_range, s_range=s_range)
+        mpols = self._vgcf.xi_s_multipoles(n, s_bins=s_bins, mu_bins=mu_bins, mu_range=mu_range, s_range=s_range)
+
+
 
         # Defaul Values
         plot_kws.setdefault("marker", "o")
-        # Plot begginig
+        # Plot beginig
         ax = plt.gca() if ax is None else ax
-        sns.lineplot(x=s_mids, y=mpols, ax=ax, **plot_kws)
+        sns.lineplot(x=mpols.s_mids, y=mpols.xi_s, ax=ax, **plot_kws)
         ax.set_xlabel(r"$s$")
         ax.set_ylabel(r"$\xi(s)$")
         ax.set_title(rf"1D Correlation Function $\xi(s)$ for $n={n}$")
@@ -314,11 +316,15 @@ class VGCFEstimatorPlotter(accabc.AccessorABC):
         # sigma_mids[::-1] : Sort by index: 0,1,2,..,n etc to n,...,2,1,0
         sigma_full = np.concatenate([-sigma_mids[::-1], sigma_mids])
         pi_full = np.concatenate([-pi_mids[::-1], pi_mids])
-        # Mesh for plotting
-        x, y = np.meshgrid(sigma_full, pi_full)
+
+        sigma_edges = centers_to_edges(sigma_full)
+        pi_edges    = centers_to_edges(pi_full)
+
+        # # Mesh for plotting
+        # x, y = np.meshgrid(sigma_full, pi_full)
         # Plot Begginig
         ax = plt.gca() if ax is None else ax
-        mesh = ax.pcolormesh(x, y, xi_full, cmap="RdBu_r", shading="nearest")
+        mesh = ax.pcolormesh(sigma_edges, pi_edges, xi_full.T, cmap="RdBu_r", shading="auto")
         plt.colorbar(mesh, label=r"$\xi(\pi, \sigma)$")
         ax.set_xlabel(r"$\sigma$")
         ax.set_ylabel(r"$\pi$")
@@ -328,6 +334,12 @@ class VGCFEstimatorPlotter(accabc.AccessorABC):
         ax.grid(True)
         return ax
 
+def centers_to_edges(centers):
+    edges = np.zeros(len(centers) + 1)
+    edges[1:-1] = 0.5 * (centers[1:] + centers[:-1])
+    edges[0]  = centers[0] - (centers[1] - centers[0]) / 2
+    edges[-1] = centers[-1] + (centers[-1] - centers[-2]) / 2
+    return edges
 
 @attr.define(auto_attribs=True, slots=False)
 class VoidsDensityProfilePlotter(accabc.AccessorABC):
