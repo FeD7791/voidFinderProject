@@ -46,13 +46,16 @@ def select_counter(value):
 @attrs.define
 class GrispyShellCounter(counter_abc.Counter):
     
-    def _perform_counts(self,*, r_min, r_max, min_image_conv, **grispy_kwargs):
+    def _perform_counts(self,*, r_min, r_max, min_image_conv, radial, **grispy_kwargs):
         xyz, dist, index = _grispy_shell_counter_interface(
             box=self._tracers,
             centers=self._centers,
             r_min=r_min, r_max=r_max, min_image_conv=min_image_conv, **grispy_kwargs)
-        return xyz, dist, index
-
+        return (_transform_to_radial(
+                xyz=xyz, centers=self._centers) if radial else xyz,
+                dist,
+                index
+                )
 
 
 def _grispy_shell_counter_interface(*, box, r_min, r_max, centers, min_image_conv, **grispy_kwargs):
