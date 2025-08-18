@@ -1,5 +1,21 @@
-from types import SimpleNamespace
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+# Copyright (c) 2023 - 2025, Bustillos Federico, Gualpa Sebastian, Cabral Juan,
+#                            Paz Dante, Ruiz Andres, Correa Carlos, Alvaro Roy
+#                            Schachner
+# License: MIT
+# Full Text: https://github.com/FeD7791/voidFinderProject/blob/dev/LICENSE.txt
+# All rights reserved.
 
+# =============================================================================
+# DOCS
+# =============================================================================
+
+"""Velocity Profile."""
+
+# =============================================================================
+# IMPORTS
+# =============================================================================
 
 import attrs
 
@@ -9,7 +25,11 @@ import numpy as np
 from . import plot_acc
 from ..utils import statistics
 
+from voidfindertk.utils import format_outputs
 
+# =============================================================================
+# FUNCTIONS
+# =============================================================================
 
 def interface(counts, v_xyz, radius, range):
     v_mean = _mean_velocity(v_xyz=v_xyz, dist=counts.dist, range=range, radius=radius, index=counts.index)
@@ -58,7 +78,7 @@ class VelocityProfile:
 
         n_tracers_[n_tracers_ == 0 ] = 1 # Avoid dividing by 0
 
-        return SimpleNamespace(
+        return format_outputs.Namespace(
             mids = mids_/self._radius[:, None],
             profile = profile_/n_tracers_,
             bins = bins_,
@@ -82,7 +102,7 @@ class VelocityProfile:
         n_tracers_ = np.cumsum(n_tracers_, axis=1)
         n_tracers_[n_tracers_==0] = 1
 
-        return SimpleNamespace(
+        return format_outputs.Namespace(
             mids = mids_/self._radius[:, None],
             profile = profile_/n_tracers_,
             bins = bins_
@@ -115,7 +135,7 @@ class VelocityProfile:
         n_tracers_ = np.sum(n_tracers_, axis=0)
         n_tracers_[n_tracers_==0]=1
 
-        return SimpleNamespace(
+        return format_outputs.Namespace(
             mids = (mids_/self._radius[:, None])[0],
             profile = profile_/n_tracers_,
             cov = cov
@@ -133,14 +153,21 @@ class VelocityProfile:
         n_  = n_tracers_
         n_[n_==0] =1
 
-        return SimpleNamespace(
+        # disp = np.std((profile_), axis=0) #/ n_
+        disp = _dispersion(vel_matrix=profile_, n_tracers_matrix=n_tracers_)
+        return format_outputs.Namespace(
             mids = (mids_/self._radius[:, None])[0],
-            disp = np.std(profile_, axis=0),
+            disp = disp,
         )
 
 
+def _dispersion(vel_matrix, n_tracers_matrix):
+    mean = np.sum(vel_matrix, axis=0) / np.sum(n_tracers_matrix, axis=0)
+    
 
+    std = np.sqrt(np.sum((vel_matrix - mean)**2, axis=0) / (np.sum(n_tracers_matrix, axis=0) -1))
 
+    return std
 
 
 def _velocity_profile(counts, v_mean, bins_, r_v, range):
