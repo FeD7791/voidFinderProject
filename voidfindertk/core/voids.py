@@ -15,7 +15,6 @@
 # IMPORTS
 # =============================================================================
 import pickle
-import types
 
 import attrs
 
@@ -30,9 +29,11 @@ from .box import Box
 from ..core import cleaners, vgcf, s_r_class
 from ..utils import Bunch, box_to_grid, counters
 
+from voidfindertk.utils import format_outputs
+
 
 def _centers_converter(centers):
-    if isinstance(centers, types.SimpleNamespace):
+    if isinstance(centers, format_outputs.Namespace):
         centers_ = centers
     else:
         centers_ = np.array(centers)
@@ -424,7 +425,7 @@ class Voids:
     def void_galaxy_corr(self, counts=None, **counts_kwargs):
         if counts is None:
             counts = self.perform_nn_search(**counts_kwargs)
-        vgcf.interface(counts=counts, radius=self.extra_.radius, box=self.box)
+        return vgcf.interface(counts=counts, radius=self.extra_.radius, box=self.box)
         
 
     def to_pickle(self, filename, **kwargs):
@@ -447,17 +448,16 @@ class Voids:
 
         return density_profile.interface(counts=counts, box=self.box, radius=self.extra_.radius)
 
-    def void_velocity_profile(self, counts=None, remove_bulk=True, **counts_kwargs):
+    def void_velocity_profile(self, counts=None, vel_range=[0.8,1.2], **counts_kwargs):
 
         if counts is None:
             counts = self.perform_nn_search(**counts_kwargs)
 
         return velocity_profile.interface(
             counts=counts,
-            box=self.box,
+            v_xyz=self.box.v_xyz_,
             radius=self.extra_.radius,
-            void_mean_velocity=self.void_mean_velocity,
-            remove_bulk=remove_bulk
+            range=vel_range
             )
     
     def perform_nn_search(self, *, max_rad, min_image_conv=True, radial=True, nn_search_method=counters.GrispyBubbleCounter):
