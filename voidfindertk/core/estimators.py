@@ -183,7 +183,7 @@ class ClassicPeeblesNoRandoms(ClassicPeebles):
 
         return format_outputs.Namespace(xi=xi_, mu_bins=mubin, s_bins=sbin)
 
-    
+
     def xi_sigma_pi(self, sigma_bins, pi_bins, sigma_range=[0,1], pi_range=[0,1]):
 
 
@@ -207,10 +207,14 @@ class ClassicPeeblesNoRandoms(ClassicPeebles):
                 beta_bins=pi_,
                 ))
 
-        xi_ = [dd_/dr_ for dd_,dr_ in zip(dd, dr)]
+        # xi_ = [dd_/dr_ for dd_,dr_ in zip(dd, dr)]
 
-        xi_ = np.sum(xi_, axis=0)
-        xi_ = xi_ - 1
+
+
+        # xi_ = np.sum(xi_, axis=0)
+        # xi_ = xi_ - 1
+        xi_ = np.sum(dr, axis=0)
+
 
         return format_outputs.Namespace(xi=xi_, sigma_bins=sigmabin, pi_bins=pibin)
 
@@ -264,7 +268,7 @@ def _get_dr(map_, factor, alpha_bins, beta_bins):
     if map_ == "sigma_pi":
         sigma = (alpha_bins**2)[1:] - (alpha_bins**2)[:-1]
         pi = beta_bins[1:] - beta_bins[:-1]
-        dr = 2 * 2 * np.pi * np.outer(sigma, pi)
+        dr = 2 * np.pi * np.outer(sigma, pi)
 
     return factor * dr
 
@@ -392,7 +396,6 @@ def _perform_histogram2d_sigmapi(alpha, beta, alpha_bins, beta_bins, a_range, b_
             x=a,
             y=b,
             bins=[alpha_bins, beta_bins],
-            # range=[(np.min(a), np.max(a)), (np.min(b), np.max(b))],
             range=[(ar[0], ar[1]), (br[0], br[1])],
         )
         hist2d.append(h)
