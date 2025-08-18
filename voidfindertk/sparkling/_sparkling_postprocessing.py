@@ -16,14 +16,13 @@
 # =============================================================================
 # IMPORTS
 # =============================================================================
-from types import SimpleNamespace
 
 import numpy as np
 
 import pandas as pd
 
 from voidfindertk.io import read_table
-from voidfindertk.utils import counters
+from voidfindertk.utils import counters, format_outputs
 
 # =============================================================================
 # FUNCTIONS
@@ -137,7 +136,7 @@ def build_profiles(path, n_voids):
             Number of available Voids
     Returns
     -------
-        types.SimpleNamespace
+        types.format_outputs.Namespace
             Output mids and profiles: mids, rho_diff, rho_cum and vel_profile \
             rho_diff, rho_cum, vel_profile are numpy.ndarrays of shape \
             (n_voids, n_bins)
@@ -153,9 +152,9 @@ def build_profiles(path, n_voids):
         vel_profile.append(data[3])
         mids.append(data[0])
 
-    rho_diff_ = SimpleNamespace(radius=mids, rho_diff=np.vstack(rho_dif))
-    rho_cum_ = SimpleNamespace(radius=mids, rho_cum = np.vstack(rho_cum))
-    vel_profile_ = SimpleNamespace(
+    rho_diff_ = format_outputs.Namespace(radius=mids, rho_diff=np.vstack(rho_dif))
+    rho_cum_ = format_outputs.Namespace(radius=mids, rho_cum = np.vstack(rho_cum))
+    vel_profile_ = format_outputs.Namespace(
         radius=mids,
         velocity_profile = np.vstack(vel_profile)
     )
