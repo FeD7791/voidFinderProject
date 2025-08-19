@@ -102,7 +102,7 @@ def jackknife_1d(matrix, n_batches, estimator):
 
 
 
-def _split_list(lst, n):
+def split_list(lst, n):
     """
     Split a list into n parts as evenly as possible.
 

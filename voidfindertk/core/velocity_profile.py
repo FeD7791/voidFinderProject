@@ -25,7 +25,8 @@ import numpy as np
 from . import plot_acc
 from ..utils import statistics
 
-from voidfindertk.utils import format_outputs
+from ..utils import format_outputs
+from ..core import void_stacking
 
 # =============================================================================
 # FUNCTIONS
@@ -35,6 +36,10 @@ def interface(counts, v_xyz, radius, range):
     v_mean = _mean_velocity(v_xyz=v_xyz, dist=counts.dist, range=range, radius=radius, index=counts.index)
 
     counts.velocity = [v_xyz[id] for id in counts.index]
+
+    rho_vel = _radial_velocity(counts=counts, v_mean=v_mean)
+
+    counts.rho_vel = rho_vel
 
     return VelocityProfile(counts=counts, radius=radius, v_mean=v_mean)
 
@@ -69,7 +74,6 @@ class VelocityProfile:
 
         profile_, mids_, bins_, n_tracers_, std_ = _velocity_profile(
             counts=self._counts,
-            v_mean=self._v_mean,
             bins_=bins,
             r_v=self._radius,
             range=range
@@ -91,7 +95,6 @@ class VelocityProfile:
 
         profile_, mids_, bins_, n_tracers_, _ = _velocity_profile(
             counts=self._counts,
-            v_mean=self._v_mean,
             bins_=bins,
             r_v=self._radius,
             range=range
@@ -109,56 +112,75 @@ class VelocityProfile:
         )
 
     
-    def stacked_profile(self, bins, n_batches, range=[0,1]):
-        
+    def stacked_profile(self, bins, range, n_batches=None):
 
+        dist = np.concatenate(self._counts.dist)
+        rho_vel = np.concatenate(self._counts.rho_vel)
 
-        profile_, mids_, _, n_tracers_, _ = _velocity_profile(
-            counts=self._counts,
-            v_mean=self._v_mean,
+        stacked_output = void_stacking.stack_voids_by_dist(
+            concatenated_dist=dist,
+            concatenated_property=rho_vel,
             bins_=bins,
-            r_v=self._radius,
             range=range
             )
         
-        n_  = n_tracers_
-        n_[n_==0] =1
+        bins_ = stacked_output.bins
+        mean_ = np.array(list(map(np.mean, stacked_output.properties)))
 
-        cov = statistics.simple_1d_jackknife(
-            matrix=profile_ / n_,
-            n_batches=n_batches,
-            estimator=np.mean
+
+        if n_batches is not None:
+            cov = void_stacking.jackknife(
+                dist=self._counts.dist,
+                property=self._counts.velocity,
+                bins_=bins_,
+                n_batches=n_batches,
+                estimator=np.mean
             )
+            return format_outputs.Namespace(
+                mids = (bins_[1:]+bins_[:-1]) / 2,
+                profile = mean_,
+                cov = cov
+            )
+        else:
 
+            return format_outputs.Namespace(
+                mids = (bins_[1:]+bins_[:-1]) / 2,
+                profile = mean_,
+            )
+        
+    def velocity_dispersion(self, bins, range):
 
-        profile_ = np.sum(profile_, axis=0)
-        n_tracers_ = np.sum(n_tracers_, axis=0)
-        n_tracers_[n_tracers_==0]=1
+        dist = np.concatenate(self._counts.dist)
+        prop = np.concatenate(self._counts.velocity)
 
-        return format_outputs.Namespace(
-            mids = (mids_/self._radius[:, None])[0],
-            profile = profile_/n_tracers_,
-            cov = cov
-        )
-    
-    def velocity_dispersion(self, bins, range=[0,1]):
+        # range_ = _stacked_range(x=max_range, min_=np.min(dist), max_=np.max(dist))
 
-        profile_, mids_, _, n_tracers_, _ = _velocity_profile(
-            counts=self._counts,
-            v_mean=self._v_mean,
+        stacked_output = void_stacking.stack_voids_by_dist(
+            concatenated_dist=dist,
+            concatenated_property=prop,
             bins_=bins,
-            r_v=self._radius,
             range=range
             )
-        n_  = n_tracers_
-        n_[n_==0] =1
+        
+        bins_ = stacked_output.bins
 
-        # disp = np.std((profile_), axis=0) #/ n_
-        disp = _dispersion(vel_matrix=profile_, n_tracers_matrix=n_tracers_)
+        std_ = np.array(list(map(np.std, stacked_output.properties)))
+
+
         return format_outputs.Namespace(
-            mids = (mids_/self._radius[:, None])[0],
-            disp = disp,
+            mids = (bins_[1:]+bins_[:-1]) / 2,
+            sigma = std_,
         )
+
+
+
+def _stacked_range(x:float, min_:float, max_:float):
+    if (x>=0) and (x<=1):
+        return [min_, min_ + (max_- min_)*x]
+    if x>1:
+        return [min_, max_ + (max_-min_)*x]
+
+
 
 
 def _dispersion(vel_matrix, n_tracers_matrix):
@@ -169,13 +191,17 @@ def _dispersion(vel_matrix, n_tracers_matrix):
 
     return std
 
+def _radial_velocity(counts, v_mean):
+    n_voids = len(counts.dist)
+    xyz = [counts.xyz[id] /counts.dist[id][:, None] for id in np.arange(n_voids)]
+    vel = [counts.velocity[id] -  v_mean[id] for id in np.arange(n_voids)]
+    rho_vel = [np.einsum("ij,ij->i", v_, r_) for v_,r_ in zip(vel, xyz)]
+    return rho_vel
 
-def _velocity_profile(counts, v_mean, bins_, r_v, range):
+def _velocity_profile(counts, bins_, r_v, range):
 
     dist = counts.dist
-
-    xyz = [counts.xyz[id] /dist[id][:, None] for id in np.arange(len(dist))]
-    vel = [counts.velocity[id] -  v_mean[id] for id in np.arange(len(dist))]
+    rho_vel = counts.rho_vel
 
     bins = np.array(
         [
@@ -184,7 +210,6 @@ def _velocity_profile(counts, v_mean, bins_, r_v, range):
         )
 
 
-    rho_vel = [np.einsum("ij,ij->i", v_, r_) for v_,r_ in zip(vel, xyz)]
 
     digi_idx = [np.digitize(d_, b_) - 1 for d_,b_ in zip(dist, bins)]
 
@@ -204,7 +229,3 @@ def _velocity_profile(counts, v_mean, bins_, r_v, range):
     n_tracers = np.array(n_tracers)
 
     return np.nan_to_num(profile_sum, nan=0), mids, bins, n_tracers, std
-
-
-
-
