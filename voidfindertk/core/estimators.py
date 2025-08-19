@@ -207,13 +207,13 @@ class ClassicPeeblesNoRandoms(ClassicPeebles):
                 beta_bins=pi_,
                 ))
 
-        # xi_ = [dd_/dr_ for dd_,dr_ in zip(dd, dr)]
+        xi_ = [dd_/dr_ for dd_,dr_ in zip(dd, dr)]
 
 
 
-        # xi_ = np.sum(xi_, axis=0)
-        # xi_ = xi_ - 1
-        xi_ = np.sum(dr, axis=0)
+        xi_ = np.sum(xi_, axis=0)
+        xi_ = xi_ - 1
+
 
 
         return format_outputs.Namespace(xi=xi_, sigma_bins=sigmabin, pi_bins=pibin)
