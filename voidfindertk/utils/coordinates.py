@@ -140,6 +140,91 @@ class SigmaPi(mapping_abc.Mapping):
 
     def __repr__(self):
         return "<SigmaPi>"
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+def histogram2d(alpha, beta, alpha_bins, beta_bins, a_range, b_range, rad):
+    # each xy_alpha_beta_counts has a list of (N,2) arrays (alpha, beta):
+    # (mu,s) or (sigma, pi)
+    # Here N = number of voids
+    """Calculates histogram2d for a given void
+    Parameters
+    ----------
+        xy_alpha_beta_counts : list
+            List of (alpha, beta) coordinates for each void. The list has
+            length of N, where N is the number of voids
+    Returns
+    -------
+        hist2d, abin, bbin : tuple
+        hist2d : List of 2d histograms for each of the N voids.
+        abin : np.ndarray of alpha coordinates bins
+        bbin : np.ndarray of beta coordinates bins
+    """
+    a_range = np.array(a_range)
+    b_range = np.array(b_range)
+    a_range = np.array([a_range*r for r in rad])
+    b_range = np.array([b_range*r for r in rad])
+
+    hist2d = []
+    abins = []
+    bbins = []
+    for a, b, ar, br in zip(alpha, beta, a_range, b_range):
+        h, abin, bbin = np.histogram2d(
+            x=a,
+            y=b,
+            bins=[alpha_bins, beta_bins],
+            # range=[(np.min(a), np.max(a)), (np.min(b), np.max(b))],
+            range=[(ar[0], ar[1]), (br[0], br[1])],
+        )
+        hist2d.append(h)
+        abins.append(abin)
+        bbins.append(bbin)
+
+    return hist2d, np.array(abins), np.array(bbins)
+
+
+def volume_per_bins(map_, factor, alpha_bins, beta_bins):
+    """Calculates DR, based on bins.
+
+    Parameters
+    ----------
+        map_: str , [mu_s, sigma_pi]
+            Mapping selection
+        n_box : int
+            Number of tracers in the box (len(box))
+        box_volume : float
+            Volume of the box (box.size()**3)
+        n_voids : int
+            Number of voids
+        alpha_bins : numpy.ndarray
+        beta_bins : numpy.ndarray
+    Returns
+    -------
+        dr : numpy.ndarray
+    """
+
+    if map_ == "mu_s":
+        mu = alpha_bins[1:] - alpha_bins[:-1]
+        rad3 = (beta_bins**3)[1:] - (beta_bins**3)[:-1]
+        dr = 2 * 2 * np.pi * (1 / 3) * np.outer(mu, rad3)
+
+    if map_ == "sigma_pi":
+        sigma = (alpha_bins**2)[1:] - (alpha_bins**2)[:-1]
+        pi = beta_bins[1:] - beta_bins[:-1]
+        dr = 2 * np.pi * np.outer(sigma, pi)
+
+    return factor * dr
     
 
 
