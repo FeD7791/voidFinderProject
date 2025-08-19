@@ -7,10 +7,12 @@
 # All rights reserved.
 
 from abc import ABC, abstractmethod
-from types import SimpleNamespace
 
 
 import attrs
+
+
+from voidfindertk.utils import coordinates, format_outputs
 
 
 
@@ -39,4 +41,14 @@ class Counter(ABC):
     def get_counts(self, **kwargs):
         """Standarized output for all counters."""
         xyz, dist, index = self._perform_counts(**kwargs)
-        return SimpleNamespace(xyz=xyz, dist=dist, index=index)
+        return format_outputs.Namespace(xyz=xyz, dist=dist, index=index)
+    
+    def get_sigma_pi_counts(self, **kwargs):
+        xyz, dist, index = self._perform_counts(**kwargs)
+        sigmapi = coordinates.SigmaPi(normalized_distance_vectors=xyz)
+        return format_outputs.Namespace(sigma_pi=sigmapi, dist=dist, index=index)
+    
+    def get_mu_s_counts(self, **kwargs):
+        xyz, dist, index = self._perform_counts(**kwargs)
+        mus = coordinates.MuS(normalized_distance_vectors=xyz)
+        return format_outputs.Namespace(mu_s=mus, dist=dist, index=index)
