@@ -73,8 +73,8 @@ def stack_voids_by_dist(*, concatenated_dist, concatenated_property, bins_, rang
 def jackknife(*, concatenated_dist, concatenated_property, bins_:np.ndarray, n_batches:int, estimator):
 
 
-    dist_batches = statistics.split_list(lst=dist, n=n_batches)
-    prop_batches = statistics.split_list(lst=property, n=n_batches)
+    dist_batches = statistics.split_list(lst=concatenated_dist, n=n_batches)
+    prop_batches = statistics.split_list(lst=concatenated_property, n=n_batches)
 
     dist_batches = list(map(np.concatenate, dist_batches))
     prop_batches = list(map(np.concatenate, prop_batches))
@@ -107,3 +107,4 @@ def jackknife(*, concatenated_dist, concatenated_property, bins_:np.ndarray, n_b
     cov = coef* np.sum(jack2, axis=0) # shape=(n_bins, n_bins)
 
     return cov
+
