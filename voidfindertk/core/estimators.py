@@ -129,8 +129,66 @@ class ClassicPeebles(Estimator):
 
 
 
+@attrs.define
+class ClassicPeeblesDStacking(ClassicPeebles):
+    _n_tracers_div_rho_med = attrs.field()
 
+    @property
+    def n_tracers_div_rho_med(self):
+        return self._n_tracers_div_rho_med
+    
+    def xi_mu_s(self, mu_bins, s_bins, s_range=[0,1]):
+        mu = np.concatenate(self._dd_mu_s.mu)
+        s = np.concatenate(self._dd_mu_s.s)
 
+        dd, mu_bins_, s_bins_ = np.histogram2d(
+            x=mu, y=s, bins=[mu_bins, s_bins], range=[[0,1], s_range]
+            )
+
+        dr = _get_dr(
+            map_="mu_s",
+            factor=self._n_tracers_div_rho_med,
+            alpha_bins=mu_bins_,
+            beta_bins=s_bins_,
+            )
+        xi_ = dd / dr
+        xi_ = xi_ - 1
+
+        return format_outputs.Namespace(xi=xi_, mu_bins=mu_bins_, s_bins=s_bins_)
+    
+    def xi_sigma_pi(self, sigma_bins, pi_bins, sigma_range=[0,1], pi_range=[0,1]):
+        sigma = np.concatenate(self._dd_sigma_pi.sigma)
+        pi = np.concatenate(self._dd_sigma_pi.pi)
+
+        dd, sigma_bins_, pi_bins_ = np.histogram2d(
+            x=sigma, y=pi, bins=[sigma_bins, pi_bins], range=[sigma_range, pi_range]
+            )
+        
+        dr = _get_dr(
+            map_="sigma_pi",
+            factor=self._n_tracers_div_rho_med,
+            alpha_bins=sigma_bins_,
+            beta_bins=pi_bins_,
+            )
+        
+        xi_ = dd / dr
+        xi_ = xi_ - 1
+
+        return format_outputs.Namespace(xi=xi_, sigma_bins=sigma_bins_, pi_bins=pi_bins_)
+    
+
+    def xi_s_multipoles(self, n, s_bins, mu_bins, s_range=[0,1]):
+        out = self.xi_mu_s(
+            mu_bins=mu_bins, s_bins=s_bins, s_range=s_range
+        )
+
+        integration_value, s_mids, integration_error = _xi_s_multipoles(
+            xi=out.xi, s_bin=out.s_bins, mu_bin=out.mu_bins, n=n, dim=1
+            )
+        return format_outputs.Namespace(
+            xi_s = integration_value,
+            s_mids = s_mids
+        )
 
 
 
@@ -226,7 +284,7 @@ class ClassicPeeblesNoRandoms(ClassicPeebles):
         )
 
         integration_value, s_mids, integration_error = _xi_s_multipoles(
-            xi=out.xi, s_bin=out.s_bins, mu_bin=out.mu_bins, n=n
+            xi=out.xi, s_bin=out.s_bins, mu_bin=out.mu_bins, n=n, dim=2
             )
         return format_outputs.Namespace(
             xi_s = integration_value,
@@ -294,11 +352,16 @@ def _simpson_integration(x, y):
     return area_simpson, error_simpson
 
 
-def _xi_s_multipoles(xi, mu_bin, s_bin, n):
+def _xi_s_multipoles(xi, mu_bin, s_bin, n, dim):
 
     # Elaborate mu bins
-    mu_mids = 0.5 * (mu_bin[:, 1:] + mu_bin[:,:-1])
-    mu_mids = mu_mids[0]
+    if dim==2:
+        mu_mids = 0.5 * (mu_bin[:, 1:] + mu_bin[:,:-1])
+        mu_mids = mu_mids[0]
+    if dim==1:
+        mu_mids = 0.5 * (mu_bin[1:] + mu_bin[:-1])
+
+
 
     # Set legendre polinomial of n degree
     pol = legendre(n)
@@ -321,9 +384,12 @@ def _xi_s_multipoles(xi, mu_bin, s_bin, n):
     integration_error = integration_full_out.T[1]
 
     # Calculate mids of s coordinates
-    s_mids = 0.5 * (s_bin[:, 1:] + s_bin[:, :-1])
-
-    return integration_value, s_mids[0], integration_error
+    if dim==2:
+        s_mids = 0.5 * (s_bin[:, 1:] + s_bin[:, :-1])
+        s_mids = s_mids[0]
+    if dim==1:
+        s_mids = 0.5 * (s_bin[1:] + s_bin[:-1])
+    return integration_value, s_mids, integration_error
 
 def _perform_histogram2d(alpha, beta, alpha_bins, beta_bins, a_range, b_range, rad):
     # each xy_alpha_beta_counts has a list of (N,2) arrays (alpha, beta):
