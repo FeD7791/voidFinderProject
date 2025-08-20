@@ -241,15 +241,15 @@ class VGCFEstimatorPlotter(accabc.AccessorABC):
     _vgcf: object
     _default_kind = "vgcf"
 
-    def xi_mu_s(self, s_bins=20, mu_bins=10, mu_range=[0,1], s_range=[0,1], ax=None):
-        output =  self._vgcf.xi_mu_s(mu_bins=mu_bins, s_bins=s_bins, mu_range=mu_range, s_range=s_range)
+    def xi_mu_s(self, s_bins=20, mu_bins=10, s_range=[0,1], ax=None):
+        output =  self._vgcf.xi_mu_s(mu_bins=mu_bins, s_bins=s_bins, s_range=s_range)
         # Set varables
 
         xi = output.xi
 
 
         # Build Mesh
-        x, y = np.meshgrid(output.mu_bins[0], output.s_bins[0] / self._vgcf._radius[0])
+        x, y = np.meshgrid(output.mu_bins, output.s_bins)
 
         # Plot begginig
         ax = plt.gca() if ax is None else ax
@@ -262,9 +262,9 @@ class VGCFEstimatorPlotter(accabc.AccessorABC):
         ax.grid(True)
         return ax
 
-    def xi_s_multipoles(self, n, s_bins=20, mu_bins=10, mu_range=[0,1], s_range=[0,1], ax=None, **plot_kws):
+    def xi_s_multipoles(self, n, s_bins=20, mu_bins=10, s_range=[0,1], ax=None, **plot_kws):
 
-        mpols = self._vgcf.xi_s_multipoles(n, s_bins=s_bins, mu_bins=mu_bins, mu_range=mu_range, s_range=s_range)
+        mpols = self._vgcf.xi_s_multipoles(n, s_bins=s_bins, mu_bins=mu_bins, s_range=s_range)
 
 
 
@@ -283,8 +283,8 @@ class VGCFEstimatorPlotter(accabc.AccessorABC):
 
         stats =  self._vgcf.xi_sigma_pi(sigma_bins=sigma_bins, pi_bins=pi_bins, sigma_range=sigma_range, pi_range=pi_range)
         # Set dummy variable that represent xi(sigma,pi) matrix.
-        sigma_bin = stats.sigma_bins[0] / self._vgcf._radius[0]
-        pi_bin = stats.pi_bins[0] / self._vgcf._radius[0]
+        sigma_bin = stats.sigma_bins
+        pi_bin = stats.pi_bins
 
 
         # Concatenate mirrored sides of the plot
@@ -308,6 +308,8 @@ class VGCFEstimatorPlotter(accabc.AccessorABC):
                 np.vstack((np.flip(stats.xi, axis=0), stats.xi)),
             )
         )
+
+        xi_full = np.rot90(xi_full, k=1)
 
         # Build mids of histogram mids
         sigma_mids = 0.5 * (sigma_bin[:-1] + sigma_bin[1:])
