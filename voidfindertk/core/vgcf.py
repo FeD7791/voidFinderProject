@@ -29,7 +29,7 @@ from ..utils import counters, coordinates
 # =============================================================================
 
 
-def interface(counts, radius, box):
+def interface(counts, radius, box, profile_type="fixed_scale"):
     xyz = counts.xyz # This are: x - x_c
 
     mus = coordinates.MuS(normalized_distance_vectors=xyz)
@@ -37,29 +37,30 @@ def interface(counts, radius, box):
 
     factor = len(xyz) * box.rho_med_
 
-    # estimator = estimators.ClassicPeeblesNoRandoms(
-    #     dd_mu_s = mus,
-    #     dd_sigma_pi = sigmapi,
-    #     dr_factor = factor,
-    #     dr_mu_s=None,
-    #     dr_sigma_pi=None,
-    #     rd_mu_s=None,
-    #     rd_sigma_pi=None,
-    #     rr_mu_s=None,
-    #     rr_sigma_pi=None,
-    #     radius=radius
-    # )
-
-    estimator = estimators.ClassicPeeblesDStacking(
+    if profile_type=="fixed_scale":
+        estimator = estimators.ClassicPeeblesDStacking(
+            dd_mu_s = mus,
+            dd_sigma_pi = sigmapi,
+            n_tracers_div_rho_med = factor,
+            dr_mu_s=None,
+            dr_sigma_pi=None,
+            rd_mu_s=None,
+            rd_sigma_pi=None,
+            rr_mu_s=None,
+            rr_sigma_pi=None,
+        )
+    if profile_type=="scaled_radius":
+        estimator = estimators.ClassicPeeblesNoRandoms(
         dd_mu_s = mus,
         dd_sigma_pi = sigmapi,
-        n_tracers_div_rho_med = factor,
+        dr_factor = factor,
         dr_mu_s=None,
         dr_sigma_pi=None,
         rd_mu_s=None,
         rd_sigma_pi=None,
         rr_mu_s=None,
         rr_sigma_pi=None,
+        radius=radius
     )
 
     return estimator
