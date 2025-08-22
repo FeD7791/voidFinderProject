@@ -454,6 +454,7 @@ class Voids:
             counts = self.perform_nn_search(**counts_kwargs)
 
         return velocity_profile.interface(
+            profile_type="fixed_scale",
             counts=counts,
             v_xyz=self.box.v_xyz_,
             radius=self.extra_.radius,
