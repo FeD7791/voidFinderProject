@@ -21,7 +21,8 @@ import attr
 
 import numpy as np
 
-from voidfindertk.utils import statistics
+from . import density_profile_abc
+from ..utils import statistics, format_outputs
 
 # =============================================================================
 # FUNCTIONS
@@ -33,20 +34,30 @@ def interface(counts, box, radius):
     return VoidsDensityProfile(dist=dist, rho_mean=rho_mean, radius=radius)
 
 
+
 @attr.define(repr=False)
-class VoidsDensityProfile:
+class DensityProfileFixedScale(density_profile_abc.VoidsDensityProfile):
+    def diff_profile(self, bins, range):
+
+        n_tracers_matrix = []
+        for d_ in self._dist:
+            n_tracers, bins_ = np.histogram(d_, bins=bins, range=range)
+            n_tracers_matrix.append(n_tracers)
+        
+        rho = np.array(n_tracers_matrix) / _volume_1d(bins=bins_)
+
+        return format_outputs.Namespace(
+            radius = bins_,
+            rho=rho
+        )
+
+
+@attr.define(repr=False)
+class DensityProfileScaledRadius(density_profile_abc.VoidsDensityProfile):
     # TODO: Add plot accesor and repr
 
-    _rho_mean = attr.field()
-    _dist = attr.field()
     _radius = attr.field()
 
-    @property
-    def dist(self):
-        return self._dist
-    @property
-    def rho_mean(self):
-        return self._rho_mean
     @property
     def radius(self):
         return self._radius
@@ -55,13 +66,21 @@ class VoidsDensityProfile:
 
         range = _range(range=range, radius=self._radius)
         rho, bins_ = _diff_profile(dist=self._dist, bins=bins, range=range)
-        return _rho(rho=rho, rho_mean=self._rho_mean) , _mids(bins=bins_) / self.radius[:, None]
+        return format_outputs.Namespace(
+            r_v=_mids(bins=bins_) / self.radius[:, None],
+            rho=_rho(rho=rho, rho_mean=self._rho_mean)
+        )
+
     
     def cum_profile(self, bins, range=None):
 
         range = _range(range=range, radius=self._radius)
         rho, bins_ = _cum_profile(dist=self._dist, bins=bins, range=range)
-        return _rho(rho=rho, rho_mean=self._rho_mean) , _mids(bins=bins_) / self.radius[:, None]
+        return format_outputs.Namespace(
+            r_v=_mids(bins=bins_) / self.radius[:, None],
+            rho=_rho(rho=rho, rho_mean=self._rho_mean)
+        )
+
     
     def stacked_profile(self, bins, n_batches, range=None, idx=None):
 
@@ -79,16 +98,22 @@ class VoidsDensityProfile:
                 matrix=_rho(rho=rho, rho_mean=self._rho_mean),
                 n_batches=n_batches,
                 )
-
-            return np.average(_rho(rho=rho, rho_mean=self._rho_mean), axis=0) , (_mids(bins=bins_) / radius[:, None])[0], cov
+            return format_outputs.Namespace(
+                r_v=(_mids(bins=bins_) / radius[:, None])[0],
+                rho=np.average(_rho(rho=rho, rho_mean=self._rho_mean), axis=0),
+                cov=cov
+            )
         else:
 
             cov = statistics.simple_1d_jackknife(
                 matrix=_rho(rho=rho, rho_mean=self._rho_mean),
                 n_batches=n_batches,
                 )
-
-            return np.average(_rho(rho=rho, rho_mean=self._rho_mean), axis=0) , (_mids(bins=bins_) / self.radius[:, None])[0], cov
+            return format_outputs.Namespace(
+                r_v=(_mids(bins=bins_) / self.radius[:, None])[0],
+                rho=np.average(_rho(rho=rho, rho_mean=self._rho_mean), axis=0),
+                cov=cov
+            )
 
 
 
@@ -147,6 +172,11 @@ def _histogram_1d(*, dist, bins, range):
     bins_ = np.array(bins_)
 
     return n_tracers, bins_
+
+def _volume_1d(*, bins):
+    dr = bins[1:]**3 - bins[:-1]**3
+    volumes = (4/3) * np.pi * dr
+    return volumes
 
 def _volumes_from_bins(*, bins:np.ndarray):
     """Maps bins to spherical volume.
