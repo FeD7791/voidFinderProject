@@ -16,7 +16,7 @@
 # =============================================================================
 # IMPORTS
 # =============================================================================
-
+import inspect
 import types
 
 # =============================================================================
@@ -28,3 +28,22 @@ class Namespace(types.SimpleNamespace):
     def __repr__(self):
         names = ", ".join(vars(self).keys())
         return f"<Outputs: {names}>"
+    
+
+
+def repr(self_class):
+    cls_name = self_class.__class__.__name__
+
+    # collect properties
+    props = [
+        name for name, obj in inspect.getmembers(self_class.__class__)
+        if isinstance(obj, property)
+    ]
+
+    # collect methods (skip dunders, skip abstractmethod wrapper objects)
+    methods = [
+        name for name, obj in inspect.getmembers(self_class.__class__, inspect.isfunction)
+        if not name.startswith("_")
+    ]
+
+    return f"<{cls_name} properties={props} methods={methods}>"
