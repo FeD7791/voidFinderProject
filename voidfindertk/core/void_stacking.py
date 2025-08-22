@@ -40,7 +40,7 @@ def interface(dist:list, property:list, bins, range, n_batches):
     return format_outputs.Namespace(property=props_per_bin, cov=cov)
 
 
-def stack_voids_by_dist(*, concatenated_dist, concatenated_property, bins_, range):
+def stack_voids_by_dist(*, concatenated_dist, concatenated_property, bins, range):
     """Builds list of properties of tracers based on distance binning.
 
     Parameters
@@ -59,7 +59,7 @@ def stack_voids_by_dist(*, concatenated_dist, concatenated_property, bins_, rang
             list of numpy.ndarrays with the properties for each tracer within
             each bin.
     """
-    bins_ = np.histogram(concatenated_dist, bins=bins_, range=range)[1]
+    bins_ = np.histogram(concatenated_dist, bins=bins, range=range)[1]
 
     rbin = np.arange(len(bins_))
 
@@ -70,29 +70,51 @@ def stack_voids_by_dist(*, concatenated_dist, concatenated_property, bins_, rang
         props_per_bin.append(concatenated_property[digitize_index==i])
     return format_outputs.Namespace(bins=bins_, properties=props_per_bin)
 
-def jackknife(*, concatenated_dist, concatenated_property, bins_:np.ndarray, n_batches:int, estimator):
+def jackknife(*, dist, property, bins_:np.ndarray, n_batches:int, estimator, range):
+
+    """Performs jackknife error calculation.
+
+    Parameters
+    ----------
+        dist : list
+            List of lists of float numbers that represent the distance from a
+            tracer to a void center.
+        bins_ : numpy.ndarray
+            Arrays of bins.
+        n_batches : int
+            Number of batches used to divide the input dist list.
+        estimator : Any
+            The desired estimator for performing the jackknife.
+    Returns
+    -------
+        cov : numpy.ndarray, shape = (n_bins, n_bins)
+            Covariance matrix.
+    """
+
+    # Split Into batches
+    dist_batches = statistics.split_list(lst=dist, n=n_batches)
+    prop_batches = statistics.split_list(lst=property, n=n_batches)
 
 
-    dist_batches = statistics.split_list(lst=concatenated_dist, n=n_batches)
-    prop_batches = statistics.split_list(lst=concatenated_property, n=n_batches)
-
+    # Perform concatenation on the batches.
     dist_batches = list(map(np.concatenate, dist_batches))
     prop_batches = list(map(np.concatenate, prop_batches))
 
 
     theta_i = []
-    for i in tqdm(range(n_batches), desc="Jackknife batches"):
+    for i in tqdm(np.arange(n_batches), desc="Jackknife progress"):
 
         dist_subbatch = dist_batches[:i] + dist_batches[i+1:]
         prop_subbatch = prop_batches[:i] + prop_batches[i+1:]
         props_ = stack_voids_by_dist(
             concatenated_dist=np.concatenate(dist_subbatch),
             concatenated_property=np.concatenate(prop_subbatch),
-            bins_=bins_
+            bins=bins_,
+            range=range
             )
 
         # len(props_) = n_bins
-        theta_i.append(np.array(list(map(estimator, props_))))
+        theta_i.append(np.array(list(map(estimator, props_.properties))))
 
 
     theta_i = np.array(theta_i) # shape = (n_batches, n_bins)
