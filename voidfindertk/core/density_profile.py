@@ -28,10 +28,14 @@ from ..utils import statistics, format_outputs
 # FUNCTIONS
 # =============================================================================
 
-def interface(counts, box, radius):
+def interface(counts, box, radius, profile_type="fixed_scale"):
     dist = counts.dist
     rho_mean = box.rho_med_
-    return VoidsDensityProfile(dist=dist, rho_mean=rho_mean, radius=radius)
+
+    if profile_type=="fixed_scale":
+        return DensityProfileFixedScale(dist=dist, rho_mean=rho_mean, radius=radius)
+    if profile_type=="scaled_radius":
+        return DensityProfileScaledRadius(dist=dist, rho_mean=rho_mean, radius=radius)
 
 
 
