@@ -23,6 +23,8 @@ import attr
 
 from . import plot_acc
 
+from ..utils import format_outputs
+
 # =============================================================================
 # FUNCTIONS
 # =============================================================================
@@ -32,6 +34,7 @@ class VoidsDensityProfile(ABC):
 
     _rho_mean = attr.field()
     _dist = attr.field()
+    _radius = attr.field()
 
     # Plot accessor
     plot: "plot_acc.DensityPlotter" = attr.field(
@@ -47,6 +50,9 @@ class VoidsDensityProfile(ABC):
     @property
     def dist(self):
         return self._dist
+    @property
+    def radius(self):
+        return self._radius
     
     @abstractmethod
     def diff_profile(self):
@@ -58,4 +64,6 @@ class VoidsDensityProfile(ABC):
     def stacked_profile(self):
         pass
 
-
+    def __repr__(self):
+        repr = format_outputs.repr(self_class=self)
+        return repr
