@@ -122,9 +122,9 @@ class Voids:
 
     # utilities ===============================================================
 
-    def r_s_class(self, bins, range=[2,3], density_profile=None, counts=None, **count_kwargs):
+    def r_s_class(self, bins, range=[2,3], density_profile=None, **vdp_kwargs):
         if density_profile is None:
-            density_profile = self.void_density_profile(counts=counts, **count_kwargs)
+            density_profile = self.void_density_profile(**vdp_kwargs)
 
         rs_class = s_r_class.interface(method="density")
         return rs_class(n_bins=bins, range=range, density_profile=density_profile)
