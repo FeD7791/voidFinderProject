@@ -21,7 +21,7 @@ import numpy as np
 
 
 from . import estimators
-from ..utils import counters, coordinates
+from ..utils import coordinates
 
 
 # =============================================================================
@@ -29,7 +29,7 @@ from ..utils import counters, coordinates
 # =============================================================================
 
 
-def interface(counts, radius, box, profile_type="fixed_scale"):
+def interface(counts, radius, box, profile_type):
     xyz = counts.xyz # This are: x - x_c
 
     mus = coordinates.MuS(normalized_distance_vectors=xyz)
