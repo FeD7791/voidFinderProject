@@ -17,10 +17,11 @@
 # IMPORTS
 # =============================================================================
 
-from types import SimpleNamespace
 
 import numpy as np
 
+
+from ..utils import format_outputs
 
 # =============================================================================
 # FUNCTIONS
@@ -58,11 +59,11 @@ def _density_classification(*, density_profile, n_bins, range, method=_mean_rho)
             w: none of the above.
         
     """
-    rho_, mids_ = density_profile.diff_profile(bins=n_bins, range=range)
+    out = density_profile.diff_profile(bins=n_bins, range=range)
 
     # Returns possitive indexes of rho values bigget than 0
-    classification = _density_class(rho=rho_, method=method)
-    return SimpleNamespace(
+    classification = _density_class(rho=out.profile, method=method)
+    return format_outputs.Namespace(
         s=classification['s'],
         r=classification['r'],
         w=classification['w']
