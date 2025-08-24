@@ -422,10 +422,10 @@ class Voids:
         }
         return self._create_new_instance(parameters=parameters)
 
-    def void_galaxy_corr(self, counts=None, **counts_kwargs):
+    def void_galaxy_corr(self, counts=None, profile_type="fixed_scale", **counts_kwargs):
         if counts is None:
             counts = self.perform_nn_search(**counts_kwargs)
-        return vgcf.interface(counts=counts, radius=self.extra_.radius, box=self.box)
+        return vgcf.interface(counts=counts, radius=self.extra_.radius, box=self.box, profile_type=profile_type)
         
 
     def to_pickle(self, filename, **kwargs):
@@ -441,20 +441,20 @@ class Voids:
         with open(filename, "wb") as f:
             pickle.dump(self, f, **kwargs)
 
-    def void_density_profile(self, counts=None, **counts_kwargs):
+    def void_density_profile(self, counts=None, profile_type="fixed_scale", **counts_kwargs):
 
         if counts is None:
             counts = self.perform_nn_search(**counts_kwargs)
 
-        return density_profile.interface(counts=counts, box=self.box, radius=self.extra_.radius)
+        return density_profile.interface(counts=counts, box=self.box, radius=self.extra_.radius, profile_type=profile_type)
 
-    def void_velocity_profile(self, counts=None, vel_range=[0.8,1.2], **counts_kwargs):
+    def void_velocity_profile(self, counts=None, profile_type="fixed_scale", vel_range=[0.8,1.2], **counts_kwargs):
 
         if counts is None:
             counts = self.perform_nn_search(**counts_kwargs)
 
         return velocity_profile.interface(
-            profile_type="fixed_scale",
+            profile_type=profile_type,
             counts=counts,
             v_xyz=self.box.v_xyz_,
             radius=self.extra_.radius,
