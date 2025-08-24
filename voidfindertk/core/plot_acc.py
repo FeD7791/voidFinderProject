@@ -15,6 +15,9 @@
 # =============================================================================
 # IMPORTS
 # =============================================================================
+import re
+
+
 import attr
 
 import matplotlib.pyplot as plt
@@ -224,7 +227,7 @@ class VoidPlotter(accabc.AccessorABC):
         plot_kws.setdefault("label", "Void Size Function")
         sns.lineplot(x=x, y=y, ax=ax, **plot_kws)
 
-        ax.set_xlabel(rf"$log_{10}(R{unit})$")
+        ax.set_xlabel(rf"$\log_{{10}}(R[{unit}\,h^{{-1}}])$")
         ax.set_ylabel(r"$\frac{1}{V} \frac{dN_v}{dlnR_v}$")
 
         ax.set_title("Void Size Function\n")
@@ -262,17 +265,17 @@ class VGCFEstimatorPlotter(accabc.AccessorABC):
         ax.grid(True)
         return ax
 
-    def xi_s_multipoles(self, n, s_bins=20, mu_bins=10, s_range=[0,1], ax=None, **plot_kws):
+    def xi_s_multipoles(self, n, s_bins=20, mu_bins=10, s_range=[0,1], n_batches=10, ax=None, **plot_kws):
 
-        mpols = self._vgcf.xi_s_multipoles(n, s_bins=s_bins, mu_bins=mu_bins, s_range=s_range)
-
+        mpols = self._vgcf.xi_s_multipoles(n=n, s_bins=s_bins, mu_bins=mu_bins, s_range=s_range, n_batches=n_batches)
 
 
         # Defaul Values
         plot_kws.setdefault("marker", "o")
         # Plot beginig
         ax = plt.gca() if ax is None else ax
-        sns.lineplot(x=mpols.s_mids, y=mpols.xi_s, ax=ax, **plot_kws)
+        sns.lineplot(x=mpols.s, y=mpols.xi_s, ax=ax, **plot_kws)
+        ax.errorbar(x=mpols.s, y=mpols.xi_s, yerr=np.sqrt(np.diag(mpols.cov)),  color='k', linestyle='none')
         ax.set_xlabel(r"$s$")
         ax.set_ylabel(r"$\xi(s)$")
         ax.set_title(rf"1D Correlation Function $\xi(s)$ for $n={n}$")
@@ -348,42 +351,20 @@ class VoidsDensityProfilePlotter(accabc.AccessorABC):
     _vdensprof: object
     _default_kind = "void_density_profile"
 
-    def profiles_single(self, n, ax=None, **plot_kws):
-        if ax is None:
-            fig, ax = plt.subplots(1, 2, figsize=(12, 5))
+    @property
+    def _xaxis(self):
+        fixedscale_pattern = re.compile(r"FixedScale", re.IGNORECASE)
+        scaledradius_pattern = re.compile(r"ScaledRadius", re.IGNORECASE)
 
-        # Defaul Values
-        plot_kws.setdefault("marker", "o")
+        if fixedscale_pattern.search(self._vdensprof.__class__.__name__):
+            return r"$R[Mpc h^{-1}]$"
+        if scaledradius_pattern.search(self._vdensprof.__class__.__name__):
+            return r"$R_{v}$"
 
-        # Get values
-        diff = self._vdensprof.single_.diff
-        cum = self._vdensprof.single_.cum
 
-        # Build radius
-        bins = self._vdensprof.bins
-        radius = (bins[1:] + bins[:-1]) / 2
+    def stacked_profile(self, bins, range, n_batches, ax=None, **plot_kws):
+        ax = plt.gca() if ax is None else ax
 
-        sns.lineplot(x=radius, y=diff[n], ax=ax[0], **plot_kws)  # diff
-        sns.lineplot(x=radius, y=cum[n], ax=ax[1], **plot_kws)  # cumulative
-
-        ax[0].set_title(f"Differential profile for void: {n}")
-        ax[1].set_title(f"Cumulative profile for void: {n}")
-
-        # Set x-axis labels
-        ax[0].set_xlabel(self._vdensprof.unit)
-        ax[1].set_xlabel(self._vdensprof.unit)
-
-        # Set y-axis labels
-        ax[0].set_ylabel(r"$\frac{\rho}{\overline{\rho}}$")
-        ax[1].set_ylabel(r"$\frac{\rho}{\overline{\rho}}$")
-
-        ax[0].grid(True)
-        ax[1].grid(True)
-        return ax
-
-    def profiles_stacked(self, ax=None, **plot_kws):
-        if ax is None:
-            fig, ax = plt.subplots(1, 2, figsize=(12, 5))
 
         # Defaul Values
         plot_kws.setdefault("marker", "o")
@@ -394,55 +375,27 @@ class VoidsDensityProfilePlotter(accabc.AccessorABC):
         }
 
         # Get values
-        diff = self._vdensprof.stacked_.diff
-        cum = self._vdensprof.stacked_.cum
+        out = self._vdensprof.stacked_profile(bins=bins, range=range, n_batches=n_batches)
 
-        # Build radius
-        bins = self._vdensprof.bins
-        radius = (bins[1:] + bins[:-1]) / 2
 
-        sns.lineplot(x=radius, y=diff, ax=ax[0], **plot_kws)  # diff
-        ax[0].errorbar(
-            x=radius,
-            y=diff,
-            yerr=self._vdensprof.stacked_.std_diff,
-            **error_bar_kws,
-        )
-        sns.lineplot(x=radius, y=cum, ax=ax[1], **plot_kws)  # cumulative
-        ax[1].errorbar(
-            x=radius,
-            y=cum,
-            yerr=self._vdensprof.stacked_.std_cum,
+        sns.lineplot(x=out.radius, y=out.profile, ax=ax, **plot_kws)
+        ax.errorbar(
+            x=out.radius,
+            y=out.profile,
+            yerr=np.sqrt(np.diag(out.cov)),
             **error_bar_kws,
         )
 
-        ax[0].set_title("Differential profile")
-        ax[1].set_title("Cumulative profile")
+
+        ax.set_title("Density profile")
+
 
         # Set x-axis labels
-        ax[0].set_xlabel(self._vdensprof.unit)
-        ax[1].set_xlabel(self._vdensprof.unit)
+        ax.set_xlabel(self._xaxis)
+        ax.set_ylabel(r"$\frac{\rho}{\overline{\rho}}$")
 
-        # Set y-axis labels
-        ax[0].set_ylabel(r"$\frac{\rho}{\overline{\rho}}$")
-        ax[1].set_ylabel(r"$\frac{\rho}{\overline{\rho}}$")
+        ax.grid(True)
 
-        ax[0].grid(True)
-        ax[1].grid(True)
-        return ax
-
-    def cov(self, ax=None, **plot_kws):
-        if ax is None:
-            fig, ax = plt.subplots(1, 2)
-
-        # Get values
-        profile = self._vdensprof.single_
-
-        ax[0].set_title("Differential profile covariance Matrix")
-        ax[1].set_title("Cumulative profile covariance Matrix")
-
-        sns.heatmap(profile.cov_diff, ax=ax[0], **plot_kws)
-        sns.heatmap(profile.cov_cum, ax=ax[1], **plot_kws)
         return ax
 
 
@@ -450,6 +403,16 @@ class VoidsDensityProfilePlotter(accabc.AccessorABC):
 class VelocityProfilePlotter:
     _v_vdensprof: object
     _default_kind = "void_velocity_profile"
+
+    @property
+    def _xaxis(self):
+        fixedscale_pattern = re.compile(r"FixedScale", re.IGNORECASE)
+        scaledradius_pattern = re.compile(r"ScaledRadius", re.IGNORECASE)
+
+        if fixedscale_pattern.search(self._v_vdensprof.__class__.__name__):
+            return r"$R[Mpc h^{-1}]$"
+        if scaledradius_pattern.search(self._v_vdensprof.__class__.__name__):
+            return r"$R_{v}$"
 
     def differential_profile(
         self, bins, n_profiles=5, n_batches=5, ax=None, **plot_kws
@@ -538,9 +501,10 @@ class VelocityProfilePlotter:
     
     def velocity_dispersion(self, bins, ax=None, **plot_kws):
         ax = plt.gca() if ax is None else ax
-        sigma, mids = self._v_vdensprof.velocity_dispersion(bins)
-        sns.lineplot(x=mids, y=sigma, ax=ax, **plot_kws)
+        out = self._v_vdensprof.velocity_dispersion(bins)
+        sns.lineplot(x=out.radius, y=out.disp, ax=ax, **plot_kws)
 
-        ax.set_xlabel(r"$r_{v}$")
-        ax.set_ylabel(r"$\sigma (r) / \sigma$")
+        ax.set_xlabel(self._xaxis)
+        ax.set_ylabel(r"$\sigma_{\Vert} (r) / \sigma_{\Vert}$")
+        ax.grid(True)
         return ax
