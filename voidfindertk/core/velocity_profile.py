@@ -17,6 +17,8 @@
 # IMPORTS
 # =============================================================================
 
+import itertools
+
 import attrs
 
 import numpy as np
@@ -74,7 +76,7 @@ class VelocityProfileScaledRadius(VelocityProfile):
         n_tracers_[n_tracers_ == 0 ] = 1 # Avoid dividing by 0
 
         return format_outputs.Namespace(
-            mids = mids_/self._radius[:, None],
+            radius = mids_/self._radius[:, None],
             profile = profile_/n_tracers_,
             bins = bins_,
             std = std_
@@ -98,7 +100,7 @@ class VelocityProfileScaledRadius(VelocityProfile):
         n_tracers_[n_tracers_==0] = 1
 
         return format_outputs.Namespace(
-            mids = mids_/self._radius[:, None],
+            radius = mids_/self._radius[:, None],
             profile = profile_/n_tracers_,
             bins = bins_
         )
@@ -130,27 +132,38 @@ class VelocityProfileScaledRadius(VelocityProfile):
         n_tracers_[n_tracers_==0]=1
 
         return format_outputs.Namespace(
-            mids = (mids_/self._radius[:, None])[0],
+            radius = (mids_/self._radius[:, None])[0],
             profile = profile_/n_tracers_,
             cov = cov
         )
     
     def velocity_dispersion(self, bins, range=[0,1]):
-
-        profile_, mids_, _, n_tracers_, _ = _velocity_profile(
-            counts=self._counts,
-            v_mean=self._v_mean,
-            bins_=bins,
-            r_v=self._radius,
-            range=range
+        # TERMINADO
+        bins_, range_, mids = void_stacking.scaled_radius_bins(
+            bins=bins,
+            range=range,
+            radius=self._radius
             )
-        n_  = n_tracers_
-        n_[n_==0] =1
 
-        disp = np.std((profile_), axis=0) #/ n_
-        # disp = _dispersion(vel_matrix=profile_, n_tracers_matrix=n_tracers_)
+        rho_vel, n_tracers = void_stacking.property_profile_based_on_dist(
+            dist=self._counts.dist,
+            prop=self._counts.rho_vel,
+            bins=bins_,
+            profile_type="scaled_radius"
+            )
+        
+        concat_rho_vel = void_stacking.concatenate_props(
+            properties_dict=rho_vel, n_bins=len(bins_[0])
+            )
+
+
+        disp = np.array([np.std(rho_v) for rho_v in concat_rho_vel])
+        disp = disp / disp[-1]
+
+
+
         return format_outputs.Namespace(
-            mids = (mids_/self._radius[:, None])[0],
+            radius = (mids / self._radius[:, None])[0],
             disp = disp,
         )
 
@@ -208,71 +221,75 @@ class VelocityProfileFixedScale(VelocityProfile):
             bins=bins_
         )
 
-    # def stacked_profile2(self, bins, range=None, n_batches=None):
-    #     if range is None:
-    #         range = _range(dist=self._counts.dist)
-
-    #     velocities, bins_ = _velocity_profile_fixed_scale(counts=self._counts, bins=bins, range=range)
-    #     sum_velocities_matrix = []
-    #     n_tracers_matrix = []
-    #     for key, value in velocities.items():
-    #         # value is a list of lists of velocity values
-    #         sum_velocities_matrix.append(list(map(np.sum, value)))
-    #         n_tracers_matrix.append(list(map(len, value)))
-    #     sum_velocities_matrix  = np.nan_to_num(np.array(sum_velocities_matrix), nan=0)
-    #     n_tracers_matrix = np.nan_to_num(np.array(n_tracers_matrix), nan=0)
-
-    #     profile = np.sum(sum_velocities_matrix, axis=0)
-    #     n_tracers = np.sum(n_tracers_matrix, axis=0)
-
-
-    #     return format_outputs.Namespace(
-    #         profile = profile / np.nan_to_num(n_tracers, nan=1),
-    #         mids = bins_
-    #     )
-
-
-
-
     def stacked_profile(self, bins, range=None, n_batches=None):
-
         if range is None:
             range = _range(dist=self._counts.dist)
 
-        dist = np.concatenate(self._counts.dist)
-        rho_vel = np.concatenate(self._counts.rho_vel)
+        velocities, bins_ = _velocity_profile_fixed_scale(counts=self._counts, bins=bins, range=range)
 
-        stacked_output = void_stacking.stack_voids_by_dist(
-            concatenated_dist=dist,
-            concatenated_property=rho_vel,
-            bins=bins,
-            range=range
-            )
+
+        sum_velocities_matrix = []
+        n_tracers_matrix = []
+        for key, value in velocities.items():
+            # value is a list of lists of velocity values
+            sum_velocities_matrix.append(list(map(np.sum, value)))
+            n_tracers_matrix.append(list(map(len, value)))
+
+        import ipdb;ipdb.set_trace()
+        sum_velocities_matrix  = np.nan_to_num(np.array(sum_velocities_matrix), nan=0)
+        n_tracers_matrix = np.nan_to_num(np.array(n_tracers_matrix), nan=0)
+
+        profile = np.sum(sum_velocities_matrix, axis=0)
+        n_tracers = np.sum(n_tracers_matrix, axis=0)
+
+
+        return format_outputs.Namespace(
+            profile = profile / np.nan_to_num(n_tracers, nan=1),
+            mids = bins_
+        )
+
+
+
+
+    # def stacked_profile(self, bins, range=None, n_batches=None):
+
+    #     if range is None:
+    #         range = _range(dist=self._counts.dist)
+
+    #     dist = np.concatenate(self._counts.dist)
+    #     rho_vel = np.concatenate(self._counts.rho_vel)
+
+    #     stacked_output = void_stacking.stack_voids_by_dist(
+    #         concatenated_dist=dist,
+    #         concatenated_property=rho_vel,
+    #         bins=bins,
+    #         range=range
+    #         )
         
-        bins_ = stacked_output.bins
-        mean_ = np.array(list(map(np.mean, stacked_output.properties)))
+    #     bins_ = stacked_output.bins
+    #     mean_ = np.array(list(map(np.mean, stacked_output.properties)))
 
 
-        if n_batches is not None:
-            cov = void_stacking.jackknife(
-                dist=self._counts.dist,
-                property=self._counts.velocity,
-                bins_=bins_,
-                n_batches=n_batches,
-                range=range,
-                estimator=np.mean
-            )
-            return format_outputs.Namespace(
-                mids = (bins_[1:]+bins_[:-1]) / 2,
-                profile = mean_,
-                cov = cov
-            )
-        else:
+    #     if n_batches is not None:
+    #         cov = void_stacking.jackknife(
+    #             dist=self._counts.dist,
+    #             property=self._counts.velocity,
+    #             bins_=bins_,
+    #             n_batches=n_batches,
+    #             range=range,
+    #             estimator=np.mean
+    #         )
+    #         return format_outputs.Namespace(
+    #             mids = (bins_[1:]+bins_[:-1]) / 2,
+    #             profile = mean_,
+    #             cov = cov
+    #         )
+    #     else:
 
-            return format_outputs.Namespace(
-                mids = (bins_[1:]+bins_[:-1]) / 2,
-                profile = mean_,
-            )
+    #         return format_outputs.Namespace(
+    #             mids = (bins_[1:]+bins_[:-1]) / 2,
+    #             profile = mean_,
+    #         )
         
     def velocity_dispersion(self, bins, range=None):
 
@@ -297,8 +314,8 @@ class VelocityProfileFixedScale(VelocityProfile):
 
 
         return format_outputs.Namespace(
-            mids = (bins_[1:]+bins_[:-1]) / 2,
-            sigma = std_,
+            radius = (bins_[1:]+bins_[:-1]) / 2,
+            disp = std_/std_[-1],
         )
 
 
@@ -309,23 +326,6 @@ def _range(dist):
 
 def _mids(bins):
     return (bins[1:]+bins[:-1]) / 2
-
-def _stacked_range(x:float, min_:float, max_:float):
-    if (x>=0) and (x<=1):
-        return [min_, min_ + (max_- min_)*x]
-    if x>1:
-        return [min_, max_ + (max_-min_)*x]
-
-
-
-
-def _dispersion(vel_matrix, n_tracers_matrix):
-    mean = np.sum(vel_matrix, axis=0) / np.sum(n_tracers_matrix, axis=0)
-    
-
-    std = np.sqrt(np.sum((vel_matrix - mean)**2, axis=0) / (np.sum(n_tracers_matrix, axis=0) -1))
-
-    return std
 
 def _radial_velocity(counts, v_mean):
     n_voids = len(counts.dist)
@@ -385,7 +385,6 @@ def _velocity_profile_fixed_scale(counts, bins, range):
         counter = counter + 1
 
     return velocities, bins_
-
 
 
 
