@@ -17,6 +17,8 @@
 # IMPORTS
 # =============================================================================
 
+import itertools
+
 import attr
 
 import numpy as np
@@ -28,7 +30,7 @@ from ..utils import statistics, format_outputs
 # FUNCTIONS
 # =============================================================================
 
-def interface(counts, box, radius, profile_type="fixed_scale"):
+def interface(counts, box, radius, profile_type):
     dist = counts.dist
     rho_mean = box.rho_med_
 
@@ -41,7 +43,12 @@ def interface(counts, box, radius, profile_type="fixed_scale"):
 
 @attr.define(repr=False)
 class DensityProfileFixedScale(density_profile_abc.VoidsDensityProfile):
-    def diff_profile(self, bins, range):
+
+    
+    def diff_profile(self, bins, range=None):
+
+        if range is None:
+            range = _range_fixed_scale(dist=self._dist)
 
         n_tracers_matrix = []
         for d_ in self._dist:
@@ -51,20 +58,76 @@ class DensityProfileFixedScale(density_profile_abc.VoidsDensityProfile):
         rho = np.array(n_tracers_matrix) / _volume_1d(bins=bins_)
 
         return format_outputs.Namespace(
-            radius = bins_,
-            rho=rho
+            radius=_mids(bins=bins_),
+            profile=rho / self._rho_mean - 1
         )
+    def cum_profile(self, bins, range):
+        if range is None:
+            range = _range_fixed_scale(dist=self._dist)
+
+        n_tracers_matrix = []
+        for d_ in self._dist:
+            n_tracers, bins_ = np.histogram(d_, bins=bins, range=range)
+            n_tracers_matrix.append(n_tracers)
+        
+        n_tracers_matrix = np.array(n_tracers_matrix)
+        profile = np.cumsum(n_tracers_matrix, axis=1) / _volume_1d(bins=bins_)
+        return format_outputs.Namespace(
+            radius=_mids(bins=bins_),
+            profile=profile / self._rho_mean - 1
+        )
+    def stacked_profile(self, bins, range, n_batches):
+        if range is None:
+            range = _range_fixed_scale(dist=self._dist)
+
+
+        n_tracers_matrix = []
+        for d_ in self._dist:
+            n_tracers, bins_ = np.histogram(d_, bins=bins, range=range)
+            n_tracers_matrix.append(n_tracers)
+
+        cov = self._stacked_profile_cov(
+            n_tracers_matrix=n_tracers_matrix,
+            volume_bin=_volume_1d(bins=bins_),
+            n_batches=n_batches
+            )
+
+        n_tracers_matrix = np.array(n_tracers_matrix)
+        n_tracers_per_bin = np.mean(n_tracers_matrix, axis=0)
+        rho = n_tracers_per_bin / _volume_1d(bins=bins_)
+
+        return format_outputs.Namespace(
+            radius=_mids(bins=bins_),
+            profile=rho / self._rho_mean - 1,
+            std=np.std(n_tracers_matrix/_volume_1d(bins=bins_) - 1, axis=0),
+            cov=cov
+        )
+    
+    def _stacked_profile_cov(self, *, n_tracers_matrix:list, volume_bin, n_batches):
+        splits = statistics.split_list(lst=n_tracers_matrix, n=n_batches)
+        rho = []
+        for i in np.arange(n_batches):
+            sum_ = np.mean(list(itertools.chain.from_iterable(splits[:i]+splits[i+1:])), axis=0)
+            rho.append((sum_ / volume_bin) - 1) # da lo mismo rho -1 que rho
+        
+        rho = np.array(rho)
+        rho_mean = np.mean(rho, axis=0)
+
+        rho_minus_rho_mean = rho - rho_mean
+
+        cov = [np.outer(rho_m_mean, rho_m_mean) for rho_m_mean in rho_minus_rho_mean]
+        cov = ((n_batches - 1) / n_batches) * np.sum(cov, axis=0)
+
+        return cov
+
+
+
 
 
 @attr.define(repr=False)
 class DensityProfileScaledRadius(density_profile_abc.VoidsDensityProfile):
     # TODO: Add plot accesor and repr
 
-    _radius = attr.field()
-
-    @property
-    def radius(self):
-        return self._radius
     
     def diff_profile(self, bins, range=None):
 
@@ -72,7 +135,7 @@ class DensityProfileScaledRadius(density_profile_abc.VoidsDensityProfile):
         rho, bins_ = _diff_profile(dist=self._dist, bins=bins, range=range)
         return format_outputs.Namespace(
             r_v=_mids(bins=bins_) / self.radius[:, None],
-            rho=_rho(rho=rho, rho_mean=self._rho_mean)
+            profile=_rho(rho=rho, rho_mean=self._rho_mean)
         )
 
     
@@ -82,7 +145,7 @@ class DensityProfileScaledRadius(density_profile_abc.VoidsDensityProfile):
         rho, bins_ = _cum_profile(dist=self._dist, bins=bins, range=range)
         return format_outputs.Namespace(
             r_v=_mids(bins=bins_) / self.radius[:, None],
-            rho=_rho(rho=rho, rho_mean=self._rho_mean)
+            profile=_rho(rho=rho, rho_mean=self._rho_mean)
         )
 
     
@@ -104,7 +167,7 @@ class DensityProfileScaledRadius(density_profile_abc.VoidsDensityProfile):
                 )
             return format_outputs.Namespace(
                 r_v=(_mids(bins=bins_) / radius[:, None])[0],
-                rho=np.average(_rho(rho=rho, rho_mean=self._rho_mean), axis=0),
+                profile=np.average(_rho(rho=rho, rho_mean=self._rho_mean), axis=0),
                 cov=cov
             )
         else:
@@ -115,7 +178,7 @@ class DensityProfileScaledRadius(density_profile_abc.VoidsDensityProfile):
                 )
             return format_outputs.Namespace(
                 r_v=(_mids(bins=bins_) / self.radius[:, None])[0],
-                rho=np.average(_rho(rho=rho, rho_mean=self._rho_mean), axis=0),
+                profile=np.average(_rho(rho=rho, rho_mean=self._rho_mean), axis=0),
                 cov=cov
             )
 
@@ -159,7 +222,9 @@ def _stacked_profile(*, dist:list, bins:int, range):
 
 
 
-
+def _range_fixed_scale(*,dist):
+    dist_ = np.concatenate(dist)
+    return [np.min(dist_), np.max(dist_)]
 
 
 def _histogram_1d(*, dist, bins, range):
