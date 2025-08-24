@@ -17,6 +17,8 @@
 # IMPORTS
 # =============================================================================
 
+import itertools
+
 from tqdm import tqdm
 
 import numpy as np
@@ -27,17 +29,6 @@ from ..utils import statistics, format_outputs
 # FUNCTIONS
 # =============================================================================
 
-
-def interface(dist:list, property:list, bins, range, n_batches):
-
-    concatenated_dist = np.concatenate(dist)
-    concatenated_property = np.concatenate(property)
-    bins_ = np.histogram(concatenated_dist, bins=bins, range=range)[1]
-
-    props_per_bin = stack_voids_by_dist(concatenated_dist=concatenated_dist, concatenated_property=concatenated_property, bins_=bins_)
-
-    cov = jackknife(dist=dist, property=property, bins_=bins_, n_batches=n_batches, estimator=np.mean)
-    return format_outputs.Namespace(property=props_per_bin, cov=cov)
 
 
 def stack_voids_by_dist(*, concatenated_dist, concatenated_property, bins, range):
@@ -130,3 +121,124 @@ def jackknife(*, dist, property, bins_:np.ndarray, n_batches:int, estimator, ran
 
     return cov
 
+# =============================================================================
+# SCALED RADIUS
+# =============================================================================
+
+def scaled_radius_bins(*, bins, range, radius):
+    if range is None:
+        range = []
+        for _ in radius:
+            range.append([0,1])
+    if len(range)==2:
+        range_ = []
+        for _ in radius:
+            range_.append([range[0], range[1]])
+    if len(range)==len(radius):
+        range_ = range
+    if isinstance(bins, int):
+        bins_ = []
+        for rad, ran in zip(radius, range_):
+            bins_.append(np.linspace(rad*ran[0], rad*ran[1], bins))
+    else:
+        bins_=bins
+
+
+    bins_ = np.array(bins_)
+    range = np.array(range)
+
+    mids = (bins_[:,1:] + bins_[:,:-1]) / 2
+    return bins_, range, mids
+
+
+def property_profile_based_on_dist(*, dist, prop, bins, profile_type):
+    """Returns, for each void, the values of some proerty [prop] for a tracer
+    within a bin, for all bins defined by distance.
+
+    Parameters
+    ----------
+        dist : list
+            List of float numbers that represent the distance from a tracer
+            to a defined void center.
+        prop : list
+            List of Any values that represent some property for a tracer
+            related to a void center.
+        bins : numpy.ndarray
+            Array of bin values.
+        profile_type : str ; {"scaled_radius", "fixed_scale"}
+            Type of the desired profile.
+    Returns
+    -------
+        properties : dict
+            Properties, with key values as int, where each key represents a 
+            single void. The values for each key, is a list, of n_bin lists
+            where each individual list has the properties for a tracer within
+            a bin.
+        n_tracers_matrix : numpy.ndarray, shape=(n_voids, n_binss)
+            Matrix with the number of tracers in each bin for each void.
+    """
+    # First we digitize based on input bins a and profile type:
+    if profile_type=="fixed_scale":
+        digi_idx = [np.digitize(d_, bins=bins) - 1 for d_ in dist]
+    if profile_type=="scaled_radius":
+        digi_idx = [np.digitize(d_, bins=b_) -1 for d_,b_ in zip(dist, bins)]
+
+    # Array of all the available indexes representing the bins
+    # We take out last index since digitize will place non belongin bins
+    # elements with last index
+    available_index = np.arange(len(bins[0]))[:-1]
+
+    # Properties: each key represents a single void:
+    # properties[i] = [void_i_values(bin1), void_i_values(bin2)]
+    # where void_i_values(binj) is a list of values of property for each tracer
+    properties = {}
+    n_tracers_matrix = []
+    counter = 0
+    for idx, p_ in zip(digi_idx, prop):
+
+
+        # Output the list of lists in props_:
+        props_ = _properties_single_void(
+            idx=idx, prop=p_, available_index=available_index
+            )
+        # Append this to properties dict:
+        properties[str(counter)] = props_
+
+        # Count the number of tracers in each bin and add that to
+        # n_tracers_matrix
+        n_tracers_matrix.append(list(map(len,props_)))
+
+
+        counter = counter + 1
+    return properties, np.array(n_tracers_matrix)
+
+
+def _properties_single_void(idx, available_index, prop):
+    """Returns a property of all tracers within single void.
+    
+    Parameters
+    ----------
+        idx : np.array
+            array of digitize indexes of all tracers within a void.
+        available_index : np.array
+            array of all the available indexes within a void.
+        prop : np.array
+            array of property values for tracers within voids.
+    """
+
+    properties = [prop[idx==i] for i in available_index]
+    return properties
+
+def concatenate_props(properties_dict, n_bins):
+    concatenated_values = []
+
+    for i in np.arange(n_bins)[:-1]:
+
+        concatenated_values.append(
+            list(
+                itertools.chain.from_iterable(
+                    d[i] for d in properties_dict.values()
+                    )
+                        )
+                            )
+    return concatenated_values
