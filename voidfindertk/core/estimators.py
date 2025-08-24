@@ -15,27 +15,21 @@
 # =============================================================================
 # IMPORTS
 # =============================================================================
-
-from types import SimpleNamespace
-
+from itertools import chain
 
 import attrs
 
 import numpy as np
 
-from .estimator_abc import Estimator
+from tqdm import tqdm
 
-
-import attrs
-
-import numpy as np
 
 from scipy.integrate import simpson
 from scipy.ndimage import gaussian_filter1d
 from scipy.special import legendre
 
-
-from voidfindertk.utils import format_outputs
+from .estimator_abc import Estimator
+from ..utils import format_outputs, statistics
 
 
 
@@ -177,7 +171,54 @@ class ClassicPeeblesDStacking(ClassicPeebles):
         return format_outputs.Namespace(xi=xi_, sigma_bins=sigma_bins_, pi_bins=pi_bins_)
     
 
-    def xi_s_multipoles(self, n, s_bins, mu_bins, s_range=[0,1]):
+    def _cov(self, n, s_bins, mu_bins, n_batches, s_range=[0,1]):
+
+        # mu_list and s_list are lists of mu,s values for each void.
+        # Split this lists based on n_batches
+        mu_split = statistics.split_list(lst=self._dd_mu_s.mu, n=n_batches)
+        s_split = statistics.split_list(lst=self._dd_mu_s.s, n=n_batches)
+
+        xi_s_values = []
+        for i in tqdm(np.arange(n_batches)):
+
+            mu_ = np.concatenate(list(chain.from_iterable(mu_split[:i] + mu_split[i+1:])))
+            s_ = np.concatenate(list(chain.from_iterable(s_split[:i] + s_split[i+1:])))
+            dd, mu_bins_, s_bins_ = np.histogram2d(
+                x=mu_, y=s_, bins=[mu_bins, s_bins], range=[[0,1], s_range]
+                )
+            
+            dr = _get_dr(
+                map_="mu_s",
+                factor=self._n_tracers_div_rho_med,
+                alpha_bins=mu_bins_,
+                beta_bins=s_bins_,
+                )
+
+
+            xi_ = dd / dr
+            xi_ = xi_ - 1
+            xi_s, _, _ = _xi_s_multipoles(
+                xi=xi_, s_bin=s_bins_, mu_bin=mu_bins_, n=n, dim=1
+                )
+            xi_s_values.append(xi_s)
+
+        xi_s_values = np.array(xi_s_values)
+        xi_s_mean = np.mean(xi_s_values, axis=0)
+
+        # shape = n_batches x n_bins
+        xi_s_minus_mean = xi_s_values - xi_s_mean
+
+        multipoles_matrix = []
+        for xs_mean in xi_s_minus_mean:
+            multipoles_matrix.append(np.outer(xs_mean, xs_mean))
+        
+        cov = ((n_batches - 1)/n_batches) * np.sum(multipoles_matrix, axis=0)
+
+        return cov
+
+
+
+    def xi_s_multipoles(self, n, s_bins, mu_bins, s_range=[0,1], n_batches=10):
         out = self.xi_mu_s(
             mu_bins=mu_bins, s_bins=s_bins, s_range=s_range
         )
@@ -185,9 +226,11 @@ class ClassicPeeblesDStacking(ClassicPeebles):
         integration_value, s_mids, integration_error = _xi_s_multipoles(
             xi=out.xi, s_bin=out.s_bins, mu_bin=out.mu_bins, n=n, dim=1
             )
+        cov = self._cov(n=n, s_bins=s_bins, mu_bins=mu_bins, n_batches=n_batches, s_range=s_range)
         return format_outputs.Namespace(
-            xi_s = integration_value,
-            s_mids = s_mids
+            s=s_mids,
+            xi_s=integration_value,
+            cov=cov
         )
 
 
@@ -468,3 +511,12 @@ def _perform_histogram2d_sigmapi(alpha, beta, alpha_bins, beta_bins, a_range, b_
         abins.append(abin)
         bbins.append(bbin)
     return hist2d, np.array(abins), np.array(bbins)
+
+
+
+
+
+
+
+
+
