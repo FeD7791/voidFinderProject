@@ -243,7 +243,7 @@ def simple_1d_jackknife(matrix, n_batches, estimator=np.mean):
 
     theta_i = np.array([estimator(split, axis=0) for split in splits])
 
-    theta_mean = estimator(theta_i, axis=0)
+    theta_mean = np.mean(theta_i, axis=0)
 
     coef = (n_batches - 1) / n_batches
 
