@@ -312,7 +312,7 @@ class VGCFEstimatorPlotter(accabc.AccessorABC):
             )
         )
 
-        xi_full = np.rot90(xi_full, k=1)
+        # xi_full = np.rot90(xi_full, k=1)
 
         # Build mids of histogram mids
         sigma_mids = 0.5 * (sigma_bin[:-1] + sigma_bin[1:])
@@ -361,6 +361,54 @@ class VoidsDensityProfilePlotter(accabc.AccessorABC):
         if scaledradius_pattern.search(self._vdensprof.__class__.__name__):
             return r"$R_{v}$"
 
+    def diff_profile(self, idx, bins, range, ax=None, **plot_kws):
+        ax = plt.gca() if ax is None else ax
+
+        out = self._vdensprof.diff_profile(bins=bins, range=range)
+        radius_ = out.radius*np.ones(len(out.profile)) if len(out.radius)==1 else out.radius
+
+        if isinstance(idx, int):
+            idx_ = [idx]
+        else:
+            if np.all(list(map(lambda x:isinstance(x, (int, np.int64)), idx))):
+                idx_ = np.arange(idx[0], idx[1], 1)
+            else:
+                raise ValueError("Wrong Index Values")
+
+        for id in idx_:
+            sns.lineplot(x=radius_[id], y=out.profile[id], ax=ax, **plot_kws)
+
+        ax.set_title("Density profile")
+        ax.set_xlabel(self._xaxis)
+        ax.set_ylabel(r"$\frac{\rho}{\overline{\rho}} - 1$")
+        ax.grid(True)
+
+        return ax
+    
+    def cum_profile(self, idx, bins, range, ax=None, **plot_kws):
+        ax = plt.gca() if ax is None else ax
+
+        out = self._vdensprof.cum_profile(bins=bins, range=range)
+        radius_ = out.radius*np.ones(len(out.profile)) if len(out.radius)==1 else out.radius
+
+        if isinstance(idx, int):
+            idx_ = [idx]
+        else:
+            if np.all(list(map(lambda x:isinstance(x, (int, np.int64)), idx))):
+                idx_ = np.arange(idx[0], idx[0], 1)
+            else:
+                raise ValueError("Wrong Index Values")
+
+        for id in idx_:
+            sns.lineplot(x=radius_[id], y=out.profile[id], ax=ax, **plot_kws)
+
+        ax.set_title("Density profile")
+        ax.set_xlabel(self._xaxis)
+        ax.set_ylabel(r"$\frac{\rho}{\overline{\rho}} - 1$")
+        ax.grid(True)
+
+        return ax
+
 
     def stacked_profile(self, bins, range, n_batches, ax=None, **plot_kws):
         ax = plt.gca() if ax is None else ax
@@ -392,7 +440,7 @@ class VoidsDensityProfilePlotter(accabc.AccessorABC):
 
         # Set x-axis labels
         ax.set_xlabel(self._xaxis)
-        ax.set_ylabel(r"$\frac{\rho}{\overline{\rho}}$")
+        ax.set_ylabel(r"$\frac{\rho}{\overline{\rho}} - 1$")
 
         ax.grid(True)
 
@@ -502,7 +550,7 @@ class VelocityProfilePlotter:
     def velocity_dispersion(self, bins, ax=None, **plot_kws):
         ax = plt.gca() if ax is None else ax
         out = self._v_vdensprof.velocity_dispersion(bins)
-        sns.lineplot(x=out.radius, y=out.disp, ax=ax, **plot_kws)
+        sns.lineplot(x=out.radius[:-1], y=out.disp[:-1], ax=ax, **plot_kws)
 
         ax.set_xlabel(self._xaxis)
         ax.set_ylabel(r"$\sigma_{\Vert} (r) / \sigma_{\Vert}$")
