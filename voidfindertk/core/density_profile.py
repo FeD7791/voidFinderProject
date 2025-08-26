@@ -61,6 +61,7 @@ class DensityProfileFixedScale(density_profile_abc.VoidsDensityProfile):
             radius=_mids(bins=bins_),
             profile=rho / self._rho_mean - 1
         )
+
     def cum_profile(self, bins, range):
         if range is None:
             range = _range_fixed_scale(dist=self._dist)
@@ -72,10 +73,12 @@ class DensityProfileFixedScale(density_profile_abc.VoidsDensityProfile):
         
         n_tracers_matrix = np.array(n_tracers_matrix)
         profile = np.cumsum(n_tracers_matrix, axis=1) / _volume_1d(bins=bins_)
+
         return format_outputs.Namespace(
             radius=_mids(bins=bins_),
             profile=profile / self._rho_mean - 1
         )
+
     def stacked_profile(self, bins, range, n_batches):
         if range is None:
             range = _range_fixed_scale(dist=self._dist)
@@ -102,7 +105,7 @@ class DensityProfileFixedScale(density_profile_abc.VoidsDensityProfile):
             std=np.std(n_tracers_matrix/_volume_1d(bins=bins_) - 1, axis=0),
             cov=cov
         )
-    
+
     def _stacked_profile_cov(self, *, n_tracers_matrix:list, volume_bin, n_batches):
         splits = statistics.split_list(lst=n_tracers_matrix, n=n_batches)
         rho = []
@@ -130,57 +133,70 @@ class DensityProfileScaledRadius(density_profile_abc.VoidsDensityProfile):
 
     
     def diff_profile(self, bins, range=None):
+        # Set the range
+        range_ = _range(range=range, radius=self._radius)
 
-        range = _range(range=range, radius=self._radius)
-        rho, bins_ = _diff_profile(dist=self._dist, bins=bins, range=range)
+        n_tracers_matrix, bins_ = _histogram_1d(
+            dist=self._dist,
+            bins=bins,
+            range=range_
+            )
+
+        volumes_per_bin = _volumes_from_bins(bins=bins_)
+
+        rho = n_tracers_matrix / volumes_per_bin
+
         return format_outputs.Namespace(
-            r_v=_mids(bins=bins_) / self.radius[:, None],
-            profile=_rho(rho=rho, rho_mean=self._rho_mean)
+            radius=_mids(bins=bins_) / self.radius[:, None],
+            profile=rho / self._rho_mean - 1
         )
 
     
     def cum_profile(self, bins, range=None):
+        # Set the range
+        range_ = _range(range=range, radius=self._radius)
 
-        range = _range(range=range, radius=self._radius)
-        rho, bins_ = _cum_profile(dist=self._dist, bins=bins, range=range)
+        n_tracers_matrix, bins_ = _histogram_1d(
+            dist=self._dist,
+            bins=bins,
+            range=range_
+            )
+
+        n_tracers_matrix = np.cumsum(n_tracers_matrix, axis=1)
+
+        volumes_per_bin = _volumes_from_bins(bins=bins_)
+
+        rho = n_tracers_matrix / volumes_per_bin
+
         return format_outputs.Namespace(
-            r_v=_mids(bins=bins_) / self.radius[:, None],
-            profile=_rho(rho=rho, rho_mean=self._rho_mean)
+            radius=_mids(bins=bins_) / self.radius[:, None],
+            profile=rho / self._rho_mean - 1
         )
 
     
-    def stacked_profile(self, bins, n_batches, range=None, idx=None):
-
-        range = _range(range=range, radius=self._radius)
-        rho, bins_ =_stacked_profile(dist=self._dist, bins=bins, range=range)
-
-
-
-        if idx is not None:
-            rho = rho[idx]
-            bins_ = bins_[idx]
-            radius = self._radius[idx]
-
-            cov = statistics.simple_1d_jackknife(
-                matrix=_rho(rho=rho, rho_mean=self._rho_mean),
-                n_batches=n_batches,
-                )
-            return format_outputs.Namespace(
-                r_v=(_mids(bins=bins_) / radius[:, None])[0],
-                profile=np.average(_rho(rho=rho, rho_mean=self._rho_mean), axis=0),
-                cov=cov
+    def stacked_profile(self, bins, n_batches, range=None):
+        # Set the range
+        range_ = _range(range=range, radius=self._radius)
+        
+        n_tracers_matrix, bins_ = _histogram_1d(
+            dist=self._dist,
+            bins=bins,
+            range=range_
             )
-        else:
 
-            cov = statistics.simple_1d_jackknife(
-                matrix=_rho(rho=rho, rho_mean=self._rho_mean),
-                n_batches=n_batches,
-                )
-            return format_outputs.Namespace(
-                r_v=(_mids(bins=bins_) / self.radius[:, None])[0],
-                profile=np.average(_rho(rho=rho, rho_mean=self._rho_mean), axis=0),
-                cov=cov
+        volumes_per_bin = _volumes_from_bins(bins=bins_)
+
+        rho = n_tracers_matrix / volumes_per_bin
+        return format_outputs.Namespace(
+            radius=(_mids(bins=bins_) / self.radius[:, None])[0],
+            profile=np.average(rho / self._rho_mean - 1, axis=0),
+            std=np.std(rho, axis=0),
+            cov=statistics.simple_1d_jackknife(
+                matrix=rho, n_batches=n_batches, estimator=np.mean)
             )
+
+
+
 
 
 
