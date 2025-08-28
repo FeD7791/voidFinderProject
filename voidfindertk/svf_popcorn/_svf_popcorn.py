@@ -372,4 +372,4 @@ class SVFPopCorn(VoidFinderABC):
         tracers_in_voids, centers, extra = self.build_voids(
             model_find_parameters=dict(params)
         )
-        return tracers_in_voids, centers, extra
+        return tracers_in_voids, centers, extra, params["box"]
