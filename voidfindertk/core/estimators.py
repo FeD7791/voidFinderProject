@@ -41,8 +41,8 @@ from ..utils import format_outputs, statistics
 def select_estimator(value):
     if value=="classic":
         return ClassicPeebles
-    if value=="classic_nr":
-        return ClassicPeeblesNoRandoms
+    # if value=="classic_nr":
+    #     return ClassicPeeblesNoRandoms
 
 
 @attrs.define
@@ -124,7 +124,7 @@ class ClassicPeebles(Estimator):
 
 
 @attrs.define
-class ClassicPeeblesDStacking(ClassicPeebles):
+class PeeblesHauserFixedScale(ClassicPeebles):
     _n_tracers_div_rho_med = attrs.field()
 
     @property
@@ -243,7 +243,7 @@ class ClassicPeeblesDStacking(ClassicPeebles):
 
 
 @attrs.define
-class ClassicPeeblesNoRandoms(ClassicPeebles):
+class PeeblesHauserScaledRadius(ClassicPeebles):
 
     _dr_factor = attrs.field()
     _radius = attrs.field()
@@ -282,7 +282,8 @@ class ClassicPeeblesNoRandoms(ClassicPeebles):
         xi_ = np.sum(xi_, axis=0)
         xi_ = xi_ - 1
 
-        return format_outputs.Namespace(xi=xi_, mu_bins=mubin, s_bins=sbin)
+        return format_outputs.Namespace(
+            xi=xi_, mu_bins=mubin, s_bins=sbin)
 
 
     def xi_sigma_pi(self, sigma_bins, pi_bins, sigma_range=[0,1], pi_range=[0,1]):
