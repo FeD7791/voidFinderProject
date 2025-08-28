@@ -17,6 +17,8 @@
 # IMPORTS
 # =============================================================================
 
+import re
+
 
 import numpy as np
 
@@ -30,7 +32,6 @@ from ..utils import format_outputs
 def  interface(method):
     if method == "density":
         return _density_classification
-    
 
 
 def _mean_rho(*, rho):
@@ -60,7 +61,6 @@ def _density_classification(*, density_profile, n_bins, range, method=_mean_rho)
         
     """
     out = density_profile.diff_profile(bins=n_bins, range=range)
-
     # Returns possitive indexes of rho values bigget than 0
     classification = _density_class(rho=out.profile, method=method)
     return format_outputs.Namespace(
