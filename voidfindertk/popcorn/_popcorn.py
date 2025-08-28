@@ -234,7 +234,7 @@ class PopCorn(SVFPopCorn): # TODO : Change names
 
         return voids
 
-    def _recover_files(self):
+    def _recover_files(self, **params):
 
         # Get popvoids
         voids, spheres = _pc_postprocessing.get_properties(
@@ -256,4 +256,4 @@ class PopCorn(SVFPopCorn): # TODO : Change names
         }
         popcorn_centers = np.array(class0_spheres[["x", "y", "z"]])
 
-        return tracers, popcorn_centers, extra
+        return tracers, popcorn_centers, extra, params["box"]
