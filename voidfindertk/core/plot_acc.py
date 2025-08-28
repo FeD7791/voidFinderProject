@@ -26,7 +26,9 @@ import numpy as np
 
 import seaborn as sns
 
-from ..utils import accabc, periodicity, plot_utils
+import scipy
+
+from ..utils import accabc, periodicity, coordinates, plot_utils
 
 
 class BoxPlotter(accabc.AccessorABC):
@@ -244,21 +246,45 @@ class VGCFEstimatorPlotter(accabc.AccessorABC):
     _vgcf: object
     _default_kind = "vgcf"
 
-    def xi_mu_s(self, s_bins=20, mu_bins=10, s_range=[0,1], ax=None):
-        output =  self._vgcf.xi_mu_s(mu_bins=mu_bins, s_bins=s_bins, s_range=s_range)
-        # Set varables
 
+    def xi_mu_s(self, s_bins=20, mu_bins=10, levels=20, s_range=[0,1], ax=None):
+
+        fixedscale_pattern = re.compile(r"FixedScale", re.IGNORECASE)
+        scaledradius_pattern = re.compile(r"ScaledRadius", re.IGNORECASE)
+
+        output =  self._vgcf.xi_mu_s(mu_bins=mu_bins, s_bins=s_bins, s_range=s_range)
+
+        if fixedscale_pattern.search(self._vgcf.__class__.__name__):
+            mu_mids = coordinates.mids_1d(bins=output.mu_bins)
+            s_mids = coordinates.mids_1d(bins=output.s_bins)
+        if scaledradius_pattern.search(self._vgcf.__class__.__name__):
+            mu_mids = coordinates.mids_1d(bins=output.mu_bins/self._vgcf._radius)
+            s_mids = coordinates.mids_1d(bins=output.s_bins/self._vgcf._radius)
+
+
+        # Set varables
         xi = output.xi
 
-
-        # Build Mesh
-        x, y = np.meshgrid(output.mu_bins, output.s_bins)
-
-        # Plot begginig
         ax = plt.gca() if ax is None else ax
-        mesh = ax.pcolormesh(x, y, xi.T, cmap="RdBu_r", shading="auto")
 
-        plt.colorbar(mesh, label=r"$\xi(s, \mu)$")
+
+        X, Y = np.meshgrid(
+            mu_mids,
+            s_mids
+        )
+
+        # Gaussian smothing
+        xi_smoth = scipy.ndimage.gaussian_filter(xi, sigma=1.5)
+        Z = xi_smoth.T
+
+        cf = ax.contourf(X, Y, Z, levels=levels, cmap="RdBu_r")
+
+        cs = ax.contour(X, Y, Z, levels=levels, colors="black", linestyles="--")
+
+        ax.clabel(cs, inline=True, fontsize=8, colors="black")
+        ax.figure.colorbar(cf, ax=ax, label=r"$\xi(\mu, \s)$")
+
+
         ax.set_xlabel(r"$\mu$")
         ax.set_ylabel(r"$s$")
         ax.set_title(r"2D Correlation Function $\xi(s, \mu)$ ")
@@ -279,15 +305,24 @@ class VGCFEstimatorPlotter(accabc.AccessorABC):
         ax.set_xlabel(r"$s$")
         ax.set_ylabel(r"$\xi(s)$")
         ax.set_title(rf"1D Correlation Function $\xi(s)$ for $n={n}$")
-        ax.grid(True)
         return ax
 
-    def xi_sigma_pi(self, sigma_bins=20, pi_bins=20, sigma_range=[0,1], pi_range=[0,1] ,ax=None):
+    def xi_sigma_pi(self, sigma_bins=20, pi_bins=20, sigma_range=[0,1], pi_range=[0,1], levels=10 ,ax=None):
 
-        stats =  self._vgcf.xi_sigma_pi(sigma_bins=sigma_bins, pi_bins=pi_bins, sigma_range=sigma_range, pi_range=pi_range)
-        # Set dummy variable that represent xi(sigma,pi) matrix.
-        sigma_bin = stats.sigma_bins
-        pi_bin = stats.pi_bins
+        
+
+        output =  self._vgcf.xi_sigma_pi(sigma_bins=sigma_bins, pi_bins=pi_bins, sigma_range=sigma_range, pi_range=pi_range)
+
+        fixedscale_pattern = re.compile(r"FixedScale", re.IGNORECASE)
+        scaledradius_pattern = re.compile(r"ScaledRadius", re.IGNORECASE)
+
+        if fixedscale_pattern.search(self._vgcf.__class__.__name__):
+            sigma_mids = coordinates.mids_1d(bins=output.sigma_bins)
+            pi_mids = coordinates.mids_1d(bins=output.pi_bins)
+        if scaledradius_pattern.search(self._vgcf.__class__.__name__):
+            sigma_mids = coordinates.mids_1d(bins=output.sigma_bins/self._vgcf._radius)
+            pi_mids = coordinates.mids_1d(bins=output.pi_bins/self._vgcf._radius)
+
 
 
         # Concatenate mirrored sides of the plot
@@ -301,42 +336,42 @@ class VGCFEstimatorPlotter(accabc.AccessorABC):
                         (
                             # mirroring 1/4 from IV quadrant to I quadrant
                             # This is mirroring along the x axis
-                            np.flip(stats.xi, axis=0),
+                            np.flip(output.xi, axis=0),
                             # Original 1/4 in the IV quadrant
-                            stats.xi,
+                            output.xi,
                         )
                     ),
                     axis=1,
                 ),
-                np.vstack((np.flip(stats.xi, axis=0), stats.xi)),
+                np.vstack((np.flip(output.xi, axis=0), output.xi)),
             )
         )
 
-        # xi_full = np.rot90(xi_full, k=1)
+        X, Y = np.meshgrid(
+            np.concatenate((-sigma_mids[::-1], sigma_mids)),
+            np.concatenate((-pi_mids[::-1], pi_mids))
+        )
 
-        # Build mids of histogram mids
-        sigma_mids = 0.5 * (sigma_bin[:-1] + sigma_bin[1:])
-        pi_mids = 0.5 * (pi_bin[:-1] + pi_bin[1:])
 
-        # sigma_mids[::-1] : Sort by index: 0,1,2,..,n etc to n,...,2,1,0
-        sigma_full = np.concatenate([-sigma_mids[::-1], sigma_mids])
-        pi_full = np.concatenate([-pi_mids[::-1], pi_mids])
+        # Gaussian smothing
+        xi_smoth = scipy.ndimage.gaussian_filter(xi_full, sigma=1.5)
+        Z = xi_smoth.T
 
-        sigma_edges = centers_to_edges(sigma_full)
-        pi_edges    = centers_to_edges(pi_full)
-
-        # # Mesh for plotting
-        # x, y = np.meshgrid(sigma_full, pi_full)
-        # Plot Begginig
         ax = plt.gca() if ax is None else ax
-        mesh = ax.pcolormesh(sigma_edges, pi_edges, xi_full.T, cmap="RdBu_r", shading="auto")
-        plt.colorbar(mesh, label=r"$\xi(\pi, \sigma)$")
+
+        cf = ax.contourf(X, Y, Z, levels=levels, cmap="RdBu_r")
+
+        cs = ax.contour(X, Y, Z, levels=levels, colors="black", linestyles="--")
+
+        ax.clabel(cs, inline=True, fontsize=8, colors="black")
+
+        ax.figure.colorbar(cf, ax=ax, label=r"$\xi(\sigma, \pi)$")
+
         ax.set_xlabel(r"$\sigma$")
         ax.set_ylabel(r"$\pi$")
         ax.set_title(
             r"2D Correlation Function $\xi(\pi, \sigma)$ (Full Quadrants)"
         )
-        ax.grid(True)
         return ax
 
 def centers_to_edges(centers):
