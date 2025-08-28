@@ -141,9 +141,19 @@ class SigmaPi(mapping_abc.Mapping):
     def __repr__(self):
         return "<SigmaPi>"
 
+def mids_1d(*, bins:np.ndarray):
+    if len(bins.shape) == 2:
+        bins_ = bins[0]
+        return (bins_[1:] + bins_[:-1]) / 2
+    if len(bins.shape) == 1:
+        return (bins[1:] + bins[:-1]) / 2
 
 
-
+def mids(*, bins:np.ndarray):
+    if len(bins.shape) == 2:
+        return (bins[:, 1:] + bins[:, :-1]) / 2
+    if len(bins.shape) == 1:
+        return (bins[1:] + bins[:-1]) / 2
 
 
 
