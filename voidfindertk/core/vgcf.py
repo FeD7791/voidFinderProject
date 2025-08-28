@@ -38,7 +38,7 @@ def interface(counts, radius, box, profile_type):
     factor = len(xyz) * box.rho_med_
 
     if profile_type=="fixed_scale":
-        estimator = estimators.ClassicPeeblesDStacking(
+        estimator = estimators.PeeblesHauserFixedScale(
             dd_mu_s = mus,
             dd_sigma_pi = sigmapi,
             n_tracers_div_rho_med = factor,
@@ -50,7 +50,7 @@ def interface(counts, radius, box, profile_type):
             rr_sigma_pi=None,
         )
     if profile_type=="scaled_radius":
-        estimator = estimators.ClassicPeeblesNoRandoms(
+        estimator = estimators.PeeblesHauserScaledRadius(
         dd_mu_s = mus,
         dd_sigma_pi = sigmapi,
         dr_factor = factor,
