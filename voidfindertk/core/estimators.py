@@ -374,27 +374,6 @@ def _get_dr(map_, factor, alpha_bins, beta_bins):
 
     return factor * dr
 
-def _simpson_integration(x, y):
-
-    # Integration
-    area_simpson = simpson(
-        y=y, x=x
-    )  # Better for smooth data with even spacing
-
-    # Error
-    # x = bin centers or edges, y = histogram values
-    h = np.mean(np.diff(x))
-    # Smooth y to reduce noise before differentiating
-    y_smooth = gaussian_filter1d(y, sigma=1.0)
-    f4 = np.gradient(
-        np.gradient(np.gradient(np.gradient(y_smooth, x), x), x), x
-    )
-    f4_max = np.max(np.abs(f4))
-
-    # Simpson's rule error estimate
-    error_simpson = (x[-1] - x[0]) * h**4 * f4_max / 180
-    return area_simpson, error_simpson
-
 
 def _xi_s_multipoles(xi, mu_bin, s_bin, n, dim):
 
@@ -402,38 +381,30 @@ def _xi_s_multipoles(xi, mu_bin, s_bin, n, dim):
     if dim==2:
         mu_mids = 0.5 * (mu_bin[:, 1:] + mu_bin[:,:-1])
         mu_mids = mu_mids[0]
+
+        dmu = (mu_bin[:, 1:] - mu_bin[:, :-1])[0]
+
+        s_mids = 0.5 * (s_bin[:, 1:] + s_bin[:, :-1])
+        s_mids = s_mids[0]
     if dim==1:
         mu_mids = 0.5 * (mu_bin[1:] + mu_bin[:-1])
+        dmu = mu_bin[1:] - mu_bin[:-1]
+        s_mids = 0.5 * (s_bin[1:] + s_bin[:-1])
 
 
 
     # Set legendre polinomial of n degree
     pol = legendre(n)
 
-    # Elaborate weihgts for the sum
-    # weights = (2 * n + 1) * pol(mu_mids) * dmus
-    weights = (2 * n + 1) * pol(mu_mids)
+    xi_l_s = xi * (dmu * pol(mu_mids))[:, None]
 
-    # Perform integration
-    # mpols = np.sum((xi.T*weights).T, axis=0)
+    xi_l_s = (2*n+1) * np.sum(xi_l_s, axis=0)
 
-    mpols = xi * weights[:, None]
+    integration_error = None
 
-    # Now perform integration on each row:
-    integration_full_out = np.array(
-        [_simpson_integration(x=mu_mids, y=y) for y in mpols.T]
-    )
+    return xi_l_s, s_mids, integration_error
 
-    integration_value = integration_full_out.T[0]
-    integration_error = integration_full_out.T[1]
 
-    # Calculate mids of s coordinates
-    if dim==2:
-        s_mids = 0.5 * (s_bin[:, 1:] + s_bin[:, :-1])
-        s_mids = s_mids[0]
-    if dim==1:
-        s_mids = 0.5 * (s_bin[1:] + s_bin[:-1])
-    return integration_value, s_mids, integration_error
 
 def _perform_histogram2d(alpha, beta, alpha_bins, beta_bins, a_range, b_range, rad):
     # each xy_alpha_beta_counts has a list of (N,2) arrays (alpha, beta):
