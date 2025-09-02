@@ -54,7 +54,7 @@ class DensityProfileFixedScale(density_profile_abc.VoidsDensityProfile):
         for d_ in self._dist:
             n_tracers, bins_ = np.histogram(d_, bins=bins, range=range)
             n_tracers_matrix.append(n_tracers)
-        
+
         rho = np.array(n_tracers_matrix) / _volume_1d(bins=bins_)
 
         return format_outputs.Namespace(
