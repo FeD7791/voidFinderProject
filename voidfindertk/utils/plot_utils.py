@@ -135,3 +135,15 @@ def build_full_quadrants_shape_for_countour(matrix, n_dots):
     X_full, Y_full = np.meshgrid(x, y)  # noqa: N806
 
     return X_full, Y_full, Z_full  # noqa: N806
+
+
+def idx(idx):
+    """Manages index for multiplots (diff profiles)."""
+    if isinstance(idx, int):
+            idx_ = [idx]
+    else:
+        if np.all(list(map(lambda x:isinstance(x, (int, np.int64)), idx))):
+            idx_ = np.arange(idx[0], idx[0], 1)
+        else:
+            raise ValueError("Wrong Index Values")
+    return idx_
