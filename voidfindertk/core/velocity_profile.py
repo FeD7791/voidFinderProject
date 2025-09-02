@@ -76,7 +76,7 @@ class VelocityProfileScaledRadius(VelocityProfile):
         n_tracers_[n_tracers_ == 0 ] = 1 # Avoid dividing by 0
 
         return format_outputs.Namespace(
-            radius = mids_/self._radius[:, None],
+            radius = mids_/self._radius[:, None][0],
             profile = profile_/n_tracers_,
             bins = bins_,
             std = std_
@@ -227,7 +227,6 @@ class VelocityProfileFixedScale(VelocityProfile):
 
         velocities, bins_ = _velocity_profile_fixed_scale(counts=self._counts, bins=bins, range=range)
 
-
         sum_velocities_matrix = []
         n_tracers_matrix = []
         for key, value in velocities.items():
@@ -235,18 +234,60 @@ class VelocityProfileFixedScale(VelocityProfile):
             sum_velocities_matrix.append(list(map(np.sum, value)))
             n_tracers_matrix.append(list(map(len, value)))
 
-        import ipdb;ipdb.set_trace()
         sum_velocities_matrix  = np.nan_to_num(np.array(sum_velocities_matrix), nan=0)
         n_tracers_matrix = np.nan_to_num(np.array(n_tracers_matrix), nan=0)
 
         profile = np.sum(sum_velocities_matrix, axis=0)
         n_tracers = np.sum(n_tracers_matrix, axis=0)
 
-
         return format_outputs.Namespace(
-            profile = profile / np.nan_to_num(n_tracers, nan=1),
-            mids = bins_
+            profile = profile / np.where(n_tracers==0, 1, n_tracers),
+            radius = (bins_[1:] + bins_[:-1])/2,
+            bins = bins_,
+            cov = self._stacked_profile_cov(bins=bins, range=range, n_batches=n_batches)
         )
+    
+    def _stacked_profile_cov(self, bins, range, n_batches):
+        if range is None:
+            range = _range(dist=self._counts.dist)
+
+        velocities, bins_ = _velocity_profile_fixed_scale(counts=self._counts, bins=bins, range=range)
+        # Split radial velocities in batches of lists
+        splits = statistics.split_list(lst=list(velocities.values()), n=n_batches)
+        
+        jackknife_sum_velocities = []
+
+        for i in np.arange(n_batches):
+            sum_ = []
+            n_ = []
+            # Merge sublists into a single list, so i have back a single list
+            # with n_total_voids - n_voids_in_bacth[i]
+            vel_ = list(itertools.chain.from_iterable(splits[:i] + splits[i+1:]))
+            
+            # Here we repeat the calculation for the stacked profile, we build
+            # a matrix of summed values and another of n_tracers counts.
+            # sum axis=0 each of them to have all velocities and tracers per bin.
+            for v_ in vel_:
+                sum_.append(list(map(np.sum, v_)))
+                n_.append(list(map(len, v_)))
+            # For each batch, return an array of shape (n_bins,) where each bin
+            # contains the mean velocity of all voids inside that bin
+            
+            # sum_ and n_ are matrices of n_voids - n_voids[i] x n_bins
+            sum_ = np.sum(sum_, axis=0)
+            n_ = np.sum(n_, axis=0)
+            jackknife_sum_velocities.append(np.nan_to_num(sum_, nan=0)/np.where(n_==0, 1, n_))
+
+        # We compute the mean value obtained from removing a single batch.
+        mean_velocities = np.mean(jackknife_sum_velocities, axis=0)
+
+        # Then we compute the deviation from the mean:
+        vel_jack = np.array(jackknife_sum_velocities) - mean_velocities
+
+        cov = [np.outer(vel_, vel_) for vel_ in vel_jack]
+        cov = ((n_batches - 1) / n_batches) * np.sum(cov, axis=0)
+    
+        return cov
 
 
 
@@ -367,23 +408,53 @@ def _velocity_profile(counts, bins_, r_v, range):
     return np.nan_to_num(profile_sum, nan=0), mids, bins, n_tracers, std
 
 def _velocity_profile_fixed_scale(counts, bins, range):
+    """Calculates the velocity profile for the fixed scale case.
+
+    Parameters
+    ----------
+        counts : SimpleNameSpace obj
+            Object with counts information, namely: idx, dist, rho_vel
+        bins : int or numpy.ndarray, shape=(n_bins,)
+            Bins used to calculate the profiles.
+        range : list, tuple of 2 elements.
+            Radial range used to compute the profile.
+
+    Returns
+    -------
+        velocities : dict
+            A dict where each key is a str(n) where n is an integer. Each n
+            symbolyzes a particular void, and the values asociated with it are
+            a list of array values of radial velocities of tracers in each bin,
+            so the list has len(..) equal to the number of bins.
+    """
+
+    # Get the dist and rho_vel attributes, which are lists of lists of this attributes
+    # for each each tracer within a void and for each void.
     dist = counts.dist
     rho_vel = counts.rho_vel
 
-    # Get bins
+    # Get bins, considering dist as distances of tracers of all merged voids.
+    # This just means that the resulting bins are in a fixed scale
     bins_ = np.histogram(np.concatenate(dist), bins=bins, range=range)[1]
 
-    # Digitize
+    # For each void, group the distances of tracers based on bins and get the
+    # asociated distance.
     digi_idx = [np.digitize(d_, bins=bins_) - 1 for d_ in dist]
 
     available_index = np.arange(len(bins_))[:-1]
 
     velocities = {}
     counter = 0
+    # The aim of this loop is to get all the radial velocities (in rho_vel) whose
+    # distance dist, is asociated with some defined bin. Meaning: we get the
+    # radial velocities per void, that are asociated to some defined bin.
     for idx, rho_v in zip(digi_idx, rho_vel):
         velocities[str(counter)] = _get_velocities_single_void(idx=idx, rho_vel=rho_v, available_index=available_index)
         counter = counter + 1
 
+    # As a result we will get a dict, where each key is an str int making ref to
+    # a void. Each element of a key is a list of velocity values for each bin and
+    # for each void.
     return velocities, bins_
 
 
@@ -399,6 +470,11 @@ def _get_velocities_single_void(idx, available_index, rho_vel):
             array of all the available indexes within a void.
         rho_vel : np.array
             array of radial velocity values for tracers within voids.
+    Returns
+    -------
+        velocities : list.
+            List of arrays of radial velocity values for each bin. So the lenght
+            of the list it is equal to the number of radial bins.
     """
 
     velocities = [rho_vel[idx==i] for i in available_index]
