@@ -282,7 +282,7 @@ class VGCFEstimatorPlotter(accabc.AccessorABC):
         cs = ax.contour(X, Y, Z, levels=levels, colors="black", linestyles="--")
 
         ax.clabel(cs, inline=True, fontsize=8, colors="black")
-        ax.figure.colorbar(cf, ax=ax, label=r"$\xi(\mu, \s)$")
+        ax.figure.colorbar(cf, ax=ax, label=r"$\xi(\mu, s)$")
 
 
         ax.set_xlabel(r"$\mu$")
@@ -305,6 +305,7 @@ class VGCFEstimatorPlotter(accabc.AccessorABC):
         ax.set_xlabel(r"$s$")
         ax.set_ylabel(r"$\xi(s)$")
         ax.set_title(rf"1D Correlation Function $\xi(s)$ for $n={n}$")
+        ax.grid(True)
         return ax
 
     def xi_sigma_pi(self, sigma_bins=20, pi_bins=20, sigma_range=[0,1], pi_range=[0,1], levels=10 ,ax=None):
@@ -402,13 +403,7 @@ class VoidsDensityProfilePlotter(accabc.AccessorABC):
         out = self._vdensprof.diff_profile(bins=bins, range=range)
         radius_ = out.radius*np.ones(len(out.profile)) if len(out.radius)==1 else out.radius
 
-        if isinstance(idx, int):
-            idx_ = [idx]
-        else:
-            if np.all(list(map(lambda x:isinstance(x, (int, np.int64)), idx))):
-                idx_ = np.arange(idx[0], idx[1], 1)
-            else:
-                raise ValueError("Wrong Index Values")
+        idx_ = plot_utils.idx(idx=idx)
 
         for id in idx_:
             sns.lineplot(x=radius_[id], y=out.profile[id], ax=ax, **plot_kws)
@@ -426,13 +421,7 @@ class VoidsDensityProfilePlotter(accabc.AccessorABC):
         out = self._vdensprof.cum_profile(bins=bins, range=range)
         radius_ = out.radius*np.ones(len(out.profile)) if len(out.radius)==1 else out.radius
 
-        if isinstance(idx, int):
-            idx_ = [idx]
-        else:
-            if np.all(list(map(lambda x:isinstance(x, (int, np.int64)), idx))):
-                idx_ = np.arange(idx[0], idx[0], 1)
-            else:
-                raise ValueError("Wrong Index Values")
+        idx_ = plot_utils.idx(idx=idx)
 
         for id in idx_:
             sns.lineplot(x=radius_[id], y=out.profile[id], ax=ax, **plot_kws)
@@ -480,6 +469,7 @@ class VoidsDensityProfilePlotter(accabc.AccessorABC):
         ax.grid(True)
 
         return ax
+    
 
 
 @attr.define(auto_attribs=True, slots=False)
@@ -497,94 +487,33 @@ class VelocityProfilePlotter:
         if scaledradius_pattern.search(self._v_vdensprof.__class__.__name__):
             return r"$R_{v}$"
 
-    def differential_profile(
-        self, bins, n_profiles=5, n_batches=5, ax=None, **plot_kws
-    ):
+    def differential_profile(self, bins, idx, range=None, ax=None, **plot_kws):
+        ax = plt.gca() if ax is None else ax
+        out = self._v_vdensprof.velocity_dispersion(bins=bins, range=range)
+        idx_ = plot_utils.idx(idx=idx)
 
-        if ax is None:
-            fig, ax = plt.subplots(1, 2, figsize=(12, 5))
+        for id in idx_:
+            sns.lineplot(x=out.radius[id], y=out.profile[id], ax=ax, **plot_kws)
 
-        profile1, error1, mids = self._v_vdensprof.differential_profile(
-            bins=bins
-        )
-        profile2, error2, mids = self._v_vdensprof.stacked_profile(
-            bins=bins, n_batches=n_batches
-            )
+        ax.set_title("Velocity profile")
+        ax.set_xlabel(self._xaxis)
+        ax.set_ylabel(r"$\sigma_{\Vert} (r) / \sigma_{\Vert}$")
+        ax.grid(True)
 
-        # Stacked Profile
-        sns.lineplot(x=mids, y=profile2, ax=ax[0], **plot_kws)
-        ax[0].errorbar(
-            x=mids,
-            y=profile2,
-            # yerr=np.diag(error2), **plot_kws)
-            yerr=np.sqrt(np.diag(error2)),
-            **plot_kws,
-        )
-
-        # Differential Profile , plot n_profiles
-        for i in np.arange(0, n_profiles, 1):
-            sns.lineplot(x=mids, y=profile1[i], ax=ax[1], **plot_kws)
-
-        ax[0].set_xlabel(r"$r_{v}$")
-        ax[0].set_ylabel(r"$v(r)$")
-        ax[1].set_xlabel(r"$r_{v}$")
-        ax[1].set_ylabel(r"$v(r)$")
-
-        ax[0].grid(True)
-        ax[1].grid(True)
-
-        ax[0].set_title("Differential Profile")
-        ax[1].set_title(f"Number of profiles n={n_profiles}")
-
-        plt.legend()
-        return ax
-
-    def cummulative_profile(
-        self, bins, n_profiles=5, n_batches=2, ax=None, **plot_kws
-    ):
-
-        if ax is None:
-            fig, ax = plt.subplots(1, 2, figsize=(12, 5))
-
-        profile1, error1, mids = self._v_vdensprof.cummulative_profile(
-            bins=bins
-        )
-        
-        profile2, error2, mids = self._v_vdensprof.stacked_profile(
-            bins=bins, n_batches=n_batches, kind="cum"
-            )
-
-        # Stacked Profile
-        sns.lineplot(x=mids, y=profile2, ax=ax[0], **plot_kws)
-        ax[0].errorbar(
-            x=mids,
-            y=profile2,
-            # yerr=np.diag(error2), **plot_kws)
-            yerr=np.sqrt(np.diag(error2)),
-            **plot_kws,
-        )
-
-        # Differential Profile , plot n_profiles
-        for i in np.arange(0, n_profiles, 1):
-            sns.lineplot(x=mids, y=profile1[i], ax=ax[1], **plot_kws)
-
-        ax[0].set_xlabel(r"$r_{v}$")
-        ax[0].set_ylabel(r"$v(r)$")
-        ax[1].set_xlabel(r"$r_{v}$")
-        ax[1].set_ylabel(r"$v(r)$")
-
-        ax[0].grid(True)
-        ax[1].grid(True)
-
-        ax[0].set_title("Cummulative Profile")
-        ax[1].set_title(f"Number of profiles n={n_profiles}")
-
-        plt.legend()
         return ax
     
-    def velocity_dispersion(self, bins, ax=None, **plot_kws):
+    def stacked_profile(self, bins, range=None, n_batches=None, ax=None, **plot_kws):
+        out = self._v_vdensprof.stacked_profile(bins=bins, range=range, n_batches=n_batches)
         ax = plt.gca() if ax is None else ax
-        out = self._v_vdensprof.velocity_dispersion(bins)
+        sns.lineplot(x=out.radius, y=out.profile, ax=ax, **plot_kws)
+        ax.set_title("Velocity profile")
+        ax.set_xlabel(self._xaxis)
+        ax.set_ylabel(r"$\sigma_{\Vert} (r) / \sigma_{\Vert}$")
+        ax.grid(True)
+    
+    def velocity_dispersion(self, bins, ax=None, range=[0,1], **plot_kws):
+        ax = plt.gca() if ax is None else ax
+        out = self._v_vdensprof.velocity_dispersion(bins, range=range)
         sns.lineplot(x=out.radius[:-1], y=out.disp[:-1], ax=ax, **plot_kws)
 
         ax.set_xlabel(self._xaxis)
