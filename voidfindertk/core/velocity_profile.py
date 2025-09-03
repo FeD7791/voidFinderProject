@@ -29,7 +29,7 @@ from ..utils import statistics
 
 from .velocity_profile_abc import VelocityProfile
 from . import void_stacking
-from ..utils import format_outputs
+from ..utils import format_outputs, validators
 
 
 # =============================================================================
@@ -37,7 +37,13 @@ from ..utils import format_outputs
 # =============================================================================
 
 def interface(counts, v_xyz, radius, range, profile_type):
-    v_mean = _mean_velocity(v_xyz=v_xyz, dist=counts.dist, range=range, radius=radius, index=counts.index)
+
+    if range is None:
+        v_mean = np.zeros(len(radius))
+    else:
+        validators.is_iterable(obj=range, length=2)
+        v_mean = _mean_velocity(v_xyz=v_xyz, dist=counts.dist, range=range, radius=radius, index=counts.index)
+
 
     counts.velocity = [v_xyz[id] for id in counts.index]
 
@@ -66,7 +72,6 @@ class VelocityProfileScaledRadius(VelocityProfile):
 
         profile_, mids_, bins_, n_tracers_, std_ = _velocity_profile(
             counts=self._counts,
-            v_mean=self._v_mean,
             bins_=bins,
             r_v=self._radius,
             range=range
@@ -88,7 +93,6 @@ class VelocityProfileScaledRadius(VelocityProfile):
 
         profile_, mids_, bins_, n_tracers_, _ = _velocity_profile(
             counts=self._counts,
-            v_mean=self._v_mean,
             bins_=bins,
             r_v=self._radius,
             range=range
@@ -111,15 +115,12 @@ class VelocityProfileScaledRadius(VelocityProfile):
 
         profile_, mids_, _, n_tracers_, _ = _velocity_profile(
             counts=self._counts,
-            v_mean=self._v_mean,
             bins_=bins,
             r_v=self._radius,
             range=range
             )
-        
         n_  = n_tracers_
         n_[n_==0] =1
-
         cov = statistics.simple_1d_jackknife(
             matrix=profile_ / n_,
             n_batches=n_batches,
@@ -369,14 +370,28 @@ def _mids(bins):
     return (bins[1:]+bins[:-1]) / 2
 
 def _radial_velocity(counts, v_mean):
+    """Removes the bulkflow from the tracer velocities for each void.
+
+    Parameters
+    ----------
+        counts : object
+            counts object with the dist, velocity attributes.
+        v_mean : numpy.ndarray, shape=(n_voids,)
+
+    """
     n_voids = len(counts.dist)
-    xyz = [counts.xyz[id] /counts.dist[id][:, None] for id in np.arange(n_voids)]
-    vel = [counts.velocity[id] -  v_mean[id] for id in np.arange(n_voids)]
-    rho_vel = [np.einsum("ij,ij->i", v_, r_) for v_,r_ in zip(vel, xyz)]
+
+    rho_vel = []
+    for id in np.arange(n_voids):
+        xyz = counts.xyz[id] /counts.dist[id][:, None]
+        vel = counts.velocity[id] -  v_mean[id]
+        rho_vel.append(np.einsum("ij,ij->i", vel, xyz))
+
     return rho_vel
 
 def _velocity_profile(counts, bins_, r_v, range):
 
+    # From counts get dist and rho vel.
     dist = counts.dist
     rho_vel = counts.rho_vel
 
@@ -387,7 +402,7 @@ def _velocity_profile(counts, bins_, r_v, range):
         )
 
 
-
+    # Get indexes of tracers per void, for different bins.
     digi_idx = [np.digitize(d_, b_) - 1 for d_,b_ in zip(dist, bins)]
 
     available_indexes = np.arange(bins.shape[1] - 1)
@@ -404,7 +419,6 @@ def _velocity_profile(counts, bins_, r_v, range):
 
     profile_sum = np.array(profile_sum)
     n_tracers = np.array(n_tracers)
-
     return np.nan_to_num(profile_sum, nan=0), mids, bins, n_tracers, std
 
 def _velocity_profile_fixed_scale(counts, bins, range):
