@@ -38,6 +38,24 @@ def _mean_rho(*, rho):
     classification = np.array([np.sum(r_) for r_ in rho])
     return classification
 
+
+def _rho_tertiles_classification(*, rho, method=np.mean):
+    """Perform tertiles classification based on density.
+    """
+    # For each void we get method(rho_tracers)
+
+    all_rho_values = list(map(method, rho))
+    tertiles = 100/3 , 200/3
+
+
+    t1, t2 = np.percentile(all_rho_values, [tertiles[0], tertiles[1]])
+    tertile_indices = np.digitize(all_rho_values, bins=[t1, t2])
+    return {
+        'w': np.where(tertile_indices == 0)[0],  # anomalous void
+        'r': np.where(tertile_indices == 1)[0],  # r void
+        's': np.where(tertile_indices == 2)[0],  # s void
+    }
+
 def _number_elements(*, rho):
     classification = np.array([len(np.where(r_>0)[0]) - len(np.where(r_<0)[0]) for r_ in rho])
     return classification
@@ -62,7 +80,8 @@ def _density_classification(*, density_profile, n_bins, range, method=_mean_rho)
     """
     out = density_profile.diff_profile(bins=n_bins, range=range)
     # Returns possitive indexes of rho values bigget than 0
-    classification = _density_class(rho=out.profile, method=method)
+    # classification = _density_class(rho=out.profile, method=method)
+    classification = _rho_tertiles_classification(rho=out.profile, method=np.mean)
     return format_outputs.Namespace(
         s=classification['s'],
         r=classification['r'],
