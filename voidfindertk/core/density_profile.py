@@ -147,7 +147,7 @@ class DensityProfileScaledRadius(density_profile_abc.VoidsDensityProfile):
         rho = n_tracers_matrix / volumes_per_bin
 
         return format_outputs.Namespace(
-            radius=_mids(bins=bins_) / self.radius[:, None],
+            radius=(_mids(bins=bins_) / self.radius[:, None])[0],
             profile=rho / self._rho_mean - 1
         )
 
