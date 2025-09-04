@@ -122,12 +122,68 @@ class Voids:
 
     # utilities ===============================================================
 
-    def r_s_class(self, bins, range=[2,3], density_profile=None, **vdp_kwargs):
+    def density_class(
+            self,
+            bins,
+            search_range=[2,3],
+            density_profile=None,
+            classify_by="tertiles",
+            **kwargs
+            ):
+        """Performs classification of voids based on differential density \
+        profiles.
+
+        Parametes
+        ---------
+            bins : iterable, int
+                Bins used to calculate the profile
+            range : iterable of lenght 2.
+                radial interval used to calculate the profile.
+            density_profile : object
+                voidfindertk density profile object.
+            classify_by : str ; {"tertiles", "percentile"}
+                Satatistic classification intervals.
+        Returns
+        -------
+            types.SimpleNameSpace:
+                Output of the aforementioned interval with two values:
+                -density_class : types.SimplenameSpace kind of output with the
+                classified values.
+                -density_profile: Density profile object used to make the
+                classification.
+        """
+        classification_kwargs = format_outputs.kwargs_filter(
+            kwargs=kwargs,
+            filter_values=["percentile"]
+            )
+        vdp_kwargs = format_outputs.kwargs_filter(
+            kwargs=kwargs,
+            filter_values=[
+            "counts",
+            "profile_type",
+            "max_rad",
+            "min_image_conv",
+            "radial",
+            "nn_search_method"
+            ])
+
+
+
         if density_profile is None:
             density_profile = self.void_density_profile(**vdp_kwargs)
 
-        rs_class = s_r_class.interface(method="density")
-        return rs_class(n_bins=bins, range=range, density_profile=density_profile)
+        rs_class = s_r_class.interface(method=classify_by)
+        density_class =  rs_class(
+            n_bins=bins,
+            search_range=search_range,
+            density_profile=density_profile,
+            **classification_kwargs
+            )
+        
+        return format_outputs.Namespace(
+            density_class=density_class,
+            density_profile=density_profile
+            )
 
 
     def mean_velocity(self, range=[0,1], counts=None):
