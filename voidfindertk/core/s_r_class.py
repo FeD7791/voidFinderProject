@@ -16,6 +16,8 @@
 # =============================================================================
 # IMPORTS
 # =============================================================================
+from functools import partial
+
 
 import re
 
@@ -30,8 +32,10 @@ from ..utils import format_outputs
 # =============================================================================
 
 def  interface(method):
-    if method == "density":
-        return _density_classification
+    if method == "tertiles":
+        return partial(_density_classification, classification_method=_rho_tertiles_classification)
+    if method == "percentile":
+        return partial(_density_classification, classification_method=_rho_percentile_classification)
 
 
 def _mean_rho(*, rho):
@@ -39,7 +43,7 @@ def _mean_rho(*, rho):
     return classification
 
 
-def _rho_tertiles_classification(*, rho, method=np.mean):
+def _rho_tertiles_classification(*, rho, method=np.mean, **kwargs):
     """Perform tertiles classification based on density.
     """
     # For each void we get method(rho_tracers)
@@ -56,11 +60,29 @@ def _rho_tertiles_classification(*, rho, method=np.mean):
         's': np.where(tertile_indices == 2)[0],  # s void
     }
 
-def _number_elements(*, rho):
-    classification = np.array([len(np.where(r_>0)[0]) - len(np.where(r_<0)[0]) for r_ in rho])
-    return classification
 
-def _density_classification(*, density_profile, n_bins, range, method=_mean_rho):
+def _rho_percentile_classification(*, rho, method=np.mean, percentile=[100/3, 200/3], **kwargs):
+    """Perform any kind of percentile classification based on density.
+    """
+    # For each void we get method(rho_tracers)
+
+    all_rho_values = list(map(method, rho))
+
+
+    perc_values = np.percentile(all_rho_values, percentile)
+    percentile_indices = np.digitize(all_rho_values, bins=perc_values)
+    
+    return {f"a{idx}" : np.where(percentile_indices==idx)[0] for idx in np.unique(percentile_indices)}
+
+def _density_classification(
+        *,
+        density_profile,
+        n_bins,
+        search_range,
+        classification_method,
+        method=_mean_rho,
+        **kwargs
+        ):
     """Performs S,R void classification using the density profile of voids.
 
     Parameters
@@ -78,52 +100,14 @@ def _density_classification(*, density_profile, n_bins, range, method=_mean_rho)
             w: none of the above.
         
     """
-    out = density_profile.diff_profile(bins=n_bins, range=range)
+    out = density_profile.diff_profile(bins=n_bins, range=search_range)
     # Returns possitive indexes of rho values bigget than 0
     # classification = _density_class(rho=out.profile, method=method)
-    classification = _rho_tertiles_classification(rho=out.profile, method=np.mean)
-    return format_outputs.Namespace(
-        s=classification['s'],
-        r=classification['r'],
-        w=classification['w']
+    classification = classification_method(
+        rho=out.profile,
+        method=np.mean,
+        **kwargs
         )
-
-
-
-def _density_class(*, rho, method):
-    """
-    Classify each density profile as predominantly positive, negative, or \
-        neutral.
-
-    For each profile in ``rho``, this function counts the number of positive
-    and negative values. If the number of positive values exceeds the number
-    of negative values, the profile is classified as **positive**. If the
-    number of negative values exceeds the positive ones, it is classified as
-    **negative**. Profiles with equal counts of positive and negative values
-    are classified as **neutral**.
-
-    Parameters
-    ----------
-    rho : array_like of shape (n_profiles, n_points)
-        Sequence of density profiles. Each profile is expected to be a 1D \
-        array-like 
-        of numerical values (e.g., radial density contrast values).
-
-    Returns
-    -------
-    dict of str -> ndarray
-        Dictionary containing integer index arrays for each classification:
-        
-        - ``'s'`` : indices of profiles classified as positive.
-        - ``'r'`` : indices of profiles classified as negative.
-        - ``'w'`` : indices of profiles classified as neutral (equal positives and negatives).
-
-    {'s': array([0]), 'r': array([1]), 'w': array([2])}
-    """
-    classification = method(rho=rho)
-    idx_positive = np.where(classification > 0)[0]
-    idx_negative = np.where(classification < 0)[0]
-    none_ = np.where(classification==0)[0]
-    return {'s':idx_positive, 'r':idx_negative, 'w':none_}
-
-
+    return format_outputs.Namespace(
+        **classification
+    )
