@@ -28,6 +28,8 @@ import seaborn as sns
 
 import scipy
 
+from matplotlib import colors
+
 from ..utils import accabc, periodicity, coordinates, plot_utils
 
 
@@ -240,6 +242,58 @@ class VoidPlotter(accabc.AccessorABC):
 
     vsf = void_size_function
 
+    def density_class(
+            self,
+            bins,
+            search_range=[2,3],
+            range=[0,5],
+            density_profile=None,
+            classify_by="tertiles",
+            ax=None,
+            cls=None,
+            **kwargs):
+
+
+
+        out = self._voids.density_class(
+            bins=bins,
+
+            search_range=search_range,
+            density_profile=density_profile,
+            classify_by=classify_by,
+            **kwargs
+            )
+        rsw = out.density_class
+        profile = out.density_profile.diff_profile(bins=bins, range=range)
+
+
+
+        fixedscale_pattern = re.compile(r"FixedScale", re.IGNORECASE)
+        scaledradius_pattern = re.compile(r"ScaledRadius", re.IGNORECASE)
+
+        if fixedscale_pattern.search(out.density_profile.__class__.__name__):
+            _xlabel = r"$R[Mpc h^{-1}]$"
+        if scaledradius_pattern.search(out.density_profile.__class__.__name__):
+            _xlabel = r"$R_{v}$"
+
+        d_rsw = rsw.__dict__
+
+        if cls is None:
+            fig, axes = plt.subplots(len(d_rsw.values()), 1, figsize=(5,5*len(d_rsw.values())))
+            for ax, key,value in zip(axes, d_rsw.keys(), d_rsw.values()):
+                sns.lineplot(x=profile.radius, y=np.mean(profile.profile[value], axis=0), label=key, ax=ax, marker="o")
+                ax.axhline(y=0, c='red')
+                ax.grid(True)
+                ax.set_xlabel(_xlabel)
+                ax.set_ylabel(r"$\frac{\rho}{\overline{\rho}} - 1$")
+
+        if isinstance(cls, str):
+            ax = plt.gca() if ax is None else ax
+            sns.lineplot(x=profile.radius, y=np.mean(profile.profile[d_rsw[cls]], axis=0), label=cls, ax=ax)
+            ax.axhline(y=0, c='red')
+            ax.grid(True)
+            ax.set_xlabel(_xlabel)
+            ax.set_ylabel(r"$\frac{\rho}{\overline{\rho}} - 1$")
 
 @attr.define(auto_attribs=True, slots=False)
 class VGCFEstimatorPlotter(accabc.AccessorABC):
@@ -247,7 +301,20 @@ class VGCFEstimatorPlotter(accabc.AccessorABC):
     _default_kind = "vgcf"
 
 
-    def xi_mu_s(self, s_bins=20, mu_bins=10, levels=20, s_range=[0,1], ax=None):
+    def xi_mu_s(self, s_bins=20, mu_bins=10, levels=20, s_range=[0,1], ax=None, **plot_kws):
+        """Plots xi(mu, s).
+        """
+        plot_kws.setdefault("center", -0.5)
+
+        fcontour_kws = {}
+        fcontour_kws.setdefault("cmap", "RdBu_r")
+        fcontour_kws.setdefault("vmin", -1)
+        fcontour_kws.setdefault("vmax", 0.5)
+        fcontour_kws.setdefault("norm", colors.TwoSlopeNorm(vmin=fcontour_kws["vmin"], vcenter=plot_kws['center'], vmax=fcontour_kws["vmax"]))
+        for key, value in plot_kws.items():
+            if key in ['flevels', 'fvmin', 'fvmax', 'alpha']:
+                fcontour_kws[key.lstrip("f")] = value
+        
 
         fixedscale_pattern = re.compile(r"FixedScale", re.IGNORECASE)
         scaledradius_pattern = re.compile(r"ScaledRadius", re.IGNORECASE)
@@ -277,7 +344,7 @@ class VGCFEstimatorPlotter(accabc.AccessorABC):
         xi_smoth = scipy.ndimage.gaussian_filter(xi, sigma=1.5)
         Z = xi_smoth.T
 
-        cf = ax.contourf(X, Y, Z, levels=levels, cmap="RdBu_r")
+        cf = ax.contourf(X, Y, Z, levels=levels, cmap="RdBu_r", norm=norm)
 
         cs = ax.contour(X, Y, Z, levels=levels, colors="black", linestyles="--")
 
@@ -404,7 +471,6 @@ class VoidsDensityProfilePlotter(accabc.AccessorABC):
         radius_ = out.radius*np.ones(len(out.profile)) if len(out.radius)==1 else out.radius
 
         idx_ = plot_utils.idx(idx=idx)
-
         for id in idx_:
             sns.lineplot(x=radius_[id], y=out.profile[id], ax=ax, **plot_kws)
 
@@ -469,7 +535,6 @@ class VoidsDensityProfilePlotter(accabc.AccessorABC):
         ax.grid(True)
 
         return ax
-    
 
 
 @attr.define(auto_attribs=True, slots=False)
@@ -497,7 +562,7 @@ class VelocityProfilePlotter:
 
         ax.set_title("Velocity profile")
         ax.set_xlabel(self._xaxis)
-        ax.set_ylabel(r"$\sigma_{\Vert} (r) / \sigma_{\Vert}$")
+        ax.set_ylabel(r"$v(r)$")
         ax.grid(True)
 
         return ax
@@ -508,7 +573,7 @@ class VelocityProfilePlotter:
         sns.lineplot(x=out.radius, y=out.profile, ax=ax, **plot_kws)
         ax.set_title("Velocity profile")
         ax.set_xlabel(self._xaxis)
-        ax.set_ylabel(r"$\sigma_{\Vert} (r) / \sigma_{\Vert}$")
+        ax.set_ylabel(r"$v(r)$")
         ax.grid(True)
     
     def velocity_dispersion(self, bins, ax=None, range=[0,1], **plot_kws):
