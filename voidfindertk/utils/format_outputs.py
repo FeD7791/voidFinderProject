@@ -24,6 +24,25 @@ import types
 # =============================================================================
 
 
+def kwargs_filter(kwargs, filter_values: list):
+    """Separates kwargs keys in filter_values into a new dict.
+
+    Parameters
+    ----------
+        kwargs : dict
+            Input dict to separate keys and values.
+        filter_values : list
+            List of values to filter.
+    Return
+    ------
+        filtered_kwargs : dict
+            New filtered dict
+    """
+    filtered_kwargs = {key: value for key,value in kwargs.items() if key in filter_values}
+
+    return filtered_kwargs
+
+
 class Namespace(types.SimpleNamespace):
     def __repr__(self):
         names = ", ".join(vars(self).keys())
