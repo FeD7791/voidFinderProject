@@ -554,7 +554,7 @@ class VelocityProfilePlotter:
 
     def differential_profile(self, bins, idx, range=None, ax=None, **plot_kws):
         ax = plt.gca() if ax is None else ax
-        out = self._v_vdensprof.velocity_dispersion(bins=bins, range=range)
+        out = self._v_vdensprof.differential_profile(bins=bins, range=range)
         idx_ = plot_utils.idx(idx=idx)
 
         for id in idx_:
@@ -570,7 +570,7 @@ class VelocityProfilePlotter:
     def stacked_profile(self, bins, range=None, n_batches=None, ax=None, **plot_kws):
         out = self._v_vdensprof.stacked_profile(bins=bins, range=range, n_batches=n_batches)
         ax = plt.gca() if ax is None else ax
-        sns.lineplot(x=out.radius, y=out.profile, ax=ax, **plot_kws)
+        sns.lineplot(x=out.radius, y=out.profile, ax=ax, marker="o", **plot_kws)
         ax.set_title("Velocity profile")
         ax.set_xlabel(self._xaxis)
         ax.set_ylabel(r"$v(r)$")
