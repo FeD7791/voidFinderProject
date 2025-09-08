@@ -26,7 +26,7 @@ from ..core import environment_abc
 
 def is_iterable(obj, length=2):
     """Checks if the object is iterable of some specific length."""
-    if isinstance(obj, Iterable) and not isinstance(obj, (str, bytes)) and len(obj) == length:
+    if not (isinstance(obj, Iterable) and not isinstance(obj, (str, bytes)) and len(obj) == length):
         raise ValueError(f"The input is not an iterable of len {length}")
 
 def integer_validator(value):
