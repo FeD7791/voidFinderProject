@@ -37,13 +37,13 @@ from ..utils import format_outputs, validators
 # =============================================================================
 
 def interface(counts, v_xyz, radius, range, profile_type):
-
     if range is None:
         v_mean = np.zeros(len(radius))
     else:
         validators.is_iterable(obj=range, length=2)
         v_mean = _mean_velocity(v_xyz=v_xyz, dist=counts.dist, range=range, radius=radius, index=counts.index)
 
+    counts = counts.copy()
 
     counts.velocity = [v_xyz[id] for id in counts.index]
 
@@ -69,7 +69,7 @@ class VelocityProfileScaledRadius(VelocityProfile):
         return super().__repr__()
     
     def differential_profile(self, bins, range=[0,1]):
-
+        # TODO : FIX RuntimeWarning: invalid value encountered in scalar divide
         profile_, mids_, bins_, n_tracers_, std_ = _velocity_profile(
             counts=self._counts,
             bins_=bins,
