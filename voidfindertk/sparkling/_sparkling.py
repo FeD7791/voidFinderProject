@@ -96,7 +96,7 @@ class BoxSparkling(VoidFinderABC):
        Random seed used for recentering and stochastic processes.
     rsdist : int, default=0
        Apply redshift-space distortions (0 = No, 1 = Yes).
-    redshift : float, default=0.99
+    redshift : float, default=0.0
        Redshift of the tracer catalogue.
     omegamatter : float, default=0.25
        Matter density parameter of the catalogue.
@@ -154,7 +154,7 @@ class BoxSparkling(VoidFinderABC):
     _randomseed = attr.field(default=1234)
     # Redshift Params
     _rsdist = attr.field(default=0)
-    _redshift = attr.field(default=0.99)
+    _redshift = attr.field(default=0.0)
     _omegamatter = attr.field(default=0.25)
     _omegalambda = attr.field(default=0.75)
     _hubble = attr.field(default=0.73)
