@@ -16,6 +16,7 @@
 # =============================================================================
 # IMPORTS
 # =============================================================================
+import copy
 import inspect
 import types
 
@@ -47,7 +48,11 @@ class Namespace(types.SimpleNamespace):
     def __repr__(self):
         names = ", ".join(vars(self).keys())
         return f"<Outputs: {names}>"
-    
+    def copy(self, deep=False):
+        if deep:
+            return Namespace(**copy.deepcopy(self.__dict__))
+        else:
+            return Namespace(**self.__dict__)
 
 
 def repr(self_class):
