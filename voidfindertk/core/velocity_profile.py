@@ -159,7 +159,7 @@ class VelocityProfileScaledRadius(VelocityProfile):
 
 
         disp = np.array([np.std(rho_v) for rho_v in concat_rho_vel])
-        disp = disp / disp[-1]
+        disp = disp
 
 
 
@@ -357,7 +357,7 @@ class VelocityProfileFixedScale(VelocityProfile):
 
         return format_outputs.Namespace(
             radius = (bins_[1:]+bins_[:-1]) / 2,
-            disp = std_/std_[-1],
+            disp = std_,
         )
 
 
