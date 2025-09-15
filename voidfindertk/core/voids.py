@@ -26,11 +26,14 @@ from . import plot_acc, vsf
 from . import radius_finder
 from . import velocity_profile
 from .box import Box
+from .. import io
 from ..core import cleaners, vgcf, s_r_class
-from ..utils import Bunch, box_to_grid, counters
+from ..utils import Bunch, box_to_grid, counters, format_outputs, counter_tools
 
-from voidfindertk.utils import format_outputs
 
+# =============================================================================
+# CONVERTERS
+# =============================================================================
 
 def _centers_converter(centers):
     if isinstance(centers, format_outputs.Namespace):
@@ -39,6 +42,19 @@ def _centers_converter(centers):
         centers_ = np.array(centers)
     return centers_
 
+def _counts_converter(counts):
+    if isinstance(counts, format_outputs.Namespace):
+        counts_ = counter_tools.CountsWrapper(counts)
+    elif isinstance(counts, counter_tools.CountsWrapper):
+        counts_ = counts
+    elif isinstance(counts, type(None)):
+        counts_ = None
+    else: raise ValueError("Invalid counts format.")
+    return counts_
+
+# =============================================================================
+# VOID CLASS
+# =============================================================================
 
 @attrs.define(frozen=True, repr=False)
 class Voids:
@@ -73,6 +89,7 @@ class Voids:
     tracers_in_voids_: tuple = attrs.field(converter=tuple)
     centers_: np.ndarray = attrs.field(converter=_centers_converter)
     extra_: Bunch = attrs.field(converter=lambda e: Bunch("extra", e))
+    counts_ = attrs.field(default=None, converter=_counts_converter)
 
     # plot accessor
     plot: plot_acc.VoidPlotter = attrs.field(
@@ -112,6 +129,7 @@ class Voids:
         v_xyz = self.box.v_xyz_
         return [np.mean(v_xyz[idx], axis=0) for idx in self.tracers_in_voids_]
 
+
     # REPR ====================================================================
     def __repr__(self):
         """Representation method."""
@@ -121,6 +139,7 @@ class Voids:
         )
 
     # utilities ===============================================================
+
 
     def density_class(
             self,
@@ -159,7 +178,6 @@ class Voids:
         vdp_kwargs = format_outputs.kwargs_filter(
             kwargs=kwargs,
             filter_values=[
-            "counts",
             "profile_type",
             "max_rad",
             "min_image_conv",
@@ -168,9 +186,10 @@ class Voids:
             ])
 
 
-
         if density_profile is None:
-            density_profile = self.void_density_profile(**vdp_kwargs)
+            density_profile = self.void_density_profile(
+                counts=self.counts_, **vdp_kwargs
+                )
 
         rs_class = s_r_class.interface(method=classify_by)
         density_class =  rs_class(
@@ -180,16 +199,19 @@ class Voids:
             **classification_kwargs
             )
         
+        perc_vals = density_class.perc_vals
+        delattr(density_class, "perc_vals")
+        
         return format_outputs.Namespace(
             density_class=density_class,
-            density_profile=density_profile
+            density_profile=density_profile,
+            percentile_values=perc_vals
             )
 
-
-    def mean_velocity(self, range=[0,1], counts=None):
+    def mean_velocity(self, range=[0,1]):
         v_xyz = self.box.v_xyz_
-        index = counts.index
-        dist = counts.dist
+        index = self.counts_.index
+        dist = self.counts_.dist
         radius = self.extra_.radius
 
         range_ = np.array([[range[0]*rv, range[1]*rv] for rv in radius])
@@ -206,12 +228,12 @@ class Voids:
             Allowed values min_, max_ for filtering.
         Return
         ------
-            Voids.
-                Void with the remaining elements.
+            index : numpy.ndarray
+                Index values of the objects used in the classification.
         """
         filter_ = _filter_selector(kind_=parameter)
         index = filter_(arr=self.extra_[parameter], **kwargs)
-        return self.filter_by_index(index=index)
+        return index
 
     def filter_by_index(self, index):
         """Filters Voids based on Index."""
@@ -223,6 +245,7 @@ class Voids:
                 np.array(self.tracers_in_voids_, dtype=object)[index]
             ),
             "centers_": self.centers_[index],
+            "counts_": self.counts_.filter_by_index(index=index)
         }
         extra_params = ["radius", "volume"]
         parameters["extra_"] = {}
@@ -478,10 +501,11 @@ class Voids:
         }
         return self._create_new_instance(parameters=parameters)
 
-    def void_galaxy_corr(self, counts=None, profile_type="fixed_scale", **counts_kwargs):
-        if counts is None:
-            counts = self.perform_nn_search(**counts_kwargs)
-        return vgcf.interface(counts=counts, radius=self.extra_.radius, box=self.box, profile_type=profile_type)
+    def void_galaxy_corr(self, profile_type="fixed_scale", **counts_kwargs):
+        if self.counts_ is None:
+            raise AttributeError("Set counts property first.")
+
+        return vgcf.interface(counts=self.counts_, radius=self.extra_.radius, box=self.box, profile_type=profile_type)
         
 
     def to_pickle(self, filename, **kwargs):
@@ -497,33 +521,64 @@ class Voids:
         with open(filename, "wb") as f:
             pickle.dump(self, f, **kwargs)
 
-    def void_density_profile(self, counts=None, profile_type="fixed_scale", **counts_kwargs):
+    def void_density_profile(self, profile_type="fixed_scale", **counts_kwargs):
 
-        if counts is None:
-            counts = self.perform_nn_search(**counts_kwargs)
+        if self.counts_ is None:
+            raise AttributeError("Set counts property first.")
 
-        return density_profile.interface(counts=counts, box=self.box, radius=self.extra_.radius, profile_type=profile_type)
+        return density_profile.interface(counts=self.counts_, box=self.box, radius=self.extra_.radius, profile_type=profile_type)
 
-    def void_velocity_profile(self, counts=None, profile_type="fixed_scale", vel_range=[0.8,1.2], **counts_kwargs):
+    def void_velocity_profile(self, profile_type="fixed_scale", vel_range=[0.8,1.2], **counts_kwargs):
 
-        if counts is None:
-            counts = self.perform_nn_search(**counts_kwargs)
+        if self.counts_ is None:
+            raise AttributeError("Set counts property first.")
+
 
         return velocity_profile.interface(
             profile_type=profile_type,
-            counts=counts,
+            counts=self.counts_,
             v_xyz=self.box.v_xyz_,
             radius=self.extra_.radius,
             range=vel_range
             )
     
-    def perform_nn_search(self, *, max_rad, min_image_conv=True, radial=True, nn_search_method=counters.GrispyBubbleCounter):
+    def perform_nn_search(self, *, max_rad, min_image_conv=True, radial=True, nn_search_method=counters.GrispyBubbleCounter, to_pickle=True):
         counter = nn_search_method(
                 tracers = self.box,
                 centers = self.centers
             )
         counts = counter.get_counts(max_rad=max_rad*self.extra_.radius, min_image_conv=min_image_conv, radial=radial)
+
+        io.to_pickle(obj=counts, path_or_flag=to_pickle)
         return counts
+    
+    def to_dict(self):
+        """Method used to convert the class Void to a dictionary.
+
+        Returns
+        -------
+            dict
+        """
+        return attrs.asdict(self, filter=lambda a, _: a.init, recurse=False)
+    
+    def copy(self, **kwargs):
+        """Method used to perform a deep copy of the class Voids.
+
+        Parameters
+        ----------
+        **kwargs : dict
+            Keyword arguments to update the Box parameters.
+
+        Retruns
+        -------
+            Box object with a copy of Box Parameters.
+        """
+        cls = type(self)
+
+        data = self.to_dict()
+        data.update(kwargs)
+
+        return cls(**data)
 
 
 
