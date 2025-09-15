@@ -19,9 +19,6 @@
 from functools import partial
 
 
-import re
-
-
 import numpy as np
 
 
@@ -54,11 +51,13 @@ def _rho_tertiles_classification(*, rho, method=np.mean, **kwargs):
 
     t1, t2 = np.percentile(all_rho_values, [tertiles[0], tertiles[1]])
     tertile_indices = np.digitize(all_rho_values, bins=[t1, t2])
-    return {
+    values =  {
         'w': np.where(tertile_indices == 0)[0],  # anomalous void
         'r': np.where(tertile_indices == 1)[0],  # r void
         's': np.where(tertile_indices == 2)[0],  # s void
     }
+    values["perc_vals"] = t1, t2
+    return values
 
 
 def _rho_percentile_classification(*, rho, method=np.mean, percentile=[100/3, 200/3], **kwargs):
@@ -71,8 +70,11 @@ def _rho_percentile_classification(*, rho, method=np.mean, percentile=[100/3, 20
 
     perc_values = np.percentile(all_rho_values, percentile)
     percentile_indices = np.digitize(all_rho_values, bins=perc_values)
-    
-    return {f"a{idx}" : np.where(percentile_indices==idx)[0] for idx in np.unique(percentile_indices)}
+    values =  {
+        f"a{idx}" : np.where(percentile_indices==idx)[0] for idx in np.unique(percentile_indices)
+        }
+    values["perc_vals"] = perc_values
+    return values
 
 def _density_classification(
         *,
@@ -80,7 +82,6 @@ def _density_classification(
         n_bins,
         search_range,
         classification_method,
-        method=_mean_rho,
         **kwargs
         ):
     """Performs S,R void classification using the density profile of voids.
