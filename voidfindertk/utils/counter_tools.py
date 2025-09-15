@@ -23,12 +23,58 @@
 # IMPORTS
 # =============================================================================
 
+import attrs
+
 import numpy as np
 
+
+from voidfindertk.utils import format_outputs
 
 # =============================================================================
 # METHODS
 # =============================================================================
+
+@attrs.define(repr=False)
+class CountsWrapper:
+    _counts = attrs.field()
+    _xyz = attrs.field(init=False)
+    _dist = attrs.field(init=False)
+    _index = attrs.field(init=False)
+
+    def __attrs_post_init__(self):
+        self._xyz = self._counts.xyz
+        self._dist = self._counts.dist
+        self._index = self._counts.index
+
+    @property
+    def counts(self):
+        return self._counts
+    @property
+    def xyz(self):
+        return self._xyz
+    @property
+    def dist(self):
+        return self._dist
+    @property
+    def index(self):
+        return self._index
+
+    def filter_by_index(self, index):
+
+        xyz_ = [self._xyz[i] for i in index]
+        dist_ = [self._dist[i] for i in index]
+        idx_ = [self._index[i] for i in index]
+
+        counts_ =  format_outputs.Namespace(
+            xyz=xyz_,
+            dist=dist_,
+            index=idx_
+        )
+        return CountsWrapper(counts_)
+    
+    def __repr__(self) -> str:
+        return f"<counts n values:{len(self.xyz)}, properties: \
+            [counts, xyz, dist, index] methods: filter_by_index>"
 
 
 def remove_bulk(arr, index, mean):
