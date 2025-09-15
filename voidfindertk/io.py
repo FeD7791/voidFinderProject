@@ -17,7 +17,7 @@
 # =============================================================================
 # IMPORTS
 # =============================================================================
-
+import os
 import pickle
 import warnings
 
@@ -26,6 +26,31 @@ import pandas as pd
 
 
 from .core import box
+
+# =============================================================================
+# FUNCTIONS
+# =============================================================================
+
+
+def to_pickle(obj, path_or_flag):
+    """Saves object to pickle binary.
+
+    Parameters
+    ----------
+        obj : any
+            Object to be saved as binary.
+        path_or_flag : str or bool
+            If type(path_or_flag) is str then saves object to a path.
+            If type(path_or_flag) is bool then saves object to current dir.
+    """
+    if path_or_flag:
+        if isinstance(path_or_flag, (str, os.PathLike)):
+            fname = path_or_flag
+        else:
+            fname = f"{obj.__class__.__name__}.pkl"
+
+    with open(file=fname, mode="wb") as file:
+        pickle.dump(obj=obj, file=file)
 
 
 def load_from_pickle(filename):
