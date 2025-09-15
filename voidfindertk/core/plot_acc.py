@@ -257,7 +257,6 @@ class VoidPlotter(accabc.AccessorABC):
 
         out = self._voids.density_class(
             bins=bins,
-
             search_range=search_range,
             density_profile=density_profile,
             classify_by=classify_by,
@@ -277,6 +276,7 @@ class VoidPlotter(accabc.AccessorABC):
             _xlabel = r"$R_{v}$"
 
         d_rsw = rsw.__dict__
+        d_rsw.pop("percentile_values", None)
 
         if cls is None:
             fig, axes = plt.subplots(len(d_rsw.values()), 1, figsize=(5,5*len(d_rsw.values())))
@@ -344,7 +344,7 @@ class VGCFEstimatorPlotter(accabc.AccessorABC):
         xi_smoth = scipy.ndimage.gaussian_filter(xi, sigma=1.5)
         Z = xi_smoth.T
 
-        cf = ax.contourf(X, Y, Z, levels=levels, cmap="RdBu_r", norm=norm)
+        cf = ax.contourf(X, Y, Z, levels=levels, cmap="RdBu_r")
 
         cs = ax.contour(X, Y, Z, levels=levels, colors="black", linestyles="--")
 
