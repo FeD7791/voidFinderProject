@@ -216,6 +216,7 @@ class Box:
         """
         return np.max(np.ceil(self.xyz_))
 
+
     def mass_cutoff(self, mass_threshold):
         """
         Filter the points by mass threshold.
