@@ -30,7 +30,7 @@ import scipy
 
 from matplotlib import colors
 
-from ..utils import accabc, periodicity, coordinates, plot_utils
+from ..utils import accabc, periodicity, coordinates, plot_utils, format_outputs
 
 
 class BoxPlotter(accabc.AccessorABC):
@@ -301,20 +301,16 @@ class VGCFEstimatorPlotter(accabc.AccessorABC):
     _default_kind = "vgcf"
 
 
-    def xi_mu_s(self, s_bins=20, mu_bins=10, levels=20, s_range=[0,1], ax=None, **plot_kws):
+    def xi_mu_s(self, s_bins=20, mu_bins=10, s_range=[0,1], ax=None, **plot_kws):
         """Plots xi(mu, s).
         """
-        plot_kws.setdefault("center", -0.5)
 
-        fcontour_kws = {}
-        fcontour_kws.setdefault("cmap", "RdBu_r")
-        fcontour_kws.setdefault("vmin", -1)
-        fcontour_kws.setdefault("vmax", 0.5)
-        fcontour_kws.setdefault("norm", colors.TwoSlopeNorm(vmin=fcontour_kws["vmin"], vcenter=plot_kws['center'], vmax=fcontour_kws["vmax"]))
-        for key, value in plot_kws.items():
-            if key in ['flevels', 'fvmin', 'fvmax', 'alpha']:
-                fcontour_kws[key.lstrip("f")] = value
-        
+        plot_kws.setdefault("colorbar", True)
+        plot_kws.setdefault("sigma", 1.5)
+        contour_kws , fcontour_kws, cbar_levels = plot_utils.vgcf_xi_map_plot_input_handler(
+            plot_kws=plot_kws
+            )
+
 
         fixedscale_pattern = re.compile(r"FixedScale", re.IGNORECASE)
         scaledradius_pattern = re.compile(r"ScaledRadius", re.IGNORECASE)
@@ -325,8 +321,8 @@ class VGCFEstimatorPlotter(accabc.AccessorABC):
             mu_mids = coordinates.mids_1d(bins=output.mu_bins)
             s_mids = coordinates.mids_1d(bins=output.s_bins)
         if scaledradius_pattern.search(self._vgcf.__class__.__name__):
-            mu_mids = coordinates.mids_1d(bins=output.mu_bins/self._vgcf._radius)
-            s_mids = coordinates.mids_1d(bins=output.s_bins/self._vgcf._radius)
+            mu_mids = coordinates.mids_1d(bins=output.mu_bins / self._vgcf._radius)
+            s_mids = coordinates.mids_1d(bins=output.s_bins / self._vgcf._radius)
 
 
         # Set varables
@@ -341,15 +337,17 @@ class VGCFEstimatorPlotter(accabc.AccessorABC):
         )
 
         # Gaussian smothing
-        xi_smoth = scipy.ndimage.gaussian_filter(xi, sigma=1.5)
+        xi_smoth = scipy.ndimage.gaussian_filter(xi, sigma=plot_kws["sigma"])
         Z = xi_smoth.T
 
-        cf = ax.contourf(X, Y, Z, levels=levels, cmap="RdBu_r")
+        cf = ax.contourf(X, Y, Z, levels=cbar_levels.levels, **fcontour_kws)
+        cs = ax.contour(X, Y, Z, levels=cbar_levels.levels, **contour_kws)
 
-        cs = ax.contour(X, Y, Z, levels=levels, colors="black", linestyles="--")
+        if plot_kws["colorbar"]:
+            ax.clabel(cs, inline=True, fontsize=8, colors="black")
+            cbar = ax.figure.colorbar(cf, ax=ax)
+            cbar.set_label(r"$\xi(\mu, s)$")
 
-        ax.clabel(cs, inline=True, fontsize=8, colors="black")
-        ax.figure.colorbar(cf, ax=ax, label=r"$\xi(\mu, s)$")
 
 
         ax.set_xlabel(r"$\mu$")
@@ -375,9 +373,13 @@ class VGCFEstimatorPlotter(accabc.AccessorABC):
         ax.grid(True)
         return ax
 
-    def xi_sigma_pi(self, sigma_bins=20, pi_bins=20, sigma_range=[0,1], pi_range=[0,1], levels=10 ,ax=None):
+    def xi_sigma_pi(self, sigma_bins=20, pi_bins=20, sigma_range=[0,1], pi_range=[0,1],ax=None, **plot_kws):
 
-        
+        plot_kws.setdefault("colorbar", True)
+        plot_kws.setdefault("sigma", 1.5)
+        contour_kws , fcontour_kws, cbar_levels = plot_utils.vgcf_xi_map_plot_input_handler(
+            plot_kws=plot_kws
+            )
 
         output =  self._vgcf.xi_sigma_pi(sigma_bins=sigma_bins, pi_bins=pi_bins, sigma_range=sigma_range, pi_range=pi_range)
 
@@ -422,18 +424,19 @@ class VGCFEstimatorPlotter(accabc.AccessorABC):
 
 
         # Gaussian smothing
-        xi_smoth = scipy.ndimage.gaussian_filter(xi_full, sigma=1.5)
+        xi_smoth = scipy.ndimage.gaussian_filter(xi_full, sigma=plot_kws["sigma"])
         Z = xi_smoth.T
 
         ax = plt.gca() if ax is None else ax
 
-        cf = ax.contourf(X, Y, Z, levels=levels, cmap="RdBu_r")
+        cf = ax.contourf(X, Y, Z, levels=cbar_levels.levels, **fcontour_kws)
 
-        cs = ax.contour(X, Y, Z, levels=levels, colors="black", linestyles="--")
+        cs = ax.contour(X, Y, Z, levels=cbar_levels.levels, **contour_kws)
 
-        ax.clabel(cs, inline=True, fontsize=8, colors="black")
-
-        ax.figure.colorbar(cf, ax=ax, label=r"$\xi(\sigma, \pi)$")
+        if plot_kws["colorbar"]:
+            ax.clabel(cs, inline=True, fontsize=8, colors="black")
+            cbar = ax.figure.colorbar(cf, ax=ax)
+            cbar.set_label(r"$\xi(\sigma, \pi)$")
 
         ax.set_xlabel(r"$\sigma$")
         ax.set_ylabel(r"$\pi$")
