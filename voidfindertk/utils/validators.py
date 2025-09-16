@@ -24,14 +24,24 @@ from ..core import environment_abc
 # VALIDATORS
 # =============================================================================
 
+def isinstance_of(value, obj, name=False):
+    if not isinstance(value, obj):
+        if name:
+            raise ValueError(f"Input variable {name} must be {obj.__name__}.")
+        else:
+            raise ValueError(f"Some variable must be {obj.__name__}.")
+
 def is_iterable(obj, length=2):
     """Checks if the object is iterable of some specific length."""
     if not (isinstance(obj, Iterable) and not isinstance(obj, (str, bytes)) and len(obj) == length):
         raise ValueError(f"The input is not an iterable of len {length}")
 
-def integer_validator(value):
+def integer_validator(value, name=False):
     if not isinstance(value, int):
-        raise ValueError("Input of value must be int.")
+        if name:
+            raise ValueError(f"Input variable {name} must be int.")
+        else:
+            raise ValueError("Some variable must be int.")
 
 
 def environment_validator(environment):
