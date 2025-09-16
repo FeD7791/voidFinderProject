@@ -548,7 +548,6 @@ class Voids:
                 centers = self.centers
             )
         counts = counter.get_counts(max_rad=max_rad*self.extra_.radius, min_image_conv=min_image_conv, radial=radial)
-
         io.to_pickle(obj=counts, path_or_flag=to_pickle)
         return counts
     
