@@ -134,10 +134,10 @@ class PopCorn(SVFPopCorn): # TODO : Change names
 
         # Manage processes
         processes = ["popcorn"]  # Defaul process
+        if self._look_for_superpositions:
+            processes.append("compute_intersecs")
         if self._clean_duplicates:
             processes.append("clean_duplicates")
-        elif self._look_for_superpositions:
-            processes.append("compute_intersecs")
 
         # Run without mpi
         if self.omp_threads is None and self.num_procs is None:
@@ -179,7 +179,7 @@ class PopCorn(SVFPopCorn): # TODO : Change names
         tracers, popcorn_centers, extra = self._recover_files()
         return tracers, popcorn_centers, extra
 
-    def build_popcorn_from_svf_popcorn(self, box=None, to_pickle=False):
+    def build_popcorn_from_svf_popcorn(self, box=None, to_pickle=True):
 
         # Before continuing minradius must be re-configured
         _pc_wrapper.read_and_modify_config(
@@ -195,13 +195,14 @@ class PopCorn(SVFPopCorn): # TODO : Change names
 
         # Manage processes
         processes = ["popcorn"]  # Defaul process
+
+        if self._look_for_superpositions:
+            processes.append("compute_intersecs")
         if self._clean_duplicates:
             processes.append("clean_duplicates")
-        elif self._look_for_superpositions:
-            processes.append("compute_intersecs")
 
         # Run without mpi
-        if self.omp_threads is None and self.num_procs is None:
+        if self.omp_threads is None or self.num_procs is None:
             for proc in processes:
                 self._env.run(
                     proc,
@@ -218,7 +219,7 @@ class PopCorn(SVFPopCorn): # TODO : Change names
                     num_cores=self._omp_threads,
                     working_dir=self._full_run_workdir,
                 )
-        tracers, popcorn_centers, extra = self._recover_files()
+        tracers, popcorn_centers, extra, box = self._recover_files(box=box)
 
         voids = Voids(
             method=type(self).__name__,
