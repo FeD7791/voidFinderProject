@@ -15,17 +15,68 @@
 # =============================================================================
 # IMPORTS
 # =============================================================================
+from matplotlib import colors
 
 import matplotlib.pyplot as plt
+
 
 import numpy as np
 
 from scipy.interpolate import griddata
 
+from . import format_outputs, validators
+
 
 # =============================================================================
 # FUNCTIONS
 # =============================================================================
+
+
+def vgcf_xi_map_plot_input_handler(plot_kws:dict):
+
+    plot_kws.setdefault("levels", 10)
+    plot_kws.setdefault("center", None)
+    plot_kws.setdefault("vmin", None)
+    plot_kws.setdefault("vmax", None)
+
+    contour_kws = format_outputs.kwargs_filter(
+        plot_kws,
+        filter_values=["colors", "linestyles"]
+    )
+    contour_kws.setdefault("colors", "black")
+    contour_kws.setdefault("linestyles", "--")
+    contour_kws.setdefault("vmin", None)
+    contour_kws.setdefault("vmax", None)
+
+
+    fcontour_kws = format_outputs.kwargs_filter(
+        plot_kws,
+        filter_values=["cmap","alpha"]
+    )
+
+    fcontour_kws.setdefault("cmap", "RdBu_r")
+    cbar_levels = colorbar_levels(
+        vmin=plot_kws["vmin"],
+        vmax=plot_kws["vmax"],
+        center=plot_kws["center"],
+        levels=plot_kws["levels"]
+    )
+
+    fcontour_kws.setdefault("norm", cbar_levels.norm)
+
+    return contour_kws , fcontour_kws, cbar_levels
+
+
+def colorbar_levels(vmin, vmax, center, levels):
+    """Returns colorbar norm"""
+    validators.integer_validator(levels, name="levels")
+    if vmin is None or vmax is None or center is None:
+        norm=None
+        levels=levels
+    else:
+        norm = colors.TwoSlopeNorm(vmin=vmin, vcenter=center, vmax=vmax)
+        levels = np.linspace(vmin, vmax, levels)
+    return format_outputs.Namespace(norm=norm, levels=levels)
 
 
 def set_axes_equal(ax):
