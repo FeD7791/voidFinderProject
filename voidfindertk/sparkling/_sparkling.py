@@ -172,6 +172,7 @@ class BoxSparkling(VoidFinderABC):
     _innershell = attr.field(default=0.8)
     _outershell = attr.field(default=1.2)
 
+
     @property
     def omp_cores(self):
         return self._omp_cores
@@ -380,12 +381,14 @@ class BoxSparkling(VoidFinderABC):
             fidomegalambda=self._fidomegalambda,
             fidhubble=self._fidhubble,
         )
+
         void_profiles_params = wrapper.void_profiles_box_params(
             writeprofiles=self._writeprofiles,
             maxprofiledist=self._maxprofiledist,
             numprofilebins=self._numprofilebins,
             pathprofiles=self._pathprofiles,
         )
+
         outher_shell_params = wrapper.outher_shell_box_params(
             innershell=self._innershell,
             outershell=self._outershell,
@@ -399,6 +402,7 @@ class BoxSparkling(VoidFinderABC):
             void_profiles_params=void_profiles_params,
             outher_shell_params=outher_shell_params,
         )
+        # TODO: void_profiles_params elaborate alternative or fix bug when writeprofiles=0
 
         self._env.run(
             "sparkling_box",
@@ -429,6 +433,8 @@ class BoxSparkling(VoidFinderABC):
             profiles = postprocess.build_profiles(
                 path=self._pathprofiles, n_voids=output_df.shape[0]
             )
+        else: 
+            profiles = (None, None, None)
 
         extra = {
             "radius": radius,
