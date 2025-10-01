@@ -35,13 +35,14 @@ from . import format_outputs, validators
 def vgcf_xi_map_plot_input_handler(plot_kws:dict):
 
     plot_kws.setdefault("levels", 10)
+    plot_kws.setdefault("flevels", 50)
     plot_kws.setdefault("center", None)
     plot_kws.setdefault("vmin", None)
     plot_kws.setdefault("vmax", None)
 
     contour_kws = format_outputs.kwargs_filter(
         plot_kws,
-        filter_values=["colors", "linestyles"]
+        filter_values=["colors", "linestyles", "levels"]
     )
     contour_kws.setdefault("colors", "black")
     contour_kws.setdefault("linestyles", "--")
@@ -51,15 +52,16 @@ def vgcf_xi_map_plot_input_handler(plot_kws:dict):
 
     fcontour_kws = format_outputs.kwargs_filter(
         plot_kws,
-        filter_values=["cmap","alpha"]
+        filter_values=["cmap", "alpha"]
     )
+
 
     fcontour_kws.setdefault("cmap", "RdBu_r")
     cbar_levels = colorbar_levels(
         vmin=plot_kws["vmin"],
         vmax=plot_kws["vmax"],
         center=plot_kws["center"],
-        levels=plot_kws["levels"]
+        levels=plot_kws["flevels"]
     )
 
     fcontour_kws.setdefault("norm", cbar_levels.norm)
