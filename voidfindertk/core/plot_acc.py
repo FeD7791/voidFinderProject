@@ -30,7 +30,7 @@ import scipy
 
 from matplotlib import colors
 
-from ..utils import accabc, periodicity, coordinates, plot_utils, format_outputs
+from ..utils import accabc, periodicity, coordinates, plot_utils, format_outputs, validators
 
 
 class BoxPlotter(accabc.AccessorABC):
@@ -101,6 +101,13 @@ class BoxPlotter(accabc.AccessorABC):
         ax.set_xlabel(f"{x} ({xvalues.unit})")
         ax.set_ylabel(f"{y} ({yvalues.unit})")
 
+        return ax
+    
+    def hist(self, x, *, ax=None, **kwargs):
+        ax = plt.gca() if ax is None else ax
+        xvalues = getattr(self._box, x)
+        sns.histplot(x=xvalues, ax=ax, **kwargs)
+        ax.set_xlabel(f"{x} ({xvalues.unit})")
         return ax
 
 
@@ -196,8 +203,16 @@ class VoidPlotter(accabc.AccessorABC):
         ax[0].set_box_aspect([1, 1, 1])
         ax[1].set_box_aspect([1, 1, 1])
         return ax
+    
+    def distribution(self, property, bins, ax=None, **plot_kwargs):
+        property = self._voids.extra_[property]
+        validators.is_numpy_array_of_shape(property, shape=(len(self._voids.centers),))
 
-    def void_size_function(self, bins, ax=None, **plot_kws):
+        ax = plt.gca() if ax is None else ax
+        sns.histplot(x=property, bins=bins, ax=ax, **plot_kwargs)
+        return ax
+
+    def void_size_function(self, bins, ax=None, shot_noise_radius=False, **kwargs):
         """
         Plot the Void Size Function (VSF).
 
@@ -224,12 +239,22 @@ class VoidPlotter(accabc.AccessorABC):
 
         unit = self._voids.box.x.unit
 
-        # get the vsf
-        x, y = self._voids.void_size_function(bins=bins)
 
-        plot_kws.setdefault("marker", "o")
+
+        plot_kws = format_outputs.kwargs_filter(kwargs=kwargs, filter_values=["label"])
         plot_kws.setdefault("label", "Void Size Function")
-        sns.lineplot(x=x, y=y, ax=ax, **plot_kws)
+        vsf_kws = format_outputs.kwargs_filter(kwargs=kwargs, filter_values=["n_top", "n_tail", "diff_max_iter", "remove_first_n"])
+
+        # get the vsf
+        out = self._voids.void_size_function(bins=bins, shot_noise_radius=shot_noise_radius, **vsf_kws)
+
+
+        sns.lineplot(x=out.radius, y=out.vsf, ax=ax, marker="o")
+
+        if shot_noise_radius & isinstance(shot_noise_radius, bool):
+            ax.plot(out.radius, out.power_law, label="power law function")
+            ax.plot(out.radius, out.schechter, label="Schechter function")
+            ax.axvline(x=out.shot_noise_rad, linestyle="--", c="red", label=f"shot noise rad:{out.shot_noise_rad:.2f}")
 
         ax.set_xlabel(rf"$\log_{{10}}(R[{unit}\,h^{{-1}}])$")
         ax.set_ylabel(r"$\frac{1}{V} \frac{dN_v}{dlnR_v}$")
@@ -237,6 +262,7 @@ class VoidPlotter(accabc.AccessorABC):
         ax.set_title("Void Size Function\n")
 
         ax.grid(True)
+        ax.legend()
 
         return ax
 
@@ -341,7 +367,7 @@ class VGCFEstimatorPlotter(accabc.AccessorABC):
         Z = xi_smoth.T
 
         cf = ax.contourf(X, Y, Z, levels=cbar_levels.levels, **fcontour_kws)
-        cs = ax.contour(X, Y, Z, levels=cbar_levels.levels, **contour_kws)
+        cs = ax.contour(X, Y, Z, **contour_kws)
 
         if plot_kws["colorbar"]:
             ax.clabel(cs, inline=True, fontsize=8, colors="black")
@@ -356,24 +382,27 @@ class VGCFEstimatorPlotter(accabc.AccessorABC):
         ax.grid(True)
         return ax
 
-    def xi_s_multipoles(self, n, s_bins=20, mu_bins=10, s_range=[0,1], n_batches=10, ax=None, **plot_kws):
+    def xi_s_multipoles(self, n, s_bins=20, mu_bins=10, s_range=[0,1], n_batches=10, ax=None, errorbar=False, **plot_kws):
 
         mpols = self._vgcf.xi_s_multipoles(n=n, s_bins=s_bins, mu_bins=mu_bins, s_range=s_range, n_batches=n_batches)
 
 
         # Defaul Values
+
         plot_kws.setdefault("marker", "o")
+
         # Plot beginig
         ax = plt.gca() if ax is None else ax
         sns.lineplot(x=mpols.s, y=mpols.xi_s, ax=ax, **plot_kws)
-        ax.errorbar(x=mpols.s, y=mpols.xi_s, yerr=np.sqrt(np.diag(mpols.cov)),  color='k', linestyle='none')
+        if errorbar:
+            ax.errorbar(x=mpols.s, y=mpols.xi_s, yerr=np.sqrt(np.diag(mpols.cov)),  color='k', linestyle='none')
         ax.set_xlabel(r"$s$")
         ax.set_ylabel(r"$\xi(s)$")
         ax.set_title(rf"1D Correlation Function $\xi(s)$ for $n={n}$")
         ax.grid(True)
         return ax
 
-    def xi_sigma_pi(self, sigma_bins=20, pi_bins=20, sigma_range=[0,1], pi_range=[0,1],ax=None, **plot_kws):
+    def xi_sigma_pi(self, sigma_bins=20, pi_bins=20, sigma_range=[0,80], pi_range=[0,80],ax=None, **plot_kws):
 
         plot_kws.setdefault("colorbar", True)
         plot_kws.setdefault("sigma", 1.5)
@@ -431,7 +460,7 @@ class VGCFEstimatorPlotter(accabc.AccessorABC):
 
         cf = ax.contourf(X, Y, Z, levels=cbar_levels.levels, **fcontour_kws)
 
-        cs = ax.contour(X, Y, Z, levels=cbar_levels.levels, **contour_kws)
+        cs = ax.contour(X, Y, Z, **contour_kws)
 
         if plot_kws["colorbar"]:
             ax.clabel(cs, inline=True, fontsize=8, colors="black")
@@ -509,23 +538,19 @@ class VoidsDensityProfilePlotter(accabc.AccessorABC):
 
         # Defaul Values
         plot_kws.setdefault("marker", "o")
-        error_bar_kws = {
-            key: value
-            for key, value in plot_kws.items()
-            if key not in ["label"]
-        }
 
         # Get values
         out = self._vdensprof.stacked_profile(bins=bins, range=range, n_batches=n_batches)
 
 
-        sns.lineplot(x=out.radius, y=out.profile, ax=ax, **plot_kws)
+        # sns.lineplot(x=out.radius, y=out.profile, ax=ax, **plot_kws)
         ax.errorbar(
             x=out.radius,
             y=out.profile,
             yerr=np.sqrt(np.diag(out.cov)),
-            **error_bar_kws,
+            **plot_kws
         )
+        ax.legend()
 
 
         ax.set_title("Density profile")
@@ -582,7 +607,7 @@ class VelocityProfilePlotter:
     def velocity_dispersion(self, bins, ax=None, range=[0,1], **plot_kws):
         ax = plt.gca() if ax is None else ax
         out = self._v_vdensprof.velocity_dispersion(bins, range=range)
-        sns.lineplot(x=out.radius[:-1], y=out.disp[:-1], ax=ax, **plot_kws)
+        sns.lineplot(x=out.radius[:-1], y=out.disp[:-1], ax=ax, marker="o", **plot_kws)
 
         ax.set_xlabel(self._xaxis)
         ax.set_ylabel(r"$\sigma_{\Vert} (r) / \sigma_{\Vert}$")
