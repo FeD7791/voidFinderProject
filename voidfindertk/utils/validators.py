@@ -17,12 +17,20 @@
 # =============================================================================
 from collections.abc import Iterable
 
+import numpy as np
+
 from ..core import environment_abc
 
 
 # =============================================================================
 # VALIDATORS
 # =============================================================================
+
+def is_numpy_array_of_shape(obj, shape):
+    if not isinstance(obj, np.ndarray):
+        obj = np.array(obj)
+    if not obj.shape==shape:
+        raise ValueError("Not array of size 1")
 
 def isinstance_of(value, obj, name=False):
     if not isinstance(value, obj):
