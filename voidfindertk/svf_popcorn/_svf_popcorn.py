@@ -224,15 +224,26 @@ class SVFPopCorn(VoidFinderABC):
         Object
             The processed box object.
         """
-        # Set dummy missing values
+        # 1. Map box to dict
         dict_box = box.to_dict()
+        
+        # 2. Remove cosmo attribute since it has no len()
+        cosmo = dict_box.pop("cosmo")
+
+        # 3. modified_values is the new dict with the missing dummy values
         modified_values = {}
+
+        # 4. Add the removed cosmo to this new set of values
+        modified_values["cosmo"] = cosmo
+
+        # 5. All values should be the same
         n_values = list(map(len, dict_box.values()))
         max_n_values = np.max(n_values)
 
+        # Set dummy missing values
         for n_, key in zip(
             n_values, ["x", "y", "z", "vx", "vy", "vz", "m", "redshift"]
-        ):
+        ):  # Setting dummy values is done for the following keys only
             if n_ == 0 and key in ["vx", "vy", "vz", "m"]:
                 modified_values[key] = np.zeros(max_n_values)
 
