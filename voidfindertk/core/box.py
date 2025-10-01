@@ -19,6 +19,10 @@
 
 from astropy import units as u
 
+from astropy import cosmology as astropy_cosmology
+
+from colossus.cosmology import cosmology as colossus_cosmology
+
 import attrs
 
 import numpy as np
@@ -26,6 +30,7 @@ import numpy as np
 import uttr
 
 from . import plot_acc
+from ..utils import validators
 
 
 def _box_converter(a):
@@ -45,6 +50,7 @@ def _box_converter(a):
         return np.array([a]).ravel()
     else:
         return np.array([])
+
 
 
 @uttr.s(repr=False, frozen=True, cmp=False)
@@ -82,11 +88,14 @@ class Box:
     vz = uttr.ib(default=None, converter=_box_converter, unit=u.km / u.s)
     m = uttr.ib(default=None, converter=_box_converter)
     redshift = uttr.ib(default=None, converter=_box_converter)
+    cosmo = uttr.ib(default=astropy_cosmology.Planck18)
 
     plot = uttr.ib(
         init=False,
         default=attrs.Factory(plot_acc.BoxPlotter, takes_self=True),
     )
+
+
 
     def __attrs_post_init__(self):
         """Post init method.
@@ -108,6 +117,11 @@ class Box:
             raise ValueError(
                 "redshift allowed sizes should be: 1 or same as x,y,z"
             )
+        
+        if len(self.redshift) == 1:
+            object.__setattr__(self, "redshift", self.redshift[0]*np.ones(len(self)))
+
+
 
     def __len__(self):
         """Length method.
@@ -215,6 +229,27 @@ class Box:
                 The lenght maximun value of the box.
         """
         return np.max(np.ceil(self.xyz_))
+    
+
+
+
+    def build_cosmo_flcdm(self, from_lib="colossus", **kwargs):
+        """Builds a cosmology based on library object.
+
+        Parameters
+        ----------
+            from_lib : str , {"colossus", "astropy"}
+                Library used to build the cosmology
+        Returns
+        -------
+            voidfindertk.Box
+                copy of Box object with the new cosmology.
+        """
+        if from_lib=="colossus":
+            cosmo = colossus_cosmology.setCosmology(**kwargs)
+        if from_lib=="astropy":
+            cosmo = astropy_cosmology.FlatLambdaCDM(**kwargs)
+        self.copy(**{"cosmo":cosmo})
 
 
     def mass_cutoff(self, mass_threshold):
@@ -309,25 +344,8 @@ class Box:
                 vx=self.vx.to(unit), vy=self.vy.to(unit), vz=self.vz.to(unit)
             )
 
-    def set_redshift(self, redshift):
-        """Creates a copy of the Box with the desired redshift value for \
-        each tracer.
-
-        Parameters
-        ----------
-            redshift : float
-                Redshift parameter of each tracers.
-        Returns
-        -------
-            voidfindertk.Box
-                Copy of box object.
-        Notes
-        -----
-            This function assumes all tracers have same redshift.
-        """
-        return self.copy(redshift=redshift * np.ones(len(self.arr_.x)))
-
-    def add_redshift_dist(self, cosmo):
+    @property
+    def add_redshift_dist(self):
         """
         Apply redshift-space distortion (RSD) along the line-of-sight \
         coordinate.
@@ -361,23 +379,43 @@ class Box:
 
         Periodicity is enforced by wrapping `z_shifted` inside `[min_, max_]`.
         """
-        if len(self.redshift) == 0:
-            h_z = cosmo.H(0).to(self.vz.unit / self.z.unit)
-            a = 1
-        elif len(self.redshift) > 0:
-            h_z = cosmo.H(self.redshift).to(self.vz.unit / self.z.unit)
-            a = 1 / (self.redshift + 1)
+
+        cosmo = self.cosmo
+
+
+        # Ensure we are in the default units:
+        self.x.to(u.Mpc)
+        self.y.to(u.Mpc)
+        self.z.to(u.Mpc)
+        self.vx.to(u.km / u.s)
+        self.vy.to(u.km / u.s)
+        self.vz.to(u.km / u.s)
+
+
+        if isinstance(cosmo, astropy_cosmology.Cosmology):
+            h_z = cosmo.H(self.redshift)
+        if isinstance(cosmo, colossus_cosmology.Cosmology):
+            h_z = cosmo.Hz(self.redshift)
+
+        # a = 1 / (1+z)
+        a = 1 / (self.redshift + 1)
+
         # Calculate the comoving coordinate shifted values
-        z_shifted = self.z + self.vz * cosmo.h / (a * h_z)
+        z_shifted = self.arr_.z + self.arr_.vz * cosmo.h / (a * h_z)
+
 
         # Add periodicity
         z_shifted_p = np.where(
-            z_shifted.value >= self.min_,
-            z_shifted.value,
-            z_shifted.value + self.size(),
+            z_shifted >= self.min_,
+            z_shifted,
+            z_shifted + self.size(),
         )
-        # z_shifted_p here does not have the attribute value
         z_shifted_p = np.where(
             z_shifted_p <= self.max_, z_shifted_p, z_shifted_p - self.size()
         )
-        return self.copy(z=z_shifted_p * z_shifted.unit)
+
+        return self.copy(z=z_shifted_p * self.z.unit)
+
+
+
+
