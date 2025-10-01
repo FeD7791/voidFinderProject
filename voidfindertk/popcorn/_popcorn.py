@@ -231,7 +231,7 @@ class PopCorn(SVFPopCorn): # TODO : Change names
         # Save to pickle file when to_pickle is True
         if to_pickle:
             filename = str(type(self).__name__) + ".pkl"
-            voids.to_pickle(self._full_run_workdir.parent / filename)
+            voids.to_pickle(self._full_run_workdir / filename)
 
         return voids
 
