@@ -43,7 +43,7 @@ def interface(counts, v_xyz, radius, range, profile_type):
         validators.is_iterable(obj=range, length=2)
         v_mean = _mean_velocity(v_xyz=v_xyz, dist=counts.dist, range=range, radius=radius, index=counts.index)
 
-    counts = counts.copy()
+    counts = counts._counts.copy()
 
     counts.velocity = [v_xyz[id] for id in counts.index]
 
@@ -383,7 +383,7 @@ def _radial_velocity(counts, v_mean):
 
     rho_vel = []
     for id in np.arange(n_voids):
-        xyz = counts.xyz[id] /counts.dist[id][:, None]
+        xyz = counts.xyz[id] / counts.dist[id][:, None]
         vel = counts.velocity[id] -  v_mean[id]
         rho_vel.append(np.einsum("ij,ij->i", vel, xyz))
 
