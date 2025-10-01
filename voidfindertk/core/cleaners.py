@@ -134,7 +134,8 @@ def _overlap_cleaner(center, radius, **kwargs):
         ]
     )
 
-    return center[v_idx], radius[v_idx]
+    # return center[v_idx], radius[v_idx]
+    return v_idx
 
 
 # =============================================================================
