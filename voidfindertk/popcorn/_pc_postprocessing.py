@@ -82,26 +82,47 @@ def get_properties(filename):
     tracers = []
     idx_spheres = []
 
+    # for idx, out in enumerate(data_outputs):
+    #     if len(out) == 5:
+    #         voids.append(out)
+    #         spheres.append(data_outputs[idx + 1 : idx + 1 + int(out[1])])
+    #         tracers.append(
+    #             np.ravel(
+    #                 np.array(
+    #                     data_outputs[
+    #                         idx
+    #                         + 1
+    #                         + int(out[1]) : idx
+    #                         + 1
+    #                         + int(out[1])
+    #                         + int(out[3])
+    #                     ],
+    #                     dtype=int,
+    #                 )
+    #             )
+    #         )
+    #         idx_spheres += [int(out[0])] * int(out[1])
     for idx, out in enumerate(data_outputs):
-        if len(out) == 5:
+        if len(out) == 5:  # void header
             voids.append(out)
-            spheres.append(data_outputs[idx + 1 : idx + 1 + int(out[1])])
-            tracers.append(
-                np.ravel(
-                    np.array(
-                        data_outputs[
-                            idx
-                            + 1
-                            + int(out[1]) : idx
-                            + 1
-                            + int(out[1])
-                            + int(out[3])
-                        ],
-                        dtype=int,
-                    )
-                )
-            )
-            idx_spheres += [int(out[0])] * int(out[1])
+
+            # member spheres
+            n_mem = int(out[1])
+            sphere_lines = data_outputs[idx + 1 : idx + 1 + n_mem]
+            for sl in sphere_lines:
+                if len(sl) == 6:
+                    spheres.append(sl)
+                    idx_spheres.append(int(out[0]))
+                else:
+                    print(f"Skipping malformed sphere: {sl}")
+
+            # tracers
+            n_part = int(out[3])
+            start = idx + 1 + n_mem
+            end = start + n_part
+            tracer_block = data_outputs[start:end]
+            flat_tracers = [int(item) for sublist in tracer_block for item in sublist]
+            tracers.append(np.array(flat_tracers, dtype=int))
 
     void_properties_names = ["id", "n_mem", "volume", "n_part", "flag"]
     sphere_properties_names = ["x", "y", "z", "radius", "fracvol", "level"]
