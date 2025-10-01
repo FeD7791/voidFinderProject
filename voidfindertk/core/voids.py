@@ -20,6 +20,8 @@ import attrs
 
 import numpy as np
 
+import pandas as pd
+
 from . import center_finder
 from . import density_profile
 from . import plot_acc, vsf
@@ -28,7 +30,7 @@ from . import velocity_profile
 from .box import Box
 from .. import io
 from ..core import cleaners, vgcf, s_r_class
-from ..utils import Bunch, box_to_grid, counters, format_outputs, counter_tools
+from ..utils import Bunch, box_to_grid, counters, format_outputs, counter_tools, validators
 
 
 # =============================================================================
@@ -128,6 +130,10 @@ class Voids:
     def void_mean_velocity(self):
         v_xyz = self.box.v_xyz_
         return [np.mean(v_xyz[idx], axis=0) for idx in self.tracers_in_voids_]
+    
+    @property
+    def counts(self):
+        return self.counts_.copy()
 
 
     # REPR ====================================================================
@@ -151,6 +157,7 @@ class Voids:
             ):
         """Performs classification of voids based on differential density \
         profiles.
+        Alvaro estuvo aqui
 
         Parametes
         ---------
@@ -224,7 +231,7 @@ class Voids:
         """Filter for Void Properties.
         Parameters
         ----------
-            parameter : str, ['radius','volume']
+            parameter : str, ['radius','volume', 'mean_density']
             Allowed values min_, max_ for filtering.
         Return
         ------
@@ -245,15 +252,20 @@ class Voids:
                 np.array(self.tracers_in_voids_, dtype=object)[index]
             ),
             "centers_": self.centers_[index],
-            "counts_": self.counts_.filter_by_index(index=index)
+            "counts_": self.counts_.filter_by_index(index=index) if self.counts_ is not None else None
         }
-        extra_params = ["radius", "volume"]
+        extra_params = ["radius", "volume", "mean_density", "properties", "spheres", "voids"]
         parameters["extra_"] = {}
         for param in extra_params:
             if param in self.extra_.keys():
-                parameters["extra_"].update(
-                    {param: np.array(self.extra_[param])[index]}
-                )
+                if isinstance(self.extra_[param], pd.DataFrame):
+                    parameters["extra_"].update(
+                        {param: self.extra_[param].iloc[index]}
+                    )
+                else:
+                    parameters["extra_"].update(
+                        {param: np.array(self.extra_[param])[index]}
+                    )
         return self._create_new_instance(parameters=parameters)
 
     def void_of(self, tracer):
@@ -299,18 +311,29 @@ class Voids:
             centers=self.centers_, box=self.box, extra=self.extra_, **kwargs
         )
 
-    def void_size_function(self, bins=20):
+    def void_size_function(self, bins=20, shot_noise_radius=False, **kwargs):
         # Radius validator
         if "radius" not in self.extra_.keys():
             raise ValueError("Missing radius parameter for this void catalgue")
-        return vsf.simple_vsf(
+        rad, v_size_f =  vsf.simple_vsf(
             radius=self.extra_.radius, boxsize=self.box.size(), bins=bins
         )
+
+
+        if shot_noise_radius and isinstance(shot_noise_radius, bool):
+            out = vsf.find_shot_noise_radius(vsf=v_size_f, radius=rad, **kwargs)
+        else:
+            out = format_outputs.Namespace(
+                radius=rad,
+                vsf=v_size_f
+            )
+        return out
+
+
 
     def _cleaner(
         self,
         cleaner_method="overlap",
-        rad_min_max=[0.0, 100.0],
         **kwargs,
     ):
         """
@@ -335,28 +358,8 @@ class Voids:
             A new instance of the Voids class with cleaned voids.
         """
         cleaner = cleaners.get_cleaner(cleaner_method=cleaner_method)
-        centers_, radius_ = cleaner(**kwargs)
-
-        # Find the tracers within each void.
-        grid = box_to_grid.get_grispy_grid_from_box(box=self.box)
-        b_distdist, b_indx = grid.bubble_neighbors(
-            centers_, distance_upper_bound=radius_
-        )
-
-        # Post cleaning
-        idx = np.where(
-            (radius_ < rad_min_max[1]) & (radius_ > rad_min_max[0])
-        )[0]
-
-        # Build new void
-        parameters = {
-            "method": self.method,
-            "box": self.box,
-            "tracers_in_voids_": tuple([b_indx[i] for i in idx]),
-            "centers_": centers_[idx],
-            "extra_": {"radius": radius_[idx]},
-        }
-        return self._create_new_instance(parameters=parameters)
+        index = cleaner(**kwargs)
+        return index
 
     @classmethod
     def _create_new_instance(cls, parameters):
@@ -378,6 +381,7 @@ class Voids:
         return cls(
             method=parameters["method"],
             box=parameters["box"],
+            counts_=parameters["counts_"],
             tracers_in_voids_=parameters["tracers_in_voids_"],
             centers_=parameters["centers_"],
             extra_=parameters["extra_"],
@@ -413,20 +417,27 @@ class Voids:
         # 1) Find radius by method radius_method
         radius = self.effective_radius(method=radius_method, **kwargs)
 
-        # 2) Clean found radius
-        # 2.1) Pre cleaning
+        # Append to extra:
+
+        edict = dict(self.extra_.to_dict())
+        edict["radius"] = radius
+
+        # Now you have to generate another void with extra parameter
+        void0 = self.copy(extra_=edict)
+
+        # 2) Pre cleaning, removing voids with flagged as errors.
         idx = np.where(radius > 0)[0]
-        radius = radius[idx]
-        centers = self.centers_[idx]
+        voids_ = void0.filter_by_index(index=idx)
 
-        # Set default params
-        kwargs.setdefault("box", self.box)
-        kwargs.setdefault("extra", self.extra_)
-        kwargs["center"] = centers
-        kwargs["radius"] = radius
+        # 3) Overlap cleaning
+        idx_ = voids_._cleaner(
+            cleaner_method=cleaner_method,
+            center=voids_.centers_,
+            radius=voids_.extra_.radius,
+            **kwargs)
 
-        # 2.2) Use class cleaner method
-        new_void = self._cleaner(cleaner_method=cleaner_method, **kwargs)
+        new_void = voids_.filter_by_index(index=idx_)
+
         return new_void
 
     def find_centers(
@@ -501,7 +512,7 @@ class Voids:
         }
         return self._create_new_instance(parameters=parameters)
 
-    def void_galaxy_corr(self, profile_type="fixed_scale", **counts_kwargs):
+    def void_galaxy_corr(self, profile_type="fixed_scale"):
         if self.counts_ is None:
             raise AttributeError("Set counts property first.")
 
@@ -521,14 +532,14 @@ class Voids:
         with open(filename, "wb") as f:
             pickle.dump(self, f, **kwargs)
 
-    def void_density_profile(self, profile_type="fixed_scale", **counts_kwargs):
+    def void_density_profile(self, profile_type="fixed_scale"):
 
         if self.counts_ is None:
             raise AttributeError("Set counts property first.")
 
         return density_profile.interface(counts=self.counts_, box=self.box, radius=self.extra_.radius, profile_type=profile_type)
 
-    def void_velocity_profile(self, profile_type="fixed_scale", vel_range=[0.8,1.2], **counts_kwargs):
+    def void_velocity_profile(self, profile_type="fixed_scale", vel_range=[0.8,1.2]):
 
         if self.counts_ is None:
             raise AttributeError("Set counts property first.")
@@ -542,12 +553,17 @@ class Voids:
             range=vel_range
             )
     
-    def perform_nn_search(self, *, max_rad, min_image_conv=True, radial=True, nn_search_method=counters.GrispyBubbleCounter, to_pickle=True):
+    def perform_nn_search(self, *, max_rad, search_type="scaled_radius", min_image_conv=True, radial=True, nn_search_method=counters.GrispyBubbleCounter, to_pickle=True):
         counter = nn_search_method(
                 tracers = self.box,
                 centers = self.centers
             )
-        counts = counter.get_counts(max_rad=max_rad*self.extra_.radius, min_image_conv=min_image_conv, radial=radial)
+        if search_type=="scaled_radius":
+            counts = counter.get_counts(max_rad=max_rad*self.extra_.radius, min_image_conv=min_image_conv, radial=radial)
+        elif search_type=="fixed_scale":
+            counts = counter.get_counts(max_rad=max_rad, min_image_conv=min_image_conv, radial=radial)
+        else:
+            raise ValueError("No search_type available option!, available options are: scaled_radius, fixed_scale")
         io.to_pickle(obj=counts, path_or_flag=to_pickle)
         return counts
     
@@ -578,6 +594,33 @@ class Voids:
         data.update(kwargs)
 
         return cls(**data)
+    
+    def set_mean_density(self, range, bins, profile_type="scaled_radius"):
+        """Set mean density between range property for voids.
+
+        Parameters
+        ----------
+            range : iterable, len = 2
+                Range of values to calculate the profile in r void.
+        Returns
+        -------
+            void0 : voidfindertk.Void
+                New void with the mean_density appended at extra_ parameter.
+        """
+        validators.is_iterable(range)
+        validators.isinstance_of(value=self.counts_, obj=counter_tools.CountsWrapper)
+
+        vdp = self.void_density_profile(profile_type=profile_type)
+        out = vdp.diff_profile(bins=bins, range=range)
+        rho = np.array([np.mean(val) for val in out.profile])
+
+        edict = dict(self.extra_.to_dict())
+        edict["mean_density"] = rho
+
+        # Now you have to generate another void with extra parameter
+        void0 = self.copy(extra_=edict)
+        return void0
+
 
 
 
@@ -591,10 +634,12 @@ def _filter_selector(kind_):
         return _arr_filter
     if kind_ == "volume":
         return _arr_filter
+    if kind_ == "mean_density":
+        return _arr_filter
     else:
         raise ValueError("The parameter is not available!")
-
 
 def _arr_filter(arr, min_, max_):
     index = np.where((arr >= min_) & (arr <= max_))[0]
     return index
+
