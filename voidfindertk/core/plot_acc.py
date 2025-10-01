@@ -24,13 +24,18 @@ import matplotlib.pyplot as plt
 
 import numpy as np
 
-import seaborn as sns
-
 import scipy
 
-from matplotlib import colors
+import seaborn as sns
 
-from ..utils import accabc, periodicity, coordinates, plot_utils, format_outputs, validators
+from ..utils import (
+    accabc,
+    coordinates,
+    format_outputs,
+    periodicity,
+    plot_utils,
+    validators,
+)
 
 
 class BoxPlotter(accabc.AccessorABC):
@@ -102,7 +107,7 @@ class BoxPlotter(accabc.AccessorABC):
         ax.set_ylabel(f"{y} ({yvalues.unit})")
 
         return ax
-    
+
     def hist(self, x, *, ax=None, **kwargs):
         ax = plt.gca() if ax is None else ax
         xvalues = getattr(self._box, x)
@@ -203,16 +208,20 @@ class VoidPlotter(accabc.AccessorABC):
         ax[0].set_box_aspect([1, 1, 1])
         ax[1].set_box_aspect([1, 1, 1])
         return ax
-    
+
     def distribution(self, property, bins, ax=None, **plot_kwargs):
         property = self._voids.extra_[property]
-        validators.is_numpy_array_of_shape(property, shape=(len(self._voids.centers),))
+        validators.is_numpy_array_of_shape(
+            property, shape=(len(self._voids.centers),)
+        )
 
         ax = plt.gca() if ax is None else ax
         sns.histplot(x=property, bins=bins, ax=ax, **plot_kwargs)
         return ax
 
-    def void_size_function(self, bins, ax=None, shot_noise_radius=False, **kwargs):
+    def void_size_function(
+        self, bins, ax=None, shot_noise_radius=False, **kwargs
+    ):
         """
         Plot the Void Size Function (VSF).
 
@@ -239,22 +248,36 @@ class VoidPlotter(accabc.AccessorABC):
 
         unit = self._voids.box.x.unit
 
-
-
-        plot_kws = format_outputs.kwargs_filter(kwargs=kwargs, filter_values=["label"])
+        plot_kws = format_outputs.kwargs_filter(
+            kwargs=kwargs, filter_values=["label"]
+        )
         plot_kws.setdefault("label", "Void Size Function")
-        vsf_kws = format_outputs.kwargs_filter(kwargs=kwargs, filter_values=["n_top", "n_tail", "diff_max_iter", "remove_first_n"])
+        vsf_kws = format_outputs.kwargs_filter(
+            kwargs=kwargs,
+            filter_values=[
+                "n_top",
+                "n_tail",
+                "diff_max_iter",
+                "remove_first_n",
+            ],
+        )
 
         # get the vsf
-        out = self._voids.void_size_function(bins=bins, shot_noise_radius=shot_noise_radius, **vsf_kws)
-
+        out = self._voids.void_size_function(
+            bins=bins, shot_noise_radius=shot_noise_radius, **vsf_kws
+        )
 
         sns.lineplot(x=out.radius, y=out.vsf, ax=ax, marker="o")
 
         if shot_noise_radius & isinstance(shot_noise_radius, bool):
             ax.plot(out.radius, out.power_law, label="power law function")
             ax.plot(out.radius, out.schechter, label="Schechter function")
-            ax.axvline(x=out.shot_noise_rad, linestyle="--", c="red", label=f"shot noise rad:{out.shot_noise_rad:.2f}")
+            ax.axvline(
+                x=out.shot_noise_rad,
+                linestyle="--",
+                c="red",
+                label=f"shot noise rad:{out.shot_noise_rad:.2f}",
+            )
 
         ax.set_xlabel(rf"$\log_{{10}}(R[{unit}\,h^{{-1}}])$")
         ax.set_ylabel(r"$\frac{1}{V} \frac{dN_v}{dlnR_v}$")
@@ -269,29 +292,26 @@ class VoidPlotter(accabc.AccessorABC):
     vsf = void_size_function
 
     def density_class(
-            self,
-            bins,
-            search_range=[2,3],
-            range=[0,5],
-            density_profile=None,
-            classify_by="tertiles",
-            ax=None,
-            cls=None,
-            **kwargs):
-
-
+        self,
+        bins,
+        search_range=[2, 3],
+        range=[0, 5],
+        density_profile=None,
+        classify_by="tertiles",
+        ax=None,
+        cls=None,
+        **kwargs,
+    ):
 
         out = self._voids.density_class(
             bins=bins,
             search_range=search_range,
             density_profile=density_profile,
             classify_by=classify_by,
-            **kwargs
-            )
+            **kwargs,
+        )
         rsw = out.density_class
         profile = out.density_profile.diff_profile(bins=bins, range=range)
-
-
 
         fixedscale_pattern = re.compile(r"FixedScale", re.IGNORECASE)
         scaledradius_pattern = re.compile(r"ScaledRadius", re.IGNORECASE)
@@ -305,76 +325,88 @@ class VoidPlotter(accabc.AccessorABC):
         d_rsw.pop("percentile_values", None)
 
         if cls is None:
-            fig, axes = plt.subplots(len(d_rsw.values()), 1, figsize=(5,5*len(d_rsw.values())))
-            for ax, key,value in zip(axes, d_rsw.keys(), d_rsw.values()):
-                sns.lineplot(x=profile.radius, y=np.mean(profile.profile[value], axis=0), label=key, ax=ax, marker="o")
-                ax.axhline(y=0, c='red')
+            fig, axes = plt.subplots(
+                len(d_rsw.values()), 1, figsize=(5, 5 * len(d_rsw.values()))
+            )
+            for ax, key, value in zip(axes, d_rsw.keys(), d_rsw.values()):
+                sns.lineplot(
+                    x=profile.radius,
+                    y=np.mean(profile.profile[value], axis=0),
+                    label=key,
+                    ax=ax,
+                    marker="o",
+                )
+                ax.axhline(y=0, c="red")
                 ax.grid(True)
                 ax.set_xlabel(_xlabel)
                 ax.set_ylabel(r"$\frac{\rho}{\overline{\rho}} - 1$")
 
         if isinstance(cls, str):
             ax = plt.gca() if ax is None else ax
-            sns.lineplot(x=profile.radius, y=np.mean(profile.profile[d_rsw[cls]], axis=0), label=cls, ax=ax)
-            ax.axhline(y=0, c='red')
+            sns.lineplot(
+                x=profile.radius,
+                y=np.mean(profile.profile[d_rsw[cls]], axis=0),
+                label=cls,
+                ax=ax,
+            )
+            ax.axhline(y=0, c="red")
             ax.grid(True)
             ax.set_xlabel(_xlabel)
             ax.set_ylabel(r"$\frac{\rho}{\overline{\rho}} - 1$")
+
 
 @attr.define(auto_attribs=True, slots=False)
 class VGCFEstimatorPlotter(accabc.AccessorABC):
     _vgcf: object
     _default_kind = "vgcf"
 
-
-    def xi_mu_s(self, s_bins=20, mu_bins=10, s_range=[0,1], ax=None, **plot_kws):
-        """Plots xi(mu, s).
-        """
+    def xi_mu_s(
+        self, s_bins=20, mu_bins=10, s_range=[0, 1], ax=None, **plot_kws
+    ):
+        """Plots xi(mu, s)."""
 
         plot_kws.setdefault("colorbar", True)
         plot_kws.setdefault("sigma", 1.5)
-        contour_kws , fcontour_kws, cbar_levels = plot_utils.vgcf_xi_map_plot_input_handler(
-            plot_kws=plot_kws
-            )
-
+        contour_kws, fcontour_kws, cbar_levels = (
+            plot_utils.vgcf_xi_map_plot_input_handler(plot_kws=plot_kws)
+        )
 
         fixedscale_pattern = re.compile(r"FixedScale", re.IGNORECASE)
         scaledradius_pattern = re.compile(r"ScaledRadius", re.IGNORECASE)
 
-        output =  self._vgcf.xi_mu_s(mu_bins=mu_bins, s_bins=s_bins, s_range=s_range)
+        output = self._vgcf.xi_mu_s(
+            mu_bins=mu_bins, s_bins=s_bins, s_range=s_range
+        )
 
         if fixedscale_pattern.search(self._vgcf.__class__.__name__):
             mu_mids = coordinates.mids_1d(bins=output.mu_bins)
             s_mids = coordinates.mids_1d(bins=output.s_bins)
         if scaledradius_pattern.search(self._vgcf.__class__.__name__):
-            mu_mids = coordinates.mids_1d(bins=output.mu_bins / self._vgcf._radius)
-            s_mids = coordinates.mids_1d(bins=output.s_bins / self._vgcf._radius)
-
+            mu_mids = coordinates.mids_1d(
+                bins=output.mu_bins / self._vgcf._radius
+            )
+            s_mids = coordinates.mids_1d(
+                bins=output.s_bins / self._vgcf._radius
+            )
 
         # Set varables
         xi = output.xi
 
         ax = plt.gca() if ax is None else ax
 
-
-        X, Y = np.meshgrid(
-            mu_mids,
-            s_mids
-        )
+        x, y = np.meshgrid(mu_mids, s_mids)
 
         # Gaussian smothing
         xi_smoth = scipy.ndimage.gaussian_filter(xi, sigma=plot_kws["sigma"])
-        Z = xi_smoth.T
+        z = xi_smoth.T
 
-        cf = ax.contourf(X, Y, Z, levels=cbar_levels.levels, **fcontour_kws)
-        cs = ax.contour(X, Y, Z, **contour_kws)
+        cf = ax.contourf(x, y, z, levels=cbar_levels.levels, **fcontour_kws)
+        cs = ax.contour(x, y, z, **contour_kws)
 
         if plot_kws["colorbar"]:
             ax.clabel(cs, inline=True, fontsize=8, colors="black")
             cbar = ax.figure.colorbar(cf, ax=ax)
             cbar.set_label(r"$\xi(\mu, s)$")
-
-
 
         ax.set_xlabel(r"$\mu$")
         ax.set_ylabel(r"$s$")
@@ -382,10 +414,25 @@ class VGCFEstimatorPlotter(accabc.AccessorABC):
         ax.grid(True)
         return ax
 
-    def xi_s_multipoles(self, n, s_bins=20, mu_bins=10, s_range=[0,1], n_batches=10, ax=None, errorbar=False, **plot_kws):
+    def xi_s_multipoles(
+        self,
+        n,
+        s_bins=20,
+        mu_bins=10,
+        s_range=[0, 1],
+        n_batches=10,
+        ax=None,
+        errorbar=False,
+        **plot_kws,
+    ):
 
-        mpols = self._vgcf.xi_s_multipoles(n=n, s_bins=s_bins, mu_bins=mu_bins, s_range=s_range, n_batches=n_batches)
-
+        mpols = self._vgcf.xi_s_multipoles(
+            n=n,
+            s_bins=s_bins,
+            mu_bins=mu_bins,
+            s_range=s_range,
+            n_batches=n_batches,
+        )
 
         # Defaul Values
 
@@ -395,22 +442,41 @@ class VGCFEstimatorPlotter(accabc.AccessorABC):
         ax = plt.gca() if ax is None else ax
         sns.lineplot(x=mpols.s, y=mpols.xi_s, ax=ax, **plot_kws)
         if errorbar:
-            ax.errorbar(x=mpols.s, y=mpols.xi_s, yerr=np.sqrt(np.diag(mpols.cov)),  color='k', linestyle='none')
+            ax.errorbar(
+                x=mpols.s,
+                y=mpols.xi_s,
+                yerr=np.sqrt(np.diag(mpols.cov)),
+                color="k",
+                linestyle="none",
+            )
         ax.set_xlabel(r"$s$")
         ax.set_ylabel(r"$\xi(s)$")
         ax.set_title(rf"1D Correlation Function $\xi(s)$ for $n={n}$")
         ax.grid(True)
         return ax
 
-    def xi_sigma_pi(self, sigma_bins=20, pi_bins=20, sigma_range=[0,80], pi_range=[0,80],ax=None, **plot_kws):
+    def xi_sigma_pi(
+        self,
+        sigma_bins=20,
+        pi_bins=20,
+        sigma_range=[0, 80],
+        pi_range=[0, 80],
+        ax=None,
+        **plot_kws,
+    ):
 
         plot_kws.setdefault("colorbar", True)
         plot_kws.setdefault("sigma", 1.5)
-        contour_kws , fcontour_kws, cbar_levels = plot_utils.vgcf_xi_map_plot_input_handler(
-            plot_kws=plot_kws
-            )
+        contour_kws, fcontour_kws, cbar_levels = (
+            plot_utils.vgcf_xi_map_plot_input_handler(plot_kws=plot_kws)
+        )
 
-        output =  self._vgcf.xi_sigma_pi(sigma_bins=sigma_bins, pi_bins=pi_bins, sigma_range=sigma_range, pi_range=pi_range)
+        output = self._vgcf.xi_sigma_pi(
+            sigma_bins=sigma_bins,
+            pi_bins=pi_bins,
+            sigma_range=sigma_range,
+            pi_range=pi_range,
+        )
 
         fixedscale_pattern = re.compile(r"FixedScale", re.IGNORECASE)
         scaledradius_pattern = re.compile(r"ScaledRadius", re.IGNORECASE)
@@ -419,10 +485,12 @@ class VGCFEstimatorPlotter(accabc.AccessorABC):
             sigma_mids = coordinates.mids_1d(bins=output.sigma_bins)
             pi_mids = coordinates.mids_1d(bins=output.pi_bins)
         if scaledradius_pattern.search(self._vgcf.__class__.__name__):
-            sigma_mids = coordinates.mids_1d(bins=output.sigma_bins/self._vgcf._radius)
-            pi_mids = coordinates.mids_1d(bins=output.pi_bins/self._vgcf._radius)
-
-
+            sigma_mids = coordinates.mids_1d(
+                bins=output.sigma_bins / self._vgcf._radius
+            )
+            pi_mids = coordinates.mids_1d(
+                bins=output.pi_bins / self._vgcf._radius
+            )
 
         # Concatenate mirrored sides of the plot
         # To read this properly go from the inside to out
@@ -446,21 +514,22 @@ class VGCFEstimatorPlotter(accabc.AccessorABC):
             )
         )
 
-        X, Y = np.meshgrid(
+        x, y = np.meshgrid(
             np.concatenate((-sigma_mids[::-1], sigma_mids)),
-            np.concatenate((-pi_mids[::-1], pi_mids))
+            np.concatenate((-pi_mids[::-1], pi_mids)),
         )
 
-
         # Gaussian smothing
-        xi_smoth = scipy.ndimage.gaussian_filter(xi_full, sigma=plot_kws["sigma"])
-        Z = xi_smoth.T
+        xi_smoth = scipy.ndimage.gaussian_filter(
+            xi_full, sigma=plot_kws["sigma"]
+        )
+        z = xi_smoth.T
 
         ax = plt.gca() if ax is None else ax
 
-        cf = ax.contourf(X, Y, Z, levels=cbar_levels.levels, **fcontour_kws)
+        cf = ax.contourf(x, y, z, levels=cbar_levels.levels, **fcontour_kws)
 
-        cs = ax.contour(X, Y, Z, **contour_kws)
+        cs = ax.contour(x, y, z, **contour_kws)
 
         if plot_kws["colorbar"]:
             ax.clabel(cs, inline=True, fontsize=8, colors="black")
@@ -474,12 +543,14 @@ class VGCFEstimatorPlotter(accabc.AccessorABC):
         )
         return ax
 
+
 def centers_to_edges(centers):
     edges = np.zeros(len(centers) + 1)
     edges[1:-1] = 0.5 * (centers[1:] + centers[:-1])
-    edges[0]  = centers[0] - (centers[1] - centers[0]) / 2
+    edges[0] = centers[0] - (centers[1] - centers[0]) / 2
     edges[-1] = centers[-1] + (centers[-1] - centers[-2]) / 2
     return edges
+
 
 @attr.define(auto_attribs=True, slots=False)
 class VoidsDensityProfilePlotter(accabc.AccessorABC):
@@ -500,7 +571,11 @@ class VoidsDensityProfilePlotter(accabc.AccessorABC):
         ax = plt.gca() if ax is None else ax
 
         out = self._vdensprof.diff_profile(bins=bins, range=range)
-        radius_ = out.radius*np.ones(len(out.profile)) if len(out.radius)==1 else out.radius
+        radius_ = (
+            out.radius * np.ones(len(out.profile))
+            if len(out.radius) == 1
+            else out.radius
+        )
 
         idx_ = plot_utils.idx(idx=idx)
         for id in idx_:
@@ -512,12 +587,16 @@ class VoidsDensityProfilePlotter(accabc.AccessorABC):
         ax.grid(True)
 
         return ax
-    
+
     def cum_profile(self, idx, bins, range, ax=None, **plot_kws):
         ax = plt.gca() if ax is None else ax
 
         out = self._vdensprof.cum_profile(bins=bins, range=range)
-        radius_ = out.radius*np.ones(len(out.profile)) if len(out.radius)==1 else out.radius
+        radius_ = (
+            out.radius * np.ones(len(out.profile))
+            if len(out.radius) == 1
+            else out.radius
+        )
 
         idx_ = plot_utils.idx(idx=idx)
 
@@ -531,30 +610,27 @@ class VoidsDensityProfilePlotter(accabc.AccessorABC):
 
         return ax
 
-
     def stacked_profile(self, bins, range, n_batches, ax=None, **plot_kws):
         ax = plt.gca() if ax is None else ax
-
 
         # Defaul Values
         plot_kws.setdefault("marker", "o")
 
         # Get values
-        out = self._vdensprof.stacked_profile(bins=bins, range=range, n_batches=n_batches)
-
+        out = self._vdensprof.stacked_profile(
+            bins=bins, range=range, n_batches=n_batches
+        )
 
         # sns.lineplot(x=out.radius, y=out.profile, ax=ax, **plot_kws)
         ax.errorbar(
             x=out.radius,
             y=out.profile,
             yerr=np.sqrt(np.diag(out.cov)),
-            **plot_kws
+            **plot_kws,
         )
         ax.legend()
 
-
         ax.set_title("Density profile")
-
 
         # Set x-axis labels
         ax.set_xlabel(self._xaxis)
@@ -586,7 +662,9 @@ class VelocityProfilePlotter:
         idx_ = plot_utils.idx(idx=idx)
 
         for id in idx_:
-            sns.lineplot(x=out.radius[id], y=out.profile[id], ax=ax, **plot_kws)
+            sns.lineplot(
+                x=out.radius[id], y=out.profile[id], ax=ax, **plot_kws
+            )
 
         ax.set_title("Velocity profile")
         ax.set_xlabel(self._xaxis)
@@ -594,20 +672,28 @@ class VelocityProfilePlotter:
         ax.grid(True)
 
         return ax
-    
-    def stacked_profile(self, bins, range=None, n_batches=None, ax=None, **plot_kws):
-        out = self._v_vdensprof.stacked_profile(bins=bins, range=range, n_batches=n_batches)
+
+    def stacked_profile(
+        self, bins, range=None, n_batches=None, ax=None, **plot_kws
+    ):
+        out = self._v_vdensprof.stacked_profile(
+            bins=bins, range=range, n_batches=n_batches
+        )
         ax = plt.gca() if ax is None else ax
-        sns.lineplot(x=out.radius, y=out.profile, ax=ax, marker="o", **plot_kws)
+        sns.lineplot(
+            x=out.radius, y=out.profile, ax=ax, marker="o", **plot_kws
+        )
         ax.set_title("Velocity profile")
         ax.set_xlabel(self._xaxis)
         ax.set_ylabel(r"$v(r)$")
         ax.grid(True)
-    
-    def velocity_dispersion(self, bins, ax=None, range=[0,1], **plot_kws):
+
+    def velocity_dispersion(self, bins, ax=None, range=[0, 1], **plot_kws):
         ax = plt.gca() if ax is None else ax
         out = self._v_vdensprof.velocity_dispersion(bins, range=range)
-        sns.lineplot(x=out.radius[:-1], y=out.disp[:-1], ax=ax, marker="o", **plot_kws)
+        sns.lineplot(
+            x=out.radius[:-1], y=out.disp[:-1], ax=ax, marker="o", **plot_kws
+        )
 
         ax.set_xlabel(self._xaxis)
         ax.set_ylabel(r"$\sigma_{\Vert} (r) / \sigma_{\Vert}$")

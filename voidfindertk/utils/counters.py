@@ -33,41 +33,58 @@ from . import periodicity
 # COUNTERS
 # =============================================================================
 
+
 def select_counter(value):
-    if value=="grispy_bubble":
+    if value == "grispy_bubble":
         return GrispyBubbleCounter
-    if value=="grispy_shell":
+    if value == "grispy_shell":
         return GrispyShellCounter
+
 
 # =============================================================================
 # SHELL
 # =============================================================================
 
+
 @attrs.define
 class GrispyShellCounter(counter_abc.Counter):
-    
-    def _perform_counts(self,*, r_min, r_max, min_image_conv, radial, **grispy_kwargs):
+
+    def _perform_counts(
+        self, *, r_min, r_max, min_image_conv, radial, **grispy_kwargs
+    ):
         xyz, dist, index = _grispy_shell_counter_interface(
             box=self._tracers,
             centers=self._centers,
-            r_min=r_min, r_max=r_max, min_image_conv=min_image_conv, **grispy_kwargs)
-        return (_transform_to_radial(
-                xyz=xyz, centers=self._centers) if radial else xyz,
-                dist,
-                index
-                )
+            r_min=r_min,
+            r_max=r_max,
+            min_image_conv=min_image_conv,
+            **grispy_kwargs,
+        )
+        return (
+            (
+                _transform_to_radial(xyz=xyz, centers=self._centers)
+                if radial
+                else xyz
+            ),
+            dist,
+            index,
+        )
 
 
-def _grispy_shell_counter_interface(*, box, r_min, r_max, centers, min_image_conv, **grispy_kwargs):
+def _grispy_shell_counter_interface(
+    *, box, r_min, r_max, centers, min_image_conv, **grispy_kwargs
+):
 
-    dist, index = _grispy_shell_counter(box=box, r_min=r_min, r_max=r_max, centers=centers, **grispy_kwargs)
+    dist, index = _grispy_shell_counter(
+        box=box, r_min=r_min, r_max=r_max, centers=centers, **grispy_kwargs
+    )
 
     xyz, dist, index = _apply_min_image_conv_and_find_xyz(
         box=box,
         min_image_conv=min_image_conv,
         centers=centers,
         dist=dist,
-        index=index
+        index=index,
     )
     return xyz, dist, index
 
@@ -75,11 +92,10 @@ def _grispy_shell_counter_interface(*, box, r_min, r_max, centers, min_image_con
 def _grispy_shell_counter(*, box, r_min, r_max, centers, **grispy_kwargs):
     grid = box_to_grid.get_grispy_grid_from_box(box=box, **grispy_kwargs)
     dist, index = grid.shell_neighbors(
-        centres=centers,
-        distance_lower_bound=r_min,
-        distance_upper_bound=r_max
-        )
+        centres=centers, distance_lower_bound=r_min, distance_upper_bound=r_max
+    )
     return dist, index
+
 
 # =============================================================================
 # BUBBLE
@@ -89,33 +105,36 @@ def _grispy_shell_counter(*, box, r_min, r_max, centers, **grispy_kwargs):
 @attrs.define
 class GrispyBubbleCounter(counter_abc.Counter):
 
-    def _perform_counts(self, *, max_rad, min_image_conv, radial, **grispy_kwargs):
+    def _perform_counts(
+        self, *, max_rad, min_image_conv, radial, **grispy_kwargs
+    ):
         xyz, dist, index = _grispy_bubble_counter_interface(
             box=self._tracers,
             centers=self._centers,
             max_rad=max_rad,
             min_image_conv=min_image_conv,
-            **grispy_kwargs
+            **grispy_kwargs,
         )
 
-        xyz_ = _transform_to_radial(
-                xyz=xyz, centers=self._centers
-                ) if radial else xyz
-        
-        val = np.all([len(x_)==len(x) for x_,x in zip(xyz_, xyz)])
+        xyz_ = (
+            _transform_to_radial(xyz=xyz, centers=self._centers)
+            if radial
+            else xyz
+        )
+
+        val = np.all([len(x_) == len(x) for x_, x in zip(xyz_, xyz)])
 
         if not val:
-            raise ValueError("Problem with _transform_to_radial in counters module")
+            raise ValueError(
+                "Problem with _transform_to_radial in counters module"
+            )
 
-        return (xyz_,dist,index)
-
-
-
-
+        return (xyz_, dist, index)
 
 
-
-def _grispy_bubble_counter_interface(*, box, centers, max_rad, min_image_conv, **grispy_kwargs):
+def _grispy_bubble_counter_interface(
+    *, box, centers, max_rad, min_image_conv, **grispy_kwargs
+):
     """Interface for the Grispy bubble counter.
 
     Parameters
@@ -130,7 +149,7 @@ def _grispy_bubble_counter_interface(*, box, centers, max_rad, min_image_conv, *
             Wether to apply or not the min image convention.
         grispy_kwargs : dict
             Grispy bubble search arguments.
-    
+
     Returns
     -------
         xyz : list
@@ -140,22 +159,18 @@ def _grispy_bubble_counter_interface(*, box, centers, max_rad, min_image_conv, *
 
     # Perform grispy serach
     dist, index = _grispy_bubble_counter(
-                box=box,
-                centers=centers,
-                max_rad=max_rad,
-                grispy_kwargs=grispy_kwargs
-                )
+        box=box, centers=centers, max_rad=max_rad, grispy_kwargs=grispy_kwargs
+    )
 
     xyz, dist, index = _apply_min_image_conv_and_find_xyz(
         box=box,
         min_image_conv=min_image_conv,
         centers=centers,
         dist=dist,
-        index=index
+        index=index,
     )
 
     return xyz, dist, index
-
 
 
 def _grispy_bubble_counter(box, centers, max_rad, **grispy_kwargs):
@@ -188,6 +203,7 @@ def _grispy_bubble_counter(box, centers, max_rad, **grispy_kwargs):
 
     return dist, index
 
+
 def _transform_to_radial(xyz, centers):
     """Performs the transformation coordinates (x,y,z) - (x_c, y_c, z_c) \
     where _c means center coordinates.
@@ -196,31 +212,37 @@ def _transform_to_radial(xyz, centers):
     for x, c in zip(xyz, centers):
         c_ = x - c
         mask = np.all(c_ == 0, axis=1)
-        c_[mask] = 1e-5 # Avoid conflictive zero values
+        c_[mask] = 1e-5  # Avoid conflictive zero values
         radial_vectors.append(c_)
 
     return radial_vectors
+
 
 # =============================================================================
 # UTILS
 # =============================================================================
 
-def _apply_min_image_conv_and_find_xyz(*, box, min_image_conv, centers, dist, index):
+
+def _apply_min_image_conv_and_find_xyz(
+    *, box, min_image_conv, centers, dist, index
+):
     xyz = [box.xyz_[idx] for idx in index]
 
     # Apply min image conv if needed
     if min_image_conv:
         boxsize = box.size()
-        xyz_ = [periodicity.min_image_convention(
-            arr=arr,
-            box_length=boxsize,
-            ref=center) for arr,center in zip(xyz, centers)]
+        xyz_ = [
+            periodicity.min_image_convention(
+                arr=arr, box_length=boxsize, ref=center
+            )
+            for arr, center in zip(xyz, centers)
+        ]
     else:
         xyz_ = xyz
-    
-    if not len(xyz_)==len(xyz):
+
+    if not len(xyz_) == len(xyz):
         raise ValueError(
             "Min Image Convention problem: Not the same xyz elements."
-            )
+        )
 
     return xyz_, dist, index

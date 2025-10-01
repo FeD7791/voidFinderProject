@@ -106,6 +106,7 @@ def read_sparkling_tracers(path):
     )
     return box
 
+
 def _read_profile(path):
     """Returns profile data in each row.
     Parameters
@@ -122,8 +123,9 @@ def _read_profile(path):
         4: vel_profile
     """
     data = np.loadtxt(path)
-    columns = [1,3,4,5]
+    columns = [1, 3, 4, 5]
     return data.T[columns]
+
 
 def build_profiles(path, n_voids):
     """Build void several Void Profiles.
@@ -152,17 +154,21 @@ def build_profiles(path, n_voids):
         vel_profile.append(data[3])
         mids.append(data[0])
 
-    rho_diff_ = format_outputs.Namespace(radius=mids, rho_diff=np.vstack(rho_dif))
-    rho_cum_ = format_outputs.Namespace(radius=mids, rho_cum = np.vstack(rho_cum))
+    rho_diff_ = format_outputs.Namespace(
+        radius=mids, rho_diff=np.vstack(rho_dif)
+    )
+    rho_cum_ = format_outputs.Namespace(
+        radius=mids, rho_cum=np.vstack(rho_cum)
+    )
     vel_profile_ = format_outputs.Namespace(
-        radius=mids,
-        velocity_profile = np.vstack(vel_profile)
+        radius=mids, velocity_profile=np.vstack(vel_profile)
     )
     return rho_diff_, rho_cum_, vel_profile_
 
+
 def volume(radius):
     """Performs radius to volume mapping.
-    
+
     Parameters
     ----------
         radius : numpy.ndarray
@@ -172,6 +178,5 @@ def volume(radius):
         numpy.ndarray
             Void volumes.
     """
-    factor = (4/3)*np.pi
+    factor = (4 / 3) * np.pi
     return factor * radius**3
-

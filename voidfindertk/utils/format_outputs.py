@@ -25,7 +25,6 @@ import types
 # =============================================================================
 
 
-
 def kwargs_filter(kwargs, filter_values: list):
     """Separates kwargs keys in filter_values into a new dict.
 
@@ -40,7 +39,9 @@ def kwargs_filter(kwargs, filter_values: list):
         filtered_kwargs : dict
             New filtered dict
     """
-    filtered_kwargs = {key: value for key,value in kwargs.items() if key in filter_values}
+    filtered_kwargs = {
+        key: value for key, value in kwargs.items() if key in filter_values
+    }
 
     return filtered_kwargs
 
@@ -49,6 +50,7 @@ class Namespace(types.SimpleNamespace):
     def __repr__(self):
         names = ", ".join(vars(self).keys())
         return f"<Outputs: {names}>"
+
     def copy(self, deep=False):
         if deep:
             return Namespace(**copy.deepcopy(self.__dict__))
@@ -61,13 +63,17 @@ def repr(self_class):
 
     # collect properties
     props = [
-        name for name, obj in inspect.getmembers(self_class.__class__)
+        name
+        for name, obj in inspect.getmembers(self_class.__class__)
         if isinstance(obj, property)
     ]
 
     # collect methods (skip dunders, skip abstractmethod wrapper objects)
     methods = [
-        name for name, obj in inspect.getmembers(self_class.__class__, inspect.isfunction)
+        name
+        for name, obj in inspect.getmembers(
+            self_class.__class__, inspect.isfunction
+        )
         if not name.startswith("_")
     ]
 

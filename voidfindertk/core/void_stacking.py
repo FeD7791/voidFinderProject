@@ -23,15 +23,16 @@ from tqdm import tqdm
 
 import numpy as np
 
-from ..utils import statistics, format_outputs
+from ..utils import format_outputs, statistics
 
 # =============================================================================
 # FUNCTIONS
 # =============================================================================
 
 
-
-def stack_voids_by_dist(*, concatenated_dist, concatenated_property, bins, range):
+def stack_voids_by_dist(
+    *, concatenated_dist, concatenated_property, bins, range
+):
     """Builds list of properties of tracers based on distance binning.
 
     Parameters
@@ -58,11 +59,13 @@ def stack_voids_by_dist(*, concatenated_dist, concatenated_property, bins, range
 
     props_per_bin = []
     for i in rbin[:-1]:
-        props_per_bin.append(concatenated_property[digitize_index==i])
+        props_per_bin.append(concatenated_property[digitize_index == i])
     return format_outputs.Namespace(bins=bins_, properties=props_per_bin)
 
-def jackknife(*, dist, property, bins_:np.ndarray, n_batches:int, estimator, range):
 
+def jackknife(
+    *, dist, property, bins_: np.ndarray, n_batches: int, estimator, range
+):
     """Performs jackknife error calculation.
 
     Parameters
@@ -86,68 +89,66 @@ def jackknife(*, dist, property, bins_:np.ndarray, n_batches:int, estimator, ran
     dist_batches = statistics.split_list(lst=dist, n=n_batches)
     prop_batches = statistics.split_list(lst=property, n=n_batches)
 
-
     # Perform concatenation on the batches.
     dist_batches = list(map(np.concatenate, dist_batches))
     prop_batches = list(map(np.concatenate, prop_batches))
 
-
     theta_i = []
     for i in tqdm(np.arange(n_batches), desc="Jackknife progress"):
 
-        dist_subbatch = dist_batches[:i] + dist_batches[i+1:]
-        prop_subbatch = prop_batches[:i] + prop_batches[i+1:]
+        dist_subbatch = dist_batches[:i] + dist_batches[i + 1 :]
+        prop_subbatch = prop_batches[:i] + prop_batches[i + 1 :]
         props_ = stack_voids_by_dist(
             concatenated_dist=np.concatenate(dist_subbatch),
             concatenated_property=np.concatenate(prop_subbatch),
             bins=bins_,
-            range=range
-            )
+            range=range,
+        )
 
         # len(props_) = n_bins
         theta_i.append(np.array(list(map(estimator, props_.properties))))
 
+    theta_i = np.array(theta_i)  # shape = (n_batches, n_bins)
+    theta_mean = np.mean(theta_i, axis=0)  # shape = (n_bins,)
 
-    theta_i = np.array(theta_i) # shape = (n_batches, n_bins)
-    theta_mean = np.mean(theta_i, axis=0) # shape = (n_bins,)
+    coef = (n_batches - 1) / n_batches  # float
 
-    coef = (n_batches - 1) / n_batches # float
+    jack = theta_i - theta_mean  # shape = (n_batches, n_bins)
 
-    jack = theta_i - theta_mean # shape = (n_batches, n_bins)
+    jack2 = [np.outer(j_, j_) for j_ in jack]  # list of n_bins x n_bins
 
-    jack2 = [np.outer(j_, j_) for j_ in jack] # list of n_bins x n_bins
-
-    cov = coef* np.sum(jack2, axis=0) # shape=(n_bins, n_bins)
+    cov = coef * np.sum(jack2, axis=0)  # shape=(n_bins, n_bins)
 
     return cov
+
 
 # =============================================================================
 # SCALED RADIUS
 # =============================================================================
 
+
 def scaled_radius_bins(*, bins, range, radius):
     if range is None:
         range = []
         for _ in radius:
-            range.append([0,1])
-    if len(range)==2:
+            range.append([0, 1])
+    if len(range) == 2:
         range_ = []
         for _ in radius:
             range_.append([range[0], range[1]])
-    if len(range)==len(radius):
+    if len(range) == len(radius):
         range_ = range
     if isinstance(bins, int):
         bins_ = []
         for rad, ran in zip(radius, range_):
-            bins_.append(np.linspace(rad*ran[0], rad*ran[1], bins))
+            bins_.append(np.linspace(rad * ran[0], rad * ran[1], bins))
     else:
-        bins_=bins
-
+        bins_ = bins
 
     bins_ = np.array(bins_)
     range = np.array(range)
 
-    mids = (bins_[:,1:] + bins_[:,:-1]) / 2
+    mids = (bins_[:, 1:] + bins_[:, :-1]) / 2
     return bins_, range, mids
 
 
@@ -170,7 +171,7 @@ def property_profile_based_on_dist(*, dist, prop, bins, profile_type):
     Returns
     -------
         properties : dict
-            Properties, with key values as int, where each key represents a 
+            Properties, with key values as int, where each key represents a
             single void. The values for each key, is a list, of n_bin lists
             where each individual list has the properties for a tracer within
             a bin.
@@ -178,10 +179,10 @@ def property_profile_based_on_dist(*, dist, prop, bins, profile_type):
             Matrix with the number of tracers in each bin for each void.
     """
     # First we digitize based on input bins a and profile type:
-    if profile_type=="fixed_scale":
+    if profile_type == "fixed_scale":
         digi_idx = [np.digitize(d_, bins=bins) - 1 for d_ in dist]
-    if profile_type=="scaled_radius":
-        digi_idx = [np.digitize(d_, bins=b_) -1 for d_,b_ in zip(dist, bins)]
+    if profile_type == "scaled_radius":
+        digi_idx = [np.digitize(d_, bins=b_) - 1 for d_, b_ in zip(dist, bins)]
 
     # Array of all the available indexes representing the bins
     # We take out last index since digitize will place non belongin bins
@@ -196,18 +197,16 @@ def property_profile_based_on_dist(*, dist, prop, bins, profile_type):
     counter = 0
     for idx, p_ in zip(digi_idx, prop):
 
-
         # Output the list of lists in props_:
         props_ = _properties_single_void(
             idx=idx, prop=p_, available_index=available_index
-            )
+        )
         # Append this to properties dict:
         properties[str(counter)] = props_
 
         # Count the number of tracers in each bin and add that to
         # n_tracers_matrix
-        n_tracers_matrix.append(list(map(len,props_)))
-
+        n_tracers_matrix.append(list(map(len, props_)))
 
         counter = counter + 1
     return properties, np.array(n_tracers_matrix)
@@ -215,7 +214,7 @@ def property_profile_based_on_dist(*, dist, prop, bins, profile_type):
 
 def _properties_single_void(idx, available_index, prop):
     """Returns a property of all tracers within single void.
-    
+
     Parameters
     ----------
         idx : np.array
@@ -226,8 +225,9 @@ def _properties_single_void(idx, available_index, prop):
             array of property values for tracers within voids.
     """
 
-    properties = [prop[idx==i] for i in available_index]
+    properties = [prop[idx == i] for i in available_index]
     return properties
+
 
 def concatenate_props(properties_dict, n_bins):
     concatenated_values = []
@@ -238,7 +238,7 @@ def concatenate_props(properties_dict, n_bins):
             list(
                 itertools.chain.from_iterable(
                     d[i] for d in properties_dict.values()
-                    )
-                        )
-                            )
+                )
+            )
+        )
     return concatenated_values

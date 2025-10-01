@@ -21,14 +21,7 @@ import attrs
 import numpy as np
 
 
-
 from . import mapping_abc
-
-
-
-
-
-
 
 
 @attrs.define(repr=False)
@@ -141,7 +134,8 @@ class SigmaPi(mapping_abc.Mapping):
     def __repr__(self):
         return "<SigmaPi>"
 
-def mids_1d(*, bins:np.ndarray):
+
+def mids_1d(*, bins: np.ndarray):
     if len(bins.shape) == 2:
         bins_ = bins[0]
         return (bins_[1:] + bins_[:-1]) / 2
@@ -149,19 +143,11 @@ def mids_1d(*, bins:np.ndarray):
         return (bins[1:] + bins[:-1]) / 2
 
 
-def mids(*, bins:np.ndarray):
+def mids(*, bins: np.ndarray):
     if len(bins.shape) == 2:
         return (bins[:, 1:] + bins[:, :-1]) / 2
     if len(bins.shape) == 1:
         return (bins[1:] + bins[:-1]) / 2
-
-
-
-
-
-
-
-
 
 
 def histogram2d(alpha, beta, alpha_bins, beta_bins, a_range, b_range, rad):
@@ -183,8 +169,8 @@ def histogram2d(alpha, beta, alpha_bins, beta_bins, a_range, b_range, rad):
     """
     a_range = np.array(a_range)
     b_range = np.array(b_range)
-    a_range = np.array([a_range*r for r in rad])
-    b_range = np.array([b_range*r for r in rad])
+    a_range = np.array([a_range * r for r in rad])
+    b_range = np.array([b_range * r for r in rad])
 
     hist2d = []
     abins = []
@@ -235,7 +221,6 @@ def volume_per_bins(map_, factor, alpha_bins, beta_bins):
         dr = 2 * np.pi * np.outer(sigma, pi)
 
     return factor * dr
-    
 
 
 def dot_product_2d(arr1, arr2):
@@ -253,15 +238,11 @@ def dot_product_2d(arr1, arr2):
             List of arrays of shape (n,).
     """
 
-
-    dot_product = [
-        single_2d_dot_product(a1, a2) for a1,a2 in zip(arr1, arr2)
-    ]
+    dot_product = [single_2d_dot_product(a1, a2) for a1, a2 in zip(arr1, arr2)]
 
     return dot_product
 
+
 def single_2d_dot_product(arr1, arr2):
-    """Perform dot product to two 2D numpy.ndarray rowwise.
-    
-    """
+    """Perform dot product to two 2D numpy.ndarray rowwise."""
     return np.einsum("ij,ij->i", arr1, arr2)

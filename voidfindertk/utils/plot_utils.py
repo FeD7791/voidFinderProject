@@ -15,10 +15,11 @@
 # =============================================================================
 # IMPORTS
 # =============================================================================
-from matplotlib import colors
+
 
 import matplotlib.pyplot as plt
 
+from matplotlib import colors
 
 import numpy as np
 
@@ -32,7 +33,7 @@ from . import format_outputs, validators
 # =============================================================================
 
 
-def vgcf_xi_map_plot_input_handler(plot_kws:dict):
+def vgcf_xi_map_plot_input_handler(plot_kws: dict):
 
     plot_kws.setdefault("levels", 10)
     plot_kws.setdefault("flevels", 50)
@@ -41,40 +42,36 @@ def vgcf_xi_map_plot_input_handler(plot_kws:dict):
     plot_kws.setdefault("vmax", None)
 
     contour_kws = format_outputs.kwargs_filter(
-        plot_kws,
-        filter_values=["colors", "linestyles", "levels"]
+        plot_kws, filter_values=["colors", "linestyles", "levels"]
     )
     contour_kws.setdefault("colors", "black")
     contour_kws.setdefault("linestyles", "--")
     contour_kws.setdefault("vmin", None)
     contour_kws.setdefault("vmax", None)
 
-
     fcontour_kws = format_outputs.kwargs_filter(
-        plot_kws,
-        filter_values=["cmap", "alpha"]
+        plot_kws, filter_values=["cmap", "alpha"]
     )
-
 
     fcontour_kws.setdefault("cmap", "RdBu_r")
     cbar_levels = colorbar_levels(
         vmin=plot_kws["vmin"],
         vmax=plot_kws["vmax"],
         center=plot_kws["center"],
-        levels=plot_kws["flevels"]
+        levels=plot_kws["flevels"],
     )
 
     fcontour_kws.setdefault("norm", cbar_levels.norm)
 
-    return contour_kws , fcontour_kws, cbar_levels
+    return contour_kws, fcontour_kws, cbar_levels
 
 
 def colorbar_levels(vmin, vmax, center, levels):
     """Returns colorbar norm"""
     validators.integer_validator(levels, name="levels")
     if vmin is None or vmax is None or center is None:
-        norm=None
-        levels=levels
+        norm = None
+        levels = levels
     else:
         norm = colors.TwoSlopeNorm(vmin=vmin, vcenter=center, vmax=vmax)
         levels = np.linspace(vmin, vmax, levels)
@@ -193,9 +190,9 @@ def build_full_quadrants_shape_for_countour(matrix, n_dots):
 def idx(idx):
     """Manages index for multiplots (diff profiles)."""
     if isinstance(idx, int):
-            idx_ = [idx]
+        idx_ = [idx]
     else:
-        if np.all(list(map(lambda x:isinstance(x, (int, np.int64)), idx))):
+        if np.all(list(map(lambda x: isinstance(x, (int, np.int64)), idx))):
             idx_ = idx
         else:
             raise ValueError("Wrong Index Values")

@@ -4,7 +4,6 @@ from abc import ABC, abstractmethod
 import attrs
 
 
-
 @attrs.define
 class Mapping(ABC):
     """

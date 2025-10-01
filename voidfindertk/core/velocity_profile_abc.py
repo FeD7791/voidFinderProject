@@ -29,6 +29,7 @@ from ..utils import format_outputs
 # FUNCTIONS
 # =============================================================================
 
+
 @attrs.define(repr=False)
 class VelocityProfile:
     _counts = attrs.field()
@@ -38,9 +39,11 @@ class VelocityProfile:
     @property
     def counts(self):
         return self._counts
+
     @property
     def radius(self):
         return self._radius
+
     @property
     def v_mean(self):
         return self._v_mean
@@ -56,12 +59,15 @@ class VelocityProfile:
     @abstractmethod
     def differential_profile(self):
         pass
+
     @abstractmethod
     def cummulative_profile(self):
         pass
+
     @abstractmethod
     def stacked_profile(self):
         pass
+
     @abstractmethod
     def velocity_dispersion(self):
         pass

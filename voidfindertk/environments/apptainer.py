@@ -77,7 +77,9 @@ class Apptainer(EnvironmentABC):
             If present, attempt to fetch a sig file from the same source and
             check the validity of the recently downloaded image.
         """
-        release_path = images_manager.fetch_current_release(sig_check=sig_check)
+        release_path = images_manager.fetch_current_release(
+            sig_check=sig_check
+        )
 
         return Apptainer(release_path, app_prefix)
 

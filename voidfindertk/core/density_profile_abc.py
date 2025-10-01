@@ -21,13 +21,14 @@ from abc import ABC, abstractmethod
 
 import attr
 
-from . import plot_acc
 
+from . import plot_acc
 from ..utils import format_outputs
 
 # =============================================================================
 # FUNCTIONS
 # =============================================================================
+
 
 @attr.define(repr=False)
 class VoidsDensityProfile(ABC):
@@ -40,26 +41,31 @@ class VoidsDensityProfile(ABC):
     plot: "plot_acc.DensityPlotter" = attr.field(
         init=False,
         default=attr.Factory(
-            lambda self: plot_acc.VoidsDensityProfilePlotter(self), takes_self=True
+            lambda self: plot_acc.VoidsDensityProfilePlotter(self),
+            takes_self=True,
         ),
     )
 
     @property
     def rho_mean(self):
         return self._rho_mean
+
     @property
     def dist(self):
         return self._dist
+
     @property
     def radius(self):
         return self._radius
-    
+
     @abstractmethod
     def diff_profile(self):
         pass
+
     @abstractmethod
     def cum_profile(self):
         pass
+
     @abstractmethod
     def stacked_profile(self):
         pass

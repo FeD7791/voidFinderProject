@@ -52,7 +52,6 @@ def _box_converter(a):
         return np.array([])
 
 
-
 @uttr.s(repr=False, frozen=True, cmp=False)
 class Box:
     """Box Class.
@@ -95,8 +94,6 @@ class Box:
         default=attrs.Factory(plot_acc.BoxPlotter, takes_self=True),
     )
 
-
-
     def __attrs_post_init__(self):
         """Post init method.
 
@@ -117,11 +114,11 @@ class Box:
             raise ValueError(
                 "redshift allowed sizes should be: 1 or same as x,y,z"
             )
-        
+
         if len(self.redshift) == 1:
-            object.__setattr__(self, "redshift", self.redshift[0]*np.ones(len(self)))
-
-
+            object.__setattr__(
+                self, "redshift", self.redshift[0] * np.ones(len(self))
+            )
 
     def __len__(self):
         """Length method.
@@ -184,11 +181,11 @@ class Box:
             int : Lenght of box.
         """
         return self.max_ - self.min_
-    
+
     @property
     def rho_med_(self):
         """Mean density."""
-        return self.__len__() / self.size()**3
+        return self.__len__() / self.size() ** 3
 
     @property
     def xyz_(self):
@@ -229,9 +226,6 @@ class Box:
                 The lenght maximun value of the box.
         """
         return np.max(np.ceil(self.xyz_))
-    
-
-
 
     def build_cosmo_flcdm(self, from_lib="colossus", **kwargs):
         """Builds a cosmology based on library object.
@@ -245,12 +239,11 @@ class Box:
             voidfindertk.Box
                 copy of Box object with the new cosmology.
         """
-        if from_lib=="colossus":
+        if from_lib == "colossus":
             cosmo = colossus_cosmology.setCosmology(**kwargs)
-        if from_lib=="astropy":
+        if from_lib == "astropy":
             cosmo = astropy_cosmology.FlatLambdaCDM(**kwargs)
-        self.copy(**{"cosmo":cosmo})
-
+        self.copy(**{"cosmo": cosmo})
 
     def mass_cutoff(self, mass_threshold):
         """
@@ -382,7 +375,6 @@ class Box:
 
         cosmo = self.cosmo
 
-
         # Ensure we are in the default units:
         self.x.to(u.Mpc)
         self.y.to(u.Mpc)
@@ -390,7 +382,6 @@ class Box:
         self.vx.to(u.km / u.s)
         self.vy.to(u.km / u.s)
         self.vz.to(u.km / u.s)
-
 
         if isinstance(cosmo, astropy_cosmology.Cosmology):
             h_z = cosmo.H(self.redshift)
@@ -403,7 +394,6 @@ class Box:
         # Calculate the comoving coordinate shifted values
         z_shifted = self.arr_.z + self.arr_.vz * cosmo.h / (a * h_z)
 
-
         # Add periodicity
         z_shifted_p = np.where(
             z_shifted >= self.min_,
@@ -415,7 +405,3 @@ class Box:
         )
 
         return self.copy(z=z_shifted_p * self.z.unit)
-
-
-
-

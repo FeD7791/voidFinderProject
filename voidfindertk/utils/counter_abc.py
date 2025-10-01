@@ -15,10 +15,10 @@ import attrs
 from voidfindertk.utils import coordinates, format_outputs
 
 
-
 # =============================================================================
 # COUNTERS
 # =============================================================================
+
 
 @attrs.define
 class Counter(ABC):
@@ -29,10 +29,10 @@ class Counter(ABC):
     @property
     def tracers(self):
         return self._tracers
+
     @property
     def centers(self):
         return self._centers
-    
 
     @abstractmethod
     def _perform_counts(self):
@@ -42,12 +42,14 @@ class Counter(ABC):
         """Standarized output for all counters."""
         xyz, dist, index = self._perform_counts(**kwargs)
         return format_outputs.Namespace(xyz=xyz, dist=dist, index=index)
-    
+
     def get_sigma_pi_counts(self, **kwargs):
         xyz, dist, index = self._perform_counts(**kwargs)
         sigmapi = coordinates.SigmaPi(normalized_distance_vectors=xyz)
-        return format_outputs.Namespace(sigma_pi=sigmapi, dist=dist, index=index)
-    
+        return format_outputs.Namespace(
+            sigma_pi=sigmapi, dist=dist, index=index
+        )
+
     def get_mu_s_counts(self, **kwargs):
         xyz, dist, index = self._perform_counts(**kwargs)
         mus = coordinates.MuS(normalized_distance_vectors=xyz)

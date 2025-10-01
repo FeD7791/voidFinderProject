@@ -19,7 +19,6 @@
 import numpy as np
 
 
-
 from . import estimators
 from ..utils import coordinates
 
@@ -30,18 +29,18 @@ from ..utils import coordinates
 
 
 def interface(counts, radius, box, profile_type):
-    xyz = counts.xyz # This are: x - x_c
+    xyz = counts.xyz  # This are: x - x_c
 
     mus = coordinates.MuS(normalized_distance_vectors=xyz)
     sigmapi = coordinates.SigmaPi(normalized_distance_vectors=xyz)
 
     factor = len(xyz) * box.rho_med_
 
-    if profile_type=="fixed_scale":
+    if profile_type == "fixed_scale":
         estimator = estimators.PeeblesHauserFixedScale(
-            dd_mu_s = mus,
-            dd_sigma_pi = sigmapi,
-            n_tracers_div_rho_med = factor,
+            dd_mu_s=mus,
+            dd_sigma_pi=sigmapi,
+            n_tracers_div_rho_med=factor,
             dr_mu_s=None,
             dr_sigma_pi=None,
             rd_mu_s=None,
@@ -49,19 +48,18 @@ def interface(counts, radius, box, profile_type):
             rr_mu_s=None,
             rr_sigma_pi=None,
         )
-    if profile_type=="scaled_radius":
+    if profile_type == "scaled_radius":
         estimator = estimators.PeeblesHauserScaledRadius(
-        dd_mu_s = mus,
-        dd_sigma_pi = sigmapi,
-        dr_factor = factor,
-        dr_mu_s=None,
-        dr_sigma_pi=None,
-        rd_mu_s=None,
-        rd_sigma_pi=None,
-        rr_mu_s=None,
-        rr_sigma_pi=None,
-        radius=radius
-    )
+            dd_mu_s=mus,
+            dd_sigma_pi=sigmapi,
+            dr_factor=factor,
+            dr_mu_s=None,
+            dr_sigma_pi=None,
+            rd_mu_s=None,
+            rd_sigma_pi=None,
+            rr_mu_s=None,
+            rr_sigma_pi=None,
+            radius=radius,
+        )
 
     return estimator
-

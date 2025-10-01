@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-# Copyright (c) 2023 - 2024, Bustillos Federico, Gualpa Sebastian, Cabral Juan,
-#                            Paz Dante, Ruiz Andres, Correa Carlos
+# Copyright (c) 2023 - 2025, Bustillos Federico, Gualpa Sebastian, Cabral Juan,
+#                            Paz Dante, Ruiz Andres, Correa Carlos, Alvaro Roy
+#                            Schachner
 # License: MIT
 # Full Text: https://github.com/FeD7791/voidFinderProject/blob/dev/LICENSE.txt
 # All rights reserved.
@@ -49,8 +50,10 @@ def estimator_wrapper(estimator, **kwargs):
         A function that takes a single argument `values` and internally calls
         `estimator(values, **kwargs)`.
     """
+
     def _estimator_(values):
         return estimator(values, **kwargs)
+
     return _estimator_
 
 
@@ -87,19 +90,14 @@ def jackknife_1d(matrix, n_batches, estimator):
         The covariance matrix estimated from the jackknife resampling.
     """
 
-
     coef, theta_i_theta_dot = _block(
-        matrix=matrix,
-        n_batches=n_batches,
-        estimator= estimator
-        )
-    
+        matrix=matrix, n_batches=n_batches, estimator=estimator
+    )
+
     # Covariance Matrix: This matrix is n_bins x n_bins
     cov = (coef * theta_i_theta_dot.T) @ theta_i_theta_dot
 
-
     return cov
-
 
 
 def split_list(lst, n):
@@ -117,7 +115,6 @@ def split_list(lst, n):
     return [
         lst[i * k + min(i, r) : (i + 1) * k + min(i + 1, r)] for i in range(n)
     ]
-
 
 
 # TODO : finish this for vgcf
@@ -170,8 +167,10 @@ def split_list(lst, n):
 # BLOCK
 # =============================================================================
 
+
 def _batches_block(matrix, n_batches):
     return np.array_split(matrix, n_batches, axis=0)
+
 
 def _block(*, matrix, n_batches, estimator):
 
@@ -179,14 +178,13 @@ def _block(*, matrix, n_batches, estimator):
 
     theta_i_theta_dot = _calculate_theta_i_block(
         batches=batches, estimator=estimator
-        )
+    )
 
     # Calcualte coef
     # coef = [_coef_remove_d(n_elements=n_elements, d_removed=d) for d in d_]
     coef = _coef_block(n_batches=n_batches)
 
     return coef, theta_i_theta_dot
-
 
 
 def _calculate_theta_i_block(*, batches, estimator):
@@ -202,19 +200,22 @@ def _calculate_theta_i_block(*, batches, estimator):
     Returns
     -------
         theta_i_theta_dot: numpy.ndarray , shape(n_batches, n_bins)
-            Here 
+            Here
     """
     theta_i = []
     for indx_, batch_ in enumerate(batches):
         # TODO find better way to do this
-        arr = np.vstack(batches[:indx_] + batches[indx_+1:])
-        theta_i.append(estimator(arr)) # axis=0
+        arr = np.vstack(batches[:indx_] + batches[indx_ + 1 :])
+        theta_i.append(estimator(arr))  # axis=0
 
     theta_dot = np.mean(theta_i, axis=0)
 
-    theta_i_theta_dot = np.array([ti -td for ti,td in zip(theta_i, theta_dot)])
+    theta_i_theta_dot = np.array(
+        [ti - td for ti, td in zip(theta_i, theta_dot)]
+    )
 
     return theta_i_theta_dot
+
 
 def _coef_block(*, n_batches):
     coef = (n_batches - 1) / n_batches
@@ -239,7 +240,10 @@ def simple_1d_jackknife(matrix, n_batches, estimator=np.mean):
     """
     splits = np.array_split(matrix, n_batches, axis=0)
 
-    splits = [np.vstack(comb) for comb in list(itertools.combinations(splits, n_batches - 1))]
+    splits = [
+        np.vstack(comb)
+        for comb in list(itertools.combinations(splits, n_batches - 1))
+    ]
 
     theta_i = np.array([estimator(split, axis=0) for split in splits])
 
@@ -251,14 +255,11 @@ def simple_1d_jackknife(matrix, n_batches, estimator=np.mean):
 
     jack2 = [np.outer(j_, j_) for j_ in jack]
 
-    cov = coef* np.sum(jack2, axis=0)
+    cov = coef * np.sum(jack2, axis=0)
 
     return cov
 
 
-def _combs(splits):
-    indexes = np.arange(len(splits))
-    combs = list(itertools.combinations(splits, 3))
 
 # =============================================================================
 # LEAVE D Out
@@ -274,18 +275,20 @@ def _coef_remove_d(*, n_elements, d_removed):
             them. This is the whole sample.
         d_removed: int.
             Number of removed elements for the leave d out.
-    
+
     returns
     -------
         coef : float
             Value of the coefficient
     """
-    coef = (n_elements - d_removed)/ (d_removed * math.comb(n_elements, d_removed))
+    coef = (n_elements - d_removed) / (
+        d_removed * math.comb(n_elements, d_removed)
+    )
     return coef
 
 
-
 # TODO : Terminar de separar esto y llevarlo todo a un objeto.
+
 
 def _leave_d(*, matrix, n_batches, estimator):
 
@@ -300,18 +303,22 @@ def _leave_d(*, matrix, n_batches, estimator):
         # Select rows NOT in indices_to_remove
         indices_to_keep = [i for i in range(n) if i not in indices_to_remove]
         submatrix = matrix[indices_to_keep, :]
-        
+
         theta_i.append(estimator(submatrix))
 
     theta_dot = np.mean(theta_i, axis=0)
 
-    theta_i_theta_dot = np.array([ti -td for ti,td in zip(theta_i, theta_dot)])
+    theta_i_theta_dot = np.array(
+        [ti - td for ti, td in zip(theta_i, theta_dot)]
+    )
 
     return theta_i_theta_dot
+
 
 # =============================================================================
 # UTILS
 # =============================================================================
 
-def std(cov:np.ndarray):
+
+def std(cov: np.ndarray):
     return np.sqrt(np.diag(cov))

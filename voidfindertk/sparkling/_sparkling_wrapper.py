@@ -337,4 +337,3 @@ def build_tracers_file(box, path):
 
     data = np.column_stack((xyz, v_xyz))
     np.savetxt(path, data, delimiter="\t")
-

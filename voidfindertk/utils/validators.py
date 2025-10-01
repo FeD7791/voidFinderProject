@@ -26,11 +26,13 @@ from ..core import environment_abc
 # VALIDATORS
 # =============================================================================
 
+
 def is_numpy_array_of_shape(obj, shape):
     if not isinstance(obj, np.ndarray):
         obj = np.array(obj)
-    if not obj.shape==shape:
+    if not obj.shape == shape:
         raise ValueError("Not array of size 1")
+
 
 def isinstance_of(value, obj, name=False):
     if not isinstance(value, obj):
@@ -39,10 +41,16 @@ def isinstance_of(value, obj, name=False):
         else:
             raise ValueError(f"Some variable must be {obj.__name__}.")
 
+
 def is_iterable(obj, length=2):
     """Checks if the object is iterable of some specific length."""
-    if not (isinstance(obj, Iterable) and not isinstance(obj, (str, bytes)) and len(obj) == length):
+    if not (
+        isinstance(obj, Iterable)
+        and not isinstance(obj, (str, bytes))
+        and len(obj) == length
+    ):
         raise ValueError(f"The input is not an iterable of len {length}")
+
 
 def integer_validator(value, name=False):
     if not isinstance(value, int):

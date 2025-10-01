@@ -226,7 +226,7 @@ class SVFPopCorn(VoidFinderABC):
         """
         # 1. Map box to dict
         dict_box = box.to_dict()
-        
+
         # 2. Remove cosmo attribute since it has no len()
         cosmo = dict_box.pop("cosmo")
 

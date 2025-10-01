@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 # Copyright (c) 2023 - 2024, Bustillos Federico, Gualpa Sebastian, Cabral Juan,
-#                            Paz Dante, Ruiz Andres, Correa Carlos
+#                            Paz Dante, Ruiz andres, Correa Carlos
 # License: MIT
 # Full Text: https://github.com/FeD7791/voidFinderProject/blob/dev/LICENSE.txt
-# All rights reserved.
+# all rights reserved.
 
 # =============================================================================
 # DOCS
@@ -34,7 +34,7 @@ from voidfindertk.utils import format_outputs
 def log_binning_and_log_output(bins_arg="bins"):
     """Decorator to:
     - Convert the `bins` argument from linear to log-spaced bins.
-    - Apply np.log10 to the function's output.
+    - apply np.log10 to the function's output.
     """
 
     def decorator(func):
@@ -114,20 +114,14 @@ def simple_vsf(
     return mids, n
 
 
-
-
 # =============================================================================
-# SHOT NOISE RADIUS FINDER
+# SHOT NOISE RaDIUS FINDER
 # =============================================================================
+
 
 def find_shot_noise_radius(
-        vsf,
-        radius,
-        n_top=0,
-        n_tail=5,
-        remove_first_n=0,
-        tol=0.01
-        ):
+    vsf, radius, n_top=0, n_tail=5, remove_first_n=0, tol=0.01
+):
     """
     Computes the shot-noise radius by fitting a power-law + Schechter model
     to the void size function (VSF) and finding their intersection.
@@ -144,7 +138,7 @@ def find_shot_noise_radius(
     Returns
     -------
     Namespace
-        A types.SimpleNamespace containing:
+        a types.SimpleNamespace containing:
         - shot_noise_rad : float
             Estimated shot-noise radius from the intersection.
         - power_law : array
@@ -173,65 +167,50 @@ def find_shot_noise_radius(
 
     def shot_noise_radius_wrapper(r_thresh):
         return _shot_noise_radius_estimation_error(
-            rad_=rad_,
-            vsf_=vsf_,
-            r_thresh=r_thresh,
-            n_tail=n_tail,
-            n_top=n_top
-            )
-    
-    res = minimize_scalar(
-        shot_noise_radius_wrapper,
-        bounds=(rad_[0], rad_[-1]),
-        method="bounded"
+            rad_=rad_, vsf_=vsf_, r_thresh=r_thresh, n_tail=n_tail, n_top=n_top
         )
 
+    res = minimize_scalar(
+        shot_noise_radius_wrapper, bounds=(rad_[0], rad_[-1]), method="bounded"
+    )
+
     out = _shot_noise_radius_estimation(
-        rad_=rad_,
-        vsf_=vsf_,
-        r_thresh=res.x,
-        n_top=n_top,
-        n_tail=n_tail
-        )
+        rad_=rad_, vsf_=vsf_, r_thresh=res.x, n_top=n_top, n_tail=n_tail
+    )
 
     params_ = list(out.pwl_popt) + list(out.sch_popt)
 
-
     delta = 0.1
     shot_noise_radius = _pwr_law_schechter_intersection(
-        res.x,
-        delta,
-        *params_,
-        tol=tol
-        )
-
-
-    return format_outputs.Namespace(
-    shot_noise_rad=shot_noise_radius,
-    power_law=_power_law(rad_, *out.pwl_popt),
-    schechter=_schechter_radius(rad_, *out.sch_popt),
-    radius=rad_,
-    vsf=vsf_
+        res.x, delta, *params_, tol=tol
     )
 
+    return format_outputs.Namespace(
+        shot_noise_rad=shot_noise_radius,
+        power_law=_power_law(rad_, *out.pwl_popt),
+        schechter=_schechter_radius(rad_, *out.sch_popt),
+        radius=rad_,
+        vsf=vsf_,
+    )
 
 
 # =============================================================================
 # UTILS
 # =============================================================================
 
+
 # SCHECHTER FUNCTION
-def _schechter_radius(log10R, n_star, R_star, alpha):
+def _schechter_radius(log10r, n_star, r_star, alpha):
     """
     Schechter-like function for void radius distribution in log-space.
 
     Parameters
     ----------
-    log10R : array_like
+    log10r : array_like
         Void radius values in log10(R).
     n_star : float
         Normalization factor.
-    R_star : float
+    r_star : float
         Characteristic radius.
     alpha : float
         Slope parameter for small-radius behavior.
@@ -239,7 +218,7 @@ def _schechter_radius(log10R, n_star, R_star, alpha):
     Returns
     -------
     log10_sch : array_like
-        Log10 of the Schechter function evaluated at `log10R`.
+        Log10 of the Schechter function evaluated at `log10r`.
 
     Notes
     -----
@@ -248,14 +227,15 @@ def _schechter_radius(log10R, n_star, R_star, alpha):
 
     The function returns log10(n(R)) for fitting in log-space.
     """
-    R = 10**log10R
-    sch = (n_star / R_star) * (R / R_star)**alpha * np.exp(-R / R_star)
+    r = 10**log10r
+    sch = (n_star / r_star) * (r / r_star) ** alpha * np.exp(-r / r_star)
     return np.log10(sch)
 
 
 def _schechter_initial_estimation(rad, vsf, n_tail=5):
     """
-    Estimate initial parameters (n_star, R_star, alpha) for the Schechter function.
+    Estimate initial parameters (n_star, r_star, alpha) for the Schechter
+    function.
 
     Parameters
     ----------
@@ -270,35 +250,34 @@ def _schechter_initial_estimation(rad, vsf, n_tail=5):
     -------
     n_star : float
         Initial estimate of normalization.
-    R_star : float
+    r_star : float
         Initial estimate of characteristic radius.
     alpha : float
         Initial estimate of slope.
     """
     # work in linear space for radius
-    R = 10**rad
-    N = 10**vsf
+    r = 10**rad
+    # n = 10**vsf
 
     # use the last n_tail points
-    R_tail = R[-n_tail:]
+    r_tail = r[-n_tail:]
     vsf_tail = vsf[-n_tail:]
 
     # estimate slope alpha from tail points (log-log slope)
-    alpha_, _ = np.polyfit(np.log10(R_tail), vsf_tail, 1)
+    alpha_, _ = np.polyfit(np.log10(r_tail), vsf_tail, 1)
 
-    # guess R_star around median of tail radii
-    R_star_ = np.median(R_tail)
+    # guess r_star around median of tail radii
+    r_star_ = np.median(r_tail)
 
     # pick one point to estimate n_star
-    Ri, Ni = R_tail[len(R_tail)//2], 10**vsf_tail[len(vsf_tail)//2]
-    n_star_ = Ni * R_star_ * (R_star_ / Ri)**alpha_ * np.exp(Ri / R_star_)
+    ri, ni = r_tail[len(r_tail) // 2], 10 ** vsf_tail[len(vsf_tail) // 2]
+    n_star_ = ni * r_star_ * (r_star_ / ri) ** alpha_ * np.exp(ri / r_star_)
 
-    return n_star_, R_star_, alpha_
+    return n_star_, r_star_, alpha_
 
 
-
-# POWER LAW
-def _power_law(logr, A, alpha):
+# POWER LaW
+def _power_law(logr, a, alpha):
     """
     Power-law function in log-space.
 
@@ -306,7 +285,7 @@ def _power_law(logr, A, alpha):
     ----------
     logr : array_like
         Log10 of radius values.
-    A : float
+    a : float
         Normalization coefficient of the power law.
     alpha : float
         Slope of the power law.
@@ -319,12 +298,13 @@ def _power_law(logr, A, alpha):
 
     x = 10**logr
 
-    pw_law = A*(x**alpha)
+    pw_law = a * (x**alpha)
     return np.log10(pw_law)
+
 
 def _power_law_initial_estimation(rad, vsf, n=4):
     """
-    Provides an initial estimation for power-law parameters 
+    Provides an initial estimation for power-law parameters
     using selected points from the VSF.
 
     Parameters
@@ -345,17 +325,17 @@ def _power_law_initial_estimation(rad, vsf, n=4):
 
     Notes
     -----
-    By default, it uses the 3rd and 5th points of VSF (indices 3 and 5). 
+    By default, it uses the 3rd and 5th points of VSF (indices 3 and 5).
     The offset `n` allows selecting other points.
     """
-    y2=rad[n+2]
-    y1=rad[n]
-    logr2=vsf[n+2]
-    logr1=vsf[n]
+    y2 = rad[n + 2]
+    y1 = rad[n]
+    logr2 = vsf[n + 2]
+    logr1 = vsf[n]
     alpha = (y2 - y1) / (logr2 - logr1)
-    logA = y1 - alpha * logr1
-    A = 10**logA
-    return A, alpha
+    loga = y1 - alpha * logr1
+    a = 10**loga
+    return a, alpha
 
 
 def _shot_noise_radius_estimation(rad_, vsf_, r_thresh, n_tail, n_top):
@@ -370,7 +350,7 @@ def _shot_noise_radius_estimation(rad_, vsf_, r_thresh, n_tail, n_top):
     vsf_ : array_like
         Cleaned VSF values.
     r_thresh : float
-        Threshold radius separating small-radius (power-law) 
+        Threshold radius separating small-radius (power-law)
         and large-radius (Schechter) fitting regions.
 
     Returns
@@ -383,7 +363,9 @@ def _shot_noise_radius_estimation(rad_, vsf_, r_thresh, n_tail, n_top):
 
     a_, alpha_ = _power_law_initial_estimation(rad=rad_, vsf=vsf_, n=n_top)
 
-    schechter_initial_params = _schechter_initial_estimation(rad=rad_, vsf=vsf_, n_tail=n_tail)
+    schechter_initial_params = _schechter_initial_estimation(
+        rad=rad_, vsf=vsf_, n_tail=n_tail
+    )
 
     idx0 = np.where(rad_ <= r_thresh)[0]
     idx1 = np.where(rad_ > r_thresh)[0]
@@ -391,17 +373,23 @@ def _shot_noise_radius_estimation(rad_, vsf_, r_thresh, n_tail, n_top):
     pwl_popt, pwl_pcov = curve_fit(
         _power_law,
         xdata=rad_[idx0],
-        ydata=vsf_[idx0], p0=(a_, alpha_), maxfev=10000)
+        ydata=vsf_[idx0],
+        p0=(a_, alpha_),
+        maxfev=10000,
+    )
     sch_popt, sch_pcov = curve_fit(
-        _schechter_radius, xdata=rad_[idx1], ydata=vsf_[idx1],
-        p0=schechter_initial_params, maxfev=10000)
+        _schechter_radius,
+        xdata=rad_[idx1],
+        ydata=vsf_[idx1],
+        p0=schechter_initial_params,
+        maxfev=10000,
+    )
     return format_outputs.Namespace(
         pwl_popt=pwl_popt,
         pwl_pcov=pwl_pcov,
         sch_popt=sch_popt,
-        sch_pcov=sch_pcov
+        sch_pcov=sch_pcov,
     )
-
 
 
 def _shot_noise_radius_estimation_error(rad_, vsf_, r_thresh, n_top, n_tail):
@@ -420,36 +408,36 @@ def _shot_noise_radius_estimation_error(rad_, vsf_, r_thresh, n_top, n_tail):
     Returns
     -------
     error : float
-        Sum of square roots of diagonals of covariance matrices 
+        Sum of square roots of diagonals of covariance matrices
         of both fits (used as objective for minimization).
     """
     out = _shot_noise_radius_estimation(
         rad_=rad_, vsf_=vsf_, r_thresh=r_thresh, n_top=n_top, n_tail=n_tail
+    )
+
+    return np.max(
+        np.concatenate(
+            (np.sqrt(np.diag(out.pwl_pcov)), np.sqrt(np.diag(out.sch_pcov)))
         )
-
-    return np.max(np.concatenate((
-    np.sqrt(np.diag(out.pwl_pcov)),
-    np.sqrt(np.diag(out.sch_pcov))
-    )))
-
-
+    )
 
 
 def _pwr_law_schechter_intersection(
-    rad, delta, A, alpha_pwr, n_star, R_star, alpha_sch, tol
+    rad, delta, a, alpha_pwr, n_star, r_star, alpha_sch, tol
 ):
     """
-    Computes the approximate intersection between a power-law and a Schechter function.
+    Computes the approximate intersection between a power-law and a Schechter
+    function.
 
     Parameters
     ----------
     rad : float
-        Approximate radius near intersection.
+        approximate radius near intersection.
     delta : float
         Interval width to search for intersection.
-    A, alpha_pwr : float
+    a, alpha_pwr : float
         Power-law parameters.
-    n_star, R_star, alpha_sch : float
+    n_star, r_star, alpha_sch : float
         Schechter parameters.
     tol : float
         tolerance for "intersection".
@@ -457,16 +445,17 @@ def _pwr_law_schechter_intersection(
     Returns
     -------
     x_intersect : float
-        Radius at which the two functions are closest (difference < tolerance if possible).
+        Radius at which the two functions are closest (difference < tolerance
+        if possible).
     """
 
     def diff_func(x):
         diff_ = _diff_pwr_law_schechter(
             x=x,
-            A=A,
+            a=a,
             alpha_pwr=alpha_pwr,
             n_star=n_star,
-            R_star=R_star,
+            r_star=r_star,
             alpha_sch=alpha_sch,
         )
         return diff_**2  # minimize squared difference
@@ -476,21 +465,24 @@ def _pwr_law_schechter_intersection(
     r_max = rad + delta
 
     # minimize the squared difference
-    res = minimize_scalar(diff_func, bounds=(r_min, r_max), method='bounded')
+    res = minimize_scalar(diff_func, bounds=(r_min, r_max), method="bounded")
 
     x_intersect = res.x
-    diff_best = np.abs(_diff_pwr_law_schechter(
-        x=x_intersect,
-        A=A,
-        alpha_pwr=alpha_pwr,
-        n_star=n_star,
-        R_star=R_star,
-        alpha_sch=alpha_sch
-    ))
+    diff_best = np.abs(
+        _diff_pwr_law_schechter(
+            x=x_intersect,
+            a=a,
+            alpha_pwr=alpha_pwr,
+            n_star=n_star,
+            r_star=r_star,
+            alpha_sch=alpha_sch,
+        )
+    )
 
     if diff_best > tol:
         # Optional: warn that intersection is approximate
         import warnings
+
         warnings.warn(
             f"No exact intersection found near rad={rad:.3f}. "
             f"Closest approach: x={x_intersect:.5f}, diff={diff_best:.5f}"
@@ -499,10 +491,7 @@ def _pwr_law_schechter_intersection(
     return x_intersect
 
 
-
-
-
-def _diff_pwr_law_schechter(x, A, alpha_pwr, n_star, R_star, alpha_sch):
+def _diff_pwr_law_schechter(x, a, alpha_pwr, n_star, r_star, alpha_sch):
     """
     Difference between a power-law and a Schechter function at given radii.
 
@@ -510,9 +499,9 @@ def _diff_pwr_law_schechter(x, A, alpha_pwr, n_star, R_star, alpha_sch):
     ----------
     x : array_like
         Radius values.
-    A, alpha_pwr : float
+    a, alpha_pwr : float
         Power-law parameters.
-    n_star, R_star, alpha_sch : float
+    n_star, r_star, alpha_sch : float
         Schechter parameters.
 
     Returns
@@ -524,4 +513,6 @@ def _diff_pwr_law_schechter(x, A, alpha_pwr, n_star, R_star, alpha_sch):
     -----
     This is used to find the intersection for the shot-noise radius.
     """
-    return _power_law(x, A, alpha_pwr) - _schechter_radius(x, n_star, R_star, alpha_sch)
+    return _power_law(x, a, alpha_pwr) - _schechter_radius(
+        x, n_star, r_star, alpha_sch
+    )

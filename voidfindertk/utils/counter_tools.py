@@ -14,8 +14,8 @@
 
 """Module for various counting methods based on counter object.
 
-    This methods are based on any of: xyz, dist, index attributes obtained
-    from a counter.
+This methods are based on any of: xyz, dist, index attributes obtained
+from a counter.
 """
 
 
@@ -34,6 +34,7 @@ from voidfindertk.utils import format_outputs
 # METHODS
 # =============================================================================
 
+
 @attrs.define(repr=False)
 class CountsWrapper:
     _counts = attrs.field()
@@ -49,12 +50,15 @@ class CountsWrapper:
     @property
     def counts(self):
         return self._counts
+
     @property
     def xyz(self):
         return self._xyz
+
     @property
     def dist(self):
         return self._dist
+
     @property
     def index(self):
         return self._index
@@ -65,13 +69,9 @@ class CountsWrapper:
         dist_ = [self._dist[i] for i in index]
         idx_ = [self._index[i] for i in index]
 
-        counts_ =  format_outputs.Namespace(
-            xyz=xyz_,
-            dist=dist_,
-            index=idx_
-        )
+        counts_ = format_outputs.Namespace(xyz=xyz_, dist=dist_, index=idx_)
         return CountsWrapper(counts_)
-    
+
     def __repr__(self) -> str:
         return f"<counts n values:{len(self.xyz)}, properties: \
             [counts, xyz, dist, index] methods: filter_by_index>"
@@ -83,26 +83,24 @@ def remove_bulk(arr, index, mean):
 
 
 def single_property_by_index(arr, index):
-    """Given a property arr, get all the arr[index]
-    """
+    """Given a property arr, get all the arr[index]"""
     return arr[index]
 
+
 def get_property_by_index(arr, index):
-    
+
     props = [arr[idx] for idx in index]
     return props
 
 
-
 def normalize_counts_by_weight(xyz, weights):
-
     """Normalize counter coordinates by weights."""
 
-    return [arr/w for arr,w in zip(xyz, weights)]
+    return [arr / w for arr, w in zip(xyz, weights)]
 
 
 def get_unitary_xyz(xyz, dist):
-    """ Transforms each position vector to unitary vector.
+    """Transforms each position vector to unitary vector.
 
     Parameters
     ----------
@@ -114,7 +112,7 @@ def get_unitary_xyz(xyz, dist):
             List of (x,y,z) unitary vectors for tracers within voids.
     """
 
-    return [(x.T/d).T for x,d in zip(xyz,dist)]
+    return [(x.T / d).T for x, d in zip(xyz, dist)]
 
 
 def digitize_by_attribute(attribute, bins):

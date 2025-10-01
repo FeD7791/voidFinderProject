@@ -121,7 +121,9 @@ def get_properties(filename):
             start = idx + 1 + n_mem
             end = start + n_part
             tracer_block = data_outputs[start:end]
-            flat_tracers = [int(item) for sublist in tracer_block for item in sublist]
+            flat_tracers = [
+                int(item) for sublist in tracer_block for item in sublist
+            ]
             tracers.append(np.array(flat_tracers, dtype=int))
 
     void_properties_names = ["id", "n_mem", "volume", "n_part", "flag"]
@@ -136,7 +138,7 @@ def get_properties(filename):
 
     return voids, sphere
 
+
 # =============================================================================
 # SHOT NOISE THRESHOLD
 # =============================================================================
-
