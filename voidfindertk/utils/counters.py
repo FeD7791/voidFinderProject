@@ -97,11 +97,17 @@ class GrispyBubbleCounter(counter_abc.Counter):
             min_image_conv=min_image_conv,
             **grispy_kwargs
         )
-        return (_transform_to_radial(
-                xyz=xyz, centers=self._centers) if radial else xyz,
-                dist,
-                index
-                )
+
+        xyz_ = _transform_to_radial(
+                xyz=xyz, centers=self._centers
+                ) if radial else xyz
+        
+        val = np.all([len(x_)==len(x) for x_,x in zip(xyz_, xyz)])
+
+        if not val:
+            raise ValueError("Problem with _transform_to_radial in counters module")
+
+        return (xyz_,dist,index)
 
 
 
@@ -139,7 +145,7 @@ def _grispy_bubble_counter_interface(*, box, centers, max_rad, min_image_conv, *
                 max_rad=max_rad,
                 grispy_kwargs=grispy_kwargs
                 )
-    
+
     xyz, dist, index = _apply_min_image_conv_and_find_xyz(
         box=box,
         min_image_conv=min_image_conv,
@@ -189,10 +195,10 @@ def _transform_to_radial(xyz, centers):
     radial_vectors = []
     for x, c in zip(xyz, centers):
         c_ = x - c
+        mask = np.all(c_ == 0, axis=1)
+        c_[mask] = 1e-5 # Avoid conflictive zero values
+        radial_vectors.append(c_)
 
-        # Get all centers different from zero
-        mask = ~np.all(c_ == 0, axis=1)
-        radial_vectors.append(c_[mask])
     return radial_vectors
 
 # =============================================================================
@@ -209,6 +215,12 @@ def _apply_min_image_conv_and_find_xyz(*, box, min_image_conv, centers, dist, in
             arr=arr,
             box_length=boxsize,
             ref=center) for arr,center in zip(xyz, centers)]
-        return xyz_, dist, index
     else:
-        return xyz, dist, index
+        xyz_ = xyz
+    
+    if not len(xyz_)==len(xyz):
+        raise ValueError(
+            "Min Image Convention problem: Not the same xyz elements."
+            )
+
+    return xyz_, dist, index
