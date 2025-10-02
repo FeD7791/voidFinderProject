@@ -24,7 +24,7 @@ import attr
 import numpy as np
 
 from . import density_profile_abc
-from ..utils import statistics, format_outputs
+from ..utils import format_outputs, statistics
 
 # =============================================================================
 # FUNCTIONS
@@ -48,7 +48,7 @@ def interface(counts, box, radius, profile_type):
 @attr.define(repr=False)
 class DensityProfileFixedScale(density_profile_abc.VoidsDensityProfile):
 
-    def diff_profile(self, bins, range=None): # noqa: A002
+    def diff_profile(self, bins, range=None):  # noqa: A002
 
         if range is None:
             range = _range_fixed_scale(dist=self._dist)
@@ -64,7 +64,7 @@ class DensityProfileFixedScale(density_profile_abc.VoidsDensityProfile):
             radius=_mids(bins=bins_), profile=rho / self._rho_mean - 1
         )
 
-    def cum_profile(self, bins, range): # noqa: A002
+    def cum_profile(self, bins, range):  # noqa: A002
         if range is None:
             range = _range_fixed_scale(dist=self._dist)
 
@@ -80,7 +80,7 @@ class DensityProfileFixedScale(density_profile_abc.VoidsDensityProfile):
             radius=_mids(bins=bins_), profile=profile / self._rho_mean - 1
         )
 
-    def stacked_profile(self, bins, range, n_batches): # noqa: A002
+    def stacked_profile(self, bins, range, n_batches):  # noqa: A002
         if range is None:
             range = _range_fixed_scale(dist=self._dist)
 
@@ -140,7 +140,7 @@ class DensityProfileScaledRadius(density_profile_abc.VoidsDensityProfile):
 
     def diff_profile(self, bins, range=None):
         # Set the range
-        range_ = _range(range=range, radius=self._radius) # noqa: A002
+        range_ = _range(range=range, radius=self._radius)  # noqa: A002
 
         n_tracers_matrix, bins_ = _histogram_1d(
             dist=self._dist, bins=bins, range=range_
@@ -155,7 +155,7 @@ class DensityProfileScaledRadius(density_profile_abc.VoidsDensityProfile):
             profile=rho / self._rho_mean - 1,
         )
 
-    def cum_profile(self, bins, range=None): # noqa: A002
+    def cum_profile(self, bins, range=None):  # noqa: A002
         # Set the range
         range_ = _range(range=range, radius=self._radius)
 
@@ -174,7 +174,7 @@ class DensityProfileScaledRadius(density_profile_abc.VoidsDensityProfile):
             profile=rho / self._rho_mean - 1,
         )
 
-    def stacked_profile(self, bins, n_batches, range=None): # noqa: A002
+    def stacked_profile(self, bins, n_batches, range=None):  # noqa: A002
         # Set the range
         range_ = _range(range=range, radius=self._radius)
 
@@ -195,7 +195,7 @@ class DensityProfileScaledRadius(density_profile_abc.VoidsDensityProfile):
         )
 
 
-def _diff_profile(*, dist: list, bins: int, range): # noqa: A002
+def _diff_profile(*, dist: list, bins: int, range):  # noqa: A002
     """dist: normalized dist ; bins : [0 , rv]"""
 
     n_tracers_matrix, bins_ = _histogram_1d(dist=dist, bins=bins, range=range)
@@ -204,7 +204,7 @@ def _diff_profile(*, dist: list, bins: int, range): # noqa: A002
     return n_tracers_matrix / volumes, bins_
 
 
-def _cum_profile(*, dist: list, bins: int, range): # noqa: A002
+def _cum_profile(*, dist: list, bins: int, range):  # noqa: A002
 
     n_tracers_matrix, bins_ = _histogram_1d(dist=dist, bins=bins, range=range)
     volumes = _volumes_from_bins(bins=bins_)
@@ -213,7 +213,7 @@ def _cum_profile(*, dist: list, bins: int, range): # noqa: A002
     return cum_n_tracers_matrix / volumes, bins_
 
 
-def _stacked_profile(*, dist: list, bins: int, range): # noqa: A002
+def _stacked_profile(*, dist: list, bins: int, range):  # noqa: A002
 
     n_tracers_matrix, bins_ = _histogram_1d(dist=dist, bins=bins, range=range)
     volumes = _volumes_from_bins(bins=bins_)
@@ -233,7 +233,7 @@ def _range_fixed_scale(*, dist):
     return [np.min(dist_), np.max(dist_)]
 
 
-def _histogram_1d(*, dist, bins, range): # noqa: A002
+def _histogram_1d(*, dist, bins, range):  # noqa: A002
     """Perform np.histogram per void."""
     n_tracers = []
     bins_ = []
@@ -285,7 +285,7 @@ def _rho(*, rho: np.ndarray, rho_mean: float):
     return rho / rho_mean - 1
 
 
-def _range(*, range, radius): # noqa: A002
+def _range(*, range, radius):  # noqa: A002
     if range is not None:
         min_ = range[0] * radius
         max_ = range[1] * radius

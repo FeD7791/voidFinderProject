@@ -29,7 +29,7 @@ from . import radius_finder
 from . import velocity_profile
 from .box import Box
 from .. import io
-from ..core import cleaners, vgcf, s_r_class
+from ..core import cleaners, s_r_class, vgcf
 from ..utils import (
     Bunch,
     counter_tools,

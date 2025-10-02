@@ -16,14 +16,13 @@
 # IMPORTS
 # =============================================================================
 
-
 import matplotlib.pyplot as plt
-
 from matplotlib import colors
 
 import numpy as np
 
 from scipy.interpolate import griddata
+
 
 from . import format_outputs, validators
 

@@ -11,7 +11,7 @@
 # DOCS
 # =============================================================================
 
-"""Tests for voidfindertk.utils.counter_tools.py """
+"""Tests for voidfindertk.utils.counter_tools.py"""
 
 # =============================================================================
 # IMPORTS
@@ -19,11 +19,12 @@
 
 import numpy as np
 
-from voidfindertk.utils import counters, counter_tools
+from voidfindertk.utils import counter_tools, counters
 
 # =============================================================================
 # TESTS
 # =============================================================================
+
 
 def test_get_unitary_xyz(generic_void_builder):
 
@@ -32,8 +33,7 @@ def test_get_unitary_xyz(generic_void_builder):
     voids = generic_void_builder(rad=rad)
 
     counter_ = counters.GrispyBubbleCounter(
-        tracers=voids.box,
-        centers=voids.centers
+        tracers=voids.box, centers=voids.centers
     )
     counts = counter_.get_counts(max_rad=30, min_image_conv=True, radial=True)
     xyz_ = counter_tools.get_unitary_xyz(xyz=counts.xyz, dist=counts.dist)
@@ -42,6 +42,3 @@ def test_get_unitary_xyz(generic_void_builder):
 
     for n in norm:
         assert np.allclose(n, 1.0, rtol=1e-4, atol=1e-6)
-
-
-

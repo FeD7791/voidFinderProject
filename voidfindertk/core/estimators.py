@@ -17,16 +17,15 @@
 # =============================================================================
 from itertools import chain
 
+
 import attrs
 
 import numpy as np
 
+from scipy.special import legendre
+
 from tqdm import tqdm
 
-
-from scipy.integrate import simpson
-from scipy.ndimage import gaussian_filter1d
-from scipy.special import legendre
 
 from .estimator_abc import Estimator
 from ..utils import format_outputs, statistics
@@ -40,8 +39,6 @@ from ..utils import format_outputs, statistics
 def select_estimator(value):
     if value == "classic":
         return ClassicPeebles
-    # if value=="classic_nr":
-    #     return ClassicPeeblesNoRandoms
 
 
 @attrs.define
@@ -66,11 +63,6 @@ class ClassicPeebles(Estimator):
         xi_ = np.sum(dd, axis=0) / dr
         xi_ = xi_ - 1
 
-        # counts_mean_jackknife, cov = _block_jackknife(
-        #     var_=hist2d, n_blocks=n_batches
-        # )
-
-        # return xi_, cov, mubin, sbin
         return xi_, mubin, sbin
 
     def xi_s_multipoles(self, n, s_bins, mu_bins, n_batches=10):
@@ -96,14 +88,10 @@ class ClassicPeebles(Estimator):
             beta_bins=pi_bins,
         )
 
-        # counts_mean_jackknife, cov = _block_jackknife(
-        #     var_=hist2d, n_blocks=n_batches
-        # )
-
         # Build xi estimator:
         xi_ = np.sum(dd, axis=0) / dr
         xi_ = xi_ - 1
-        # return xi_, cov, sigmabin, pibin
+
         return xi_, sigmabin, pibin
 
 

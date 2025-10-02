@@ -19,9 +19,11 @@
 
 import itertools
 
-from tqdm import tqdm
 
 import numpy as np
+
+from tqdm import tqdm
+
 
 from ..utils import format_outputs, statistics
 

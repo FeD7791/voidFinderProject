@@ -31,7 +31,7 @@ from ..utils import format_outputs
 
 
 @attrs.define(repr=False)
-class VelocityProfile:
+class VelocityProfile(ABC):
     _counts = attrs.field()
     _radius = attrs.field()
     _v_mean = attrs.field()

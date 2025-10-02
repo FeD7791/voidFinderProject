@@ -26,16 +26,19 @@ from voidfindertk.utils import counters
 # TESTS
 # =============================================================================
 
+
 def test_density_profile(generic_void_builder):
     voids = generic_void_builder(rad=30)
     g_counter = counters.GrispyBubbleCounter(
-        tracers = voids.box,
-        centers = voids.centers
+        tracers=voids.box, centers=voids.centers
     )
-    counts = g_counter.get_counts(max_rad=40, min_image_conv=False, radial=False)
-    dist = counts.dist
+    counts = g_counter.get_counts(
+        max_rad=40, min_image_conv=False, radial=False
+    )
 
-    profile = density_profile.interface(counts=counts, box=voids.box, r_void=voids.extra_.radius)
+    profile = density_profile.interface(
+        counts=counts, box=voids.box, r_void=voids.extra_.radius
+    )
 
     profile.cum_profile(bins=30)
     profile.diff_profile(bins=30)
@@ -45,10 +48,13 @@ def test_density_profile(generic_void_builder):
 def test_diff_profile(generic_void_builder):
     voids = generic_void_builder(rad=30)
     g_counter = counters.GrispyBubbleCounter(
-        tracers = voids.box,
-        centers = voids.centers
+        tracers=voids.box, centers=voids.centers
     )
-    counts = g_counter.get_counts(max_rad=40, min_image_conv=False, radial=False)
+    counts = g_counter.get_counts(
+        max_rad=40, min_image_conv=False, radial=False
+    )
     dist = counts.dist
-    matrix, mids = density_profile._diff_profile(dist=dist, bins=30, r_void=voids.extra_.radius)
+    matrix, mids = density_profile._diff_profile(
+        dist=dist, bins=30, r_void=voids.extra_.radius
+    )
     assert np.allclose(mids, mids[0], rtol=0, atol=1e-1)

@@ -101,7 +101,6 @@ def _density_classification(
         types.SimpleNamespace
             Profiles classified in: s: delta positive, r: delta negative \
             w: none of the above.
-        
     """
     out = density_profile.diff_profile(bins=n_bins, range=search_range)
     # Returns possitive indexes of rho values bigget than 0

@@ -19,12 +19,17 @@
 
 import binascii
 import hashlib
+from pathlib import Path
+
+
+from platformdirs import user_cache_dir
+
 import requests
 
-from .arch import arch_name
-from pathlib import Path
-from platformdirs import user_cache_dir
 from tqdm import tqdm
+
+
+from .arch import arch_name
 
 
 # =============================================================================

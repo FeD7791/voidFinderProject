@@ -20,7 +20,6 @@
 
 import numpy as np
 
-from astropy.cosmology import LambdaCDM
 
 # =============================================================================
 # FUNCTIONS
@@ -303,16 +302,6 @@ def outher_shell_box_params(
     }
     params = {key: str(value) for key, value in params.items()}
     return params
-
-
-def build_box_with_redshift(
-    *, box, redshift, omegamatter, omegalambda, hubble
-):
-    # Build cosmo
-    cosmo = LambdaCDM(H0=hubble, Om0=omegamatter, Ode0=omegalambda)
-    boxrd = box.set_redshift(redshift=redshift)
-    boxrd = boxrd.add_redshift_dist(cosmo=cosmo)
-    return boxrd
 
 
 def build_tracers_file(box, path):

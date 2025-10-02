@@ -24,8 +24,8 @@ import attrs
 import numpy as np
 
 
-from .velocity_profile_abc import VelocityProfile
 from . import void_stacking
+from .velocity_profile_abc import VelocityProfile
 from ..utils import format_outputs, statistics, validators
 
 
@@ -501,8 +501,8 @@ def _get_velocities_single_void(idx, available_index, rho_vel):
     Returns
     -------
         velocities : list.
-            List of arrays of radial velocity values for each bin. So the lenght
-            of the list it is equal to the number of radial bins.
+            List of arrays of radial velocity values for each bin. So the
+            lenght of the list it is equal to the number of radial bins.
     """
 
     velocities = [rho_vel[idx == i] for i in available_index]

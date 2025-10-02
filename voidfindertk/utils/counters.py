@@ -17,15 +17,13 @@
 # IMPORTS
 # =============================================================================
 
-from types import SimpleNamespace
-
 import attrs
 
 import numpy as np
 
 
-from . import counter_abc
 from . import box_to_grid
+from . import counter_abc
 from . import periodicity
 
 

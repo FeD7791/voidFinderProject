@@ -19,23 +19,18 @@
 import os
 import pathlib
 
-import numpy as np
 
-from voidfindertk.core import box
 from voidfindertk.environments import Host
-from voidfindertk.sparkling import _sparkling_postprocessing, BoxSparkling
+from voidfindertk.sparkling import BoxSparkling
 
 # =============================================================================
 # TESTS
 # =============================================================================
 
-FILE_PATH = pathlib.Path(
-    os.path.abspath(__file__)
-    ).parent.parent / "mock_data/sparkling"
-
-
-
-
+FILE_PATH = (
+    pathlib.Path(os.path.abspath(__file__)).parent.parent
+    / "mock_data/sparkling"
+)
 
 
 def test_build_from_existing_files():
@@ -43,15 +38,14 @@ def test_build_from_existing_files():
     host = Host(prefix="/home/fede/vftk_local/Sparkling/build")
 
     model = BoxSparkling(
-    workdir=pathlib.Path(FILE_PATH),
-    run_work_dir=".",
-    omp_cores = 2,
-    boxsize=None,
-    deltathreshold=-0.8,
-    maxradiussearch=40.0,
-    env=host
+        workdir=pathlib.Path(FILE_PATH),
+        run_work_dir=".",
+        omp_cores=2,
+        boxsize=None,
+        deltathreshold=-0.8,
+        maxradiussearch=40.0,
+        env=host,
     )
     voids = model.build_from_existing_files()
     assert len(voids.tracers) == 1101
     assert len(voids.centers) == 1101
-

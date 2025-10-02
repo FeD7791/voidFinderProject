@@ -17,20 +17,23 @@
 # IMPORTS
 # =============================================================================
 
-from voidfindertk.utils import coordinates, counters
+import numpy as np
+
+from voidfindertk.utils import coordinates
 
 # =============================================================================
 # TESTS
 # =============================================================================
 
+
 def test_dot_product(generic_void_builder):
 
-    voids = generic_void_builder(rad=30.)
-    # counter_ = counters.GrispyBubbleCounter(
-    #     tracers=voids.box,
-    #     centers=voids.centers
-    # )
-    # counts = counter_.get_counts(max_rad=30, min_image_conv=True, radial=True)
-    
-    dot_product = coordinates.dot_product(arr1=voids.centers, arr2=voids.centers)
-    import ipdb; ipdb.set_trace()
+    voids = generic_void_builder(rad=30.0)
+
+    dot_product = coordinates.dot_product(
+        arr1=voids.centers, arr2=voids.centers
+    )
+
+    assert dot_product == np.array(
+        [np.sum(a * b) for a, b in zip(voids.centers, voids.centers)]
+    )

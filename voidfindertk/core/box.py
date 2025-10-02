@@ -15,22 +15,18 @@
 # =============================================================================
 # IMPORTS
 # =============================================================================
-
-
+from astropy import cosmology as astropy_cosmology
 from astropy import units as u
 
-from astropy import cosmology as astropy_cosmology
+import attrs
 
 from colossus.cosmology import cosmology as colossus_cosmology
-
-import attrs
 
 import numpy as np
 
 import uttr
 
 from . import plot_acc
-from ..utils import validators
 
 
 def _box_converter(a):

@@ -16,8 +16,6 @@
 # IMPORTS
 # =============================================================================
 
-import numpy as np
-
 
 from . import estimators
 from ..utils import coordinates

@@ -17,14 +17,17 @@
 # =============================================================================
 # IMPORTS
 # =============================================================================
+
+
 import pathlib
 
 import attr
 
-from ..environments import Apptainer
+
 from . import _sparkling_postprocessing as postprocess
 from . import _sparkling_wrapper as wrapper
-from voidfindertk.core import VoidFinderABC
+from ..core import VoidFinderABC
+from ..environments import Apptainer
 from ..utils import validators
 
 
@@ -402,7 +405,8 @@ class BoxSparkling(VoidFinderABC):
             void_profiles_params=void_profiles_params,
             outher_shell_params=outher_shell_params,
         )
-        # TODO: void_profiles_params elaborate alternative or fix bug when writeprofiles=0
+        # TODO: void_profiles_params elaborate alternative or fix bug when
+        # writeprofiles=0
 
         self._env.run(
             "sparkling_box",
