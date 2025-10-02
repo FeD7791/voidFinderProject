@@ -31,6 +31,7 @@ from . import _zb_wrapper as _wrap
 from ..core import VoidFinderABC
 from ..environments import Apptainer
 from ..settings import SETTINGS
+from ..utils import images_manager as im
 from ..utils import validators
 
 # =============================================================================
@@ -223,6 +224,7 @@ class ZobovVF(VoidFinderABC):
         super().__attrs_post_init__()
 
     def __del__(self):
+        """Del method."""
         return super().__del__()
 
     # PROPERTIES ==============================================================
@@ -283,18 +285,49 @@ class ZobovVF(VoidFinderABC):
 
     def model_find(self, box):
         """
-        Execute the ZOBOV Void Finder algorithm on the provided Box object.
+        Execute the ZOBOV Void Finder algorithm on a given Box object.
 
-        The execution of ZOBOV involves: write box data into raw files, run
-        VOZINIT ---> run VOZSTEP ---> run JOZOV.For a detailed explanation of
-        each step see: _wrapper.
+        This method runs the ZOBOV pipeline in the following sequence:
+        
+            1. Write the input `box` data into raw and text files required by
+            ZOBOV.
+            2. Run **VOZINIT** to initialize the Voronoi tessellation setup.
+            3. Run **VOZ1B1** iteratively for all division combinations of the
+            box.
+            4. Run **VOZTIE** to merge sub-boxes and finalize tessellation
+            adjacency/volume files.
+            5. Run **JOZOV** to compute voids from zones, producing:
+                - ``part_vs_zone.dat`` : Particles per zone.
+                - ``zones_vs_voids.dat`` : Zones per void.
+                - ``output_txt.dat`` : ASCII table of void properties.
 
         Parameters
         ----------
-        box : object
-            Box object containing the data box to be analyzed.
-        """
+        box : Box
+            Input Box object containing particle positions (and optionally
+            velocities) to be analyzed by the ZOBOV void finder.
 
+        Returns
+        -------
+        dict
+            Dictionary with the following keys:
+            
+            - ``"run_work_dir"`` : pathlib.Path
+                Path to the temporary working directory where intermediate and
+                output files are stored.
+            - ``"box"`` : Box
+                The same Box object provided as input, for downstream
+                consistency.
+
+        Notes
+        -----
+        - This method does not directly return the voids. To build void objects
+        (tracers, centers, properties), use :meth:`build_voids` with the output
+        of this method.
+        - The full execution requires compiled ZOBOV executables available in
+        the environment set in :attr:`env`.
+        - For implementation details of each step, see :mod:`._zb_wrapper`.
+        """
         # Retrieve box from Box object
         box = box
 
@@ -380,6 +413,44 @@ class ZobovVF(VoidFinderABC):
         }
 
     def build_voids(self, model_find_parameters):
+        """
+        Build void objects and associated data products from ZOBOV outputs.
+
+        This method parses the raw outputs of ZOBOV (particles-in-zones,
+        zones-in-voids, void properties) into structured Python objects.
+        It also computes void centers based on the chosen center definition
+        (barycenter or core particle).
+
+        Parameters
+        ----------
+        model_find_parameters : dict
+            Dictionary returned by :meth:`model_find`. Must contain at least
+            the key ``"box"`` with the input Box object.
+
+        Returns
+        -------
+        tuple
+            A tuple with three elements:
+            
+            - tracers_in_voids : tuple of numpy.ndarray
+                Arrays of particle IDs or coordinates belonging to each void.
+            - centers : numpy.ndarray
+                Array of void centers computed according to the configured
+                ``_center_kind`` method.
+            - extra : dict
+                Dictionary with auxiliary results, including:
+                
+                - ``"properties"`` : pandas.DataFrame of void properties
+                (from JOZOV output).
+                - ``"volumes"`` : numpy.ndarray of void volumes.
+        
+        Notes
+        -----
+        This method uses the post-processing utilities in
+        :mod:`._zb_postprocessing` to parse ZOBOV raw binary outputs.
+        The definition of the void center can be controlled via
+        the attribute ``_center_kind``.
+        """
         # Get box
         box = model_find_parameters["box"]
 
@@ -417,7 +488,7 @@ class ZobovVF(VoidFinderABC):
         # c) Create extra
         extra = {
             "properties": prop_df,
-            "volume": prop_df.VoidVol,
+            "volumes": prop_df.VoidVol,
         }
 
         # d) Get centers
@@ -438,7 +509,32 @@ class ZobovVF(VoidFinderABC):
         )
 
     def _recover_files(self, **params):
+        """
+        Recover void results from previously generated ZOBOV output files.
+
+        This is a convenience wrapper that reuses the :meth:`build_voids`
+        routine to reconstruct void tracers, centers, and properties
+        without rerunning the full ZOBOV pipeline.
+
+        Parameters
+        ----------
+        **params : dict
+            Parameters required to mimic the output of :meth:`model_find`.
+            Typically includes the key ``"box"`` with the input Box object.
+
+        Returns
+        -------
+        tuple
+            A tuple with the same structure as returned by :meth:`build_voids`:
+            
+            - tracers_in_voids : tuple of numpy.ndarray
+                Particles assigned to each void.
+            - centers : numpy.ndarray
+                Void centers computed from properties and tracers.
+            - extra : dict
+                Additional results, including void properties and volumes.
+        """
         tracers_in_voids, centers, extra = self.build_voids(
             model_find_parameters=dict(params)
         )
-        return tracers_in_voids, centers, extra, params["box"]
+        return tracers_in_voids, centers, extra

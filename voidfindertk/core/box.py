@@ -170,7 +170,7 @@ class Box:
 
     def size(self):
         """
-        Returns the lenght of side of the box.
+        Return the lenght of side of the box.
 
         Returns
         -------
@@ -224,7 +224,7 @@ class Box:
         return np.max(np.ceil(self.xyz_))
 
     def build_cosmo_flcdm(self, from_lib="colossus", **kwargs):
-        """Builds a cosmology based on library object.
+        """Build a cosmology based on library object.
 
         Parameters
         ----------
@@ -281,7 +281,7 @@ class Box:
         return self.copy(**new_properties)
 
     def to_dict(self):
-        """Method used to convert the class Box to a dictionary.
+        """Transform the class Box to a dictionary.
 
         Returns
         -------
@@ -290,7 +290,7 @@ class Box:
         return attrs.asdict(self, filter=lambda a, _: a.init)
 
     def copy(self, **kwargs):
-        """Method used to perform a deep copy of the class Box.
+        """Perform a deep copy of the class Box.
 
         Parameters
         ----------
@@ -368,7 +368,6 @@ class Box:
 
         Periodicity is enforced by wrapping `z_shifted` inside `[min_, max_]`.
         """
-
         cosmo = self.cosmo
 
         # Ensure we are in the default units:

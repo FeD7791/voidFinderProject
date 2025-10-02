@@ -10,7 +10,10 @@
 # =============================================================================
 # DOCS
 # =============================================================================
+
+
 """Module for plotting data related to boxes and voids."""
+
 
 # =============================================================================
 # IMPORTS
@@ -109,6 +112,23 @@ class BoxPlotter(accabc.AccessorABC):
         return ax
 
     def hist(self, x, *, ax=None, **kwargs):
+        """
+        Plot a 1D histogram of a box data field.
+
+        Parameters
+        ----------
+        x : str
+            Name of the attribute in the box for the histogram.
+        ax : matplotlib.axes.Axes, optional
+            Axis to plot on. Uses current axis if None.
+        **kwargs :
+            Additional arguments passed to seaborn.histplot.
+
+        Returns
+        -------
+        matplotlib.axes.Axes
+            Axis containing the plot.
+        """
         ax = plt.gca() if ax is None else ax
         xvalues = getattr(self._box, x)
         sns.histplot(x=xvalues, ax=ax, **kwargs)
@@ -153,6 +173,25 @@ class VoidPlotter(accabc.AccessorABC):
         self.__dict__.update(state)
 
     def void(self, index, sphere=False, ax=None, **plot_kws):
+        """
+        Plot a single void and its associated tracers.
+
+        Parameters
+        ----------
+        index : int
+            Index of the void in the catalog.
+        sphere : bool, optional
+            Whether to draw the void sphere.
+        ax : array-like of matplotlib.axes.Axes, optional
+            Axes to plot on. If None, new 3D axes are created.
+        **plot_kws :
+            Additional plotting keyword arguments for scatter plots.
+
+        Returns
+        -------
+        matplotlib.axes.Axes
+            Axes containing the plotted void.
+        """
         # Get parameters
         tracers = self._voids.tracers
         box = self._voids.box
@@ -210,6 +249,25 @@ class VoidPlotter(accabc.AccessorABC):
         return ax
 
     def distribution(self, property, bins, ax=None, **plot_kwargs):
+        """
+        Plot a histogram of a void property.
+
+        Parameters
+        ----------
+        property : str
+            Property name from the void extra attributes.
+        bins : int or array-like
+            Bin edges or number of bins.
+        ax : matplotlib.axes.Axes, optional
+            Axis to plot on. Uses current axis if None.
+        **plot_kwargs :
+            Additional plotting arguments.
+
+        Returns
+        -------
+        matplotlib.axes.Axes
+            Axis containing the histogram.
+        """
         property = self._voids.extra_[property]
         validators.is_numpy_array_of_shape(
             property, shape=(len(self._voids.centers),)
@@ -302,7 +360,94 @@ class VoidPlotter(accabc.AccessorABC):
         cls=None,
         **kwargs,
     ):
+        """
+        Classify voids by density and plot their density profiles.
 
+        This method classifies voids into different density classes based on
+        their environmental density and visualizes the density profiles for
+        each class. Supports classification by tertiles, quartiles, or custom
+        percentiles.
+
+        Parameters
+        ----------
+        bins : int
+            Number of radial bins for the density profile calculation.
+        search_range : list or tuple, optional
+            Radial range [min, max] used for density classification, by default
+            [2, 3].
+            Voids are classified based on their density within this radial
+            range.
+        range : list or tuple, optional
+            Radial range [min, max] for plotting the density profiles, by
+            default [0, 5].
+        density_profile : object, optional
+            Pre-computed density profile object. If None, calculates new
+            profile.
+        classify_by : str, optional
+            Classification method, by default "tertiles". Options include:
+            - "tertiles": Split into three equal groups (low, medium, high
+            density)
+            - "quartiles": Split into four equal groups
+            - "median": Split into two groups (below/above median)
+            - Custom percentiles can be specified as a list
+        ax : matplotlib.axes.Axes, optional
+            Axes object to plot on. If None and cls is None, creates subplots.
+            If None and cls is specified, uses current axes.
+        cls : str, optional
+            Specific density class to plot. If None, plots all classes in
+            subplots.
+            If specified, plots only the requested class. Common values
+            include:
+            - "low_density", "medium_density", "high_density" for tertiles
+            - "q1", "q2", "q3", "q4" for quartiles
+            - "below_median", "above_median" for median split
+        **kwargs : dict
+            Additional keyword arguments passed to the underlying density
+            classification.
+
+        Returns
+        -------
+        tuple or matplotlib.axes.Axes
+            If cls is None: Returns (fig, axes) tuple containing figure and
+            axes array. If cls is specified: Returns single axes object.
+
+        Examples
+        --------
+        >>> # Plot all density classes in separate subplots
+        >>> fig, axes = void_plotter.density_class(bins=20,
+        search_range=[2, 3])
+        >>> 
+        >>> # Plot only low density voids
+        >>> ax = void_plotter.density_class(
+        ...     bins=15, 
+        ...     search_range=[1.5, 2.5], 
+        ...     cls="low_density",
+        ...     classify_by="tertiles"
+        ... )
+        >>> 
+        >>> # Use quartiles for classification
+        >>> fig, axes = void_plotter.density_class(
+        ...     bins=25,
+        ...     classify_by="quartiles",
+        ...     range=[0, 6]
+        ... )
+        >>> 
+        >>> # Custom classification with pre-computed profile
+        >>> ax = void_plotter.density_class(
+        ...     bins=20,
+        ...     density_profile=precomputed_profile,
+        ...     cls="high_density"
+        ... )
+
+        Notes
+        -----
+        - The method first classifies voids based on their density in the
+        `search_range`
+        - Then calculates density profiles for the full `range` for each class
+        - A horizontal red line at y=0 is added to each plot as reference.
+        - The x-axis label is automatically determined based on the profile
+        type (FixedScale: "$R[Mpc h^{-1}]$", ScaledRadius: "$R_{v}$")
+        """
         out = self._voids.density_class(
             bins=bins,
             search_range=search_range,
@@ -357,14 +502,40 @@ class VoidPlotter(accabc.AccessorABC):
 
 @attr.define(auto_attribs=True, slots=False)
 class VGCFEstimatorPlotter(accabc.AccessorABC):
+    """
+    Plotting utilities for void-galaxy correlation functions.
+
+    Provides methods to plot xi(mu, s), xi(sigma, pi), and xi(s)
+    multipoles.
+    """
+
     _vgcf: object
     _default_kind = "vgcf"
 
     def xi_mu_s(
         self, s_bins=20, mu_bins=10, s_range=[0, 1], ax=None, **plot_kws
     ):
-        """Plots xi(mu, s)."""
+        """
+        Plot the 2D void-galaxy cross-correlation function xi(mu, s).
 
+        Parameters
+        ----------
+        s_bins : int, optional
+            Number of bins for s-axis (default 20).
+        mu_bins : int, optional
+            Number of bins for mu-axis (default 10).
+        s_range : list, optional
+            Range of s values (default [0, 1]).
+        ax : matplotlib.axes.Axes, optional
+            Axis to plot on. Uses current axis if None.
+        **plot_kws :
+            Additional plotting keyword arguments (e.g., colorbar, sigma).
+
+        Returns
+        -------
+        matplotlib.axes.Axes
+            Axis containing the xi(mu, s) plot.
+        """
         plot_kws.setdefault("colorbar", True)
         plot_kws.setdefault("sigma", 1.5)
         contour_kws, fcontour_kws, cbar_levels = (
@@ -425,7 +596,25 @@ class VGCFEstimatorPlotter(accabc.AccessorABC):
         errorbar=False,
         **plot_kws,
     ):
+        """
+        Plot the multipoles of the void-galaxy correlation function.
 
+        Parameters
+        ----------
+        ell : list, optional
+            List of multipoles to plot (default [0, 2]).
+        s_bins : int, optional
+            Number of s bins (default 20).
+        ax : matplotlib.axes.Axes, optional
+            Axis to plot on. Uses current axis if None.
+        **plot_kws :
+            Additional plotting keyword arguments.
+
+        Returns
+        -------
+        matplotlib.axes.Axes
+            Axis containing the multipoles xi_ell(s).
+        """
         mpols = self._vgcf.xi_s_multipoles(
             n=n,
             s_bins=s_bins,
@@ -464,7 +653,25 @@ class VGCFEstimatorPlotter(accabc.AccessorABC):
         ax=None,
         **plot_kws,
     ):
+        """
+        Plot the 2D void-galaxy correlation xi(sigma, pi).
 
+        Parameters
+        ----------
+        sigma_bins : int, optional
+            Number of bins along sigma-axis (default 20).
+        pi_bins : int, optional
+            Number of bins along pi-axis (default 20).
+        ax : matplotlib.axes.Axes, optional
+            Axis to plot on. Uses current axis if None.
+        **plot_kws :
+            Additional keyword arguments for plotting.
+
+        Returns
+        -------
+        matplotlib.axes.Axes
+            Axis containing the xi(sigma, pi) plot.
+        """
         plot_kws.setdefault("colorbar", True)
         plot_kws.setdefault("sigma", 1.5)
         contour_kws, fcontour_kws, cbar_levels = (
@@ -544,21 +751,67 @@ class VGCFEstimatorPlotter(accabc.AccessorABC):
         return ax
 
 
-def centers_to_edges(centers):
-    edges = np.zeros(len(centers) + 1)
-    edges[1:-1] = 0.5 * (centers[1:] + centers[:-1])
-    edges[0] = centers[0] - (centers[1] - centers[0]) / 2
-    edges[-1] = centers[-1] + (centers[-1] - centers[-2]) / 2
-    return edges
-
 
 @attr.define(auto_attribs=True, slots=False)
 class VoidsDensityProfilePlotter(accabc.AccessorABC):
+    """
+    Plotting utilities for void density profiles.
+
+    This class provides methods to visualize density contrast as a function
+    of radius for cosmological void profiles. It supports different types
+    of density profiles including differential, cumulative, and stacked
+    profiles.
+
+    Parameters
+    ----------
+    _vdensprof : object
+        Void density profile object containing the profile data and
+        calculations.
+    _default_kind : str, optional
+        Default profile kind, by default "void_density_profile"
+
+    Attributes
+    ----------
+    _vdensprof : object
+        Void density profile data object
+    _default_kind : str
+        Default profile type identifier
+
+    Methods
+    -------
+    diff_profile(idx, bins, range, ax=None, **plot_kws)
+        Plot differential density profile.
+    cum_profile(idx, bins, range, ax=None, **plot_kws)
+        Plot cumulative density profile.
+    stacked_profile(bins, range, n_batches, ax=None, **plot_kws)
+        Plot stacked density profile with error bars.
+
+    Examples
+    --------
+    >>> # Assuming vdensprof is a void density profile object
+    >>> plotter = VoidsDensityProfilePlotter(vdensprof)
+    >>> 
+    >>> # Plot differential profile for specific indices
+    >>> ax = plotter.diff_profile(idx=[0, 1, 2], bins=20, range=(0, 10))
+    >>> 
+    >>> # Plot stacked profile with batches
+    >>> ax = plotter.stacked_profile(bins=15, range=(0, 8), n_batches=5)
+    """
+
     _vdensprof: object
     _default_kind = "void_density_profile"
 
     @property
     def _xaxis(self):
+        """
+        Determine the x-axis label based on the profile type.
+
+        Returns
+        -------
+        str
+            X-axis label string. Returns "$R[Mpc h^{-1}]$" for FixedScale
+            profiles or "$R_{v}$" for ScaledRadius profiles.
+        """
         fixedscale_pattern = re.compile(r"FixedScale", re.IGNORECASE)
         scaledradius_pattern = re.compile(r"ScaledRadius", re.IGNORECASE)
 
@@ -568,6 +821,37 @@ class VoidsDensityProfilePlotter(accabc.AccessorABC):
             return r"$R_{v}$"
 
     def diff_profile(self, idx, bins, range, ax=None, **plot_kws):
+        """
+        Plot differential density profile.
+
+        Visualizes the differential density contrast (ρ/ρ̄ - 1) as a function
+        of radius for specified void indices.
+
+        Parameters
+        ----------
+        idx : int or array-like
+            Void index or indices to plot. Can be a single integer or list of
+            integers.
+        bins : int
+            Number of radial bins for the profile.
+        range : tuple
+            Radial range (min, max) for the profile calculation.
+        ax : matplotlib.axes.Axes, optional
+            Axes object to plot on. If None, uses current axes.
+        **plot_kws : dict
+            Additional keyword arguments passed to seaborn.lineplot.
+
+        Returns
+        -------
+        matplotlib.axes.Axes
+            The axes object with the plot.
+
+        Examples
+        --------
+        >>> plotter.diff_profile(idx=0, bins=20, range=(0, 10))
+        >>> plotter.diff_profile(idx=[0, 1, 2], bins=15, range=(0, 8),
+        ...                      color='red', linestyle='--')
+        """
         ax = plt.gca() if ax is None else ax
 
         out = self._vdensprof.diff_profile(bins=bins, range=range)
@@ -589,6 +873,37 @@ class VoidsDensityProfilePlotter(accabc.AccessorABC):
         return ax
 
     def cum_profile(self, idx, bins, range, ax=None, **plot_kws):
+        """
+        Plot cumulative density profile.
+
+        Visualizes the cumulative density contrast (ρ/ρ̄ - 1) as a function
+        of radius for specified void indices.
+
+        Parameters
+        ----------
+        idx : int or array-like
+            Void index or indices to plot. Can be a single integer or list of
+            integers.
+        bins : int
+            Number of radial bins for the profile.
+        range : tuple
+            Radial range (min, max) for the profile calculation.
+        ax : matplotlib.axes.Axes, optional
+            Axes object to plot on. If None, uses current axes.
+        **plot_kws : dict
+            Additional keyword arguments passed to seaborn.lineplot.
+
+        Returns
+        -------
+        matplotlib.axes.Axes
+            The axes object with the plot.
+
+        Examples
+        --------
+        >>> plotter.cum_profile(idx=0, bins=20, range=(0, 10))
+        >>> plotter.cum_profile(idx=[0, 1, 2], bins=15, range=(0, 8),
+        ...                     linewidth=2, alpha=0.8)
+        """
         ax = plt.gca() if ax is None else ax
 
         out = self._vdensprof.cum_profile(bins=bins, range=range)
@@ -611,6 +926,37 @@ class VoidsDensityProfilePlotter(accabc.AccessorABC):
         return ax
 
     def stacked_profile(self, bins, range, n_batches, ax=None, **plot_kws):
+        """
+        Plot stacked density profile with error bars.
+
+        Computes and visualizes the stacked density profile across multiple
+        batches with covariance-based error estimates.
+
+        Parameters
+        ----------
+        bins : int
+            Number of radial bins for the profile.
+        range : tuple
+            Radial range (min, max) for the profile calculation.
+        n_batches : int
+            Number of batches for stacking and covariance calculation.
+        ax : matplotlib.axes.Axes, optional
+            Axes object to plot on. If None, uses current axes.
+        **plot_kws : dict
+            Additional keyword arguments passed to matplotlib.errorbar.
+            Default marker is set to 'o' if not specified.
+
+        Returns
+        -------
+        matplotlib.axes.Axes
+            The axes object with the plot.
+
+        Examples
+        --------
+        >>> plotter.stacked_profile(bins=20, range=(0, 10), n_batches=5)
+        >>> plotter.stacked_profile(bins=15, range=(0, 8), n_batches=10,
+        ...                         marker='s', capsize=3, color='blue')
+        """
         ax = plt.gca() if ax is None else ax
 
         # Defaul Values
@@ -643,11 +989,66 @@ class VoidsDensityProfilePlotter(accabc.AccessorABC):
 
 @attr.define(auto_attribs=True, slots=False)
 class VelocityProfilePlotter:
+    """
+    Plotting utilities for void velocity profiles.
+
+    This class provides methods to visualize velocity profiles and velocity
+    dispersion around cosmological voids. It supports different types of
+    velocity profiles including differential and stacked profiles.
+
+    Parameters
+    ----------
+    _v_vdensprof : object
+        Void velocity profile object containing the velocity data and
+        calculations.
+    _default_kind : str, optional
+        Default profile kind, by default "void_velocity_profile"
+
+    Attributes
+    ----------
+    _v_vdensprof : object
+        Void velocity profile data object
+    _default_kind : str
+        Default profile type identifier
+
+    Methods
+    -------
+    differential_profile(bins, idx, range=None, ax=None, **plot_kws)
+        Plot differential velocity profile for specified void indices.
+    stacked_profile(bins, range=None, n_batches=None, ax=None, **plot_kws)
+        Plot stacked velocity profile averaged across multiple batches.
+    velocity_dispersion(bins, ax=None, range=[0, 1], **plot_kws)
+        Plot velocity dispersion profile normalized by global dispersion.
+
+    Examples
+    --------
+    >>> # Assuming v_vdensprof is a void velocity profile object
+    >>> plotter = VelocityProfilePlotter(v_vdensprof)
+    >>> 
+    >>> # Plot differential velocity profile for specific indices
+    >>> ax = plotter.differential_profile(bins=20, idx=[0, 1, 2])
+    >>> 
+    >>> # Plot stacked velocity profile
+    >>> plotter.stacked_profile(bins=15, range=(0, 8), n_batches=5)
+    >>> 
+    >>> # Plot velocity dispersion profile
+    >>> ax = plotter.velocity_dispersion(bins=20, range=[0, 2])
+    """
+
     _v_vdensprof: object
     _default_kind = "void_velocity_profile"
 
     @property
     def _xaxis(self):
+        """
+        Determine the x-axis label based on the profile type.
+
+        Returns
+        -------
+        str
+            X-axis label string. Returns "$R[Mpc h^{-1}]$" for FixedScale
+            profiles or "$R_{v}$" for ScaledRadius profiles.
+        """
         fixedscale_pattern = re.compile(r"FixedScale", re.IGNORECASE)
         scaledradius_pattern = re.compile(r"ScaledRadius", re.IGNORECASE)
 
@@ -657,6 +1058,42 @@ class VelocityProfilePlotter:
             return r"$R_{v}$"
 
     def differential_profile(self, bins, idx, range=None, ax=None, **plot_kws):
+        """
+        Plot differential velocity profile for specified void indices.
+
+        Visualizes the radial velocity v(r) as a function of radius for
+        individual void indices or multiple indices.
+
+        Parameters
+        ----------
+        bins : int
+            Number of radial bins for the velocity profile.
+        idx : int or array-like
+            Void index or indices to plot. Can be a single integer or list of
+            integers.
+        range : tuple, optional
+            Radial range (min, max) for the profile calculation. If None, uses
+            the default range from the profile object.
+        ax : matplotlib.axes.Axes, optional
+            Axes object to plot on. If None, uses current axes.
+        **plot_kws : dict
+            Additional keyword arguments passed to seaborn.lineplot.
+
+        Returns
+        -------
+        matplotlib.axes.Axes
+            The axes object with the plot.
+
+        Examples
+        --------
+        >>> # Plot single void velocity profile
+        >>> plotter.differential_profile(bins=20, idx=0)
+        >>> 
+        >>> # Plot multiple voids with custom styling
+        >>> plotter.differential_profile(bins=15, idx=[0, 1, 2], 
+        ...                             range=(0, 10), linewidth=2, 
+        ...                             linestyle='--')
+        """
         ax = plt.gca() if ax is None else ax
         out = self._v_vdensprof.differential_profile(bins=bins, range=range)
         idx_ = plot_utils.idx(idx=idx)
@@ -676,6 +1113,42 @@ class VelocityProfilePlotter:
     def stacked_profile(
         self, bins, range=None, n_batches=None, ax=None, **plot_kws
     ):
+        """
+        Plot stacked velocity profile averaged across multiple batches.
+
+        Computes and visualizes the stacked velocity profile, providing
+        an averaged view of velocity patterns around voids.
+
+        Parameters
+        ----------
+        bins : int
+            Number of radial bins for the velocity profile.
+        range : tuple, optional
+            Radial range (min, max) for the profile calculation. If None, uses
+            the default range from the profile object.
+        n_batches : int, optional
+            Number of batches for stacking. If None, uses default from profile
+            object.
+        ax : matplotlib.axes.Axes, optional
+            Axes object to plot on. If None, uses current axes.
+        **plot_kws : dict
+            Additional keyword arguments passed to seaborn.lineplot.
+            Default marker is set to 'o'.
+
+        Returns
+        -------
+        matplotlib.axes.Axes
+            The axes object with the plot.
+
+        Examples
+        --------
+        >>> # Basic stacked profile
+        >>> plotter.stacked_profile(bins=20, range=(0, 10), n_batches=5)
+        >>> 
+        >>> # Customized stacked profile
+        >>> plotter.stacked_profile(bins=15, n_batches=10,
+        ...                        color='red', marker='s', linewidth=2)
+        """
         out = self._v_vdensprof.stacked_profile(
             bins=bins, range=range, n_batches=n_batches
         )
@@ -689,6 +1162,39 @@ class VelocityProfilePlotter:
         ax.grid(True)
 
     def velocity_dispersion(self, bins, ax=None, range=[0, 1], **plot_kws):
+        """
+        Plot velocity dispersion profile normalized by global dispersion.
+
+        Visualizes the radial velocity dispersion σ‖(r) normalized by the
+        global velocity dispersion σ‖ as a function of radius.
+
+        Parameters
+        ----------
+        bins : int
+            Number of radial bins for the dispersion profile.
+        ax : matplotlib.axes.Axes, optional
+            Axes object to plot on. If None, uses current axes.
+        range : list or tuple, optional
+            Radial range [min, max] for the dispersion calculation, 
+            by default [0, 1].
+        **plot_kws : dict
+            Additional keyword arguments passed to seaborn.lineplot.
+            Default marker is set to 'o'.
+
+        Returns
+        -------
+        matplotlib.axes.Axes
+            The axes object with the plot.
+
+        Examples
+        --------
+        >>> # Basic velocity dispersion profile
+        >>> plotter.velocity_dispersion(bins=20)
+        >>> 
+        >>> # Customized dispersion profile with extended range
+        >>> plotter.velocity_dispersion(bins=25, range=[0, 2],
+        ...                            color='green', marker='^')
+        """
         ax = plt.gca() if ax is None else ax
         out = self._v_vdensprof.velocity_dispersion(bins, range=range)
         sns.lineplot(

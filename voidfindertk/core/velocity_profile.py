@@ -11,7 +11,7 @@
 # DOCS
 # =============================================================================
 
-"""Velocity Profile."""
+"""Velocity Profile implementations."""
 
 # =============================================================================
 # IMPORTS
@@ -35,6 +35,58 @@ from ..utils import format_outputs, statistics, validators
 
 
 def interface(counts, v_xyz, radius, range, profile_type):
+    """
+    Create velocity profile instances.
+
+    Creates the appropriate VelocityProfile implementation based on the
+    specified profile type and calculates mean velocities for normalization.
+
+    Parameters
+    ----------
+    counts : object
+        Counts object containing distance and index information for tracers.
+    v_xyz : array-like
+        3D velocity vectors for all tracers.
+    radius : array-like
+        Void radii for scaled radius profiles or fixed scale values.
+    range : list or tuple, optional
+        Radial range [min, max] for mean velocity calculation. If None,
+        zero mean velocity is assumed.
+    profile_type : str
+        Type of velocity profile to create. Must be either:
+        - "fixed_scale": For fixed physical scale analysis
+        - "scaled_radius": For scale-dependent analysis normalized by void radius
+
+    Returns
+    -------
+    VelocityProfile
+        Concrete VelocityProfile instance of the specified type.
+
+    Raises
+    ------
+    ValueError
+        If profile_type is not recognized.
+
+    Examples
+    --------
+    >>> # Create fixed scale velocity profile
+    >>> profile = interface(
+    ...     counts=counts_data,
+    ...     v_xyz=velocity_data,
+    ...     radius=void_radii,
+    ...     range=[1.0, 2.0],
+    ...     profile_type="fixed_scale"
+    ... )
+    >>> 
+    >>> # Create scaled radius profile
+    >>> profile = interface(
+    ...     counts=counts_data,
+    ...     v_xyz=velocity_data,
+    ...     radius=void_radii,
+    ...     range=[0.5, 1.5],
+    ...     profile_type="scaled_radius"
+    ... )
+    """
     if range is None:
         v_mean = np.zeros(len(radius))
     else:
@@ -66,6 +118,27 @@ def interface(counts, v_xyz, radius, range, profile_type):
 
 
 def _mean_velocity(v_xyz, dist, range, radius, index):
+    """
+    Calculate mean velocity within specified radial ranges.
+
+    Parameters
+    ----------
+    v_xyz : array-like
+        3D velocity vectors.
+    dist : list of arrays
+        Distances for each void.
+    range : list or tuple
+        Radial range as multiples of void radius.
+    radius : array-like
+        Void radii.
+    index : list of arrays
+        Indices for each void's tracers.
+
+    Returns
+    -------
+    numpy.ndarray
+        Mean velocity vectors for each void within the specified range.
+    """
     range_ = np.array([[range[0] * rv, range[1] * rv] for rv in radius])
     v_mean = [
         np.mean(
@@ -78,10 +151,88 @@ def _mean_velocity(v_xyz, dist, range, radius, index):
 
 @attrs.define
 class VelocityProfileScaledRadius(VelocityProfile):
+    """
+    Velocity profile implementation for scale-dependent analysis.
+
+    This class implements velocity profile calculations where distances are
+    normalized by the void radius R_v. This allows for universal profile
+    comparisons across voids of different sizes.
+
+    Parameters
+    ----------
+    counts : object
+        Counts object with distance and velocity information.
+    radius : array-like
+        Void radii used for normalization.
+    v_mean : array-like
+        Mean velocity vectors for normalization.
+
+    Methods
+    -------
+    differential_profile(bins, range=[0, 1])
+        Calculate differential velocity profile normalized by void radius.
+    cummulative_profile(bins, range=[0, 1])
+        Calculate cumulative velocity profile normalized by void radius.
+    stacked_profile(bins, n_batches, range=[0, 1])
+        Calculate stacked velocity profile with jackknife covariance.
+    velocity_dispersion(bins, range=[0, 1])
+        Calculate velocity dispersion profile normalized by void radius.
+
+    Examples
+    --------
+    >>> profile = VelocityProfileScaledRadius(
+    ...     counts=counts_data,
+    ...     radius=void_radii,
+    ...     v_mean=mean_velocities
+    ... )
+    >>> 
+    >>> # Calculate differential profile
+    >>> diff_result = profile.differential_profile(bins=20, range=[0, 2])
+    >>> 
+    >>> # Calculate stacked profile with error estimation
+    >>> stacked_result = profile.stacked_profile(
+    ...     bins=15, n_batches=10, range=[0, 1.5]
+    ... )
+    """
+
     def __repr__(self):
+        """
+        Return formatted string representation.
+
+        Returns
+        -------
+        str
+            Formatted representation of the velocity profile instance.
+        """
         return super().__repr__()
 
     def differential_profile(self, bins, range=[0, 1]):
+        """
+        Calculate differential velocity profile normalized by void radius.
+
+        Computes the local velocity v(r/R_v) as a function of scaled radius.
+
+        Parameters
+        ----------
+        bins : int
+            Number of radial bins.
+        range : list, optional
+            Radial range as multiples of void radius, by default [0, 1].
+
+        Returns
+        -------
+        format_outputs.Namespace
+            Object containing:
+            - radius: Scaled radial values (r/R_v)
+            - profile: Velocity profile values
+            - bins: Bin edges
+            - std: Standard deviation per bin
+
+        Notes
+        -----
+        Handles division by zero by setting zero counts to 1.
+        Normalizes distances by void radius for universal comparison.
+        """
         # TODO : FIX RuntimeWarning: invalid value encountered in scalar divide
         profile_, mids_, bins_, n_tracers_, std_ = _velocity_profile(
             counts=self._counts, bins_=bins, r_v=self._radius, range=range
@@ -97,7 +248,32 @@ class VelocityProfileScaledRadius(VelocityProfile):
         )
 
     def cummulative_profile(self, bins, range=[0, 1]):
+        """
+        Calculate cumulative velocity profile normalized by void radius.
 
+        Computes the integrated velocity profile within increasing scaled radii.
+
+        Parameters
+        ----------
+        bins : int
+            Number of radial bins.
+        range : list, optional
+            Radial range as multiples of void radius, by default [0, 1].
+
+        Returns
+        -------
+        format_outputs.Namespace
+            Object containing:
+            - radius: Scaled radial values (r/R_v)
+            - profile: Cumulative velocity profile values
+            - bins: Bin edges
+
+        Notes
+        -----
+        The cumulative profile represents the integrated velocity field
+        within each radial bin. Error calculation is marked for future
+        implementation.
+        """
         profile_, mids_, bins_, n_tracers_, _ = _velocity_profile(
             counts=self._counts, bins_=bins, r_v=self._radius, range=range
         )  # TODO : SOLVE THE APPROPIATE WAY TO PROVIDE ERROR HERE
@@ -114,7 +290,34 @@ class VelocityProfileScaledRadius(VelocityProfile):
         )
 
     def stacked_profile(self, bins, n_batches, range=[0, 1]):
+        """
+        Calculate stacked velocity profile with jackknife covariance.
 
+        Computes the average velocity profile across all voids with error
+        estimation using jackknife resampling.
+
+        Parameters
+        ----------
+        bins : int
+            Number of radial bins.
+        n_batches : int
+            Number of jackknife batches for covariance estimation.
+        range : list, optional
+            Radial range as multiples of void radius, by default [0, 1].
+
+        Returns
+        -------
+        format_outputs.Namespace
+            Object containing:
+            - radius: Scaled radial values (r/R_v)
+            - profile: Stacked velocity profile values
+            - cov: Covariance matrix from jackknife resampling
+
+        Notes
+        -----
+        Uses simple 1D jackknife resampling for covariance estimation.
+        Provides robust error estimates for the stacked profile.
+        """
         profile_, mids_, _, n_tracers_, _ = _velocity_profile(
             counts=self._counts, bins_=bins, r_v=self._radius, range=range
         )
@@ -135,7 +338,32 @@ class VelocityProfileScaledRadius(VelocityProfile):
         )
 
     def velocity_dispersion(self, bins, range=[0, 1]):
-        # TERMINADO
+        """
+        Calculate velocity dispersion profile normalized by void radius.
+
+        Computes the standard deviation of radial velocities in scaled radial
+        bins.
+
+        Parameters
+        ----------
+        bins : int
+            Number of radial bins.
+        range : list, optional
+            Radial range as multiples of void radius, by default [0, 1].
+
+        Returns
+        -------
+        format_outputs.Namespace
+            Object containing:
+            - radius: Scaled radial values (r/R_v)
+            - disp: Velocity dispersion values
+
+        Notes
+        -----
+        Uses void_stacking utilities for efficient bin-based dispersion
+        calculation. The dispersion is computed as the standard deviation
+        of radial velocities in each bin.
+        """
         bins_, range_, mids = void_stacking.scaled_radius_bins(
             bins=bins, range=range, radius=self._radius
         )
@@ -162,10 +390,85 @@ class VelocityProfileScaledRadius(VelocityProfile):
 
 @attrs.define
 class VelocityProfileFixedScale(VelocityProfile):
+    """
+    Velocity profile implementation for fixed physical scale analysis.
+
+    This class implements velocity profile calculations using fixed physical
+    distances (e.g., Mpc/h) rather than void-radius-scaled distances.
+
+    Parameters
+    ----------
+    counts : object
+        Counts object with distance and velocity information.
+    radius : array-like
+        Fixed scale values (not used for normalization in this implementation).
+    v_mean : array-like
+        Mean velocity vectors for normalization.
+
+    Methods
+    -------
+    differential_profile(bins, range=None)
+        Calculate differential velocity profile in fixed physical units.
+    cummulative_profile(bins, range=None)
+        Calculate cumulative velocity profile in fixed physical units.
+    stacked_profile(bins, range=None, n_batches=None)
+        Calculate stacked velocity profile with covariance estimation.
+    velocity_dispersion(bins, range=None)
+        Calculate velocity dispersion profile in fixed physical units.
+
+    Examples
+    --------
+    >>> profile = VelocityProfileFixedScale(
+    ...     counts=counts_data,
+    ...     radius=fixed_scales,
+    ...     v_mean=mean_velocities
+    ... )
+    >>> 
+    >>> # Calculate differential profile with automatic range detection
+    >>> diff_result = profile.differential_profile(bins=20)
+    >>> 
+    >>> # Calculate velocity dispersion
+    >>> disp_result = profile.velocity_dispersion(bins=15, range=[0, 10])
+    """
+
     def __repr__(self):
+        """
+        Return formatted string representation.
+
+        Returns
+        -------
+        str
+            Formatted representation of the velocity profile instance.
+        """
         return super().__repr__()
 
     def differential_profile(self, bins, range=None):
+        """
+        Calculate differential velocity profile in fixed physical units.
+
+        Computes the local velocity v(r) as a function of physical distance.
+
+        Parameters
+        ----------
+        bins : int or array-like
+            Number of bins or bin edges.
+        range : list or tuple, optional
+            Physical radial range [min, max]. If None, uses full data range.
+
+        Returns
+        -------
+        format_outputs.Namespace
+            Object containing:
+            - radius: Radial bin centers
+            - profile: Velocity profile matrix (voids × bins)
+            - std: Standard deviation matrix
+            - bins: Bin edges
+
+        Notes
+        -----
+        Automatically determines range from data if not specified.
+        Handles NaN values by converting them to zeros.
+        """
         if range is None:
             range = _range(dist=self._counts.dist)
 
@@ -193,6 +496,32 @@ class VelocityProfileFixedScale(VelocityProfile):
         )
 
     def cummulative_profile(self, bins, range=None):
+        """
+        Calculate cumulative velocity profile in fixed physical units.
+
+        Computes the integrated velocity profile within increasing physical
+        radii.
+
+        Parameters
+        ----------
+        bins : int or array-like
+            Number of bins or bin edges.
+        range : list or tuple, optional
+            Physical radial range [min, max]. If None, uses full data range.
+
+        Returns
+        -------
+        format_outputs.Namespace
+            Object containing:
+            - radius: Radial bin centers
+            - profile: Cumulative velocity profile
+            - bins: Bin edges
+
+        Notes
+        -----
+        Error calculation for cumulative profiles is marked for future
+        implementation.
+        """
         if range is None:
             range = _range(dist=self._counts.dist)
 
@@ -222,6 +551,35 @@ class VelocityProfileFixedScale(VelocityProfile):
         )
 
     def stacked_profile(self, bins, range=None, n_batches=None):
+        """
+        Calculate stacked velocity profile with covariance estimation.
+
+        Computes the average velocity profile across all voids with optional
+        jackknife covariance estimation.
+
+        Parameters
+        ----------
+        bins : int or array-like
+            Number of bins or bin edges.
+        range : list or tuple, optional
+            Physical radial range [min, max]. If None, uses full data range.
+        n_batches : int, optional
+            Number of jackknife batches for covariance estimation.
+
+        Returns
+        -------
+        format_outputs.Namespace
+            Object containing:
+            - profile: Stacked velocity profile
+            - radius: Radial bin centers
+            - bins: Bin edges
+            - cov: Covariance matrix (if n_batches provided)
+
+        Notes
+        -----
+        If n_batches is provided, computes covariance using jackknife
+        resampling. Otherwise, returns profile without covariance.
+        """
         if range is None:
             range = _range(dist=self._counts.dist)
 
@@ -254,6 +612,28 @@ class VelocityProfileFixedScale(VelocityProfile):
         )
 
     def _stacked_profile_cov(self, bins, range, n_batches):
+        """
+        Calculate covariance matrix for stacked profile using jackknife.
+
+        Parameters
+        ----------
+        bins : int or array-like
+            Number of bins or bin edges.
+        range : list or tuple
+            Physical radial range [min, max].
+        n_batches : int
+            Number of jackknife batches.
+
+        Returns
+        -------
+        numpy.ndarray
+            Covariance matrix for the stacked profile.
+
+        Notes
+        -----
+        Uses jackknife resampling by splitting voids into batches and
+        recalculating the profile with each batch omitted.
+        """
         if range is None:
             range = _range(dist=self._counts.dist)
 
@@ -304,47 +684,33 @@ class VelocityProfileFixedScale(VelocityProfile):
 
         return cov
 
-    # def stacked_profile(self, bins, range=None, n_batches=None):
-
-    #     if range is None:
-    #         range = _range(dist=self._counts.dist)
-
-    #     dist = np.concatenate(self._counts.dist)
-    #     rho_vel = np.concatenate(self._counts.rho_vel)
-
-    #     stacked_output = void_stacking.stack_voids_by_dist(
-    #         concatenated_dist=dist,
-    #         concatenated_property=rho_vel,
-    #         bins=bins,
-    #         range=range
-    #         )
-
-    #     bins_ = stacked_output.bins
-    #     mean_ = np.array(list(map(np.mean, stacked_output.properties)))
-
-    #     if n_batches is not None:
-    #         cov = void_stacking.jackknife(
-    #             dist=self._counts.dist,
-    #             property=self._counts.velocity,
-    #             bins_=bins_,
-    #             n_batches=n_batches,
-    #             range=range,
-    #             estimator=np.mean
-    #         )
-    #         return format_outputs.Namespace(
-    #             mids = (bins_[1:]+bins_[:-1]) / 2,
-    #             profile = mean_,
-    #             cov = cov
-    #         )
-    #     else:
-
-    #         return format_outputs.Namespace(
-    #             mids = (bins_[1:]+bins_[:-1]) / 2,
-    #             profile = mean_,
-    #         )
 
     def velocity_dispersion(self, bins, range=None):
+        """
+        Calculate velocity dispersion profile in fixed physical units.
 
+        Computes the standard deviation of radial velocities in physical
+        radial bins.
+
+        Parameters
+        ----------
+        bins : int or array-like
+            Number of bins or bin edges.
+        range : list or tuple, optional
+            Physical radial range [min, max]. If None, uses full data range.
+
+        Returns
+        -------
+        format_outputs.Namespace
+            Object containing:
+            - radius: Radial bin centers
+            - disp: Velocity dispersion values
+
+        Notes
+        -----
+        Uses void_stacking utilities for efficient bin-based dispersion
+        calculation on concatenated data.
+        """
         if range is None:
             range = _range(dist=self._counts.dist)
 
@@ -378,7 +744,7 @@ def _mids(bins):
 
 
 def _radial_velocity(counts, v_mean):
-    """Removes the bulkflow from the tracer velocities for each void.
+    """Remove the bulkflow from the tracer velocities for each void.
 
     Parameters
     ----------
@@ -433,7 +799,7 @@ def _velocity_profile(counts, bins_, r_v, range):
 
 
 def _velocity_profile_fixed_scale(counts, bins, range):
-    """Calculates the velocity profile for the fixed scale case.
+    """Calculate the velocity profile for the fixed scale case.
 
     Parameters
     ----------
@@ -452,7 +818,6 @@ def _velocity_profile_fixed_scale(counts, bins, range):
             a list of array values of radial velocities of tracers in each bin,
             so the list has len(..) equal to the number of bins.
     """
-
     # Get the dist and rho_vel attributes, which are lists of lists of this
     # attributes
     # for each each tracer within a void and for each void.
@@ -488,7 +853,7 @@ def _velocity_profile_fixed_scale(counts, bins, range):
 
 
 def _get_velocities_single_void(idx, available_index, rho_vel):
-    """Returns the velocities of all tracers within single void.
+    """Return the velocities of all tracers within single void.
 
     Parameters
     ----------
@@ -504,6 +869,5 @@ def _get_velocities_single_void(idx, available_index, rho_vel):
             List of arrays of radial velocity values for each bin. So the
             lenght of the list it is equal to the number of radial bins.
     """
-
     velocities = [rho_vel[idx == i] for i in available_index]
     return velocities

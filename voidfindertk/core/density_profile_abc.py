@@ -32,6 +32,26 @@ from ..utils import format_outputs
 
 @attr.define(repr=False)
 class VoidsDensityProfile(ABC):
+    """
+    Abstract base class for void density profiles.
+
+    This class defines the required interface for objects representing 
+    the density profile of cosmic voids. Implementations should provide 
+    both differential and cumulative density profiles, as well as 
+    support stacked (averaged) profiles. A plotting accessor is also 
+    attached to enable visualization.
+
+    Attributes
+    ----------
+    _rho_mean : numpy.ndarray
+        Mean density of tracers in each radial bin.
+    _dist : numpy.ndarray
+        Radial bin midpoints or distances from void centers.
+    _radius : float
+        Effective radius of the void(s).
+    plot : plot_acc.DensityPlotter
+        Plotting accessor for visualizing profiles.
+    """
 
     _rho_mean = attr.field()
     _dist = attr.field()
@@ -48,28 +68,63 @@ class VoidsDensityProfile(ABC):
 
     @property
     def rho_mean(self):
+        """Array of mean densities."""
         return self._rho_mean
 
     @property
     def dist(self):
+        """Array of distances from void centers (bin midpoints)."""
         return self._dist
 
     @property
     def radius(self):
+        """Effective radius of the void."""
         return self._radius
 
     @abstractmethod
     def diff_profile(self):
+        """
+        Differential density profile.
+
+        Returns
+        -------
+        numpy.ndarray
+            Density contrast as a function of radius.
+        """
         pass
 
     @abstractmethod
     def cum_profile(self):
+        """
+        Cumulative density profile.
+
+        Returns
+        -------
+        numpy.ndarray
+            Cumulative average density contrast as a function of radius.
+        """
         pass
 
     @abstractmethod
     def stacked_profile(self):
+        """
+        Stacked density profile across multiple voids.
+
+        Returns
+        -------
+        numpy.ndarray
+            Averaged profile across a sample of voids.
+        """
         pass
 
     def __repr__(self):
+        """
+        Return string representation of the density profile.
+
+        Returns
+        -------
+        str
+            Formatted string with class name and key attributes.
+        """
         repr = format_outputs.repr(self_class=self)
         return repr

@@ -139,11 +139,13 @@ class Voids:
 
     @property
     def void_mean_velocity(self):
+        """Calculate mean velocity of void catalog."""
         v_xyz = self.box.v_xyz_
         return [np.mean(v_xyz[idx], axis=0) for idx in self.tracers_in_voids_]
 
     @property
     def counts(self):
+        """Counts with values dist, xyz, and index for each void."""
         return self.counts_.copy()
 
     # REPR ====================================================================
@@ -164,9 +166,8 @@ class Voids:
         classify_by="tertiles",
         **kwargs,
     ):
-        """Performs classification of voids based on differential density \
+        """Perform classification of voids based on differential density \
         profiles.
-        Alvaro estuvo aqui
 
         Parametes
         ---------
@@ -224,6 +225,19 @@ class Voids:
         )
 
     def mean_velocity(self, range=[0, 1]):
+        """
+        Calculate mean velocity of tracers within a specified radial range.
+
+        Parameters
+        ----------
+        range : list, default=[0, 1]
+            Radial range as fractions of void radius.
+
+        Returns
+        -------
+        numpy.ndarray
+            Array of mean velocity vectors for each void.
+        """
         v_xyz = self.box.v_xyz_
         index = self.counts_.index
         dist = self.counts_.dist
@@ -240,6 +254,7 @@ class Voids:
 
     def filter_by(self, parameter, **kwargs):
         """Filter for Void Properties.
+
         Parameters
         ----------
             parameter : str, ['radius','volume', 'mean_density']
@@ -254,7 +269,7 @@ class Voids:
         return index
 
     def filter_by_index(self, index):
-        """Filters Voids based on Index."""
+        """Filter Voids based on Index."""
         index = np.array(index)
         parameters = {
             "method": self.method,
@@ -292,7 +307,7 @@ class Voids:
 
     def void_of(self, tracer):
         """
-        Returns indices of voids containing a specific tracer particle.
+        Return indices of voids containing a specific tracer particle.
 
         Parameters
         ----------
@@ -313,7 +328,7 @@ class Voids:
 
     def effective_radius(self, method="density", **kwargs):
         """
-        Computes the effective radius of voids using the given method.
+        Compute the effective radius of voids using the given method.
 
         Parameters
         ----------
@@ -334,7 +349,28 @@ class Voids:
         )
 
     def void_size_function(self, bins=20, shot_noise_radius=False, **kwargs):
-        # Radius validator
+        """
+        Calculate void size function.
+
+        Parameters
+        ----------
+        bins : int, default=20
+            Number of bins for the size function.
+        shot_noise_radius : bool, default=False
+            If True, calculate shot noise radius.
+        **kwargs : dict
+            Additional arguments for shot noise calculation.
+
+        Returns
+        -------
+        types.SimpleNamespace
+            Namespace with radius and void size function data.
+
+        Raises
+        ------
+        ValueError
+            If radius parameter is missing from extra data.
+        """
         if "radius" not in self.extra_.keys():
             raise ValueError("Missing radius parameter for this void catalgue")
         rad, v_size_f = vsf.simple_vsf(
@@ -355,7 +391,7 @@ class Voids:
         **kwargs,
     ):
         """
-        Cleans voids based on a cleaner method and given radius.
+        Clean voids based on a cleaner method and given radius.
 
         This method uses the specified cleaner method to clean the voids and
         applies a filtering process based on the given radius.
@@ -382,7 +418,7 @@ class Voids:
     @classmethod
     def _create_new_instance(cls, parameters):
         """
-        Creates a new instance of the Voids class with the given parameters.
+        Create a new instance of the Voids class with the given parameters.
 
         Parameters
         ----------
@@ -409,7 +445,7 @@ class Voids:
         self, cleaner_method="overlap", radius_method="density", **kwargs
     ):
         """
-        Finds the radius of voids and cleans them using the specified methods.
+        Find the radius of voids and cleans them using the specified methods.
 
         This method calculates the effective radius of voids using the
         specified radius method, applies a cleaning process, and returns a new
@@ -468,7 +504,7 @@ class Voids:
         batch_size=10,
     ):
         """
-        Finds and calculates the centers of voids.
+        Find and calculates the centers of voids.
 
         This method computes the centers of the voids based on a set of tracers
         that are inside voids.
@@ -532,6 +568,24 @@ class Voids:
         return self._create_new_instance(parameters=parameters)
 
     def void_galaxy_corr(self, profile_type="fixed_scale"):
+        """
+        Calculate void-galaxy correlation function.
+
+        Parameters
+        ----------
+        profile_type : {'fixed_scale', 'scaled_radius'}, default='fixed_scale'
+            Type of profile to calculate.
+
+        Returns
+        -------
+        object
+            Void-galaxy correlation function results.
+
+        Raises
+        ------
+        AttributeError
+            If counts property is not set.
+        """
         if self.counts_ is None:
             raise AttributeError("Set counts property first.")
 
@@ -543,7 +597,8 @@ class Voids:
         )
 
     def to_pickle(self, filename, **kwargs):
-        """Saves Void to pickle.
+        """Save Void to pickle.
+
         Parameters
         ----------
             filename: pathlike object, str.
@@ -556,7 +611,24 @@ class Voids:
             pickle.dump(self, f, **kwargs)
 
     def void_density_profile(self, profile_type="fixed_scale"):
+        """
+        Calculate void density profile.
 
+        Parameters
+        ----------
+        profile_type : {'fixed_scale', 'scaled_radius'}, default='fixed_scale'
+            Type of density profile to calculate.
+
+        Returns
+        -------
+        object
+            Density profile results.
+
+        Raises
+        ------
+        AttributeError
+            If counts property is not set.
+        """
         if self.counts_ is None:
             raise AttributeError("Set counts property first.")
 
@@ -570,7 +642,24 @@ class Voids:
     def void_velocity_profile(
         self, profile_type="fixed_scale", vel_range=[0.8, 1.2]
     ):
+        """
+        Calculate void density profile.
 
+        Parameters
+        ----------
+        profile_type : {'fixed_scale', 'scaled_radius'}, default='fixed_scale'
+            Type of density profile to calculate.
+
+        Returns
+        -------
+        object
+            Density profile results.
+
+        Raises
+        ------
+        AttributeError
+            If counts property is not set.
+        """
         if self.counts_ is None:
             raise AttributeError("Set counts property first.")
 
@@ -592,6 +681,34 @@ class Voids:
         nn_search_method=counters.GrispyBubbleCounter,
         to_pickle=True,
     ):
+        """
+        Perform nearest neighbor search around void centers.
+
+        Parameters
+        ----------
+        max_rad : float
+            Maximum search radius.
+        search_type : {'scaled_radius', 'fixed_scale'}, default='scaled_radius'
+            Type of search to perform.
+        min_image_conv : bool, default=True
+            Whether to use minimum image convention.
+        radial : bool, default=True
+            Whether to perform radial search.
+        nn_search_method : callable, default=counters.GrispyBubbleCounter
+            Method for nearest neighbor search.
+        to_pickle : bool or str, default=True
+            If True, save counts to pickle. If string, use as filename.
+
+        Returns
+        -------
+        object
+            Counts results from nearest neighbor search.
+
+        Raises
+        ------
+        ValueError
+            If search_type is not recognized.
+        """
         counter = nn_search_method(tracers=self.box, centers=self.centers)
         if search_type == "scaled_radius":
             counts = counter.get_counts(
@@ -612,7 +729,7 @@ class Voids:
         return counts
 
     def to_dict(self):
-        """Method used to convert the class Void to a dictionary.
+        """Transform the class Void to a dictionary.
 
         Returns
         -------
@@ -621,7 +738,7 @@ class Voids:
         return attrs.asdict(self, filter=lambda a, _: a.init, recurse=False)
 
     def copy(self, **kwargs):
-        """Method used to perform a deep copy of the class Voids.
+        """Perform a deep copy of the class Voids.
 
         Parameters
         ----------

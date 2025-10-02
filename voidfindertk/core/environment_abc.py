@@ -39,7 +39,7 @@ class EnvironmentABC(ABC):
 
     @abstractmethod
     def run(self, exe, *, args=None, env=None, working_dir=None):
-        """Runs a program with the specified arguments.
+        """Run a program with the specified arguments.
 
         Parameters
         ----------
@@ -52,7 +52,6 @@ class EnvironmentABC(ABC):
         working_dir : pathlike, optional
             Working directory to run the process.
         """
-
         raise NotImplementedError()
 
     @abstractmethod
@@ -66,7 +65,7 @@ class EnvironmentABC(ABC):
         env=None,
         working_dir=None,
     ):
-        """Runs a program with the specified arguments in parallel using mpi.
+        """Run a program with the specified arguments in parallel using mpi.
 
         Parameters
         ----------
@@ -83,5 +82,4 @@ class EnvironmentABC(ABC):
         working_dir : pathlike, optional
             Working directory to run the process.
         """
-
         raise NotImplementedError()

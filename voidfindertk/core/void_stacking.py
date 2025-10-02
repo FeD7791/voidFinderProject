@@ -35,7 +35,7 @@ from ..utils import format_outputs, statistics
 def stack_voids_by_dist(
     *, concatenated_dist, concatenated_property, bins, range
 ):
-    """Builds list of properties of tracers based on distance binning.
+    """Build list of properties of tracers based on distance binning.
 
     Parameters
     ----------
@@ -68,7 +68,7 @@ def stack_voids_by_dist(
 def jackknife(
     *, dist, property, bins_: np.ndarray, n_batches: int, estimator, range
 ):
-    """Performs jackknife error calculation.
+    """Perform jackknife error calculation.
 
     Parameters
     ----------
@@ -86,7 +86,6 @@ def jackknife(
         cov : numpy.ndarray, shape = (n_bins, n_bins)
             Covariance matrix.
     """
-
     # Split Into batches
     dist_batches = statistics.split_list(lst=dist, n=n_batches)
     prop_batches = statistics.split_list(lst=property, n=n_batches)
@@ -130,6 +129,57 @@ def jackknife(
 
 
 def scaled_radius_bins(*, bins, range, radius):
+    """
+    Generate scaled radius bins for multiple voids.
+
+    Creates distance bins normalized by void radius for scaled radius profiles.
+    Each void can have its own binning scaled by its radius.
+
+    Parameters
+    ----------
+    bins : int or array-like
+        Number of bins or specific bin edges. If integer, creates linearly
+        spaced bins between the range scaled by each void's radius.
+    range : None, list, or array-like
+        Radial range as multiples of void radius. Can be:
+        - None: Uses default [0, 1] for all voids
+        - List of 2 elements: Applies same range to all voids [min, max]
+        - Array of shape (n_voids, 2): Different range for each void
+    radius : array-like
+        Array of void radii used for scaling the bins.
+
+    Returns
+    -------
+    bins_ : numpy.ndarray
+        Array of bin edges for each void, shape (n_voids, n_bins+1)
+    range : numpy.ndarray
+        Array of ranges used for each void, shape (n_voids, 2)
+    mids : numpy.ndarray
+        Array of bin centers for each void, shape (n_voids, n_bins)
+
+    Examples
+    --------
+    >>> # Create bins scaled by void radii
+    >>> bins, ranges, mids = scaled_radius_bins(
+    ...     bins=10,
+    ...     range=[0, 2],  # From 0 to 2 times void radius
+    ...     radius=void_radii
+    ... )
+    >>> 
+    >>> # Use different ranges for different voids
+    >>> custom_ranges = [[0, 1.5], [0, 2.0], [0, 1.8]]  # for 3 voids
+    >>> bins, ranges, mids = scaled_radius_bins(
+    ...     bins=15,
+    ...     range=custom_ranges,
+    ...     radius=void_radii
+    ... )
+
+    Notes
+    -----
+    - Scaled radius profiles allow comparison across voids of different sizes
+    - The function handles both uniform and void-specific binning ranges
+    - Bin centers (mids) are useful for plotting and analysis
+    """
     if range is None:
         range = []
         for _ in radius:
@@ -155,7 +205,7 @@ def scaled_radius_bins(*, bins, range, radius):
 
 
 def property_profile_based_on_dist(*, dist, prop, bins, profile_type):
-    """Returns, for each void, the values of some proerty [prop] for a tracer
+    """Return, for each void, the values of some proerty [prop] for a tracer \
     within a bin, for all bins defined by distance.
 
     Parameters
@@ -215,7 +265,7 @@ def property_profile_based_on_dist(*, dist, prop, bins, profile_type):
 
 
 def _properties_single_void(idx, available_index, prop):
-    """Returns a property of all tracers within single void.
+    """Return a property of all tracers within single void.
 
     Parameters
     ----------
@@ -226,12 +276,51 @@ def _properties_single_void(idx, available_index, prop):
         prop : np.array
             array of property values for tracers within voids.
     """
-
     properties = [prop[idx == i] for i in available_index]
     return properties
 
 
 def concatenate_props(properties_dict, n_bins):
+    """
+    Concatenate properties across voids by bin.
+
+    Takes a dictionary of binned properties for multiple voids and concatenates
+    them bin-by-bin, creating a list where each element contains all property
+    values for that distance bin across all voids.
+
+    Parameters
+    ----------
+    properties_dict : dict
+        Dictionary from property_profile_based_on_dist where keys are void
+        indices and values are lists of property arrays per bin.
+    n_bins : int
+        Number of distance bins (should match the binning used originally).
+
+    Returns
+    -------
+    list
+        List of concatenated property arrays, one per bin. Each element
+        contains all property values for that bin across all voids.
+
+    Examples
+    --------
+    >>> # Concatenate velocity properties across voids
+    >>> all_bin_properties = concatenate_props(void_properties, n_bins=20)
+    >>> 
+    >>> # Calculate mean velocity in each bin across all voids
+    >>> mean_velocities = [np.mean(bin_props) for bin_props in
+    all_bin_properties]
+    >>> 
+    >>> # Properties in first bin across all voids
+    >>> all_bin1_props = all_bin_properties[0]
+
+    Notes
+    -----
+    - Useful for creating stacked profiles while preserving bin structure
+    - The output length is n_bins (typically n_bins-1 to exclude overflow)
+    - Uses itertools.chain for efficient concatenation of lists
+    - Result can be used for statistical analysis per bin
+    """
     concatenated_values = []
 
     for i in np.arange(n_bins)[:-1]:

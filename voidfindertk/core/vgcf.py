@@ -27,6 +27,7 @@ from ..utils import coordinates
 
 
 def interface(counts, radius, box, profile_type):
+    """Interface selection for estimator method."""
     xyz = counts.xyz  # This are: x - x_c
 
     mus = coordinates.MuS(normalized_distance_vectors=xyz)

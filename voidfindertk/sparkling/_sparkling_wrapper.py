@@ -228,6 +228,26 @@ def geometrical_dist_box_params(
     fidomegalambda,
     fidhubble,
 ):
+    """
+    Build dictionary of geometrical distortion and fiducial cosmology \
+    parameters.
+
+    Parameters
+    ----------
+    gdist : int
+        Enable geometrical distortions (0 = no, 1 = yes).
+    fidomegamatter : float
+        Fiducial matter density parameter (Ωₘ^fid).
+    fidomegalambda : float
+        Fiducial dark energy density parameter (Ω_Λ^fid).
+    fidhubble : float
+        Fiducial Hubble parameter in [Mpc/km/s].
+
+    Returns
+    -------
+    dict
+        Dictionary with parameter names as keys and stringified values.
+    """
     params = {
         "GDist": gdist,
         "FidOmegaMatter": fidomegamatter,

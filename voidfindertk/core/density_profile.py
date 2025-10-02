@@ -32,6 +32,26 @@ from ..utils import format_outputs, statistics
 
 
 def interface(counts, box, radius, profile_type):
+    """
+    Return a density profile object based on the specified type.
+
+    Parameters
+    ----------
+    counts : object
+        Object containing distances of tracers from void centers. Must have
+        attribute `dist`.
+    box : object
+        Box object containing the tracer mean density `rho_med_`.
+    radius : float or array-like
+        Radius of the void(s).
+    profile_type : str
+        Type of profile. Supported values: "fixed_scale", "scaled_radius".
+
+    Returns
+    -------
+    density_profile_abc.VoidsDensityProfile
+        Instance of a density profile subclass (fixed scale or scaled radius).
+    """
     dist = counts.dist
     rho_mean = box.rho_med_
 
@@ -47,9 +67,31 @@ def interface(counts, box, radius, profile_type):
 
 @attr.define(repr=False)
 class DensityProfileFixedScale(density_profile_abc.VoidsDensityProfile):
+    """
+    Density profile with fixed radial bins.
+
+    Implements differential, cumulative, and stacked profiles using fixed
+    physical distance bins.
+    """
 
     def diff_profile(self, bins, range=None):  # noqa: A002
+        """
+        Compute the differential density profile.
 
+        Parameters
+        ----------
+        bins : int
+            Number of radial bins.
+        range : list or None
+            Minimum and maximum distances for histogramming. If None, the 
+            range is computed from the tracer distances.
+
+        Returns
+        -------
+        format_outputs.Namespace
+            Object containing `radius` (bin midpoints) and `profile` 
+            (delta rho / rho_mean).
+        """
         if range is None:
             range = _range_fixed_scale(dist=self._dist)
 
@@ -65,6 +107,23 @@ class DensityProfileFixedScale(density_profile_abc.VoidsDensityProfile):
         )
 
     def cum_profile(self, bins, range):  # noqa: A002
+        """
+        Compute the cumulative density profile.
+
+        Parameters
+        ----------
+        bins : int
+            Number of radial bins.
+        range : list or None
+            Minimum and maximum distances for histogramming. If None, the
+            range is computed from the tracer distances.
+
+        Returns
+        -------
+        format_outputs.Namespace
+            Object containing `radius` (bin midpoints) and `profile` 
+            (cumulative delta rho / rho_mean).
+        """
         if range is None:
             range = _range_fixed_scale(dist=self._dist)
 
@@ -80,7 +139,29 @@ class DensityProfileFixedScale(density_profile_abc.VoidsDensityProfile):
             radius=_mids(bins=bins_), profile=profile / self._rho_mean - 1
         )
 
-    def stacked_profile(self, bins, range, n_batches):  # noqa: A002
+    def stacked_profile(self, bins, range, n_batches):
+        """
+        Compute the stacked density profile across multiple voids.
+
+        Parameters
+        ----------
+        bins : int
+            Number of radial bins.
+        range : list or None
+            Minimum and maximum distances for histogramming. If None, the
+            range is computed from the tracer distances.
+        n_batches : int
+            Number of jackknife batches for covariance estimation.
+
+        Returns
+        -------
+        format_outputs.Namespace
+            Object containing:
+                - `radius`: bin midpoints,
+                - `profile`: stacked density profile,
+                - `std`: standard deviation per bin,
+                - `cov`: covariance matrix from jackknife resampling.
+        """
         if range is None:
             range = _range_fixed_scale(dist=self._dist)
 
@@ -137,8 +218,29 @@ class DensityProfileFixedScale(density_profile_abc.VoidsDensityProfile):
 @attr.define(repr=False)
 class DensityProfileScaledRadius(density_profile_abc.VoidsDensityProfile):
     # TODO: Add plot accesor and repr
+    """
+    Density profile scaled to the void radius.
+
+    Implements differential, cumulative, and stacked profiles using bins
+    normalized by the individual void radius.
+    """
 
     def diff_profile(self, bins, range=None):
+        """
+        Compute the differential density profile scaled by void radius.
+
+        Parameters
+        ----------
+        bins : int
+            Number of radial bins.
+        range : list or None
+            Minimum and maximum distances normalized by radius.
+
+        Returns
+        -------
+        format_outputs.Namespace
+            Object containing `radius` (normalized midpoints) and `profile`.
+        """
         # Set the range
         range_ = _range(range=range, radius=self._radius)  # noqa: A002
 
@@ -155,7 +257,22 @@ class DensityProfileScaledRadius(density_profile_abc.VoidsDensityProfile):
             profile=rho / self._rho_mean - 1,
         )
 
-    def cum_profile(self, bins, range=None):  # noqa: A002
+    def cum_profile(self, bins, range=None):
+        """
+        Compute the cumulative density profile scaled by void radius.
+
+        Parameters
+        ----------
+        bins : int
+            Number of radial bins.
+        range : list or None
+            Minimum and maximum distances normalized by radius.
+
+        Returns
+        -------
+        format_outputs.Namespace
+            Object containing `radius` (normalized midpoints) and `profile`.
+        """
         # Set the range
         range_ = _range(range=range, radius=self._radius)
 
@@ -174,7 +291,24 @@ class DensityProfileScaledRadius(density_profile_abc.VoidsDensityProfile):
             profile=rho / self._rho_mean - 1,
         )
 
-    def stacked_profile(self, bins, n_batches, range=None):  # noqa: A002
+    def stacked_profile(self, bins, n_batches, range=None):
+        """
+        Compute the stacked density profile scaled by void radius.
+
+        Parameters
+        ----------
+        bins : int
+            Number of radial bins.
+        n_batches : int
+            Number of jackknife batches for covariance estimation.
+        range : list or None
+            Minimum and maximum distances normalized by radius.
+
+        Returns
+        -------
+        format_outputs.Namespace
+            Object containing `radius`, stacked `profile`, `std`, and `cov`.
+        """
         # Set the range
         range_ = _range(range=range, radius=self._radius)
 
@@ -196,8 +330,24 @@ class DensityProfileScaledRadius(density_profile_abc.VoidsDensityProfile):
 
 
 def _diff_profile(*, dist: list, bins: int, range):  # noqa: A002
-    """dist: normalized dist ; bins : [0 , rv]"""
+    """
+    Compute differential density profile from distances and bins.
 
+    Parameters
+    ----------
+    dist : list
+        List of arrays of distances per void.
+    bins : int
+        Number of bins.
+    range : array-like
+        Histogram range.
+
+    Returns
+    -------
+    tuple
+        - densities : numpy.ndarray, shape (n_voids, n_bins)
+        - bins : numpy.ndarray, shape (n_bins+1,)
+    """
     n_tracers_matrix, bins_ = _histogram_1d(dist=dist, bins=bins, range=range)
     volumes = _volumes_from_bins(bins=bins_)
 
@@ -205,7 +355,24 @@ def _diff_profile(*, dist: list, bins: int, range):  # noqa: A002
 
 
 def _cum_profile(*, dist: list, bins: int, range):  # noqa: A002
+    """
+    Compute cumulative density profile from distances and bins.
 
+    Parameters
+    ----------
+    dist : list
+        List of arrays of distances per void.
+    bins : int
+        Number of bins.
+    range : array-like
+        Histogram range.
+
+    Returns
+    -------
+    tuple
+        - cumulative densities : numpy.ndarray, shape (n_voids, n_bins)
+        - bins : numpy.ndarray, shape (n_bins+1,)
+    """
     n_tracers_matrix, bins_ = _histogram_1d(dist=dist, bins=bins, range=range)
     volumes = _volumes_from_bins(bins=bins_)
     cum_n_tracers_matrix = np.cumsum(n_tracers_matrix, axis=1)
@@ -256,7 +423,7 @@ def _volume_1d(*, bins):
 
 
 def _volumes_from_bins(*, bins: np.ndarray):
-    """Maps bins to spherical volume.
+    """Map bins to spherical volume.
 
     Parameters
     ----------
@@ -267,7 +434,6 @@ def _volumes_from_bins(*, bins: np.ndarray):
         volumes : numpy.ndarray
             2D array of spherical volumes per bin for each void.
     """
-
     dr = bins[:, 1:] ** 3 - bins[:, :-1] ** 3
 
     volumes = (4 / 3) * np.pi * dr

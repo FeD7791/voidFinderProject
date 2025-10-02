@@ -37,15 +37,46 @@ from ..utils import format_outputs, statistics
 
 
 def select_estimator(value):
+    """
+    Select and return a concrete void-galaxy cross-correlation estimator.
+
+    Parameters
+    ----------
+    estimator_type : str
+        Type of estimator to select ('classic_peebles',
+        'peebles_hauser_fixed_scale', etc.).
+    **kwargs :
+        Additional keyword arguments passed to the estimator constructor.
+
+    Returns
+    -------
+    Estimator
+        Concrete instance of a subclass of Estimator.
+    """
     if value == "classic":
         return ClassicPeebles
 
 
 @attrs.define
 class ClassicPeebles(Estimator):
+    """
+    Classic Peebles estimator for void-galaxy cross-correlation.
+
+    Attributes
+    ----------
+    Inherits all pair count and plotting properties from Estimator ABC.
+    """
 
     def xi_mu_s(self, mu_bins, s_bins, n_batches):
+        """
+        Compute the xi(mu, s) correlation function using the classic Peebles \
+        method.
 
+        Returns
+        -------
+        array-like
+            Correlation function in (mu, s) bins.
+        """
         # For DD perform histogram
         dd, mubin, sbin = _perform_histogram2d(
             alpha=self._dd_mu_s.mu,
@@ -66,13 +97,29 @@ class ClassicPeebles(Estimator):
         return xi_, mubin, sbin
 
     def xi_s_multipoles(self, n, s_bins, mu_bins, n_batches=10):
+        """
+        Compute the multipoles of xi(s) using the classic Peebles method.
+
+        Returns
+        -------
+        dict
+            Multipole order keys with corresponding xi(s) arrays.
+        """
         xi, mubin, sbin = self.xi_mu_s(
             mu_bins=mu_bins, s_bins=s_bins, n_batches=n_batches
         )
         return _xi_s_multipoles(xi=xi, s_bins=sbin, mu_bin=mubin, n=n)
 
     def xi_sigma_pi(self, sigma_bins, pi_bins, n_batches):
+        """
+        Compute the xi(sigma, pi) correlation function using the classic \
+        Peebles method.
 
+        Returns
+        -------
+        array-like
+            Correlation function in (sigma, pi) bins.
+        """
         # For DD perform histogram
         dd, sigmabin, pibin = _perform_histogram2d(
             alpha=self._dd_sigma_pi.sigma,
@@ -97,13 +144,36 @@ class ClassicPeebles(Estimator):
 
 @attrs.define
 class PeeblesHauserFixedScale(ClassicPeebles):
+    """
+    Peebles-Hauser estimator using fixed radial bins.
+
+    Provides methods to compute correlation functions for voids with \
+    a fixed radial scaling.
+    """
+
     _n_tracers_div_rho_med = attrs.field()
 
     @property
     def n_tracers_div_rho_med(self):
+        """
+        Compute the number of tracers normalized by the mean density.
+
+        Returns
+        -------
+        array-like
+            Normalized number of tracers per bin.
+        """
         return self._n_tracers_div_rho_med
 
     def xi_mu_s(self, mu_bins, s_bins, s_range=[0, 1]):
+        """
+        Compute the xi(mu, s) correlation function.
+
+        Returns
+        -------
+        array-like
+            Correlation function in (mu, s) bins.
+        """
         mu = np.concatenate(self._dd_mu_s.mu)
         s = np.concatenate(self._dd_mu_s.s)
 
@@ -127,6 +197,14 @@ class PeeblesHauserFixedScale(ClassicPeebles):
     def xi_sigma_pi(
         self, sigma_bins, pi_bins, sigma_range=[0, 1], pi_range=[0, 1]
     ):
+        """
+        Compute the xi(sigma, pi) correlation function.
+
+        Returns
+        -------
+        array-like
+            Correlation function in (sigma, pi) bins.
+        """
         sigma = np.concatenate(self._dd_sigma_pi.sigma)
         pi = np.concatenate(self._dd_sigma_pi.pi)
 
@@ -202,6 +280,14 @@ class PeeblesHauserFixedScale(ClassicPeebles):
     def xi_s_multipoles(
         self, n, s_bins, mu_bins, s_range=[0, 1], n_batches=10
     ):
+        """
+        Compute the multipoles of xi(s).
+
+        Returns
+        -------
+        dict
+            Multipole order keys with corresponding xi(s) arrays.
+        """
         out = self.xi_mu_s(mu_bins=mu_bins, s_bins=s_bins, s_range=s_range)
 
         integration_value, s_mids, integration_error = _xi_s_multipoles(
@@ -221,16 +307,37 @@ class PeeblesHauserFixedScale(ClassicPeebles):
 
 @attrs.define
 class PeeblesHauserScaledRadius(ClassicPeebles):
+    """
+    Peebles-Hauser estimator using scaled radial bins.
+
+    Provides methods to compute correlation functions for voids scaled
+    by their individual radii.
+    """
 
     _dr_factor = attrs.field()
     _radius = attrs.field()
 
     @property
     def dr_factor(self):
+        """
+        Compute the DR normalization factor for scaled radii.
+
+        Returns
+        -------
+        array-like
+            Normalization factor for each void bin.
+        """
         return self._dr_factor
 
     def xi_mu_s(self, mu_bins, s_bins, mu_range=[0, 1], s_range=[0, 1]):
+        """
+        Compute the xi(mu, s) correlation function with scaled-radius bins.
 
+        Returns
+        -------
+        array-like
+            Correlation function in (mu, s) bins.
+        """
         # For DD perform histogram
         dd, mubin, sbin = _perform_histogram2d(
             alpha=self._dd_mu_s.mu,
@@ -263,7 +370,14 @@ class PeeblesHauserScaledRadius(ClassicPeebles):
     def xi_sigma_pi(
         self, sigma_bins, pi_bins, sigma_range=[0, 1], pi_range=[0, 1]
     ):
+        """
+        Compute the xi(sigma, pi) correlation function with scaled-radius bins.
 
+        Returns
+        -------
+        array-like
+            Correlation function in (sigma, pi) bins.
+        """
         # For DD perform histogram
         dd, sigmabin, pibin = _perform_histogram2d_sigmapi(
             alpha=self._dd_sigma_pi.sigma,
@@ -298,6 +412,14 @@ class PeeblesHauserScaledRadius(ClassicPeebles):
     def xi_s_multipoles(
         self, n, s_bins, mu_bins, mu_range=[0, 1], s_range=[0, 1]
     ):
+        """
+        Compute the multipoles of xi(s) for scaled-radius bins.
+
+        Returns
+        -------
+        dict
+            Multipole order keys with corresponding xi(s) arrays.
+        """
         out = self.xi_mu_s(
             mu_bins=mu_bins, s_bins=s_bins, mu_range=mu_range, s_range=s_range
         )
@@ -314,7 +436,7 @@ class PeeblesHauserScaledRadius(ClassicPeebles):
 
 
 def _get_dr(map_, factor, alpha_bins, beta_bins):
-    """Calculates DR, based on bins.
+    """Calculate DR, based on bins.
 
     Parameters
     ----------
@@ -332,7 +454,6 @@ def _get_dr(map_, factor, alpha_bins, beta_bins):
     -------
         dr : numpy.ndarray
     """
-
     if map_ == "mu_s":
         mu = alpha_bins[1:] - alpha_bins[:-1]
         rad3 = (beta_bins**3)[1:] - (beta_bins**3)[:-1]
@@ -380,7 +501,8 @@ def _perform_histogram2d(
     # each xy_alpha_beta_counts has a list of (N,2) arrays (alpha, beta):
     # (mu,s) or (sigma, pi)
     # Here N = number of voids
-    """Calculates histogram2d for a given void
+    """Calculate histogram2d for a given void.
+
     Parameters
     ----------
         xy_alpha_beta_counts : list
@@ -422,7 +544,8 @@ def _perform_histogram2d_sigmapi(
     # each xy_alpha_beta_counts has a list of (N,2) arrays (alpha, beta):
     # (mu,s) or (sigma, pi)
     # Here N = number of voids
-    """Calculates histogram2d for a given void
+    """Calculate histogram2d for a given void.
+
     Parameters
     ----------
         xy_alpha_beta_counts : list

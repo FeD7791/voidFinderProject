@@ -38,6 +38,8 @@ from ..utils import validators
 
 @attr.define(frozen=True)
 class FILENAMES:
+    """Default filenames used by Sparkling for I/O."""
+
     tracers_filename = "tracers.dat"
     voids_filename = "voids.dat"
     params_filename = "paramfile.param"
@@ -179,136 +181,168 @@ class BoxSparkling(VoidFinderABC):
 
     @property
     def omp_cores(self):
+        """Number of OpenMP threads to use."""
         return self._omp_cores
 
     @property
     def boxsize(self):
+        """Size of the simulation box in [Mpc/h]."""
         return self._boxsize
 
     @property
     def maxradiussearch(self):
+        """Maximum expected void radius in [Mpc/h]."""
         return self._maxradiussearch
 
     @property
     def proxygridsize(self):
+        """Proxy grid size in [Mpc/h]."""
         return self._proxygridsize
 
     @property
     def deltathreshold(self):
+        """Density contrast threshold used to define voids."""
         return self._deltathreshold
 
     @property
     def deltaseed(self):
+        """Density contrast threshold for seeding void candidates."""
         return self._deltaseed
 
     @property
     def overlaptol(self):
+        """Tolerance for void overlap during cleaning."""
         return self._overlaptol
 
     @property
     def formattracers(self):
+        """Format of the tracer files (ASCII, GADGET, etc.)."""
         return self._formattracers
 
     @property
     def numfiles(self):
+        """Number of tracer files (relevant for GADGET/MXXL)."""
         return self._numfiles
 
     @property
     def filetracers(self):
+        """Path to the file(s) containing tracers."""
         return self._filetracers
 
     @property
     def filevoids(self):
+        """Path to the file containing the void catalogue."""
         return self._filevoids
 
     @property
     def scalepos(self):
+        """Scaling factor for tracer positions."""
         return self._scalepos
 
     @property
     def scalevel(self):
+        """Scaling factor for tracer velocities."""
         return self._scalevel
 
     # Centering Box params
     @property
     def numranstop(self):
+        """Maximum failed steps before stopping recentering."""
         return self._numranstop
 
     @property
     def radincrement(self):
+        """Minimum relative increment in void radius for recentering."""
         return self._radincrement
 
     @property
     def randomseed(self):
+        """Random seed used for recentering and stochastic processes."""
         return self._randomseed
 
     # Redshift
     @property
     def rsdist(self):
+        """Flag to apply redshift-space distortions (0=No, 1=Yes)."""
         return self._rsdist
 
     @property
     def redshift(self):
+        """Redshift of the tracer catalogue."""
         return self._redshift
 
     @property
     def omegamatter(self):
+        """Matter density parameter Ω_m."""
         return self._omegamatter
 
     @property
     def omegalambda(self):
+        """Lambda density parameter Ω_Λ."""
         return self._omegalambda
 
     @property
     def hubble(self):
+        """Hubble parameter (h)."""
         return self._hubble
 
     # Geometrical
     @property
     def gdist(self):
+        """Flag to apply geometrical distortions (0=No, 1=Yes)."""
         return self._gdist
 
     @property
     def fidomegamatter(self):
+        """Fiducial matter density parameter Ω_m, fid."""
         return self._fidomegamatter
 
     @property
     def fidomegalambda(self):
+        """Fiducial lambda density parameter Ω_Λ, fid."""
         return self._fidomegalambda
 
     @property
     def fidhubble(self):
+        """Fiducial Hubble parameter h_fid."""
         return self._fidhubble
 
     # Profiles
     @property
     def writeprofiles(self):
+        """Whether to write void profiles (0=No, 1=ASCII, 2=Binary)."""
         return self._writeprofiles
 
     @property
     def maxprofiledist(self):
+        """Maximum distance in R_void units to compute profiles."""
         return self._maxprofiledist
 
     @property
     def numprofilebins(self):
+        """Number of bins used to compute void profiles."""
         return self._numprofilebins
 
     @property
     def pathprofiles(self):
+        """Path to the directory where profiles are written."""
         return self._pathprofiles
 
     # Shell variables
     @property
     def innershell(self):
+        """Inner radius (in R_void units) for velocity/mass estimation."""
         return self._innershell
 
     @property
     def outershell(self):
+        """Outer radius (in R_void units) for velocity/mass estimation."""
         return self._outershell
 
     # TODO : MOVE THIS TO ABC
     @property
     def env(self):
+        """Execution environment (e.g., Apptainer)."""
         self._env
 
     @boxsize.setter
@@ -316,6 +350,7 @@ class BoxSparkling(VoidFinderABC):
         self._boxsize = value
 
     def __attrs_post_init__(self):
+        """Initialize file paths and environment after object creation."""
         if self._env is None:
             self._env = Apptainer.vft_current_release(
                 app_prefix=_DefaultContainer.APP_PREFIX,
@@ -331,13 +366,15 @@ class BoxSparkling(VoidFinderABC):
             self._pathprofiles = profiles_path
 
     def __del__(self):
+        """Clean up resources when object is deleted."""
         return super().__del__()
 
     def preprocess(self, box):
+        """Preprocess a Box before void finding (identity by default)."""
         return box
 
     def model_find(self, procesed_box):
-        """Performs voids search using Sparkling.
+        """Perform voids search using Sparkling.
 
         Parameters
         ----------
@@ -416,7 +453,7 @@ class BoxSparkling(VoidFinderABC):
         return {"box": procesed_box}
 
     def build_voids(self, model_find_parameters):
-        """Builds voidfindertk.Void object.
+        """Build voidfindertk.Void object.
 
         Parameters
         ----------
@@ -451,7 +488,7 @@ class BoxSparkling(VoidFinderABC):
         return tuple(counts.index), centers, extra
 
     def _recover_files(self):
-        """Module for file recovery."""
+        """Recover void parameters from files."""
         box = postprocess.read_sparkling_tracers(path=self._filetracers)
         self.boxsize = box.size()
         tracers_in_voids, centers, extra = self.build_voids(

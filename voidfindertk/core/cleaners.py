@@ -35,7 +35,7 @@ from ..utils import install_assistant
 
 
 def get_cleaner(*, cleaner_method):
-    """Returns the appropriate cleaner function based on the specified method.
+    """Return the appropriate cleaner function based on the specified method.
 
     Parameters
     ----------
@@ -70,7 +70,7 @@ def get_cleaner(*, cleaner_method):
 
 
 def _overlap_cleaner(center, radius, **kwargs):
-    """Removes overlapping voids based on their centers and radii by \
+    """Remove overlapping voids based on their centers and radii by \
     comparing the distances between void centers and their combined radii.
 
     This function identifies pairs of voids that overlap (based on the sum of
@@ -167,7 +167,7 @@ def _cbl_cleaner(
     rescale=False,
     **kwargs,
 ):
-    """Sets working directories and input files to perform the CBL cleaning \
+    """Set working directories and input files to perform the CBL cleaning \
     using the function _cbl_cleaner_interface.
 
     Parameters
@@ -318,7 +318,7 @@ def _cbl_cleaner_interface(
     checkoverlap,
 ):
     """
-    Performs the CBL cleaning over a void catalogue.
+    Perform the CBL cleaning over a void catalogue.
 
     The cleaning is done by providing radius and center coordinates of a
     void catalogue provided by a void finder method.
@@ -491,7 +491,7 @@ def _save_xyz_tracers(*, box, path):
 
 
 def _read_cleaned_catalogue(*, cleaned_catalogue_path):
-    """Reads a void cleaned catalogue located in cleaned_catalogue_path and \
+    """Read a void cleaned catalogue located in cleaned_catalogue_path and \
     returns the asociated center and radius.
 
     Parameters

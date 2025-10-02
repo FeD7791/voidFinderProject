@@ -30,6 +30,7 @@ from ..utils import format_outputs
 
 
 def interface(method):
+    """Interface selection for classification method."""
     if method == "tertiles":
         return partial(
             _density_classification,
@@ -86,7 +87,7 @@ def _rho_percentile_classification(
 def _density_classification(
     *, density_profile, n_bins, search_range, classification_method, **kwargs
 ):
-    """Performs S,R void classification using the density profile of voids.
+    """Perform S,R void classification using the density profile of voids.
 
     Parameters
     ----------

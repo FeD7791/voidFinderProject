@@ -100,13 +100,15 @@ class PopCorn(SVFPopCorn):  # TODO : Change names
         return self._clean_duplicates
 
     def __attrs_post_init__(self):
+        """Initialize attributes after object creation (attrs hook)."""
         return super().__attrs_post_init__()
 
     def __del__(self):
+        """Clean up resources and working directory on deletion."""
         return super().__del__()
 
     def model_find(self, box):
-        """Performs PopCorn Search.
+        """Perform PopCorn Search.
 
         Parameters
         ----------
@@ -162,7 +164,7 @@ class PopCorn(SVFPopCorn):  # TODO : Change names
 
     def build_voids(self, model_find_parameters):
         """
-        Builds voids in the model based on provided parameters.
+        Build voids in the model based on provided parameters.
 
         Parameters
         ----------
@@ -175,12 +177,24 @@ class PopCorn(SVFPopCorn):  # TODO : Change names
             A tuple containing tracers, centers, and additional information
             regarding the files directory and effective radii.
         """
-
         tracers, popcorn_centers, extra = self._recover_files()
         return tracers, popcorn_centers, extra
 
     def build_popcorn_from_svf_popcorn(self, box=None, to_pickle=True):
+        """
+        Build voids in the model based on provided parameters.
 
+        Parameters
+        ----------
+        model_find_parameters : dict
+            A dictionary of parameters used to locate model features.
+
+        Returns
+        -------
+        tuple
+            A tuple containing tracers, centers, and additional information
+            regarding the files directory and effective radii.
+        """
         # Before continuing minradius must be re-configured
         _pc_wrapper.read_and_modify_config(
             config_file_path=self._full_run_workdir / FileNames.CONFIG,

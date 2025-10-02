@@ -30,7 +30,7 @@ import configparser
 
 def read_and_modify_config(*, config_file_path, section, parameter, new_value):
     """
-    Modifies a specified parameter in a configuration file.
+    Modify a specified parameter in a configuration file.
 
     Parameters
     ----------

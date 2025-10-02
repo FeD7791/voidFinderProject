@@ -99,7 +99,7 @@ def parse_tracers_in_zones_output(
 
 def _get_tracers_in_zones(*, tracers_in_zones_path):
     """
-    Reads a file containing tracers in zones information and returns the \
+    Read a file containing tracers in zones information and returns the \
     tracers associated with each zone.
 
     Parameters
@@ -136,7 +136,7 @@ def _get_tracers_in_zones(*, tracers_in_zones_path):
 
 def _get_zones_in_void(zones_in_void_file_path):
     """
-    Gets zones belonging to voids.
+    Get zones belonging to voids.
 
     Read the output file containing zones in each void and returns an array
     maping zones to the void they belong.
@@ -169,7 +169,47 @@ def _get_zones_in_void(zones_in_void_file_path):
 def get_tracers_in_voids(
     *, tracers_in_zones_path, zones_in_void_path, jozov_output_path
 ):
+    """
+    Construct tracer-to-void assignments and properties from ZOBOV outputs.
 
+    This function combines the three main ZOBOV outputs:
+    
+    - Tracers-in-zones (from parsed file).
+    - Zones-in-voids (from parsed file).
+    - Void properties (from JOZOV output text).
+    
+    It produces a properties DataFrame annotated with tracer memberships and
+    a list of tracer indices grouped by void.
+
+    Parameters
+    ----------
+    tracers_in_zones_path : str or path-like
+        Path to the parsed file containing tracers belonging to each zone.
+    zones_in_void_path : str or path-like
+        Path to the parsed file containing zone-to-void assignments.
+    jozov_output_path : str or path-like
+        Path to the JOZOV ASCII output containing void properties.
+
+    Returns
+    -------
+    tuple
+        A tuple containing:
+        
+        - properties_dataframe : pandas.DataFrame
+            Void properties table with an additional column
+            ``"Tracers_in_void"`` listing tracer indices for each void.
+        - tracers_in_voids : list of numpy.ndarray
+            A list of NumPy arrays, where each array contains the indices
+            of tracers belonging to a given void.
+    
+    Notes
+    -----
+    - Tracer indices are consistent with the Box input object provided to
+      ZOBOV.
+    - The tracer membership for each void is built by concatenating all
+      tracers from the zones assigned to that void.
+    - The void index used follows the ``Void#`` field in the JOZOV output.
+    """
     # Get properties as dataframe
     properties_dataframe = pd.read_csv(
         jozov_output_path,
@@ -224,6 +264,38 @@ def get_tracers_in_voids(
 
 
 def get_center_method(center_method):
+    """
+    Select the function used to compute void centers.
+
+    Parameters
+    ----------
+    center_method : {"barycenter", "core_particle"}
+        String identifier of the method to compute void centers:
+        
+        - ``"barycenter"`` : Uses a volume-weighted barycentre of all tracers.
+        - ``"core_particle"`` : Uses the position of the core particle.
+
+    Returns
+    -------
+    callable
+        A function implementing the selected center method. The callable
+        accepts ``properties_df`` and ``box`` (and optionally extra kwargs)
+        and returns an array of void centers.
+
+    Raises
+    ------
+    ValueError
+        If an unsupported ``center_method`` string is provided.
+
+    Examples
+    --------
+    >>> center_fn = get_center_method("barycenter")
+    >>> centers = center_fn(
+    ...     tracers_volumes_file_path="voloutput_vozinit.dat",
+    ...     tracers_in_voids=tinv,
+    ...     box=box
+    ... )
+    """
     """Perform method selection based on string reference."""
     if center_method == "barycenter":
         return _centers_barycentre_method
@@ -240,7 +312,7 @@ def get_center_method(center_method):
 
 def _center_core_particle_method(*, properties_df, box, **kwargs):
     """
-    Extracts the coordinates of core particles from a simulation box.
+    Extract the coordinates of core particles from a simulation box.
 
     This function retrieves the (x, y, z) coordinates from the given `box`
     and selects only the core particles based on indices provided in
@@ -316,7 +388,7 @@ def _read_volume_file(*, filename):
 
 def _get_tracers_xyz(*, box):
     """
-    Gets the x,y,z coordinates of the tracers inside the box.
+    Get the x,y,z coordinates of the tracers inside the box.
 
     Parameters
     ----------
@@ -340,7 +412,7 @@ def _centers_barycentre_method(
     *, tracers_volumes_file_path, tracers_in_voids, box, **kwargs
 ):
     """
-    Calculates the center by barycentre method of each void.
+    Calculate the center by barycentre method of each void.
 
     Parameters
     ----------
