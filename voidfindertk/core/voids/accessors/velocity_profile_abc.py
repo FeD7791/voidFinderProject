@@ -21,7 +21,7 @@ from abc import ABC, abstractmethod
 
 import attrs
 
-from . import plot_acc
+from . import velocity_plot
 from ..utils import format_outputs
 
 
@@ -181,10 +181,10 @@ class VelocityProfile(ABC):
         return self._v_mean
 
     # Plot accessor
-    plot: "plot_acc.VelocityProfilePlotter" = attrs.field(
+    plot: "velocity_plot.VelocityProfilePlotter" = attrs.field(
         init=False,
         default=attrs.Factory(
-            lambda self: plot_acc.VelocityProfilePlotter(self), takes_self=True
+            lambda self: velocity_plot.VelocityProfilePlotter(self), takes_self=True
         ),
     )
 

@@ -20,8 +20,7 @@ import numpy as np
 
 import pytest
 
-from voidfindertk.core import plot_acc
-from voidfindertk.core import voids
+from voidfindertk.core import BoxPlotter, VoidPlotter, Voids
 from voidfindertk.datasets import spherical_cloud
 
 rng = np.random.default_rng(seed=50)
@@ -29,7 +28,7 @@ rng = np.random.default_rng(seed=50)
 
 def test_hist2d(mkbox):
     box = mkbox(seed=42, size=1000)
-    plotter = plot_acc.BoxPlotter(box)
+    plotter = BoxPlotter(box)
 
     ax = plotter.hist2d("x", "y")
 
@@ -40,7 +39,7 @@ def test_hist2d(mkbox):
 
 def test_invalid_kind(mkbox):
     box = mkbox(seed=42, size=1000)
-    plotter = plot_acc.BoxPlotter(box)
+    plotter = BoxPlotter(box)
 
     # Test that a ValueError is raised for an invalid kind
     with pytest.raises(ValueError):
@@ -71,7 +70,7 @@ def test_invalid_kind_void(build_box_with_eq_voids, find_bubble_neighbors):
     tracers_dist, tracers_ind = find_bubble_neighbors(
         box=box, cloud_with_voids=cloud_with_voids, centers=centers, rad=rad
     )
-    v = voids.Voids(
+    v = Voids(
         method="generic_method",
         box=box,
         tracers_in_voids_=tracers_ind,
@@ -79,7 +78,7 @@ def test_invalid_kind_void(build_box_with_eq_voids, find_bubble_neighbors):
         extra_={"extra": ["extra_elements"]},
     )
 
-    plotter = plot_acc.VoidPlotter(v)
+    plotter = VoidPlotter(v)
 
     # Test that a ValueError is raised for an invalid kind
     with pytest.raises(ValueError):

@@ -22,7 +22,7 @@ import tempfile
 import numpy as np
 
 
-from voidfindertk.core.vfinder_abc import FileBasedVoidFinderABC, VoidFinderABC
+from voidfindertk.core import FileBasedVoidFinderABC, VoidFinderABC
 
 # =============================================================================
 # TESTS

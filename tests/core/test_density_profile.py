@@ -19,7 +19,7 @@
 
 import numpy as np
 
-from voidfindertk.core import density_profile
+from voidfindertk.core.voids.accessors import density_profile
 from voidfindertk.utils import counters
 
 # =============================================================================

@@ -21,7 +21,7 @@ import numpy as np
 import pytest
 
 
-from voidfindertk.core import radius_finder
+from voidfindertk.core.voids.accessors import radius_finder
 from voidfindertk.datasets import spherical_cloud
 
 

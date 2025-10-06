@@ -24,7 +24,7 @@ import numpy as np
 import pytest
 
 
-from voidfindertk.core import vgcf
+from voidfindertk.core.voids.accessors import vgcf
 
 
 # =============================================================================

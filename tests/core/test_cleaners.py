@@ -31,7 +31,7 @@ import pytest
 import sh
 
 
-from voidfindertk.core import cleaners
+from voidfindertk.core.voids.accessors import cleaners
 from voidfindertk.datasets import spherical_cloud
 
 
@@ -202,10 +202,10 @@ def test_get_cleaner():
     core_path = vfproject_path / "voidfindertk" / "core"
 
     with mock.patch(
-        "voidfindertk.core.cleaners._overlap_cleaner"
+        "voidfindertk.core.voids.accessors.cleaners._overlap_cleaner"
     ) as mock_ov_cl:
         with mock.patch(
-            "voidfindertk.core.cleaners._cbl_cleaner"
+            "voidfindertk.core.voids.accessors.cleaners._cbl_cleaner"
         ) as mock_cbl_cl:
             out1 = cleaners.get_cleaner(cleaner_method="overlap")
 
@@ -258,13 +258,13 @@ def test_cbl_cleaner_mock_version():
         with mock.patch("shutil.rmtree"):
             with mock.patch("numpy.linalg.norm"):
                 with mock.patch(
-                    "voidfindertk.core.cleaners._read_cleaned_catalogue",
+                    "voidfindertk.core.voids.accessors.cleaners._read_cleaned_catalogue",
                     new=mock.Mock(
                         return_value=[mock.MagicMock(), mock.MagicMock()]
                     ),
                 ) as rcc_mock:
                     with mock.patch.multiple(
-                        "voidfindertk.core.cleaners",
+                        "voidfindertk.core.voids.accessors.cleaners",
                         _save_xyz_tracers=mock.DEFAULT,
                         _save_r_eff_center=mock.DEFAULT,
                         _cbl_cleaner_interface=mock.DEFAULT,

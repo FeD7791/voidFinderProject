@@ -21,7 +21,7 @@ import numpy as np
 from scipy.stats import linregress
 
 
-from voidfindertk.core import center_finder
+from voidfindertk.core.voids.accessors import center_finder
 from voidfindertk.datasets.spherical_cloud import build_cloud
 
 # =============================================================================

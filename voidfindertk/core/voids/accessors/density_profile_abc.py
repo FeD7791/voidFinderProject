@@ -22,7 +22,7 @@ from abc import ABC, abstractmethod
 import attr
 
 
-from . import plot_acc
+from . import density_plot
 from ..utils import format_outputs
 
 # =============================================================================
@@ -58,10 +58,10 @@ class VoidsDensityProfile(ABC):
     _radius = attr.field()
 
     # Plot accessor
-    plot: "plot_acc.DensityPlotter" = attr.field(
+    plot: "density_plot.VoidsDensityProfilePlotter" = attr.field(
         init=False,
         default=attr.Factory(
-            lambda self: plot_acc.VoidsDensityProfilePlotter(self),
+            lambda self: density_plot.VoidsDensityProfilePlotter(self),
             takes_self=True,
         ),
     )

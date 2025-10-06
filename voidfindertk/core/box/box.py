@@ -26,7 +26,7 @@ import numpy as np
 
 import uttr
 
-from . import plot_acc
+from . import plot
 
 
 def _box_converter(a):
@@ -87,7 +87,7 @@ class Box:
 
     plot = uttr.ib(
         init=False,
-        default=attrs.Factory(plot_acc.BoxPlotter, takes_self=True),
+        default=attrs.Factory(plot.BoxPlotter, takes_self=True),
     )
 
     def __attrs_post_init__(self):

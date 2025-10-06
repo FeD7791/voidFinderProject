@@ -22,14 +22,17 @@ import numpy as np
 
 import pandas as pd
 
-from . import center_finder
-from . import density_profile
-from . import plot_acc, vsf
-from . import radius_finder
-from . import velocity_profile
-from .box import Box
-from .. import io
-from ..core import cleaners, s_r_class, vgcf
+from . import plot
+from .accessors import center_finder
+from .accessors import cleaners
+from .accessors import density_profile
+from .accessors import radius_finder
+from .accessors import s_r_class
+from .accessors import velocity_profile
+from .accessors import vgcf
+from .accessors import vsf
+from ..box import Box
+from ... import io
 from ..utils import (
     Bunch,
     counter_tools,
@@ -105,9 +108,9 @@ class Voids:
     counts_ = attrs.field(default=None, converter=_counts_converter)
 
     # plot accessor
-    plot: plot_acc.VoidPlotter = attrs.field(
+    plot: plot.VoidPlotter = attrs.field(
         init=False,
-        default=attrs.Factory(plot_acc.VoidPlotter, takes_self=True),
+        default=attrs.Factory(plot.VoidPlotter, takes_self=True),
     )
 
     def __attrs_post_init__(self):

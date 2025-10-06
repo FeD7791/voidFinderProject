@@ -23,7 +23,7 @@ from abc import ABC, abstractmethod
 import attrs
 
 
-from . import plot_acc
+from . import vgcf_plot
 
 # =============================================================================
 # ABC
@@ -111,10 +111,10 @@ class Estimator(ABC):
         return self._rr_sigma_pi
 
     # Plot accessor
-    plot: "plot_acc.VGCFPlotter" = attrs.field(
+    plot: "vgcf_plot.VGCFEstimatorPlotter" = attrs.field(
         init=False,
         default=attrs.Factory(
-            lambda self: plot_acc.VGCFEstimatorPlotter(self), takes_self=True
+            lambda self: vgcf_plot.VGCFEstimatorPlotter(self), takes_self=True
         ),
     )
 

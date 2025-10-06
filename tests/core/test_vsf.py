@@ -19,7 +19,7 @@
 import numpy as np
 
 
-from voidfindertk.core import vsf
+from voidfindertk.core.voids.accessors import vsf
 
 # =============================================================================
 # TESTS

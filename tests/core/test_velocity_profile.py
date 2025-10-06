@@ -2,7 +2,7 @@ import numpy as np
 
 import pytest
 
-from voidfindertk.core import velocity_profile
+from voidfindertk.core.voids.accessors import velocity_profile
 
 
 def test_velocity_dispersion_plot(generic_void_builder):

@@ -13,18 +13,17 @@
 # =============================================================================
 # IMPORTS
 # =============================================================================
-from .box import Box
-from .environment_abc import EnvironmentABC
-from .plot_acc import VoidPlotter
-from .radius_finder import spherical_density_mapping
-from .vfinder_abc import FileBasedVoidFinderABC, VoidFinderABC
-from .voids import Voids
+from .box import Box, BoxPlotter
+from .finders import EnvironmentABC, FileBasedVoidFinderABC, VoidFinderABC
+from .voids import VoidPlotter, Voids
+from .voids.accessors.radius_finder import spherical_density_mapping
 
 # =============================================================================
 # ALL
 # =============================================================================
 __all__ = [
     "Box",
+    "BoxPlotter",
     "EnvironmentABC",
     "FileBasedVoidFinderABC",
     "VoidFinderABC",

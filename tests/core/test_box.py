@@ -23,7 +23,7 @@ import numpy as np
 
 import pytest
 
-from voidfindertk.core.box import Box
+from voidfindertk.core import Box
 
 # =============================================================================
 # TESTS
