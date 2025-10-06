@@ -28,7 +28,7 @@ import numpy as np
 
 from . import _zb_postprocessing
 from . import _zb_wrapper as _wrap
-from ..core import VoidFinderABC
+from ..core import FileBasedVoidFinderABC
 from ..environments import Apptainer
 from ..settings import SETTINGS
 from ..utils import images_manager as im
@@ -130,7 +130,7 @@ class _DefaultContainer:
 
 
 @attr.define
-class ZobovVF(VoidFinderABC):
+class ZobovVF(FileBasedVoidFinderABC):
     """
     ZobovVF class for running ZOBOV Void Finder.
 

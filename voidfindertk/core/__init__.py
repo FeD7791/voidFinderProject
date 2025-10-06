@@ -17,7 +17,7 @@ from .box import Box
 from .environment_abc import EnvironmentABC
 from .plot_acc import VoidPlotter
 from .radius_finder import spherical_density_mapping
-from .vfinder_abc import VoidFinderABC
+from .vfinder_abc import FileBasedVoidFinderABC, VoidFinderABC
 from .voids import Voids
 
 # =============================================================================
@@ -26,6 +26,7 @@ from .voids import Voids
 __all__ = [
     "Box",
     "EnvironmentABC",
+    "FileBasedVoidFinderABC",
     "VoidFinderABC",
     "Voids",
     "VoidPlotter",

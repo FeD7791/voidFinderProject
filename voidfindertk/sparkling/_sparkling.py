@@ -26,7 +26,7 @@ import attr
 
 from . import _sparkling_postprocessing as postprocess
 from . import _sparkling_wrapper as wrapper
-from ..core import VoidFinderABC
+from ..core import FileBasedVoidFinderABC
 from ..environments import Apptainer
 from ..utils import validators
 
@@ -51,7 +51,7 @@ class _DefaultContainer:
 
 
 @attr.define(kw_only=True)
-class BoxSparkling(VoidFinderABC):
+class BoxSparkling(FileBasedVoidFinderABC):
     """
     Box Sparkling interface.
 

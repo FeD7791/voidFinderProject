@@ -38,24 +38,149 @@ class VoidFinderABC(ABC):
     """
     Abstract base class for finding voids in a given box.
 
-    This class defines the interface for subclasses to implement the
-    functionality to preprocess data, model the findings, and build voids.
+    This class defines the minimal interface for void finding algorithms.
+    It does not manage working directories or file I/O. For algorithms
+    that require file-based operations, use FileBasedVoidFinderABC instead.
+
+    This class is suitable for:
+    - Pure Python implementations that work entirely in memory
+    - Algorithms that don't need to persist intermediate results
+    - Custom implementations that manage their own I/O
+
+    See Also
+    --------
+    FileBasedVoidFinderABC : Base class for void finders that work with files
+    """
+
+    def find(self, box, box_copy=False):
+        """
+        Find voids in the provided box.
+
+        Parameters
+        ----------
+        box : object
+            The input data structure representing the box of tracers in which
+            voids are to be found.
+        box_copy : bool, optional
+            Whether to copy the box before preprocessing it. Default is False.
+
+        Returns
+        -------
+        Voids
+            An instance of the Voids class containing the voids information,
+            including tracers in voids, their centers, and any extra
+            information.
+        """
+        procesed_box = self.preprocess(box)
+        model_find_parameters = self.model_find(procesed_box)
+        tracers_in_voids, centers, extra = self.build_voids(
+            model_find_parameters
+        )
+
+        voids = Voids(
+            method=type(self).__name__,
+            box=procesed_box.copy() if box_copy else procesed_box,
+            tracers_in_voids_=tracers_in_voids,
+            centers_=centers,
+            extra_=extra,
+        )
+
+        return voids
+
+    @abstractmethod
+    def preprocess(self, box):
+        """
+        Preprocess the input box if needed.
+
+        Parameters
+        ----------
+        box : object
+            The input data structure to preprocess.
+
+        Returns
+        -------
+        preprocess_parameters : object
+            Returns Box object with procesed parameters.
+        """
+        pass  # pragma: no cover
+
+    @abstractmethod
+    def model_find(self, procesed_box):
+        """
+        Execute the search for voids in the Box.
+
+        Parameters
+        ----------
+        procesed_box : object
+            Box object resulting from the preprocessing step.
+
+        Returns
+        -------
+        model_find_parameters : object
+            The parameters resulting from the model finding process.
+        """
+        pass  # pragma: no cover
+
+    @abstractmethod
+    def build_voids(self, model_find_parameters):
+        """
+        Build voids from the model find parameters.
+
+        Parameters
+        ----------
+        model_find_parameters : object
+            The parameters resulting from the model finding process.
+
+        Returns
+        -------
+        tracers_in_voids : object
+            Information about tracers within the identified voids.
+        centers : object
+            The centers of the identified voids.
+        extra : object
+            Any additional information generated during void construction.
+        """
+        pass  # pragma: no cover
+
+
+@attr.define
+class FileBasedVoidFinderABC(VoidFinderABC):
+    """
+    Abstract base class for file-based void finding algorithms.
+
+    This class extends VoidFinderABC to add working directory management
+    and file I/O capabilities. It is designed for algorithms that:
+    - Call external commands/binaries that require file input/output
+    - Need to persist intermediate results to disk
+    - Generate output files that can be recovered later
+
+    This class is suitable for:
+    - Wrappers around external void finding tools (ZOBOV, Sparkling, etc.)
+    - Algorithms that work with large datasets requiring disk storage
+    - Tools that need to preserve intermediate computation steps
 
     Parameters
     ----------
-        workdir : str
-            Path to the working directory. In this directory , subdirectories
-            run_work_dir are going to be created. Each run_work_dir will have
-            a particular run of a model.
-        run_work_dir : str
-            Name of the run_work_dir used to store this particular search.
-            If None the name is generated under a particular random suffix to
-            distinguish this run_work_dir from other inside workdir.
-        full_run_workdir : str
-            Full path to the run_work_dir.
-        workdir_clean : bool
-            Whether to clean or not the run_work_dir, this meaning erase all
-            its contents.
+    workdir : str, optional
+        Path to the working directory. In this directory, subdirectories
+        run_work_dir are going to be created. Each run_work_dir will have
+        a particular run of a model. If None, a temporary directory is created.
+    run_work_dir : str, optional
+        Name of the run_work_dir used to store this particular search.
+        If None the name is generated under a particular random suffix to
+        distinguish this run_work_dir from other inside workdir.
+    workdir_clean : bool, optional
+        Whether to clean or not the run_work_dir, this meaning erase all
+        its contents. Default is False.
+
+    Attributes
+    ----------
+    full_run_workdir : pathlib.Path
+        Full path to the run_work_dir (workdir/run_work_dir).
+
+    See Also
+    --------
+    VoidFinderABC : Base class for all void finders
     """
 
     # Path to working directory
@@ -108,6 +233,17 @@ class VoidFinderABC(ABC):
 
     @abstractmethod
     def _recover_files(self):
+        """
+        Recover void data from existing files.
+
+        This method must be implemented by subclasses to handle their
+        specific file formats and data structures.
+
+        Returns
+        -------
+        tuple
+            A tuple containing (tracers_in_voids, centers, extra, box)
+        """
         pass
 
     # Run_workdir
@@ -204,14 +340,14 @@ class VoidFinderABC(ABC):
         >>> # Reconstruct voids without saving to pickle
         >>> finder = SomeVoidFinder(workdir="/path/to/previous/run")
         >>> voids = finder.build_from_existing_files()
-        >>> 
+        >>>
         >>> # Reconstruct and save to pickle with additional parameters
         >>> voids = finder.build_from_existing_files(
         ...     to_pickle=True,
         ...     file_format="hdf5",
         ...     compression=True
         ... )
-        >>> 
+        >>>
         >>> # Access the reconstructed void data
         >>> print(f"Found {len(voids.centers_)} voids")
         >>> print(f"Method used: {voids.method}")
@@ -257,6 +393,9 @@ class VoidFinderABC(ABC):
         """
         Find voids in the provided box.
 
+        This method extends the base find() method to add support for
+        saving results to pickle files and cleaning up temporary directories.
+
         Parameters
         ----------
         box : object
@@ -264,6 +403,9 @@ class VoidFinderABC(ABC):
             voids are to be found.
         box_copy : bool, optional
             Whether to copy the box before preprocessing it. Default is False.
+        to_pickle : bool, optional
+            Whether to save the Voids object as a pickle file in the working
+            directory. Default is True.
 
         Returns
         -------
@@ -292,58 +434,3 @@ class VoidFinderABC(ABC):
 
         self.__del__()
         return voids
-
-    @abstractmethod
-    def preprocess(self, box):
-        """
-        Preprocess the input box if needed.
-
-        Parameters
-        ----------
-        box : object
-            The input data structure to preprocess.
-
-        Returns
-        -------
-        preprocess_parameters : object
-            Returns Box object with procesed parameters.
-        """
-        pass  # pragma: no cover
-
-    @abstractmethod
-    def model_find(self, procesed_box):
-        """
-        Execute the search for voids in the Box.
-
-        Parameters
-        ----------
-        procesed_box : object
-            Box object resulting from the preprocessing step.
-
-        Returns
-        -------
-        model_find_parameters : object
-            The parameters resulting from the model finding process.
-        """
-        pass  # pragma: no cover
-
-    @abstractmethod
-    def build_voids(self, model_find_parameters):
-        """
-        Build voids from the model find parameters.
-
-        Parameters
-        ----------
-        model_find_parameters : object
-            The parameters resulting from the model finding process.
-
-        Returns
-        -------
-        tracers_in_voids : object
-            Information about tracers within the identified voids.
-        centers : object
-            The centers of the identified voids.
-        extra : object
-            Any additional information generated during void construction.
-        """
-        pass  # pragma: no cover

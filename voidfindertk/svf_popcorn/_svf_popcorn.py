@@ -29,7 +29,7 @@ import numpy as np
 
 
 from . import _svf_pc_postprocessing, _svf_pc_wrapper
-from ..core import VoidFinderABC
+from ..core import FileBasedVoidFinderABC
 from ..environments import Apptainer
 from ..settings import SETTINGS
 from ..utils import validators
@@ -87,7 +87,7 @@ class _DefaultContainer:
 
 
 @attr.define
-class SVFPopCorn(VoidFinderABC):
+class SVFPopCorn(FileBasedVoidFinderABC):
     """PopCornVF class for void finding and analysis.
 
     Attributes
