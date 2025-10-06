@@ -52,10 +52,11 @@ def test_filter_by(generic_void_builder, param):
         extra_=extra,
     )
 
-    void2 = voids.filter_by(param, min=0, max=20)
+    idx = voids.filter_by(param, min_=0, max_=20)
+    voids_ = voids.filter_by_index(index=idx)
 
     assert np.all(
-        void2.extra_[param]
+        voids_.extra_[param]
         == np.where((extra[param] >= 0) & (extra[param] <= 20))
     )
 
