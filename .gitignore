@@ -86,8 +86,10 @@ tmp*/
 myserver.py
 test_zobov_app.py
 draft*
+minerva_void_catalogs/
+testap_voids/
 
-
+*.dat
 main.py
 
 .flake8

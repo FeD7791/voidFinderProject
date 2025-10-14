@@ -52,6 +52,7 @@ dependencies = [
     # astronomy tools
     "astropy",
     "grispy",
+    "colossus",
 
     # visualization
     "matplotlib",
