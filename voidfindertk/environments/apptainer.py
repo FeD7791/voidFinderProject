@@ -22,7 +22,7 @@ import shutil
 import subprocess
 import warnings
 
-from ..core import EnvironmentABC
+from .environment_abc import EnvironmentABC
 from ..utils import images_manager
 
 # =============================================================================

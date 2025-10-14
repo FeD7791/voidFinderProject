@@ -26,7 +26,7 @@ import pandas as pd
 
 from scipy.spatial.distance import cdist
 
-from ..utils import install_assistant
+from ....utils import install_assistant
 
 
 # =============================================================================

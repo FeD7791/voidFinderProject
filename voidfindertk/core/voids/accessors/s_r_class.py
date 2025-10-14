@@ -22,7 +22,7 @@ from functools import partial
 import numpy as np
 
 
-from ..utils import format_outputs
+from ....utils import format_outputs
 
 # =============================================================================
 # FUNCTIONS

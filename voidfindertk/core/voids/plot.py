@@ -223,7 +223,6 @@ class VoidPlotter(accabc.AccessorABC):
         out = self._voids.void_size_function(
             bins=bins, shot_noise_radius=shot_noise_radius, **vsf_kws
         )
-
         sns.lineplot(x=out.radius, y=out.vsf, ax=ax, marker="o")
 
         if shot_noise_radius & isinstance(shot_noise_radius, bool):

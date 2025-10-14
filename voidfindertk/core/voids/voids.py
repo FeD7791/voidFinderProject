@@ -22,7 +22,7 @@ import numpy as np
 
 import pandas as pd
 
-from . import plot
+from . import plot as void_plotter
 from .accessors import center_finder
 from .accessors import cleaners
 from .accessors import density_profile
@@ -33,7 +33,7 @@ from .accessors import vgcf
 from .accessors import vsf
 from ..box import Box
 from ... import io
-from ..utils import (
+from ...utils import (
     Bunch,
     counter_tools,
     counters,
@@ -108,9 +108,9 @@ class Voids:
     counts_ = attrs.field(default=None, converter=_counts_converter)
 
     # plot accessor
-    plot: plot.VoidPlotter = attrs.field(
+    plot: void_plotter.VoidPlotter = attrs.field(
         init=False,
-        default=attrs.Factory(plot.VoidPlotter, takes_self=True),
+        default=attrs.Factory(void_plotter.VoidPlotter, takes_self=True),
     )
 
     def __attrs_post_init__(self):
@@ -387,6 +387,8 @@ class Voids:
         else:
             out = format_outputs.Namespace(radius=rad, vsf=v_size_f)
         return out
+
+    vsf  = void_size_function
 
     def _cleaner(
         self,

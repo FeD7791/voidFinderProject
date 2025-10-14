@@ -18,10 +18,11 @@
 # =============================================================================
 
 from .apptainer import Apptainer
+from .environment_abc import EnvironmentABC
 from .host import Host
 
 # =============================================================================
 # ALL
 # =============================================================================
 
-__all__ = ["Apptainer", "Host"]
+__all__ = ["Apptainer", "Host", "EnvironmentABC"]

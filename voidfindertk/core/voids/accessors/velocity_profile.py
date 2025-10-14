@@ -26,7 +26,7 @@ import numpy as np
 
 from . import void_stacking
 from .velocity_profile_abc import VelocityProfile
-from ..utils import format_outputs, statistics, validators
+from ....utils import format_outputs, statistics, validators
 
 
 # =============================================================================

@@ -8,7 +8,6 @@
 
 """Void finders base classes and environment support."""
 
-from .environment_abc import EnvironmentABC
 from .vfinder_abc import FileBasedVoidFinderABC, VoidFinderABC
 
-__all__ = ["VoidFinderABC", "FileBasedVoidFinderABC", "EnvironmentABC"]
+__all__ = ["VoidFinderABC", "FileBasedVoidFinderABC"]

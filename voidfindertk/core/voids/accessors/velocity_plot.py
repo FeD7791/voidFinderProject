@@ -28,7 +28,7 @@ import numpy as np
 
 import seaborn as sns
 
-from ...utils import accabc, plot_utils
+from ....utils import accabc, plot_utils
 
 
 @attr.define(auto_attribs=True, slots=False)

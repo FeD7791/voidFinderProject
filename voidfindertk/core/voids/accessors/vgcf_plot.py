@@ -30,7 +30,7 @@ import scipy
 
 import seaborn as sns
 
-from ...utils import accabc, coordinates, plot_utils
+from ....utils import accabc, coordinates, plot_utils
 
 
 @attr.define(auto_attribs=True, slots=False)

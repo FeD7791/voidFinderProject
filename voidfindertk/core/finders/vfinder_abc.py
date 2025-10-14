@@ -30,7 +30,7 @@ from abc import ABC, abstractmethod
 import attr
 
 
-from .voids import Voids
+from ..voids import Voids
 
 
 @attr.define

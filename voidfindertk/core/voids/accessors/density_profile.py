@@ -24,7 +24,7 @@ import attr
 import numpy as np
 
 from . import density_profile_abc
-from ..utils import format_outputs, statistics
+from ....utils import format_outputs, statistics
 
 # =============================================================================
 # FUNCTIONS

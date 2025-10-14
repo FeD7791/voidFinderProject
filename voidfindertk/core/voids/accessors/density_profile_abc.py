@@ -23,7 +23,7 @@ import attr
 
 
 from . import density_plot
-from ..utils import format_outputs
+from ....utils import format_outputs
 
 # =============================================================================
 # FUNCTIONS

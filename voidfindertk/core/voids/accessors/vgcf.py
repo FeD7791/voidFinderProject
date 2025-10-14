@@ -18,7 +18,7 @@
 
 
 from . import estimators
-from ..utils import coordinates
+from ....utils import coordinates
 
 
 # =============================================================================

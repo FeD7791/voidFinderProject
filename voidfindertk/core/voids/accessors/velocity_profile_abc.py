@@ -22,7 +22,7 @@ from abc import ABC, abstractmethod
 import attrs
 
 from . import velocity_plot
-from ..utils import format_outputs
+from ....utils import format_outputs
 
 
 # =============================================================================

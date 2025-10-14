@@ -21,7 +21,7 @@ import os
 import subprocess
 from pathlib import Path
 
-from ..core import EnvironmentABC
+from .environment_abc import EnvironmentABC
 
 # =============================================================================
 # HOST IMPLEMENTATION

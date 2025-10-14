@@ -19,7 +19,7 @@ from collections.abc import Iterable
 
 import numpy as np
 
-from ..core import environment_abc
+from ..environments import environment_abc
 
 
 # =============================================================================

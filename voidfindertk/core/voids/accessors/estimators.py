@@ -28,7 +28,7 @@ from tqdm import tqdm
 
 
 from .estimator_abc import Estimator
-from ..utils import format_outputs, statistics
+from ....utils import format_outputs, statistics
 
 
 # =============================================================================
