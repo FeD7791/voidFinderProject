@@ -30,6 +30,49 @@ from ....utils import install_assistant
 
 
 # =============================================================================
+# CONSTANTS
+# =============================================================================
+
+# Column names for DataFrames
+_CENTER_COLUMNS = ["x", "y", "z"]
+_CATALOGUE_COLUMNS = ["x", "y", "z", "rad", "param"]
+
+# Temporary file naming
+_TEMP_DIR_SUFFIX = "cbl_cleaner"
+_INPUT_TRACERS_FILENAME = "input_tracers.txt"
+_INPUT_CENTERS_FILENAME = "input_xyz_rad.txt"
+_CLEANED_CATALOGUE_FILENAME = "cleaned_catalogue.txt"
+
+# C library configuration
+_CLEANER_LIB_NAME = "libcleaner.so"
+_CLEANER_LIB_MODE = ctypes.RTLD_GLOBAL
+_CLEANER_LIB_PATH = (
+    pathlib.Path(os.path.dirname(os.path.abspath(__file__)))
+    / _CLEANER_LIB_NAME
+)
+
+# C library function argument types
+_CBL_ARGTYPES = [
+    ctypes.c_char_p,  # file_voids
+    ctypes.c_char_p,  # file_tracers
+    ctypes.c_double,  # ratio
+    ctypes.c_bool,  # initial_radius
+    ctypes.POINTER(ctypes.c_double),  # delta_r_min
+    ctypes.POINTER(ctypes.c_double),  # delta_r_max
+    ctypes.c_double,  # threshold
+    ctypes.c_char_p,  # output_path
+    ctypes.c_bool,  # ol_criterion
+    ctypes.c_bool,  # rescale
+    ctypes.c_bool,  # checkoverlap
+]
+
+# C LIBRARY LOADING
+_CLEANER_LIB = ctypes.CDLL(str(_CLEANER_LIB_PATH), mode=_CLEANER_LIB_MODE)
+_CLEANER_LIB.process_catalogues.argtypes = _CBL_ARGTYPES
+_CLEANER_LIB.process_catalogues.restype = None
+
+
+# =============================================================================
 # CLEANER INTERFACE
 # =============================================================================
 
@@ -259,14 +302,14 @@ def _cbl_cleaner(
     """
     # Temporal Directory
     directory_path = pathlib.Path(
-        tempfile.mkdtemp(suffix="cbl_cleaner", dir=temporal_dir_path)
+        tempfile.mkdtemp(suffix=_TEMP_DIR_SUFFIX, dir=temporal_dir_path)
     )
     cleaned_catalogue_path = (
-        pathlib.Path(directory_path) / "cleaned_catalogue.txt"
+        pathlib.Path(directory_path) / _CLEANED_CATALOGUE_FILENAME
     )
     # Setting variables
-    input_tracers_path = directory_path / "input_tracers.txt"
-    input_centers_path = directory_path / "input_xyz_rad.txt"
+    input_tracers_path = directory_path / _INPUT_TRACERS_FILENAME
+    input_centers_path = directory_path / _INPUT_CENTERS_FILENAME
 
     # Overlap criterion
     if ol_crit == "density_contrast":
@@ -382,32 +425,8 @@ def _cbl_cleaner_interface(
     delta_r_max_pointer = (ctypes.c_double * 1)(delta_r_max)
     output_path_bytes = str(output_path).encode("utf-8")
 
-    # Path to the library
-    path = os.path.dirname(os.path.abspath(__file__))
-    clibrary = ctypes.CDLL(
-        str(pathlib.Path(path) / "libcleaner.so"), mode=ctypes.RTLD_GLOBAL
-    )
-
-    # Input arguments
-    clibrary.process_catalogues.argtypes = [
-        ctypes.c_char_p,  # file_voids
-        ctypes.c_char_p,  # file_tracers
-        #  Parameters of Cleaner
-        ctypes.c_double,  # ratio
-        ctypes.c_bool,  # initial_radius
-        ctypes.POINTER(ctypes.c_double),  # delta_r_min
-        ctypes.POINTER(ctypes.c_double),  # delta_r_max
-        ctypes.c_double,  # threshold
-        ctypes.c_char_p,  # output_path
-        ctypes.c_bool,  # ol_criterion
-        ctypes.c_bool,  # rescale
-        ctypes.c_bool,  # checkoverlap
-    ]
-
-    # Output Arguments
-    clibrary.process_catalogues.restype = None
     # Call the C++ function
-    clibrary.process_catalogues(
+    _CLEANER_LIB.process_catalogues(
         file_voids_bytes,
         file_tracers_bytes,
         ratio,
@@ -451,7 +470,7 @@ def _save_r_eff_center(*, centers, r_eff, path):
     separated by tabs. The file will not include an index or header row.
     """
     df = pd.DataFrame(centers)
-    df.columns = ["x", "y", "z"]
+    df.columns = _CENTER_COLUMNS
     df["r_eff"] = r_eff
     df.to_csv(path, index=False, header=False, sep="\t")
 
@@ -515,8 +534,8 @@ def _read_cleaned_catalogue(*, cleaned_catalogue_path):
     df = pd.read_csv(
         cleaned_catalogue_path,
         delim_whitespace=True,
-        names=["x", "y", "z", "rad", "param"],
+        names=_CATALOGUE_COLUMNS,
     )
-    center = np.array(df[["x", "y", "z"]])
+    center = np.array(df[_CENTER_COLUMNS])
     radius = np.array(df["rad"])
     return center, radius
