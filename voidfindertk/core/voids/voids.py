@@ -24,7 +24,7 @@ import pandas as pd
 
 from . import plot as void_plotter
 from .accessors import center_finder
-from .accessors import cleaner
+from .accessors import cleaners
 from .accessors import density_profile
 from .accessors import radius_finder
 from .accessors import s_r_class
@@ -329,27 +329,43 @@ class Voids:
                 voids_w_tracer.append(idx)
         return np.array(voids_w_tracer)
 
-    def effective_radius(self, method="density", **kwargs):
+    def radius_analysis(self, delta, n_neighbors, n_cells=64):
         """
-        Compute the effective radius of voids using the given method.
+        Triggers radius analysis based on spherical density mapping.
 
         Parameters
         ----------
-        method : {'density', 'extra', 'volume'}, default='density'
-            The method used to calculate the effective radius.
-        **kwargs : keyword arguments
-            Additional keyword arguments passed to the method used to calculate
-            the effective radius.
-
+            delta : float
+                Density contrast threshold.
+            n_neighbors : int
+                Number of neighbors for density estimation.
+            n_cells : int, default=64
+                Number of cells for spatial partitioning.
         Returns
         -------
-        numpy.ndarray
-            An array containing the calculated effective radii of the voids.
+        eradius: voidfindertk.voids.accesors.radius_finder._EffectiveRadius
+        errors : list of float
+        List of errors associated with each void, posble values are:
+        0 : No error
+        1 : Local overdensity, maybe related to two near underdensities.
+        2 : Densitie map over the threshold density minima. Probably not a void
+        3 : Densitie map under the threshold density minima. Increase the
+        number of nearest neighbors used to perform the search.
+        radius : list of float
+        List of effective radii for each void.
+        tracers : tuple of numpy.ndarray
+        Tuple where each element is an array containing the IDs of the tracers
+        within the corresponding void.
+        densities : list of float
+        List of densities for each void.
         """
-        rad_method = radius_finder.get_radius_searcher(method=method)
-        return rad_method(
-            centers=self.centers_, box=self.box, extra=self.extra_, **kwargs
-        )
+        eradius = radius_finder.spherical_density_mapping(
+            centers=self.centers_, box=self.box,
+            delta=delta,
+            n_neighbors=n_neighbors,
+            n_cells=n_cells
+            )
+        return eradius
 
     def void_size_function(self, bins=20, shot_noise_radius=False, **kwargs):
         """
@@ -416,8 +432,8 @@ class Voids:
         Voids
             A new instance of the Voids class with cleaned voids.
         """
-        cleaner_func = cleaner.get_cleaner(cleaner_method=cleaner_method)
-        index = cleaner_func(**kwargs)
+        cleaner = cleaners.get_cleaner(cleaner_method=cleaner_method)
+        index = cleaner(**kwargs)
         return index
 
     @classmethod
@@ -474,10 +490,12 @@ class Voids:
             radii.
         """
         # 1) Find radius by method radius_method
-        radius = self.effective_radius(method=radius_method, **kwargs)
+        rad_method = radius_finder.get_radius_searcher(method=radius_method)
+        radius = rad_method(
+            centers=self.centers_, box=self.box, extra=self.extra_, **kwargs
+        )
 
         # Append to extra:
-
         edict = dict(self.extra_.to_dict())
         edict["radius"] = radius
 
@@ -489,16 +507,17 @@ class Voids:
         voids_ = void0.filter_by_index(index=idx)
 
         # 3) Overlap cleaning
-        idx_ = voids_._cleaner(
-            cleaner_method=cleaner_method,
-            center=voids_.centers_,
-            radius=voids_.extra_.radius,
-            **kwargs,
-        )
+        if cleaner_method is not None:
+            idx_ = voids_._cleaner(
+                cleaner_method=cleaner_method,
+                center=voids_.centers_,
+                radius=voids_.extra_.radius,
+                **kwargs,
+            )
 
-        new_void = voids_.filter_by_index(index=idx_)
+            voids_ = voids_.filter_by_index(index=idx_)
 
-        return new_void
+        return voids_
 
     def find_centers(
         self,
@@ -684,7 +703,6 @@ class Voids:
         min_image_conv=True,
         radial=True,
         nn_search_method=counters.GrispyBubbleCounter,
-        to_pickle=True,
     ):
         """
         Perform nearest neighbor search around void centers.
@@ -730,7 +748,6 @@ class Voids:
                 "No search_type available option!, available options are: \
                 scaled_radius, fixed_scale"
             )
-        io.to_pickle(obj=counts, path_or_flag=to_pickle)
         return counts
 
     def to_dict(self):
