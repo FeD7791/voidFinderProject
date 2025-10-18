@@ -40,7 +40,7 @@ from scipy.spatial.distance import cdist
 from voidfindertk.core.box import Box
 from voidfindertk.core.voids import Voids
 from voidfindertk.datasets import spherical_cloud
-from voidfindertk.io import read_table
+from voidfindertk.io import load_from_pickle, read_table
 from voidfindertk.settings import SETTINGS
 from voidfindertk.utils import box_to_grid
 from voidfindertk.zobov import ZobovVF
@@ -53,6 +53,17 @@ from voidfindertk.zobov._zobov import _Paths
 PATH = pathlib.Path(os.path.abspath(os.path.dirname(__file__)))
 
 MOCK_DATA = PATH / "mock_data"
+
+# =============================================================================
+# NOTES
+# =============================================================================
+
+# Help for scopes in fixtures:
+# "function"	default — new fixture for every test
+# "class"	        once per test class
+# "module"	once per test file
+# "package"	once per package (pytest ≥7.0)
+# "session"	once for the entire test run
 
 # =============================================================================
 # OTHER
@@ -524,6 +535,33 @@ def generic_void_builder(build_box_with_eq_voids, find_bubble_neighbors):
         return vds
 
     return _generic_void_builder
+
+
+@pytest.fixture(scope="session")
+def load_mock_voids_for_statistics():
+
+
+    path = MOCK_DATA / "voids_for_statistics" / "BoxSparkling.pkl"
+
+    voids = load_from_pickle(filename=path)
+
+    rad = [10**1.45, 10**1.7]
+
+    idx = voids.filter_by(parameter="radius", min_=rad[0], max_=rad[1])
+    voids0 = voids.filter_by_index(index=idx)
+    counts = voids0.perform_nn_search(max_rad=100, search_type="fixed_scale")
+    voids0_ = voids0.copy(counts_=counts)
+    return voids0_
+
+@pytest.fixture(scope="session")
+def load_xi_sigma_pi():
+
+    xi = np.loadtxt(
+        MOCK_DATA
+        / "voids_for_statistics"
+        / "xi_sigma_pi.txt"
+    )
+    return xi
 
 
 # =============================================================================
