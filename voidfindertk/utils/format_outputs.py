@@ -56,6 +56,9 @@ class Namespace(types.SimpleNamespace):
             return Namespace(**copy.deepcopy(self.__dict__))
         else:
             return Namespace(**self.__dict__)
+    @property
+    def to_dict(self):
+        return vars(self)
 
 
 def repr(self_class):
