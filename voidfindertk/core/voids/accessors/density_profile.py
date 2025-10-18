@@ -133,7 +133,7 @@ class DensityProfileFixedScale(density_profile_abc.VoidsDensityProfile):
             n_tracers_matrix.append(n_tracers)
 
         n_tracers_matrix = np.array(n_tracers_matrix)
-        profile = np.cumsum(n_tracers_matrix, axis=1) / _volume_1d(bins=bins_)
+        profile = np.cumsum(n_tracers_matrix, axis=1) / np.cumsum(_volume_1d(bins=bins_))
 
         return format_outputs.Namespace(
             radius=_mids(bins=bins_), profile=profile / self._rho_mean - 1
