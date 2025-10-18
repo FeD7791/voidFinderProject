@@ -99,21 +99,21 @@ def interface(counts, v_xyz, radius, range, profile_type):
             index=counts.index,
         )
 
-    counts = counts._counts.copy()
+    counts_ = counts._counts.copy()
 
-    counts.velocity = [v_xyz[id] for id in counts.index]
+    velocity = [v_xyz[id] - v_ for id, v_ in zip(counts_.index, v_mean)]
+    counts_.velocity = velocity
 
-    rho_vel = _radial_velocity(counts=counts, v_mean=v_mean)
-
-    counts.rho_vel = rho_vel
+    rho_vel = _radial_velocity(counts=counts_)
+    counts_.rho_vel = rho_vel
 
     if profile_type == "fixed_scale":
         return VelocityProfileFixedScale(
-            counts=counts, radius=radius, v_mean=v_mean
+            counts=counts_, radius=radius, v_mean=v_mean
         )
     if profile_type == "scaled_radius":
         return VelocityProfileScaledRadius(
-            counts=counts, radius=radius, v_mean=v_mean
+            counts=counts_, radius=radius, v_mean=v_mean
         )
 
 
@@ -337,7 +337,7 @@ class VelocityProfileScaledRadius(VelocityProfile):
             cov=cov,
         )
 
-    def velocity_dispersion(self, bins, range=[0, 1]):
+    def velocity_dispersion(self, bins, range=[0, 1], radial=False):
         """
         Calculate velocity dispersion profile normalized by void radius.
 
@@ -368,19 +368,24 @@ class VelocityProfileScaledRadius(VelocityProfile):
             bins=bins, range=range, radius=self._radius
         )
 
-        rho_vel, n_tracers = void_stacking.property_profile_based_on_dist(
+        if radial:
+            vel = self._counts.rho_vel
+        else:
+            vel = self._counts.velocity
+
+
+        velocity, n_tracers = void_stacking.property_profile_based_on_dist(
             dist=self._counts.dist,
-            prop=self._counts.rho_vel,
+            prop=vel,
             bins=bins_,
             profile_type="scaled_radius",
         )
 
-        concat_rho_vel = void_stacking.concatenate_props(
-            properties_dict=rho_vel, n_bins=len(bins_[0])
+        concat_velocity = void_stacking.concatenate_props(
+            properties_dict=velocity, n_bins=len(bins_[0])
         )
-
-        disp = np.array([np.std(rho_v) for rho_v in concat_rho_vel])
-        disp = disp
+        import ipdb; ipdb.set_trace()
+        disp = np.array([np.std(v_) for v_ in concat_velocity])
 
         return format_outputs.Namespace(
             radius=(mids / self._radius[:, None])[0],
@@ -685,7 +690,7 @@ class VelocityProfileFixedScale(VelocityProfile):
         return cov
 
 
-    def velocity_dispersion(self, bins, range=None):
+    def velocity_dispersion(self, bins, range=None, radial=False):
         """
         Calculate velocity dispersion profile in fixed physical units.
 
@@ -715,7 +720,11 @@ class VelocityProfileFixedScale(VelocityProfile):
             range = _range(dist=self._counts.dist)
 
         dist = np.concatenate(self._counts.dist)
-        prop = np.concatenate(self._counts.velocity)
+
+        if radial:
+            prop = np.concatenate(self._counts.rho_vel)
+        else:
+            prop = np.concatenate(self._counts.velocity)
 
         stacked_output = void_stacking.stack_voids_by_dist(
             concatenated_dist=dist,
@@ -726,11 +735,21 @@ class VelocityProfileFixedScale(VelocityProfile):
 
         bins_ = stacked_output.bins
 
-        std_ = np.array(list(map(np.std, stacked_output.properties)))
+        std_values = []
+        for i in [0,1,2]:
+            props = [p_.T[i] for p_ in stacked_output.properties]
+            std_values.append(np.array(list(map(np.std, props))))
+        
+        std_values.append(
+            std_values.append(np.array(list(map(np.std, stacked_output.properties))))
+        )
 
         return format_outputs.Namespace(
             radius=(bins_[1:] + bins_[:-1]) / 2,
-            disp=std_,
+            disp_x=std_values[0],
+            disp_y=std_values[1],
+            disp_z=std_values[2],
+            disp_mean=std_values[3],
         )
 
 
@@ -743,7 +762,7 @@ def _mids(bins):
     return (bins[1:] + bins[:-1]) / 2
 
 
-def _radial_velocity(counts, v_mean):
+def _radial_velocity(counts):
     """Remove the bulkflow from the tracer velocities for each void.
 
     Parameters
@@ -758,7 +777,7 @@ def _radial_velocity(counts, v_mean):
     rho_vel = []
     for id in np.arange(n_voids):
         xyz = counts.xyz[id] / counts.dist[id][:, None]
-        vel = counts.velocity[id] - v_mean[id]
+        vel = counts.velocity[id]
         rho_vel.append(np.einsum("ij,ij->i", vel, xyz))
 
     return rho_vel
