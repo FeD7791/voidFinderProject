@@ -488,7 +488,7 @@ class ZobovVF(FileBasedVoidFinderABC):
         # c) Create extra
         extra = {
             "properties": prop_df,
-            "volumes": prop_df.VoidVol,
+            "volume": prop_df.VoidVol / box.mean_density_,
         }
 
         # d) Get centers
