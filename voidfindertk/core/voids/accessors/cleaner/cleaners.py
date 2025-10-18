@@ -26,7 +26,7 @@ import pandas as pd
 
 from scipy.spatial.distance import cdist
 
-from ....utils import install_assistant
+from .....utils import install_assistant
 
 
 # =============================================================================
@@ -66,10 +66,6 @@ _CBL_ARGTYPES = [
     ctypes.c_bool,  # checkoverlap
 ]
 
-# C LIBRARY LOADING
-_CLEANER_LIB = ctypes.CDLL(str(_CLEANER_LIB_PATH), mode=_CLEANER_LIB_MODE)
-_CLEANER_LIB.process_catalogues.argtypes = _CBL_ARGTYPES
-_CLEANER_LIB.process_catalogues.restype = None
 
 
 # =============================================================================
@@ -424,6 +420,12 @@ def _cbl_cleaner_interface(
     delta_r_min_pointer = (ctypes.c_double * 1)(delta_r_min)
     delta_r_max_pointer = (ctypes.c_double * 1)(delta_r_max)
     output_path_bytes = str(output_path).encode("utf-8")
+
+    # C LIBRARY LOADING
+    # This has to be done inside the function to avoid issues with importing
+    _CLEANER_LIB = ctypes.CDLL(str(_CLEANER_LIB_PATH), mode=_CLEANER_LIB_MODE)
+    _CLEANER_LIB.process_catalogues.argtypes = _CBL_ARGTYPES
+    _CLEANER_LIB.process_catalogues.restype = None
 
     # Call the C++ function
     _CLEANER_LIB.process_catalogues(
