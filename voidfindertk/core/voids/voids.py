@@ -24,15 +24,14 @@ import pandas as pd
 
 from . import plot as void_plotter
 from .accessors import center_finder
-from .accessors.cleaner import cleaners
 from .accessors import density_profile
 from .accessors import radius_finder
 from .accessors import s_r_class
 from .accessors import velocity_profile
 from .accessors import vgcf
 from .accessors import vsf
+from .accessors.cleaner import cleaners
 from ..box import Box
-from ... import io
 from ...utils import (
     Bunch,
     counter_tools,
@@ -360,11 +359,12 @@ class Voids:
         List of densities for each void.
         """
         eradius = radius_finder.spherical_density_mapping(
-            centers=self.centers_, box=self.box,
+            centers=self.centers_,
+            box=self.box,
             delta=delta,
             n_neighbors=n_neighbors,
-            n_cells=n_cells
-            )
+            n_cells=n_cells,
+        )
         return eradius
 
     def void_size_function(self, bins=20, shot_noise_radius=False, **kwargs):
@@ -404,7 +404,7 @@ class Voids:
             out = format_outputs.Namespace(radius=rad, vsf=v_size_f)
         return out
 
-    vsf  = void_size_function
+    vsf = void_size_function
 
     def _cleaner(
         self,

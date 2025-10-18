@@ -45,4 +45,3 @@ def test_simple_vsf(generic_void_builder):
     assert len(counts) == bins
     assert len(mids2) == len(np.arange(5, 50, 1)) - 1
     assert np.all(10**mids > 0)
-

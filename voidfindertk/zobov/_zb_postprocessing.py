@@ -173,11 +173,11 @@ def get_tracers_in_voids(
     Construct tracer-to-void assignments and properties from ZOBOV outputs.
 
     This function combines the three main ZOBOV outputs:
-    
+
     - Tracers-in-zones (from parsed file).
     - Zones-in-voids (from parsed file).
     - Void properties (from JOZOV output text).
-    
+
     It produces a properties DataFrame annotated with tracer memberships and
     a list of tracer indices grouped by void.
 
@@ -194,14 +194,14 @@ def get_tracers_in_voids(
     -------
     tuple
         A tuple containing:
-        
+
         - properties_dataframe : pandas.DataFrame
             Void properties table with an additional column
             ``"Tracers_in_void"`` listing tracer indices for each void.
         - tracers_in_voids : list of numpy.ndarray
             A list of NumPy arrays, where each array contains the indices
             of tracers belonging to a given void.
-    
+
     Notes
     -----
     - Tracer indices are consistent with the Box input object provided to
@@ -271,7 +271,7 @@ def get_center_method(center_method):
     ----------
     center_method : {"barycenter", "core_particle"}
         String identifier of the method to compute void centers:
-        
+
         - ``"barycenter"`` : Uses a volume-weighted barycentre of all tracers.
         - ``"core_particle"`` : Uses the position of the core particle.
 

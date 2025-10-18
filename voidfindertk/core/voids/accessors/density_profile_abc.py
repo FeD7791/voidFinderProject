@@ -35,10 +35,10 @@ class VoidsDensityProfile(ABC):
     """
     Abstract base class for void density profiles.
 
-    This class defines the required interface for objects representing 
-    the density profile of cosmic voids. Implementations should provide 
-    both differential and cumulative density profiles, as well as 
-    support stacked (averaged) profiles. A plotting accessor is also 
+    This class defines the required interface for objects representing
+    the density profile of cosmic voids. Implementations should provide
+    both differential and cumulative density profiles, as well as
+    support stacked (averaged) profiles. A plotting accessor is also
     attached to enable visualization.
 
     Attributes

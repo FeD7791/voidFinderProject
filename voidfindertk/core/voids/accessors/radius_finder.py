@@ -399,7 +399,6 @@ def spherical_density_mapping(centers, box, *, delta, n_neighbors, n_cells):
     return eradius
 
 
-
 def _spherical_density_radius_mapping(centers, box, **kwargs):
     """
     Wrapp for the `spherical_density_mapping` function. Restricts the \
@@ -453,14 +452,13 @@ def _spherical_density_radius_mapping(centers, box, **kwargs):
 
     return eradius
 
-def _spherical_density_radius_mapping_wrapper(
-        centers, box, **kwargs
-        ):
+
+def _spherical_density_radius_mapping_wrapper(centers, box, **kwargs):
     """Wrapper for _sphercical_density_mapping_wrapper used to return \
         only the radius values."""
     eradius = _spherical_density_radius_mapping(
         centers=centers, box=box, **kwargs
-        )
+    )
 
     return eradius.radius
 

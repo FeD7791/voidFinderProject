@@ -540,7 +540,6 @@ def generic_void_builder(build_box_with_eq_voids, find_bubble_neighbors):
 @pytest.fixture(scope="session")
 def load_mock_voids_for_statistics():
 
-
     path = MOCK_DATA / "voids_for_statistics" / "BoxSparkling.pkl"
 
     voids = load_from_pickle(filename=path)
@@ -553,14 +552,11 @@ def load_mock_voids_for_statistics():
     voids0_ = voids0.copy(counts_=counts)
     return voids0_
 
+
 @pytest.fixture(scope="session")
 def load_xi_sigma_pi():
 
-    xi = np.loadtxt(
-        MOCK_DATA
-        / "voids_for_statistics"
-        / "xi_sigma_pi.txt"
-    )
+    xi = np.loadtxt(MOCK_DATA / "voids_for_statistics" / "xi_sigma_pi.txt")
     return xi
 
 

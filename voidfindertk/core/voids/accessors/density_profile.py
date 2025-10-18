@@ -83,13 +83,13 @@ class DensityProfileFixedScale(density_profile_abc.VoidsDensityProfile):
         bins : int
             Number of radial bins.
         range : list or None
-            Minimum and maximum distances for histogramming. If None, the 
+            Minimum and maximum distances for histogramming. If None, the
             range is computed from the tracer distances.
 
         Returns
         -------
         format_outputs.Namespace
-            Object containing `radius` (bin midpoints) and `profile` 
+            Object containing `radius` (bin midpoints) and `profile`
             (delta rho / rho_mean).
         """
         if range is None:
@@ -121,7 +121,7 @@ class DensityProfileFixedScale(density_profile_abc.VoidsDensityProfile):
         Returns
         -------
         format_outputs.Namespace
-            Object containing `radius` (bin midpoints) and `profile` 
+            Object containing `radius` (bin midpoints) and `profile`
             (cumulative delta rho / rho_mean).
         """
         if range is None:
@@ -133,7 +133,9 @@ class DensityProfileFixedScale(density_profile_abc.VoidsDensityProfile):
             n_tracers_matrix.append(n_tracers)
 
         n_tracers_matrix = np.array(n_tracers_matrix)
-        profile = np.cumsum(n_tracers_matrix, axis=1) / np.cumsum(_volume_1d(bins=bins_))
+        profile = np.cumsum(n_tracers_matrix, axis=1) / np.cumsum(
+            _volume_1d(bins=bins_)
+        )
 
         return format_outputs.Namespace(
             radius=_mids(bins=bins_), profile=profile / self._rho_mean - 1

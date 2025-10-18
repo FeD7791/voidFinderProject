@@ -55,7 +55,8 @@ def interface(counts, v_xyz, radius, range, profile_type):
     profile_type : str
         Type of velocity profile to create. Must be either:
         - "fixed_scale": For fixed physical scale analysis
-        - "scaled_radius": For scale-dependent analysis normalized by void radius
+        - "scaled_radius": For scale-dependent analysis normalized by void
+        radius
 
     Returns
     -------
@@ -77,7 +78,7 @@ def interface(counts, v_xyz, radius, range, profile_type):
     ...     range=[1.0, 2.0],
     ...     profile_type="fixed_scale"
     ... )
-    >>> 
+    >>>
     >>> # Create scaled radius profile
     >>> profile = interface(
     ...     counts=counts_data,
@@ -185,10 +186,10 @@ class VelocityProfileScaledRadius(VelocityProfile):
     ...     radius=void_radii,
     ...     v_mean=mean_velocities
     ... )
-    >>> 
+    >>>
     >>> # Calculate differential profile
     >>> diff_result = profile.differential_profile(bins=20, range=[0, 2])
-    >>> 
+    >>>
     >>> # Calculate stacked profile with error estimation
     >>> stacked_result = profile.stacked_profile(
     ...     bins=15, n_batches=10, range=[0, 1.5]
@@ -251,7 +252,8 @@ class VelocityProfileScaledRadius(VelocityProfile):
         """
         Calculate cumulative velocity profile normalized by void radius.
 
-        Computes the integrated velocity profile within increasing scaled radii.
+        Computes the integrated velocity profile within increasing scaled
+        radii.
 
         Parameters
         ----------
@@ -373,7 +375,6 @@ class VelocityProfileScaledRadius(VelocityProfile):
         else:
             vel = self._counts.velocity
 
-
         velocity, n_tracers = void_stacking.property_profile_based_on_dist(
             dist=self._counts.dist,
             prop=vel,
@@ -384,7 +385,9 @@ class VelocityProfileScaledRadius(VelocityProfile):
         concat_velocity = void_stacking.concatenate_props(
             properties_dict=velocity, n_bins=len(bins_[0])
         )
-        import ipdb; ipdb.set_trace()
+        import ipdb
+
+        ipdb.set_trace()
         disp = np.array([np.std(v_) for v_ in concat_velocity])
 
         return format_outputs.Namespace(
@@ -428,10 +431,10 @@ class VelocityProfileFixedScale(VelocityProfile):
     ...     radius=fixed_scales,
     ...     v_mean=mean_velocities
     ... )
-    >>> 
+    >>>
     >>> # Calculate differential profile with automatic range detection
     >>> diff_result = profile.differential_profile(bins=20)
-    >>> 
+    >>>
     >>> # Calculate velocity dispersion
     >>> disp_result = profile.velocity_dispersion(bins=15, range=[0, 10])
     """
@@ -689,7 +692,6 @@ class VelocityProfileFixedScale(VelocityProfile):
 
         return cov
 
-
     def velocity_dispersion(self, bins, range=None, radial=False):
         """
         Calculate velocity dispersion profile in fixed physical units.
@@ -736,12 +738,14 @@ class VelocityProfileFixedScale(VelocityProfile):
         bins_ = stacked_output.bins
 
         std_values = []
-        for i in [0,1,2]:
+        for i in [0, 1, 2]:
             props = [p_.T[i] for p_ in stacked_output.properties]
             std_values.append(np.array(list(map(np.std, props))))
-        
+
         std_values.append(
-            std_values.append(np.array(list(map(np.std, stacked_output.properties))))
+            std_values.append(
+                np.array(list(map(np.std, stacked_output.properties)))
+            )
         )
 
         return format_outputs.Namespace(

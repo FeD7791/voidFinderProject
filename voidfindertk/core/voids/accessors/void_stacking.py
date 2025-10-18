@@ -165,7 +165,7 @@ def scaled_radius_bins(*, bins, range, radius):
     ...     range=[0, 2],  # From 0 to 2 times void radius
     ...     radius=void_radii
     ... )
-    >>> 
+    >>>
     >>> # Use different ranges for different voids
     >>> custom_ranges = [[0, 1.5], [0, 2.0], [0, 1.8]]  # for 3 voids
     >>> bins, ranges, mids = scaled_radius_bins(
@@ -306,11 +306,11 @@ def concatenate_props(properties_dict, n_bins):
     --------
     >>> # Concatenate velocity properties across voids
     >>> all_bin_properties = concatenate_props(void_properties, n_bins=20)
-    >>> 
+    >>>
     >>> # Calculate mean velocity in each bin across all voids
     >>> mean_velocities = [np.mean(bin_props) for bin_props in
     all_bin_properties]
-    >>> 
+    >>>
     >>> # Properties in first bin across all voids
     >>> all_bin1_props = all_bin_properties[0]
 

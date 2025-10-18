@@ -67,7 +67,6 @@ _CBL_ARGTYPES = [
 ]
 
 
-
 # =============================================================================
 # CLEANER INTERFACE
 # =============================================================================
@@ -423,12 +422,12 @@ def _cbl_cleaner_interface(
 
     # C LIBRARY LOADING
     # This has to be done inside the function to avoid issues with importing
-    _CLEANER_LIB = ctypes.CDLL(str(_CLEANER_LIB_PATH), mode=_CLEANER_LIB_MODE)
-    _CLEANER_LIB.process_catalogues.argtypes = _CBL_ARGTYPES
-    _CLEANER_LIB.process_catalogues.restype = None
+    cleaner_lib = ctypes.CDLL(str(_CLEANER_LIB_PATH), mode=_CLEANER_LIB_MODE)
+    cleaner_lib.process_catalogues.argtypes = _CBL_ARGTYPES
+    cleaner_lib.process_catalogues.restype = None
 
     # Call the C++ function
-    _CLEANER_LIB.process_catalogues(
+    cleaner_lib.process_catalogues(
         file_voids_bytes,
         file_tracers_bytes,
         ratio,

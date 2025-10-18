@@ -24,11 +24,9 @@ import attr
 
 import matplotlib.pyplot as plt
 
-import numpy as np
-
 import seaborn as sns
 
-from ....utils import accabc, plot_utils
+from ....utils import plot_utils
 
 
 @attr.define(auto_attribs=True, slots=False)
@@ -205,7 +203,15 @@ class VelocityProfilePlotter:
         ax.set_ylabel(r"$v(r)$")
         ax.grid(True)
 
-    def velocity_dispersion(self, bins, radial=False, axis_param="mean", ax=None, range=[0, 1], **plot_kws):
+    def velocity_dispersion(
+        self,
+        bins,
+        radial=False,
+        axis_param="mean",
+        ax=None,
+        range=[0, 1],
+        **plot_kws,
+    ):
         """
         Plot velocity dispersion profile normalized by global dispersion.
 
@@ -241,14 +247,17 @@ class VelocityProfilePlotter:
         """
         ax = plt.gca() if ax is None else ax
 
-
         out = self._v_vdensprof.velocity_dispersion(
             bins, range=range, radial=radial
-            )
+        )
         out_dict = out.to_dict
 
         sns.lineplot(
-            x=out.radius, y=out_dict["disp_" + axis_param], ax=ax, marker="o", **plot_kws
+            x=out.radius,
+            y=out_dict["disp_" + axis_param],
+            ax=ax,
+            marker="o",
+            **plot_kws,
         )
 
         ax.set_xlabel(self._xaxis)

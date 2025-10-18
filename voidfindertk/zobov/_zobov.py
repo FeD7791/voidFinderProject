@@ -31,7 +31,6 @@ from . import _zb_wrapper as _wrap
 from ..core import FileBasedVoidFinderABC
 from ..environments import Apptainer
 from ..settings import SETTINGS
-from ..utils import images_manager as im
 from ..utils import validators
 
 # =============================================================================
@@ -288,7 +287,7 @@ class ZobovVF(FileBasedVoidFinderABC):
         Execute the ZOBOV Void Finder algorithm on a given Box object.
 
         This method runs the ZOBOV pipeline in the following sequence:
-        
+
             1. Write the input `box` data into raw and text files required by
             ZOBOV.
             2. Run **VOZINIT** to initialize the Voronoi tessellation setup.
@@ -311,7 +310,7 @@ class ZobovVF(FileBasedVoidFinderABC):
         -------
         dict
             Dictionary with the following keys:
-            
+
             - ``"run_work_dir"`` : pathlib.Path
                 Path to the temporary working directory where intermediate and
                 output files are stored.
@@ -431,7 +430,7 @@ class ZobovVF(FileBasedVoidFinderABC):
         -------
         tuple
             A tuple with three elements:
-            
+
             - tracers_in_voids : tuple of numpy.ndarray
                 Arrays of particle IDs or coordinates belonging to each void.
             - centers : numpy.ndarray
@@ -439,11 +438,11 @@ class ZobovVF(FileBasedVoidFinderABC):
                 ``_center_kind`` method.
             - extra : dict
                 Dictionary with auxiliary results, including:
-                
+
                 - ``"properties"`` : pandas.DataFrame of void properties
                 (from JOZOV output).
                 - ``"volumes"`` : numpy.ndarray of void volumes.
-        
+
         Notes
         -----
         This method uses the post-processing utilities in
@@ -526,7 +525,7 @@ class ZobovVF(FileBasedVoidFinderABC):
         -------
         tuple
             A tuple with the same structure as returned by :meth:`build_voids`:
-            
+
             - tracers_in_voids : tuple of numpy.ndarray
                 Particles assigned to each void.
             - centers : numpy.ndarray

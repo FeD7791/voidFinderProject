@@ -29,6 +29,7 @@ from . import vgcf_plot
 # ABC
 # =============================================================================
 
+
 @attrs.define
 class Estimator(ABC):
     """

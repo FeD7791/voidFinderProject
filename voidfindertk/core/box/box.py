@@ -177,11 +177,11 @@ class Box:
             int : Lenght of box.
         """
         return self.max_ - self.min_
-    
+
     @property
     def mean_density_(self):
         """Calculates the mean density of the box."""
-        return len(self) / self.size()**3
+        return len(self) / self.size() ** 3
 
     @property
     def rho_med_(self):

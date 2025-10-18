@@ -113,7 +113,7 @@ class VelocityProfile(ABC):
     .. [1] Hamaus, N., et al. "Universal density profile for cosmic voids."
            Physical Review Letters 117.9 (2016): 091302.
     .. [2] Paz, D., et al. "Velocity profiles of cosmic voids."
-           Monthly Notices of the Royal Astronomical Society 414.4 (2011): 
+           Monthly Notices of the Royal Astronomical Society 414.4 (2011):
            2029-2037.
 
     Implementation Details
@@ -184,7 +184,8 @@ class VelocityProfile(ABC):
     plot: "velocity_plot.VelocityProfilePlotter" = attrs.field(
         init=False,
         default=attrs.Factory(
-            lambda self: velocity_plot.VelocityProfilePlotter(self), takes_self=True
+            lambda self: velocity_plot.VelocityProfilePlotter(self),
+            takes_self=True,
         ),
     )
 

@@ -258,7 +258,10 @@ def test_cbl_cleaner_mock_version():
         with mock.patch("shutil.rmtree"):
             with mock.patch("numpy.linalg.norm"):
                 with mock.patch(
-                    "voidfindertk.core.voids.accessors.cleaners._read_cleaned_catalogue",
+                    (
+                        "voidfindertk.core.voids.accessors.cleaners."
+                        "_read_cleaned_catalogue"
+                    ),
                     new=mock.Mock(
                         return_value=[mock.MagicMock(), mock.MagicMock()]
                     ),
