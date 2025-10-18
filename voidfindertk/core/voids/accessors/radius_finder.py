@@ -55,7 +55,7 @@ def get_radius_searcher(method):
         If an invalid `method` is provided.
     """
     if method == "density":
-        return _spherical_density_radius_mapping
+        return _spherical_density_radius_mapping_wrapper
     if method == "extra":
         return _extra_effective_radius
     if method == "volume":
@@ -399,6 +399,7 @@ def spherical_density_mapping(centers, box, *, delta, n_neighbors, n_cells):
     return eradius
 
 
+
 def _spherical_density_radius_mapping(centers, box, **kwargs):
     """
     Wrapp for the `spherical_density_mapping` function. Restricts the \
@@ -449,6 +450,17 @@ def _spherical_density_radius_mapping(centers, box, **kwargs):
     eradius = spherical_density_mapping(
         centers=centers, box=box, **sph_dens_kwargs
     )
+
+    return eradius
+
+def _spherical_density_radius_mapping_wrapper(
+        centers, box, **kwargs
+        ):
+    """Wrapper for _sphercical_density_mapping_wrapper used to return \
+        only the radius values."""
+    eradius = _spherical_density_radius_mapping(
+        centers=centers, box=box, **kwargs
+        )
 
     return eradius.radius
 
