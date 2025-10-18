@@ -24,7 +24,7 @@ import pandas as pd
 
 from . import plot as void_plotter
 from .accessors import center_finder
-from .accessors import cleaners
+from .accessors.cleaner import cleaners
 from .accessors import density_profile
 from .accessors import radius_finder
 from .accessors import s_r_class
