@@ -147,7 +147,7 @@ class BoxSparkling(FileBasedVoidFinderABC):
     _env = attr.field(default=None, alias="environment")
     # Default Attributes
     _proxygridsize = attr.field(default=5.0)
-    _deltaseed = attr.field(default=-0.7)
+    _deltaseed = attr.field(default=0.0)
     _overlaptol = attr.field(default=0.0)
     _formattracers = attr.field(default="ASCII")
     _numfiles = attr.field(default=32)
@@ -156,7 +156,7 @@ class BoxSparkling(FileBasedVoidFinderABC):
     _scalepos = attr.field(default=1.0)
     _scalevel = attr.field(default=1.0)
     # Centering Box params
-    _numranstop = attr.field(default=50)
+    _numranstop = attr.field(default=100)
     _radincrement = attr.field(default=0.0)
     _randomseed = attr.field(default=1234)
     # Redshift Params
