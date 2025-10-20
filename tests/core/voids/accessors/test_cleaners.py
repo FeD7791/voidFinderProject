@@ -31,7 +31,7 @@ import pytest
 import sh
 
 
-from voidfindertk.core.voids.accessors import cleaners
+from voidfindertk.core.voids.accessors.cleaner import cleaners
 from voidfindertk.datasets import spherical_cloud
 
 
