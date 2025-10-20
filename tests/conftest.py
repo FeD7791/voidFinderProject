@@ -525,14 +525,12 @@ def generic_void_builder(build_box_with_eq_voids, find_bubble_neighbors):
             centers_=centers,
             extra_={
                 "radius": rad * np.ones(len(centers)),
-                "properties": {
-                    "VoidVol": (4 / 3)
-                    * np.pi
-                    * (rad * np.ones(len(centers))) ** 3
-                },
+                "volume": (4 / 3) * np.pi * (rad * np.ones(len(centers))) ** 3
             },
         )
-        return vds
+        counts = vds.perform_nn_search(max_rad=20, search_type="scaled_radius")
+        voids = vds.copy(counts_=counts)
+        return voids
 
     return _generic_void_builder
 
