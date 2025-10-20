@@ -273,6 +273,7 @@ class Voids:
     def filter_by_index(self, index):
         """Filter Voids based on Index."""
         index = np.array(index)
+
         parameters = {
             "method": self.method,
             "box": self.box,
@@ -588,6 +589,7 @@ class Voids:
             "tracers_in_voids_": _tracers,
             "centers_": new_centers,
             "extra_": {},
+            "counts_":self.counts_
         }
         return self._create_new_instance(parameters=parameters)
 
