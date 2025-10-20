@@ -144,6 +144,7 @@ def test_voids_create_new_instance(
         "tracers_in_voids_": tuple(idx),
         "centers_": centers,
         "extra_": {"radius": rad * np.ones(len(centers))},
+        "counts_": vds.counts_
     }
     vds._create_new_instance(parameters=parameters)
 
@@ -155,82 +156,38 @@ def test_void_galaxy_corr(generic_void_builder):
     sigma_bins = 7
     pi_bins = 8
     voids = generic_void_builder(rad=rad)
-    vgcf = voids.void_galaxy_corr(
-        mu_bins=mu_bins,
-        s_bins=s_bins,
-        sigma_bins=sigma_bins,
-        pi_bins=pi_bins,
-        max_rad=rad + 10,
-    )
-    xi_sigma_pi = vgcf.xi_sigma_pi_
-    xi_mu_s = vgcf.xi_mu_s_
-    assert xi_sigma_pi[0].shape == (7, 8)
-    assert xi_mu_s[0].shape == (10, 9)
+
+    vgcf = voids.void_galaxy_corr(profile_type="fixed_scale")
+
+    xi_sigma_pi = vgcf.xi_sigma_pi(
+        sigma_bins=sigma_bins, pi_bins=pi_bins)
+    xi_mu_s = vgcf.xi_mu_s(mu_bins=mu_bins, s_bins=s_bins)
+
+    assert xi_sigma_pi.xi.shape == (7, 8)
+    assert xi_mu_s.xi.shape == (10, 9)
 
 
-def test_find_centers(build_box_with_eq_voids, find_bubble_neighbors):
+def test_find_centers(generic_void_builder):
     rad = 30.0
-    cloud = spherical_cloud.build_cloud()
-    box, threshold, centers, cloud_with_voids = build_box_with_eq_voids(
-        cloud=cloud, rad=rad
-    )
 
-    dist, idx = find_bubble_neighbors(
-        box=box,
-        cloud_with_voids=cloud_with_voids,
-        centers=centers,
-        rad=rad * np.ones(len(centers)),
-    )
-
-    vds = Voids(
-        method="VoidFinderMethod",
-        box=box,
-        tracers_in_voids_=tuple(idx),
-        centers_=centers,
-        extra_={"radius": rad * np.ones(len(centers))},
-    )
+    vds = generic_void_builder(rad=rad)
 
     vds.find_centers()
 
 
-def test_voids_chain_methods(build_box_with_eq_voids, find_bubble_neighbors):
+def test_voids_chain_methods(generic_void_builder):
     rad = 30.0
-    cloud = spherical_cloud.build_cloud()
-    box, threshold, centers, cloud_with_voids = build_box_with_eq_voids(
-        cloud=cloud, rad=rad
-    )
-
-    dist, idx = find_bubble_neighbors(
-        box=box,
-        cloud_with_voids=cloud_with_voids,
-        centers=centers,
-        rad=rad * np.ones(len(centers)),
-    )
-
-    vds = Voids(
-        method="VoidFinderMethod",
-        box=box,
-        tracers_in_voids_=tuple(idx),
-        centers_=centers,
-        extra_={"radius": rad * np.ones(len(centers))},
-    )
+    
+    vds = generic_void_builder(rad=rad)
 
     vds.find_centers()
+
+    vds.find_radius_and_clean(radius_method="density", delta=-0.9, cleaner_method=None)
     vds3 = vds.find_radius_and_clean(eventual_parameter="param")
     vds3.find_radius_and_clean(rad_min_max=[0.0, 20.0])
     # This should work for any eventual parameter a radius finder and cleaner
     # could have.
-    mu_bins = 10
-    s_bins = 9
-    sigma_bins = 7
-    pi_bins = 8
-    vds3.void_galaxy_corr(
-        max_rad=rad + 10,
-        mu_bins=mu_bins,
-        s_bins=s_bins,
-        sigma_bins=sigma_bins,
-        pi_bins=pi_bins,
-    )
+
     vds3.void_size_function(radius=vds3.extra_.radius)
 
 
