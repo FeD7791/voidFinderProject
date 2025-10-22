@@ -158,10 +158,11 @@ def test_overlap_cleaner():
             [1502.0, 1502.0, 1502.0],
         ]
     )
-    centers_new, radius_new = cleaners._overlap_cleaner(
+    index = cleaners._overlap_cleaner(
         center=centers1, radius=radius1
     )
-
+    centers_new = centers1[index]
+    radius_new = radius1[index]
     assert all(
         np.all(
             centers_new
@@ -186,9 +187,11 @@ def test_overlap_cleaner():
             [700.0, 700.0, 700.0],
         ]
     )
-    centers_new2, radius_new2 = cleaners._overlap_cleaner(
+    index2 = cleaners._overlap_cleaner(
         center=centers2, radius=radius2
     )
+    centers_new2 = centers2[index2]
+    radius_new2 = radius2[index2]
     assert all(np.all(centers_new2 == centers2, axis=1))
     assert np.all(radius_new2 == radius2)
 
@@ -198,25 +201,28 @@ def test_get_cleaner():
     # Paths needed for cbl testing
     vfproject_path = pathlib.Path(
         os.path.abspath(__file__)
-    ).parent.parent.parent
-    core_path = vfproject_path / "voidfindertk" / "core"
+    ).parent.parent.parent.parent.parent
+    core_path = vfproject_path / "voidfindertk" / "core" / "voids" / "accessors" / "cleaner"
 
     with mock.patch(
-        "voidfindertk.core.voids.accessors.cleaners._overlap_cleaner"
+        "voidfindertk.core.voids.accessors.cleaner.cleaners._overlap_cleaner"
     ) as mock_ov_cl:
         with mock.patch(
-            "voidfindertk.core.voids.accessors.cleaners._cbl_cleaner"
+            "voidfindertk.core.voids.accessors.cleaner.cleaners._cbl_cleaner"
         ) as mock_cbl_cl:
             out1 = cleaners.get_cleaner(cleaner_method="overlap")
 
             # For the cbl test you should have libcleaner.so, so we briefly
             # fool the .so finder by creating a dummy:
             if (core_path / "libcleaner.so").is_file():
+
                 out2 = cleaners.get_cleaner(cleaner_method="cbl")
             else:
                 sh.touch(core_path / "libcleaner.so")
                 out2 = cleaners.get_cleaner(cleaner_method="cbl")
                 sh.rm(core_path / "libcleaner.so")
+
+
 
     cleaner_method = "<fake_method>"
 
