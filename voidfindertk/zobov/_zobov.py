@@ -201,7 +201,6 @@ class ZobovVF(FileBasedVoidFinderABC):
     VOZSTEP, and JOZOV.
     """
 
-    _center_kind = attr.field(default="barycenter")  # else core_particle
     _buffer_size = attr.field(default=0.08, alias="buffer_size")
     _boxsize = attr.field(default=500, alias="boxsize")
     _number_of_divisions = attr.field(default=2, alias="number_of_divisions")
@@ -434,8 +433,7 @@ class ZobovVF(FileBasedVoidFinderABC):
             - tracers_in_voids : tuple of numpy.ndarray
                 Arrays of particle IDs or coordinates belonging to each void.
             - centers : numpy.ndarray
-                Array of void centers computed according to the configured
-                ``_center_kind`` method.
+                Array of void centers
             - extra : dict
                 Dictionary with auxiliary results, including:
 
@@ -443,12 +441,6 @@ class ZobovVF(FileBasedVoidFinderABC):
                 (from JOZOV output).
                 - ``"volumes"`` : numpy.ndarray of void volumes.
 
-        Notes
-        -----
-        This method uses the post-processing utilities in
-        :mod:`._zb_postprocessing` to parse ZOBOV raw binary outputs.
-        The definition of the void center can be controlled via
-        the attribute ``_center_kind``.
         """
         # Get box
         box = model_find_parameters["box"]
@@ -484,16 +476,17 @@ class ZobovVF(FileBasedVoidFinderABC):
             / _Files.ZONES_VS_VOID_ASCII,
         )
 
+        core_particle_centers = box.xyz_[prop_df.CoreParticle]
+
         # c) Create extra
         extra = {
             "properties": prop_df,
             "volume": prop_df.VoidVol / box.mean_density_,
+            "core_particle_centers": core_particle_centers,
         }
 
         # d) Get centers
-
-        center_method = _zb_postprocessing.get_center_method(self._center_kind)
-        centers = center_method(
+        centers = _zb_postprocessing.centers_barycentre_method(
             properties_df=prop_df,
             box=box,
             tracers_volumes_file_path=self.full_run_workdir
@@ -533,7 +526,12 @@ class ZobovVF(FileBasedVoidFinderABC):
             - extra : dict
                 Additional results, including void properties and volumes.
         """
+        box = _zb_postprocessing.recover_box_from_ascii(
+            path_ascii_tracers_file=self._full_run_workdir / _Files.TRACERS_TXT
+        )
+        params["box"] = box if "box" not in params.keys() else params["box"]
+
         tracers_in_voids, centers, extra = self.build_voids(
             model_find_parameters=dict(params)
         )
-        return tracers_in_voids, centers, extra
+        return tracers_in_voids, centers, extra, box
