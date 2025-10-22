@@ -24,7 +24,9 @@ import numpy as np
 
 import pandas as pd
 
-from voidfindertk.utils import periodicity
+from ..io import read_table
+from ..utils import periodicity
+
 
 
 # =============================================================================
@@ -257,93 +259,25 @@ def get_tracers_in_voids(
     # correlated Void#Part
     return properties_dataframe, tinv
 
-
 # =============================================================================
-# CENTERS
+# TRACERS
 # =============================================================================
 
+def recover_box_from_ascii(path_ascii_tracers_file:str):
+    box = read_table(
+        path_ascii_tracers_file,
+        sep=r"\s+",
+        skiprows=1,
+        usecols=[0, 1, 2],
+        names=["x", "y", "z"],
+        )
+    return box
 
-def get_center_method(center_method):
-    """
-    Select the function used to compute void centers.
 
-    Parameters
-    ----------
-    center_method : {"barycenter", "core_particle"}
-        String identifier of the method to compute void centers:
-
-        - ``"barycenter"`` : Uses a volume-weighted barycentre of all tracers.
-        - ``"core_particle"`` : Uses the position of the core particle.
-
-    Returns
-    -------
-    callable
-        A function implementing the selected center method. The callable
-        accepts ``properties_df`` and ``box`` (and optionally extra kwargs)
-        and returns an array of void centers.
-
-    Raises
-    ------
-    ValueError
-        If an unsupported ``center_method`` string is provided.
-
-    Examples
-    --------
-    >>> center_fn = get_center_method("barycenter")
-    >>> centers = center_fn(
-    ...     tracers_volumes_file_path="voloutput_vozinit.dat",
-    ...     tracers_in_voids=tinv,
-    ...     box=box
-    ... )
-    """
-    """Perform method selection based on string reference."""
-    if center_method == "barycenter":
-        return _centers_barycentre_method
-    if center_method == "core_particle":
-        return _center_core_particle_method
-    else:
-        raise ValueError("This center_method is not available!")
 
 
 # =============================================================================
-# CENTERS 1) By Core Particle
-# =============================================================================
-
-
-def _center_core_particle_method(*, properties_df, box, **kwargs):
-    """
-    Extract the coordinates of core particles from a simulation box.
-
-    This function retrieves the (x, y, z) coordinates from the given `box`
-    and selects only the core particles based on indices provided in
-    `properties_df["CoreParticle"]`.
-
-    Parameters
-    ----------
-    properties_df : pandas.DataFrame
-        A DataFrame containing at least a "CoreParticle" column, which
-        holds indices indicating the core particles to extract.
-    box : object
-        An object with an attribute `arr_` containing `x`, `y`, and `z`
-        attributes, representing spatial coordinates.
-
-    Returns
-    -------
-    numpy.ndarray
-        A `(N, 3)` array containing the (x, y, z) coordinates of the selected
-        core particles.
-
-    """
-    x = box.arr_.x
-    y = box.arr_.y
-    z = box.arr_.z
-    indx = properties_df["CoreParticle"]
-    xyz = np.column_stack((x, y, z))
-    return xyz[indx]
-
-
-# =============================================================================
-# CENTERS 2) By Baricentre
+# CENTERS By Baricentre
 # =============================================================================
 
 
@@ -386,29 +320,9 @@ def _read_volume_file(*, filename):
     return volumes
 
 
-def _get_tracers_xyz(*, box):
-    """
-    Get the x,y,z coordinates of the tracers inside the box.
-
-    Parameters
-    ----------
-    box : Object Box
-        Object that holds the properties of the input tracers
-
-    Returns
-    -------
-    xyz_arr : numpy.array
-        Array of N rows, 3 cols where each row is the x,y,z position of a
-        tracer.
-    """
-    tracer_x = box.arr_.x
-    tracer_y = box.arr_.y
-    tracer_z = box.arr_.z
-    xyz_arr = np.stack([tracer_x, tracer_y, tracer_z], axis=1)
-    return xyz_arr
 
 
-def _centers_barycentre_method(
+def centers_barycentre_method(
     *, tracers_volumes_file_path, tracers_in_voids, box, **kwargs
 ):
     """
@@ -432,7 +346,7 @@ def _centers_barycentre_method(
     # Get volumes
     tracer_volumes = _read_volume_file(filename=tracers_volumes_file_path)
     # Get tracers xyz coords
-    tracers_xyz = _get_tracers_xyz(box=box)
+    tracers_xyz = box.xyz_
     # boxsize
     boxsize = box.size()
     # Get centers
