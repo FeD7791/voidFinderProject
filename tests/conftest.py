@@ -36,13 +36,15 @@ import pytest
 
 from scipy.spatial.distance import cdist
 
+import sh
+
 
 from voidfindertk.core.box import Box
 from voidfindertk.core.voids import Voids
 from voidfindertk.datasets import spherical_cloud
 from voidfindertk.io import load_from_pickle, read_table
 from voidfindertk.settings import SETTINGS
-from voidfindertk.utils import box_to_grid
+from voidfindertk.utils import box_to_grid, images_manager
 from voidfindertk.zobov import ZobovVF
 from voidfindertk.zobov._zobov import _Paths
 
@@ -582,3 +584,32 @@ def _build_cosmicv():
         path, usecols=[1, 2, 3], names=["x", "y", "z"], sep=r"\s+"
     )
     return box
+
+# =============================================================================
+# ENVIRONMENTS
+# =============================================================================
+@pytest.fixture(scope="session")
+def file_in_apptainer():
+    def _file_in_apptainer(void_finder) -> bool:
+        """void_finder : str ; {"popcorn", "sparkling", "zobov"}
+        """
+        sif = "vft-1.0-amd64.sif"
+        image = images_manager._CACHE_PATH / sif
+        filepath = _sif_path(void_finder=void_finder)
+        try:
+            # Try to 'ls' the file inside the image
+            sh.apptainer.exec(
+                image, "ls", filepath, _out="/dev/null", _err="/dev/null")
+            return True
+        except sh.ErrorReturnCode:
+            return False
+    return _file_in_apptainer
+
+def _sif_path(void_finder):
+    """void_finder : str ; {"popcorn", "sparkling", "zobov"}
+    """
+
+    app_dirs = ["/app/popcorn_void_finder", "/app/sparkling", "/app/voboz1.3.2"]
+    vfinders = ["popcorn", "sparkling", "zobov"]
+    void_directory = dict(zip(vfinders, app_dirs))
+    return void_directory[void_finder]
