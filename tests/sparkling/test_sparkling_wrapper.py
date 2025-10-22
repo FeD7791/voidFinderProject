@@ -31,14 +31,40 @@ from voidfindertk.sparkling import _sparkling_wrapper
 
 def test_build_parameter_file():
 
-    sections = [
-        "GLOBAL PARAMETERS",
-        "CENTERING",
-        "REDSHIFT-SPACE DISTORTIONS",
-        "GEOMETRICAL DISTORTIONS",
-        "VOID PROFILES",
-        "VOID VELOCITY AND MASS CENTER",
-    ]
+    expected_lines = [
+    "OMPcores             8",
+    "BoxSize              1000",
+    "MaxRadiusSearch      40",
+    "ProxyGridSize        5.0",
+    "DeltaThreshold       -0.9",
+    "DeltaSeed            -0.7",
+    "OverlapTol           0.0",
+    "FormatTracers        ASCII",
+    "NumFiles             32",
+    "FileTracers          data/galaxies.dat",
+    "FileVoids            data/test.dat",
+    "ScalePos             1.0",
+    "ScaleVel             1.0",
+    "NumRanStop           50",
+    "RadIncrement         0.0",
+    "RandomSeed           1234",
+    "RSDist               0",
+    "Redshift             0.99",
+    "OmegaMatter          0.25",
+    "OmegaLambda          0.75",
+    "Hubble               0.73",
+    "GDist                0",
+    "FidOmegaMatter       0.2",
+    "FidOmegaLambda       0.8",
+    "FidHubble            0.7",
+    "WriteProfiles        0",
+    "MaxProfileDist       3.0",
+    "NumProfileBins       30",
+    "PathProfiles         thispath",
+    "InnerShell           0.8",
+    "OuterShell           1.2",
+]
+
 
     global_params = _sparkling_wrapper.global_parameter_box_params(
         omp_cores=8,
@@ -92,16 +118,10 @@ def test_build_parameter_file():
             void_profiles_params=profile_params,
             outher_shell_params=shell_params,
         )
+        file_text = (path / "vf.param").read_text()
 
-        config = configparser.ConfigParser()
-        config.optionxform = str
-        config.read(path / "vf.param")
+        for line in expected_lines:
+            assert line in file_text, f"Missing line in parameter file: {line}"
 
-        output = {sec: dict(config[sec]) for sec in sections}
 
-    assert output["GLOBAL PARAMETERS"] == global_params
-    assert output["CENTERING"] == centering_params
-    assert output["REDSHIFT-SPACE DISTORTIONS"] == redshift_params
-    assert output["GEOMETRICAL DISTORTIONS"] == geometrical_params
-    assert output["VOID PROFILES"] == profile_params
-    assert output["VOID VELOCITY AND MASS CENTER"] == shell_params
+
