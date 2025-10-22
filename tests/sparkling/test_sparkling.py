@@ -52,10 +52,10 @@ def _calculate_delta(tracers, radius):
 
 @pytest.mark.parametrize("writeprofiles", [0, 1])
 def test_sparkling_search(build_box_with_eq_voids, writeprofiles):
-    cloud = spherical_cloud.build_cloud(n_points=10000)
+    cloud = spherical_cloud.build_cloud(n_points=100**3)
     box, threshold, centers, cloud_with_voids = build_box_with_eq_voids(
         cloud=cloud,
-        delta=-0.5,
+        delta=-0.8,
         )
 
     with tempfile.TemporaryDirectory() as temp_dir:
@@ -64,7 +64,7 @@ def test_sparkling_search(build_box_with_eq_voids, writeprofiles):
         run_work_dir="sparkling",
         omp_cores=4,
         boxsize=box.size(),
-        deltathreshold=-0.5,
+        deltathreshold=-0.8,
         maxradiussearch=150.0,
         writeprofiles=writeprofiles
     )
