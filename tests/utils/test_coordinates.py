@@ -30,10 +30,11 @@ def test_dot_product(generic_void_builder):
 
     voids = generic_void_builder(rad=30.0)
 
-    dot_product = coordinates.dot_product(
+    dot_product = coordinates.single_2d_dot_product(
         arr1=voids.centers, arr2=voids.centers
     )
 
-    assert dot_product == np.array(
+    dot_product_ = np.array(
         [np.sum(a * b) for a, b in zip(voids.centers, voids.centers)]
     )
+    assert np.allclose(dot_product, dot_product_)
