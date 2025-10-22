@@ -380,7 +380,12 @@ class SVFPopCorn(FileBasedVoidFinderABC):
         return tuple(tracers_in_voids), centers, extra
 
     def _recover_files(self, **params):
+        box = _svf_pc_postprocessing.get_box_from_tracers_file(
+            tracers_file_path=self._full_run_workdir / FileNames.TRSFILE,
+        ) if "box" not in params.keys() else params["box"]
+
         tracers_in_voids, centers, extra = self.build_voids(
-            model_find_parameters=dict(params)
+            model_find_parameters={"box": box}
         )
-        return tracers_in_voids, centers, extra, params["box"]
+        
+        return tracers_in_voids, centers, extra, box
