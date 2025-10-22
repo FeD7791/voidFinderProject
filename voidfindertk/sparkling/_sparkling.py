@@ -360,10 +360,11 @@ class BoxSparkling(FileBasedVoidFinderABC):
         super().__attrs_post_init__()
         self._filetracers = self._full_run_workdir / FILENAMES.tracers_filename
         self._filevoids = self._full_run_workdir / FILENAMES.voids_filename
-        if self._writeprofiles == 1:
-            profiles_path = pathlib.Path(self._full_run_workdir) / "profiles"
-            profiles_path.mkdir(exist_ok=True)
-            self._pathprofiles = profiles_path
+
+        # Always define a profiles_path, even if writeprofiles is 0.
+        profiles_path = pathlib.Path(self._full_run_workdir) / "profiles"
+        profiles_path.mkdir(exist_ok=True)
+        self._pathprofiles = profiles_path
 
     def __del__(self):
         """Clean up resources when object is deleted."""
@@ -442,8 +443,6 @@ class BoxSparkling(FileBasedVoidFinderABC):
             void_profiles_params=void_profiles_params,
             outher_shell_params=outher_shell_params,
         )
-        # TODO: void_profiles_params elaborate alternative or fix bug when
-        # writeprofiles=0
 
         self._env.run(
             "sparkling_box",
@@ -474,17 +473,20 @@ class BoxSparkling(FileBasedVoidFinderABC):
             profiles = postprocess.build_profiles(
                 path=self._pathprofiles, n_voids=output_df.shape[0]
             )
-        else:
-            profiles = (None, None, None)
-
-        extra = {
+            extra = {
             "radius": radius,
             "volume": postprocess.volume(radius=radius),
             "properties": output_df,
             "rho_diff_profile": profiles[0],
             "rho_cum_profile": profiles[1],
             "velocity_profile": profiles[2],
-        }
+            }
+        else:
+            extra = {
+                "radius": radius,
+                "volume": postprocess.volume(radius=radius),
+                "properties": output_df,
+            }
         return tuple(counts.index), centers, extra
 
     def _recover_files(self):
