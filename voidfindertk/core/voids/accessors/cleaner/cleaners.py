@@ -133,14 +133,8 @@ def _overlap_cleaner(center, radius, **kwargs):
 
     Returns
     -------
-    tuple of (ndarray, ndarray)
-        - center : ndarray, shape (m, 3)
-            The coordinates of the void centers that do not overlap, where `m`
-            is the number of non-overlapping voids.
-
-        - radius : ndarray, shape (m,)
-            The radii of the voids that do not overlap, corresponding to the
-            void centers returned.
+    v_idx : ndarray
+        Indexes of the voids that do not overlap with any other voids.
 
     Raises
     ------
@@ -172,7 +166,6 @@ def _overlap_cleaner(center, radius, **kwargs):
         ]
     )
 
-    # return center[v_idx], radius[v_idx]
     return v_idx
 
 
