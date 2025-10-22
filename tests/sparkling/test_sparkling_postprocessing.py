@@ -21,6 +21,7 @@ import pathlib
 
 import numpy as np
 
+from voidfindertk.io import load_from_pickle
 from voidfindertk.sparkling import _sparkling_postprocessing
 
 # =============================================================================
@@ -29,7 +30,7 @@ from voidfindertk.sparkling import _sparkling_postprocessing
 
 FILE_PATH = (
     pathlib.Path(os.path.abspath(__file__)).parent.parent
-    / "mock_data/sparkling"
+    / "mock_data" / "sparkling"
 )
 
 
@@ -57,10 +58,13 @@ def test_read_sparkling_tracers():
     box = _sparkling_postprocessing.read_sparkling_tracers(
         path=FILE_PATH / "tracers.dat"
     )
-    assert len(box) == 429982
+    voids = load_from_pickle(filename=FILE_PATH / "BoxSparkling.pkl")
+
+    assert np.allclose(box.xyz_, voids.box.xyz_)
 
 
 def test_read_output():
     file_path = FILE_PATH / "voids.dat"
     df = _sparkling_postprocessing.read_output(path=file_path)
-    assert df.shape == (1101, 11)
+    voids = load_from_pickle(filename=FILE_PATH / "BoxSparkling.pkl")
+    assert df.shape == voids.extra_.properties.shape
