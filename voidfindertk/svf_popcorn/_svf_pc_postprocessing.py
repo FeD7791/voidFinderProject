@@ -23,6 +23,8 @@ import numpy as np
 
 import pandas as pd
 
+from voidfindertk.io import read_table
+
 
 def get_void_properties(*, popcorn_output_file_path):
     """
@@ -116,3 +118,13 @@ def get_tracers_in_voids(*, box, popcorn_output_file_path):
     # Get tracers
     dist, ind = grid.bubble_neighbors(void_xyz, distance_upper_bound=void_rad)
     return ind
+
+
+def get_box_from_tracers_file(tracers_file_path):
+    box = read_table(
+        tracers_file_path,
+        sep=r"\s+",
+        usecols=[0,1,2,3,4,5,6],
+        names=["ma","x","y","z","vx","vy","vz"],
+        )
+    return box
