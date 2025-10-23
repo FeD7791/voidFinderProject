@@ -781,36 +781,33 @@ class Voids:
         return cls(**data)
 
 
-# =============================================================================
-# STATISTICS
-# =============================================================================
-def set_mean_density(self, range, bins, profile_type="scaled_radius"):
-    """Set mean density between range property for voids.
+    def set_mean_density(self, range, bins, profile_type="scaled_radius"):
+        """Set mean density between range property for voids.
 
-    Parameters
-    ----------
-        range : iterable, len = 2
-            Range of values to calculate the profile in r void.
-    Returns
-    -------
-        void0 : voidfindertk.Void
-            New void with the mean_density appended at extra_ parameter.
-    """
-    validators.is_iterable(range)
-    validators.isinstance_of(
-        value=self.counts_, obj=counter_tools.CountsWrapper
-    )
+        Parameters
+        ----------
+            range : iterable, len = 2
+                Range of values to calculate the profile in r void.
+        Returns
+        -------
+            void0 : voidfindertk.Void
+                New void with the mean_density appended at extra_ parameter.
+        """
+        validators.is_iterable(range)
+        validators.isinstance_of(
+            value=self.counts_, obj=counter_tools.CountsWrapper
+        )
 
-    vdp = self.void_density_profile(profile_type=profile_type)
-    out = vdp.diff_profile(bins=bins, range=range)
-    rho = np.array([np.mean(val) for val in out.profile])
+        vdp = self.void_density_profile(profile_type=profile_type)
+        out = vdp.diff_profile(bins=bins, range=range)
+        rho = np.array([np.mean(val) for val in out.profile])
 
-    edict = dict(self.extra_.to_dict())
-    edict["mean_density"] = rho
+        edict = dict(self.extra_.to_dict())
+        edict["mean_density"] = rho
 
-    # Now you have to generate another void with extra parameter
-    void0 = self.copy(extra_=edict)
-    return void0
+        # Now you have to generate another void with extra parameter
+        void0 = self.copy(extra_=edict)
+        return void0
 
 
 # =============================================================================
