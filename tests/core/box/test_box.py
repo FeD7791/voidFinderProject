@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-# Copyright (c) 2023 - 2024, Bustillos Federico, Gualpa Sebastian, Cabral Juan,
-#                            Paz Dante, Ruiz Andres, Correa Carlos
+# Copyright (c) 2023 - 2025, Bustillos Federico, Gualpa Sebastian, Cabral Juan,
+#                            Paz Dante, Ruiz Andres, Correa Carlos, Alvaro Roy
+#                            Schachner
 # License: MIT
 # Full Text: https://github.com/FeD7791/voidFinderProject/blob/dev/LICENSE.txt
 # All rights reserved.
@@ -15,6 +16,7 @@
 # =============================================================================
 # IMPORTS
 # =============================================================================
+import pathlib
 
 from astropy import cosmology
 from astropy import units as u
@@ -24,10 +26,59 @@ import numpy as np
 import pytest
 
 from voidfindertk.core import Box
+from voidfindertk.io import read_table
+
+# =============================================================================
+# GLOBAL
+# =============================================================================
+
+_MOCK_REDSHIFT = pathlib.Path("/home/jorgefederico/updates/vftk_2_0/voidFinderProject/tests/mock_data/box/redshift/")
+
+colossus_cosmo = {
+    # 'flat': True,           # Flat universe (Ω_m + Ω_DE = 1)
+    'H0': 67.77,            # Hubble parameter in km/s/Mpc
+    'Om0': 0.307,           # Matter density parameter
+    'Ob0': 0.048,           # Optional: baryon density
+    'sigma8': 0.81,         # Optional: amplitude of matter fluctuations
+    'ns': 0.965,             # Optional: spectral index
+    'cosmo_name':"default"
+    }
+
+astropy_cosmo = {
+    'name':"default",
+    'H0': 67.77,            # Hubble parameter in km/s/Mpc
+    'Om0': 0.307,           # Matter density parameter
+    'Ob0': 0.048,           # Optional: baryon density
+    }
 
 # =============================================================================
 # TESTS
 # =============================================================================
+
+@pytest.mark.parametrize(
+        "cosmo_name, cosmo",[
+            ("colossus", colossus_cosmo),
+            ("astropy", astropy_cosmo),
+        ])
+def test_box_add_redshift_dist(cosmo_name, cosmo):
+
+    real_box = read_table(_MOCK_REDSHIFT / "real_box.txt", usecols=[0,1,2,3,4,5], names=["x","y","z","vx","vy","vz"], skiprows=1, sep=r"\s+")
+    redshift_box = read_table(_MOCK_REDSHIFT / "redshift_box.txt",usecols=[0,1,2,3,4,5], names=["x","y","z","vx","vy","vz"], skiprows=1)
+
+    real_box = real_box.copy(redshift=0.5)
+
+
+
+    real_box.build_cosmo_flcdm(from_lib=cosmo_name, **cosmo)
+    real_box_ = real_box.add_redshift_dist
+    
+    assert np.allclose(real_box_.x, redshift_box.x)
+    assert np.allclose(real_box_.y, redshift_box.y)
+    assert np.allclose(real_box_.z, redshift_box.z, atol=2e-1) # 2e-1 = 0.2
+    assert np.allclose(real_box_.vx, redshift_box.vx)
+    assert np.allclose(real_box_.vy, redshift_box.vy)
+    assert np.allclose(real_box_.vz, redshift_box.vz)
+
 
 
 def test_box_rho_med(mkbox):
@@ -38,13 +89,6 @@ def test_box_rho_med(mkbox):
     rho = box.rho_med_
     assert rho == n_tracers / len_box_side**3
 
-
-def test_box_set_redshift(mkbox):
-    redshift = 0.6
-    box = mkbox(seed=42, size=1000)
-    n_tracers = len(box.arr_.x)
-    box2 = box.set_redshift(redshift=redshift)
-    assert np.all(box2.redshift == redshift * np.ones(n_tracers))
 
 
 def test_box_units():
@@ -65,40 +109,6 @@ def test_box_set_units(mkbox):
     assert box3.vy.unit == u.km / u.h
     assert box3.vz.unit == u.km / u.h
 
-
-def test_box_redshift(mkbox):
-    cosmo = cosmology.Planck18
-    box = mkbox(seed=42, size=1000)
-    box_with_redshift = box.copy(redshift=1.0)
-    box2 = box.add_redshift_dist(cosmo=cosmo)
-
-    # All tracers have the same redshift
-    box3 = box_with_redshift.add_redshift_dist(cosmo=cosmo)
-
-    assert np.all(box2.x == box.x)
-    assert np.all(box2.y == box.y)
-    assert np.all(box2.vx == box.vx)
-    assert np.all(box2.vy == box.vy)
-    assert np.all(box2.vz == box.vz)
-    assert np.all(box2.z != box.z)
-
-    assert np.all(box3.x == box.x)
-    assert np.all(box3.y == box.y)
-    assert np.all(box3.vx == box.vx)
-    assert np.all(box3.vy == box.vy)
-    assert np.all(box3.vz == box.vz)
-    assert np.all(box3.z != box.z)
-
-    # This may not be mandatory
-    assert box2.max_ == box.max_
-    assert box2.min_ == box.min_
-    assert box2.size() == box.size()
-
-    with pytest.raises(
-        ValueError,
-        match="redshift allowed sizes should be: 1 or same as x,y,z",
-    ):
-        box.copy(redshift=[1, 3, 4])
 
 
 def test_box_initialization(mkbox):
