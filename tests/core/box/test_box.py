@@ -17,6 +17,7 @@
 # IMPORTS
 # =============================================================================
 import pathlib
+import tempfile
 
 from astropy import cosmology
 from astropy import units as u
@@ -54,6 +55,27 @@ astropy_cosmo = {
 # =============================================================================
 # TESTS
 # =============================================================================
+
+def test_save_to_file(mkbox):
+    box = mkbox()
+    with tempfile.TemporaryDirectory() as tempdir:
+        box.save_to_file(filename=pathlib.Path(tempdir) / "box.txt")
+        loaded_box = read_table(
+            pathlib.Path(tempdir) / "box.txt",
+            usecols=[0,1,2,3,4,5],
+            names=["x","y","z","vx","vy","vz"],
+            skiprows=1,
+            sep=r"\s+"
+            )
+
+
+    assert np.allclose(box.arr_.x,  loaded_box.arr_.x, atol=2e-1)
+    assert np.allclose(box.arr_.y,  loaded_box.arr_.y, atol=2e-1)
+    assert np.allclose(box.arr_.z,  loaded_box.arr_.z, atol=2e-1)
+    assert np.allclose(box.arr_.vx, loaded_box.arr_.vx, atol=2e-1)
+    assert np.allclose(box.arr_.vy, loaded_box.arr_.vy, atol=2e-1)
+    assert np.allclose(box.arr_.vz, loaded_box.arr_.vz, atol=2e-1)
+
 
 @pytest.mark.parametrize(
         "cosmo_name, cosmo",[
