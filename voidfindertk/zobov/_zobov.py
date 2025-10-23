@@ -481,7 +481,7 @@ class ZobovVF(FileBasedVoidFinderABC):
         # c) Create extra
         extra = {
             "properties": prop_df,
-            "volume": prop_df.VoidVol / box.mean_density_,
+            "volume": prop_df.VoidVol / box.rho_med_,
             "core_particle_centers": core_particle_centers,
         }
 
