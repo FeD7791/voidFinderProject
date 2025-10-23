@@ -20,6 +20,8 @@ import copy
 import inspect
 import types
 
+import numpy as np
+
 # =============================================================================
 # FUNCTIONS
 # =============================================================================
@@ -60,6 +62,33 @@ class Namespace(types.SimpleNamespace):
     @property
     def to_dict(self):
         return vars(self)
+    
+    def save_to_txt(self, filename="namespace.txt", fmt="%.6f"):
+        """
+        Save numeric attributes to a text file with headers.
+
+        Parameters:
+        -----------
+        filename : str
+            The output file path.
+        fmt : str
+            Format for the numbers (default "%.6f").
+        """
+        d = vars(self)
+        keys = []
+        values = []
+        for key, value in d.items():
+            if value.ndim == 1:
+                keys.append(key)
+                values.append(value)
+            elif value.ndim > 1:
+                print(f"Skipping attribute '{key}' with ndim={value.ndim}")
+            else:
+                print(f"Skipping attribute '{key}' since is not a numpy array")
+        arr = np.column_stack(values)
+        header = " ".join(keys)
+        np.savetxt(filename, arr, fmt=fmt, header=header, delimiter=',')
+        print(f"Namespace numeric attributes saved as text with headers in '{filename}'")
 
 
 def repr(self_class):
@@ -82,3 +111,6 @@ def repr(self_class):
     ]
 
     return f"<{cls_name} properties={props} methods={methods}>"
+
+
+
