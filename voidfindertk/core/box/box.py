@@ -15,6 +15,9 @@
 # =============================================================================
 # IMPORTS
 # =============================================================================
+import pathlib
+
+
 from astropy import cosmology as astropy_cosmology
 from astropy import units as u
 
@@ -284,6 +287,33 @@ class Box:
             else:
                 new_properties[e[0]] = np.array([])
         return self.copy(**new_properties)
+    
+    def save_to_file(self, filename):
+        dbox = self.to_dict()
+
+        values = []
+        headers = []
+
+        # Values to save in the file
+        iterables = ['x', 'y', 'z', 'vx', 'vy', 'vz', 'm', 'redshift']
+        iterables_with_units = ['x', 'y', 'z', 'vx', 'vy', 'vz']
+
+        for key,value in dbox.items():
+            if key in iterables and len(value) > 0:
+                values.append(value.value) if key in iterables_with_units else values.append(value)
+                headers.append(key)
+
+        # Stack column-wise the values
+        data = np.column_stack(values)
+
+        # Create directory if it does not exist
+        filename = pathlib.Path(filename)
+        filename.parent.mkdir(parents=True, exist_ok=True)
+
+        # Save the data to a text file
+        np.savetxt(
+            filename, data, header=" ".join(headers), comments="# ", fmt="%.4f"
+            )
 
     def to_dict(self):
         """Transform the class Box to a dictionary.
@@ -384,7 +414,7 @@ class Box:
         self.vz.to(u.km / u.s)
 
         if isinstance(cosmo, astropy_cosmology.Cosmology):
-            h_z = cosmo.H(self.redshift)
+            h_z = cosmo.H(self.redshift).value
         if isinstance(cosmo, colossus_cosmology.Cosmology):
             h_z = cosmo.Hz(self.redshift)
 
@@ -392,8 +422,7 @@ class Box:
         a = 1 / (self.redshift + 1)
 
         # Calculate the comoving coordinate shifted values
-        z_shifted = self.arr_.z + self.arr_.vz * cosmo.h / (a * h_z)
-
+        z_shifted = self.arr_.z + self.arr_.vz * (cosmo.h / (a * h_z))
         # Add periodicity
         z_shifted_p = np.where(
             z_shifted >= self.min_,
