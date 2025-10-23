@@ -180,11 +180,11 @@ class Box:
             int : Lenght of box.
         """
         return self.max_ - self.min_
-
+    
     @property
-    def mean_density_(self):
-        """Calculates the mean density of the box."""
-        return len(self) / self.size() ** 3
+    def interparticle_min_volume_(self):
+        """Minimun volume cell per particle."""
+        return self.rho_med_ ** (-1)
 
     @property
     def rho_med_(self):
@@ -434,3 +434,40 @@ class Box:
         )
 
         return self.copy(z=z_shifted_p * self.z.unit)
+    
+
+    def get_slice(self, axis:str, axis_range:tuple, square_range:tuple):
+
+        if square_range == "max":
+            square_range=(self.min_, self.max_)
+
+        axis_values = ["x", "y", "z"]
+        axis_ = [val for val in axis_values if val!=axis]
+
+        dict_box = self.to_dict()
+
+        x1 = dict_box[axis].value
+        x2 = dict_box[axis_[0]].value
+        x3 = dict_box[axis_[1]].value
+
+        x1_mask = (x1>=axis_range[0])&(x1<axis_range[1])
+        x2_mask = (x2>=square_range[0])&(x2<square_range[1])
+        x3_mask = (x3>=square_range[0])&(x3<square_range[1])
+        arr_mask = x1_mask & x2_mask & x3_mask
+
+        x1_ = x1[arr_mask]
+        x2_ = x2[arr_mask]
+        x3_ = x3[arr_mask]
+
+
+
+        params = dict(zip([axis]+axis_, [x1_,x2_,x3_]))
+        if len(self.redshift) != 0:
+            redshift = dict_box["redshift"][arr_mask]
+            params.update({"redshift":redshift})
+
+        if len(self.m) != 0:
+            m = dict_box["m"][arr_mask]
+            params.update({"m":m})
+
+        return self.copy(**params)
