@@ -24,6 +24,8 @@ import matplotlib.pyplot as plt
 
 import numpy as np
 
+import pandas as pd
+
 import seaborn as sns
 
 from ...utils import (
@@ -396,3 +398,26 @@ class VoidPlotter(accabc.AccessorABC):
             ax.grid(True)
             ax.set_xlabel(_xlabel)
             ax.set_ylabel(r"$\frac{\rho}{\overline{\rho}} - 1$")
+    
+    def joint_plot(self, param_a, param_b, param_a_bins, param_b_bins, perc_vals=None):
+        a = self._voids.extra_[param_a]
+        b = self._voids.extra_[param_b]
+        df = pd.DataFrame({param_a: a, param_b: b})
+
+        g = sns.jointplot(
+            data=df,
+            x=param_a,
+            y=param_b,
+            kind="hist",
+            bins=(param_a_bins, param_b_bins),
+            cbar=False,
+            cmap="hot",
+            marginal_ticks=True,
+        )
+
+        if perc_vals is not None:
+            for val in perc_vals:
+                g.ax_joint.axvline(x=val, color="blue", linestyle="--", linewidth=2)
+
+        g.set_axis_labels(param_a, param_b)
+        return g
