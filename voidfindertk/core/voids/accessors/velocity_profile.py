@@ -385,9 +385,7 @@ class VelocityProfileScaledRadius(VelocityProfile):
         concat_velocity = void_stacking.concatenate_props(
             properties_dict=velocity, n_bins=len(bins_[0])
         )
-        import ipdb
 
-        ipdb.set_trace()
         disp = np.array([np.std(v_) for v_ in concat_velocity])
 
         return format_outputs.Namespace(
@@ -613,7 +611,7 @@ class VelocityProfileFixedScale(VelocityProfile):
         return format_outputs.Namespace(
             profile=profile / np.where(n_tracers == 0, 1, n_tracers),
             radius=(bins_[1:] + bins_[:-1]) / 2,
-            bins=bins_,
+            # bins=bins_,
             cov=self._stacked_profile_cov(
                 bins=bins, range=range, n_batches=n_batches
             ),
@@ -740,11 +738,11 @@ class VelocityProfileFixedScale(VelocityProfile):
         std_values = []
         for i in [0, 1, 2]:
             props = [p_.T[i] for p_ in stacked_output.properties]
-            std_values.append(np.array(list(map(np.std, props))))
+            std_values.append(np.array(list(map(np.nanstd, props))))
 
         std_values.append(
             std_values.append(
-                np.array(list(map(np.std, stacked_output.properties)))
+                np.array(list(map(np.nanstd, stacked_output.properties)))
             )
         )
 
