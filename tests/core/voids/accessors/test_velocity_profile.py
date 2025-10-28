@@ -29,7 +29,14 @@ from voidfindertk.io import load_from_pickle
 # TESTS
 # =============================================================================
 
-this_file_path = pathlib.Path(os.path.abspath(__file__))
+THIS_FILE_PATH = pathlib.Path(os.path.abspath(__file__))
+
+PATH = (
+        THIS_FILE_PATH.parent.parent.parent.parent
+        / "mock_data"
+        / "voids_for_statistics"
+        / "BoxSparkling.pkl"
+    )
 
 
 def test_velocity_profile_stacked_profile_fixed_scale():
@@ -40,13 +47,8 @@ def test_velocity_profile_stacked_profile_fixed_scale():
     """
     rad = [10**1.45, 10**1.7]
 
-    path = (
-        this_file_path.parent.parent.parent.parent
-        / "mock_data"
-        / "voids_for_statistics"
-        / "BoxSparkling.pkl"
-    )
-    voids = load_from_pickle(filename=path)
+
+    voids = load_from_pickle(filename=PATH)
 
     # 1. Clean voids based on radius range
     idx = voids.filter_by(parameter="radius", min_=rad[0], max_=rad[1])
@@ -57,18 +59,18 @@ def test_velocity_profile_stacked_profile_fixed_scale():
     # 2. Compute velocity profiles
 
     # Void Velocity Profile without bulk velocity
-    vvp = voids0_.void_velocity_profile(
-        profile_type="fixed_scale", vel_range=[0.8, 1.2]
-    )
+    vvp = voids0_.void_velocity_profile(vel_range=[0.8, 1.2])
 
     # Void Velocity Profile with bulk velocity
-    vvp2 = voids0_.void_velocity_profile(
-        profile_type="fixed_scale", vel_range=None
-    )
+    vvp2 = voids0_.void_velocity_profile(vel_range=None)
 
     # 3. Get profiles
-    out = vvp.stacked_profile(bins=50, range=[0, 100], n_batches=10)
-    out2 = vvp2.stacked_profile(bins=50, range=[0, 100], n_batches=10)
+    out = vvp.stacked_profile(
+        bins=np.linspace(0,100,51), n_batches=10, rv=False
+        )
+    out2 = vvp2.stacked_profile(
+        bins=np.linspace(0,100,51), n_batches=10, rv=False
+        )
 
     assert np.allclose(
         out.profile,
@@ -257,13 +259,7 @@ def test_velocity_dispersion_fixed_scale():
     rad = [10**1.45, 10**1.7]
 
     # 2. Load Void Cataloge
-    path = (
-        this_file_path.parent.parent.parent.parent
-        / "mock_data"
-        / "voids_for_statistics"
-        / "BoxSparkling.pkl"
-    )
-    voids = load_from_pickle(filename=path)
+    voids = load_from_pickle(filename=PATH)
 
     # 3. Clean voids based on radius range
     idx = voids.filter_by(parameter="radius", min_=rad[0], max_=rad[1])
@@ -274,17 +270,17 @@ def test_velocity_dispersion_fixed_scale():
     # 2. Compute velocity profiles
 
     # Void Velocity Profile without bulk velocity
-    vvp = voids0_.void_velocity_profile(
-        profile_type="fixed_scale", vel_range=[0.8, 1.2]
-    )
+    vvp = voids0_.void_velocity_profile(vel_range=[0.8, 1.2])
 
     # Void Velocity Profile with bulk velocity
-    bulk_vvp = voids0_.void_velocity_profile(
-        profile_type="fixed_scale", vel_range=None
-    )
+    bulk_vvp = voids0_.void_velocity_profile(vel_range=None)
 
-    p_ = vvp.velocity_dispersion(bins=50, range=[0, 100])
-    p_bulk = bulk_vvp.velocity_dispersion(bins=50, range=[0, 100])
+    p_ = vvp.velocity_dispersion(
+        bins=np.linspace(0,100,51)
+        )
+    p_bulk = bulk_vvp.velocity_dispersion(
+        bins=np.linspace(0,100,51)
+        )
     # net mean velocity dispersion
     mean_net = [
         212.59529511,
@@ -723,3 +719,20 @@ def test_velocity_dispersion_fixed_scale():
     np.allclose(p_bulk.disp_x[3:], x1_rest[3:], rtol=0.01)
     np.allclose(p_bulk.disp_y[3:], x2_rest[3:], rtol=0.01)
     np.allclose(p_bulk.disp_z[3:], x3_rest[3:], rtol=0.01)
+
+
+# def test_differential_profile():
+    #sparkling profiles wrong think later
+#     voids = load_from_pickle(filename=PATH)
+#     counts = voids.perform_nn_search(max_rad=100, search_type="fixed_scale")
+#     voids_ = voids.copy(counts_=counts)
+#     vvp = voids_.void_velocity_profile(vel_range=[0.8, 1.2])
+#     out = vvp.differential_profile(bins=np.linspace(0, 3, 31) , rv=True)
+#     import ipdb; ipdb.set_trace()
+#     for i in range(len(out.profile)):
+#         assert np.allclose(
+#             -out.profile[i],
+#             voids.extra_.velocity_profile.velocity_profile[i]
+#             )
+
+#     values = [np.allclose(p1,p2) for p1,p2 in zip(-out.profile, voids.extra_.velocity_profile.velocity_profile)]
