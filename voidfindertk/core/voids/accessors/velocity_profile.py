@@ -89,6 +89,7 @@ def interface(counts, box, range):
 
 @attrs.define
 class VoidVelocityProfile(VelocityProfile):
+    # TODO: Build docstring for this object, also complete jackknife.
     def __repr__(self):
         """
         Return formatted string representation.
