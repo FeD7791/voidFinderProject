@@ -21,8 +21,9 @@ import numpy as np
 
 import pandas as pd
 
-from voidfindertk.io import read_table
-from voidfindertk.utils import counters, format_outputs
+from ..io import read_table
+from ..utils import format_outputs
+from ..core.voids.counters.counters import GrispyBubbleCounter
 
 # =============================================================================
 # FUNCTIONS
@@ -97,7 +98,7 @@ def find_tracers_in_voids(box, centers, radius):
         rho_void : list
             List of rho density values
     """
-    counter = counters.GrispyBubbleCounter(tracers=box, centers=centers)
+    counter = GrispyBubbleCounter(tracers=box, centers=centers)
     counts = counter.get_counts(
         max_rad=radius, min_image_conv=False, radial=False
     )
