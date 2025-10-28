@@ -31,11 +31,10 @@ from .accessors import velocity_profile
 from .accessors import vgcf
 from .accessors import vsf
 from .accessors.cleaner import cleaners
+from .counters import counter_tools, counters
 from ..box import Box
 from ...utils import (
     Bunch,
-    counter_tools,
-    counters,
     format_outputs,
     validators,
 )
@@ -666,7 +665,7 @@ class Voids:
         )
 
     def void_velocity_profile(
-        self, profile_type="fixed_scale", vel_range=[0.8, 1.2]
+        self, vel_range=[0.8, 1.2]
     ):
         """
         Calculate void density profile.
@@ -688,14 +687,13 @@ class Voids:
         """
         if self.counts_ is None:
             raise AttributeError("Set counts property first.")
-
+        
         return velocity_profile.interface(
-            profile_type=profile_type,
-            counts=self.counts_,
-            v_xyz=self.box.v_xyz_,
-            radius=self.extra_.radius,
-            range=vel_range,
+            counts=self.counts_.copy(radius=self.extra_.radius),
+            box=self.box,
+            range=vel_range
         )
+
 
     def perform_nn_search(
         self,
@@ -750,7 +748,7 @@ class Voids:
                 "No search_type available option!, available options are: \
                 scaled_radius, fixed_scale"
             )
-        return counts
+        return _counts_converter(counts=counts)
 
     def to_dict(self):
         """Transform the class Void to a dictionary.
