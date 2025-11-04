@@ -159,71 +159,83 @@ class Voids:
 
     # utilities ===============================================================
 
-    def density_class(
-        self,
-        bins,
-        search_range=[2, 3],
-        density_profile=None,
-        classify_by="tertiles",
-        **kwargs,
-    ):
-        """Perform classification of voids based on differential density \
-        profiles.
+    def environment_classification(self, percentiles):
+        delta = self.extra_.mean_density
+        perc_values = np.percentile(delta, percentiles)
+        percentile_indices = np.digitize(delta, bins=perc_values)
+        values = {
+            f"a{idx}": np.where(percentile_indices == idx)[0]
+            for idx in np.unique(percentile_indices)
+        }
+        values["perc_vals"] = perc_values
+        return format_outputs.Namespace(**values)
 
-        Parametes
-        ---------
-            bins : iterable, int
-                Bins used to calculate the profile
-            range : iterable of lenght 2.
-                radial interval used to calculate the profile.
-            density_profile : object
-                voidfindertk density profile object.
-            classify_by : str ; {"tertiles", "percentile"}
-                Satatistic classification intervals.
-        Returns
-        -------
-            types.SimpleNameSpace:
-                Output of the aforementioned interval with two values:
-                -density_class : types.SimplenameSpace kind of output with the
-                classified values.
-                -density_profile: Density profile object used to make the
-                classification.
-        """
-        classification_kwargs = format_outputs.kwargs_filter(
-            kwargs=kwargs, filter_values=["percentile"]
-        )
-        vdp_kwargs = format_outputs.kwargs_filter(
-            kwargs=kwargs,
-            filter_values=[
-                "profile_type",
-                "max_rad",
-                "min_image_conv",
-                "radial",
-                "nn_search_method",
-            ],
-        )
 
-        if density_profile is None:
-            density_profile = self.void_density_profile(
-                counts=self.counts_, **vdp_kwargs
-            )
+    # def density_class(
+    #     self,
+    #     bins,
+    #     search_range=[2, 3],
+    #     density_profile=None,
+    #     classify_by="tertiles",
+    #     **kwargs,
+    # ):
+    #     """Perform classification of voids based on differential density \
+    #     profiles.
 
-        rs_class = s_r_class.interface(method=classify_by)
-        density_class = rs_class(
-            n_bins=bins,
-            search_range=search_range,
-            density_profile=density_profile,
-            **classification_kwargs,
-        )
+    #     Parametes
+    #     ---------
+    #         bins : iterable, int
+    #             Bins used to calculate the profile
+    #         range : iterable of lenght 2.
+    #             radial interval used to calculate the profile.
+    #         density_profile : object
+    #             voidfindertk density profile object.
+    #         classify_by : str ; {"tertiles", "percentile"}
+    #             Satatistic classification intervals.
+    #     Returns
+    #     -------
+    #         types.SimpleNameSpace:
+    #             Output of the aforementioned interval with two values:
+    #             -density_class : types.SimplenameSpace kind of output with the
+    #             classified values.
+    #             -density_profile: Density profile object used to make the
+    #             classification.
+    #     """
+    #     classification_kwargs = format_outputs.kwargs_filter(
+    #         kwargs=kwargs, filter_values=["percentile"]
+    #     )
+    #     vdp_kwargs = format_outputs.kwargs_filter(
+    #         kwargs=kwargs,
+    #         filter_values=[
+    #             "profile_type",
+    #             "max_rad",
+    #             "min_image_conv",
+    #             "radial",
+    #             "nn_search_method",
+    #         ],
+    #     )
 
-        perc_vals = density_class.perc_vals
-        delattr(density_class, "perc_vals")
+    #     if density_profile is None:
+    #         density_profile = self.void_density_profile(
+    #             counts=self.counts_, **vdp_kwargs
+    #         )
 
-        return format_outputs.Namespace(
-            density_class=density_class,
-            density_profile=density_profile,
-            percentile_values=perc_vals,
-        )
+    #     rs_class = s_r_class.interface(method=classify_by)
+    #     density_class = rs_class(
+    #         n_bins=bins,
+    #         search_range=search_range,
+    #         density_profile=density_profile,
+    #         **classification_kwargs,
+    #     )
+
+    #     perc_vals = density_class.perc_vals
+    #     delattr(density_class, "perc_vals")
+
+    #     return format_outputs.Namespace(
+    #         density_class=density_class,
+    #         density_profile=density_profile,
+    #         percentile_values=perc_vals,
+    #     )
 
     def mean_velocity(self, range=[0, 1]):
         """
@@ -780,7 +792,8 @@ class Voids:
         return cls(**data)
 
 
-    def set_mean_density(self, range, bins, profile_type="scaled_radius"):
+    def set_mean_density(self, void_density_profile,
+            n_examination_bins=10, rv_range=[2,3]):
         """Set mean density between range property for voids.
 
         Parameters
@@ -792,14 +805,22 @@ class Voids:
             void0 : voidfindertk.Void
                 New void with the mean_density appended at extra_ parameter.
         """
-        validators.is_iterable(range)
+
+        validators.is_iterable(rv_range)
         validators.isinstance_of(
             value=self.counts_, obj=counter_tools.CountsWrapper
         )
+        if not isinstance(
+            void_density_profile, density_profile.DensityProfile):
+            raise ValueError(
+                "variable void_density_profile not instance of DensityProfile"
+                )
+        
+        bins = np.linspace(rv_range[0], rv_range[1], n_examination_bins)
 
-        vdp = self.void_density_profile(profile_type=profile_type)
-        out = vdp.diff_profile(bins=bins, range=range)
-        rho = np.array([np.mean(val) for val in out.profile])
+        vdp = void_density_profile
+        out = vdp.integrated(bins=bins, rv=True)
+        rho = np.array([np.mean(val) for val in out.single])
 
         edict = dict(self.extra_.to_dict())
         edict["mean_density"] = rho
