@@ -92,14 +92,13 @@ class CountsWrapper:
             [counts, xyz, dist, index] methods: filter_by_index>"
     
 
-def void_radius_dist(counts):
-    if "radius" not in counts._extra.keys():
-        raise ValueError("Missing radius property in counts")
-    rv_dist = [d/r for d,r in zip(counts.dist, counts.radius)]
+def void_radius_dist(counts, radius):
+
+    rv_dist = [d/r for d,r in zip(counts.dist, radius)]
     return rv_dist
 
 
-def mean_velocity(box, counts, range):
+def mean_velocity(box, counts, range, radius):
     """
     Compute the mean velocity vector of tracers around each void 
     within a specified radial range (in units of the void radius).
@@ -139,12 +138,11 @@ def mean_velocity(box, counts, range):
         If the `'radius'` key is missing from `counts._extra`.
 
     """
-    if "radius" not in counts._extra.keys():
-        raise ValueError("Missing radius property in counts")
     v_xyz = box.v_xyz_
     dist = counts.dist
     index = counts.index
-    radius = counts.radius
+    radius = radius
+
 
     range_ = np.array([[range[0] * rv, range[1] * rv] for rv in radius])
     v_mean = [
@@ -158,7 +156,7 @@ def mean_velocity(box, counts, range):
 
 
 
-def radial_velocity(counts):
+def radial_velocity(counts, velocity):
     """Calculates radial velocity for each void using existing counts
 
     Parameters
@@ -168,15 +166,13 @@ def radial_velocity(counts):
         v_mean : numpy.ndarray, shape=(n_voids,)
 
     """
-    if "velocity" not in counts._extra.keys():
-        raise ValueError("Missing velocity property on counts")
 
     n_voids = len(counts.dist)
 
     rho_vel = []
     for id in np.arange(n_voids):
         xyz = counts.xyz[id] / counts.dist[id][:, None]
-        vel = counts.velocity[id]
+        vel = velocity[id]
         rho_vel.append(np.einsum("ij,ij->i", vel, xyz))
 
     return rho_vel
