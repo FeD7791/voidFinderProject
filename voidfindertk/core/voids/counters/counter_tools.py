@@ -146,7 +146,6 @@ def mean_velocity(box, counts, range):
     index = counts.index
     radius = counts.radius
 
-
     range_ = np.array([[range[0] * rv, range[1] * rv] for rv in radius])
     v_mean = [
         np.mean(
