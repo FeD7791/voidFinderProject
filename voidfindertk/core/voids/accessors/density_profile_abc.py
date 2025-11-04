@@ -55,6 +55,7 @@ class VoidsDensityProfile(ABC):
 
     _rho_mean = attr.field()
     _counts = attr.field()
+    _radius = attr.field()
 
     # Plot accessor
     plot: "density_plot.VoidsDensityProfilePlotter" = attr.field(
