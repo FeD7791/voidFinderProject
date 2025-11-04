@@ -528,8 +528,7 @@ class ZobovVF(FileBasedVoidFinderABC):
         """
         box = _zb_postprocessing.recover_box_from_ascii(
             path_ascii_tracers_file=self._full_run_workdir / _Files.TRACERS_TXT
-        )
-        params["box"] = box if "box" not in params.keys() else params["box"]
+        ) if "box" not in params.keys() else params["box"]
 
         tracers_in_voids, centers, extra = self.build_voids(
             model_find_parameters=dict(params)
