@@ -615,7 +615,7 @@ class Voids:
             raise AttributeError("Set counts property first.")
 
         return vgcf.interface(
-            counts=self.counts_,
+            counts=self.counts_.copy(),
             radius=self.extra_.radius,
             box=self.box,
             profile_type=profile_type,
@@ -635,7 +635,7 @@ class Voids:
         with open(filename, "wb") as f:
             pickle.dump(self, f, **kwargs)
 
-    def void_density_profile(self, profile_type="fixed_scale"):
+    def void_density_profile(self):
         """
         Calculate void density profile.
 
@@ -658,10 +658,10 @@ class Voids:
             raise AttributeError("Set counts property first.")
 
         return density_profile.interface(
-            counts=self.counts_,
+            counts=self.counts_.copy(),
             box=self.box,
             radius=self.extra_.radius,
-            profile_type=profile_type,
+
         )
 
     def void_velocity_profile(
@@ -689,9 +689,10 @@ class Voids:
             raise AttributeError("Set counts property first.")
         
         return velocity_profile.interface(
-            counts=self.counts_.copy(radius=self.extra_.radius),
+            counts=self.counts_.copy(),
             box=self.box,
-            range=vel_range
+            range=vel_range,
+            radius=self.extra_.radius
         )
 
 
