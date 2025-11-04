@@ -197,6 +197,9 @@ def _grispy_bubble_counter(box, centers, max_rad, **grispy_kwargs):
     dist, index = grid.bubble_neighbors(
         centres=centers, distance_upper_bound=max_rad, sorted=True
     )
+    # We will patch the index values since some have np.int64 and others
+    # np.int32
+    index = [np.asarray(a, dtype=np.int32) for a in index]
 
     return dist, index
 
