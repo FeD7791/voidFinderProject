@@ -17,22 +17,75 @@
 # IMPORTS
 # =============================================================================
 
-import itertools
 
 import attrs
+
+from numba import njit
 
 import numpy as np
 
 
-from . import void_stacking
 from ..counters import counter_tools
 from .velocity_profile_abc import VelocityProfile
-from ....utils import format_outputs, statistics, validators
+from ....utils import format_outputs, validators
 
 
 # =============================================================================
 # FUNCTIONS
 # =============================================================================
+
+def interface(counts, box, range, radius):
+    """
+    Create velocity profile instances.
+
+    Creates the appropriate VelocityProfile implementation based on the
+    specified profile type and calculates mean velocities for normalization.
+
+    Parameters
+    ----------
+    counts : object
+        Counts object containing distance and index information for tracers.
+    box : voidfindertk.box.Box
+        Box object with the tracer properties.
+    range : list or tuple, optional
+        Radial range [min, max] for mean velocity calculation. If None,
+        zero mean velocity is assumed.
+
+
+    Returns
+    -------
+    VelocityProfile
+        Concrete VoidVelocityProfile instance.
+
+    """
+    # In this section the bulk velocity of the void is calculated and stored
+    # in v_mean. For no Bulk v_mean is an array of zeros.
+    if range is None:
+        v_mean = np.zeros(len(radius))
+    else:
+        validators.is_iterable(obj=range, length=2)
+        v_mean = counter_tools.mean_velocity(
+            box=box, counts=counts, range=range, radius=radius
+        )
+    # Append to counts the velocity of each particle within the void.
+    velocity=compute_velocity(
+        v_xyz=box.v_xyz_, counts_index=counts.index, v_mean=v_mean
+        )
+
+    # Append to counts the distances of tracers from the void centers,
+    # normalized to void radius as rv_dist.
+    # Also append the radial velocity projection of the tracers within voids
+    # as rho_vel
+    counts_ = counts.copy(
+        rv_dist=counter_tools.void_radius_dist(counts=counts_, radius=radius),
+        rho_vel=counter_tools.radial_velocity(counts=counts_, velocity=velocity),
+        velocity=velocity,
+        deep=True,
+    )
+
+    return VoidVelocityProfile(
+        counts=counts_
+    )
 
 
 def interface(counts, box, range):
@@ -61,6 +114,7 @@ def interface(counts, box, range):
     """
     # In this section the bulk velocity of the void is calculated and stored
     # in v_mean. For no Bulk v_mean is an array of zeros.
+
     if range is None:
         v_mean = np.zeros(len(counts.radius))
     else:
@@ -68,14 +122,18 @@ def interface(counts, box, range):
         v_mean = counter_tools.mean_velocity(
             box=box, counts=counts, range=range
         )
+
     # Append to counts the velocity of each particle within the void.
     counts_ = counts.copy(
-        velocity=[box.v_xyz_[id] - v_ for id, v_ in zip(counts.index, v_mean)]
+        velocity=compute_velocity(
+        v_xyz=box.v_xyz_, counts_index=counts.index, v_mean=v_mean
+        )
     )
     # Append to counts the distances of tracers from the void centers,
     # normalized to void radius as rv_dist.
     # Also append the radial velocity projection of the tracers within voids
     # as rho_vel
+
     counts_ = counts_.copy(
         rv_dist=counter_tools.void_radius_dist(counts=counts_),
         rho_vel=counter_tools.radial_velocity(counts=counts_),
@@ -180,6 +238,14 @@ class VoidVelocityProfile(VelocityProfile):
 # =============================================================================
 # UTILS
 # =============================================================================
+
+@njit
+def compute_velocity(v_xyz, counts_index, v_mean):
+    result = []
+    for i, idx in enumerate(counts_index):
+        diff = v_xyz[idx] - v_mean[i]
+        result.append(diff)
+    return result
 
 
 def _velocity_profile(dist, rho_vel, bins):
