@@ -293,15 +293,16 @@ class PeeblesHauserFixedScale(ClassicPeebles):
         integration_value, s_mids, integration_error = _xi_s_multipoles(
             xi=out.xi, s_bin=out.s_bins, mu_bin=out.mu_bins, n=n, dim=1
         )
-        cov = self._cov(
-            n=n,
-            s_bins=s_bins,
-            mu_bins=mu_bins,
-            n_batches=n_batches,
-            s_range=s_range,
-        )
+        # cov = self._cov(
+        #     n=n,
+        #     s_bins=s_bins,
+        #     mu_bins=mu_bins,
+        #     n_batches=n_batches,
+        #     s_range=s_range,
+        # )
         return format_outputs.Namespace(
-            s=s_mids, xi_s=integration_value, cov=cov
+            s=s_mids, xi_s=integration_value,
+            # cov=cov
         )
 
 
