@@ -125,8 +125,6 @@ class VelocityProfile(ABC):
     """
 
     _counts = attrs.field()
-    _radius = attrs.field()
-    _v_mean = attrs.field()
 
     @property
     def counts(self):
@@ -145,40 +143,6 @@ class VelocityProfile(ABC):
         """
         return self._counts
 
-    @property
-    def radius(self):
-        """
-        Radial distance values for profile calculation.
-
-        Returns
-        -------
-        array-like
-            Radial distances from void centers in appropriate units
-            (Mpc/h for FixedScale, R_v for ScaledRadius).
-
-        Examples
-        --------
-        >>> profile.radius
-        array([0.1, 0.2, 0.3, ..., 4.8, 4.9, 5.0])
-        """
-        return self._radius
-
-    @property
-    def v_mean(self):
-        """
-        Mean velocity values in radial bins.
-
-        Returns
-        -------
-        array-like
-            Mean radial velocity in each bin, typically in km/s.
-
-        Examples
-        --------
-        >>> profile.v_mean
-        array([-125.3, -118.7, -95.4, ..., 45.2, 52.8, 61.3])
-        """
-        return self._v_mean
 
     # Plot accessor
     plot: "velocity_plot.VelocityProfilePlotter" = attrs.field(
@@ -210,35 +174,6 @@ class VelocityProfile(ABC):
         The differential profile represents the local velocity field
         around voids and is essential for understanding the immediate
         dynamical environment.
-
-        Raises
-        ------
-        NotImplementedError
-            This is an abstract method and must be implemented by subclasses.
-        """
-        pass
-
-    @abstractmethod
-    def cummulative_profile(self):
-        """
-        Calculate cumulative velocity profile.
-
-        This method should compute the integrated velocity profile,
-        providing information about the overall velocity field within
-        a given radius.
-
-        Returns
-        -------
-        object
-            A data object containing at least:
-            - radius: array of radial values
-            - profile: array of cumulative velocity values
-            - Additional implementation-specific attributes
-
-        Notes
-        -----
-        Cumulative profiles are useful for understanding the total
-        velocity effect within different radial scales.
 
         Raises
         ------
