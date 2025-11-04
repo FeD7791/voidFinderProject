@@ -60,6 +60,7 @@ def interface(counts, box, radius):
     return DensityProfile(
         counts=counts_,
         rho_mean=box.rho_med_,
+        radius=radius
     )
 
 @attr.define(repr=False)
@@ -89,21 +90,31 @@ class DensityProfile(density_profile_abc.VoidsDensityProfile):
 
         if rv:
             dist = self._counts.rv_dist
+
+
         else:
             dist = self._counts.dist
+
 
         n_tracers_matrix = []
         for d_ in dist:
             n_tracers, bins_ = np.histogram(d_, bins=bins)
             n_tracers_matrix.append(n_tracers)
 
+        if rv:
+            volumes = np.array([_volume_1d(bins=bins_*r) for r in self._radius])
+            volumes = np.cumsum(volumes, axis=1)
+        else:
+            volumes = _volume_1d(bins=bins_)
+            volumes = np.cumsum(volumes)
+
         n_tracers_matrix = np.array(n_tracers_matrix)
-        volumes = _volume_1d(bins=bins_)
+
 
         # VERIFIED OK
         single_profiles = np.cumsum(
             n_tracers_matrix, axis=1
-            ) / np.cumsum(volumes)
+            ) / volumes
         stacked_profile = np.mean(single_profiles , axis=0)
 
         return format_outputs.Namespace(
@@ -132,8 +143,12 @@ class DensityProfile(density_profile_abc.VoidsDensityProfile):
         """
         if rv:
             dist = self._counts.rv_dist
+
+
+
         else:
             dist = self._counts.dist
+
 
 
         n_tracers_matrix = []
@@ -141,7 +156,13 @@ class DensityProfile(density_profile_abc.VoidsDensityProfile):
             n_tracers, bins_ = np.histogram(d_, bins=bins)
             n_tracers_matrix.append(n_tracers)
 
-        single_profiles = np.array(n_tracers_matrix) / _volume_1d(bins=bins_)
+        if rv:
+            volumes = np.array([_volume_1d(bins=bins_*r) for r in self._radius])
+        else:
+            volumes = _volume_1d(bins=bins_)
+
+
+        single_profiles = np.array(n_tracers_matrix) / volumes
         stacked_profile = np.mean(single_profiles, axis=0)
 
         return format_outputs.Namespace(
