@@ -54,8 +54,7 @@ class VoidsDensityProfile(ABC):
     """
 
     _rho_mean = attr.field()
-    _dist = attr.field()
-    _radius = attr.field()
+    _counts = attr.field()
 
     # Plot accessor
     plot: "density_plot.VoidsDensityProfilePlotter" = attr.field(
@@ -72,9 +71,9 @@ class VoidsDensityProfile(ABC):
         return self._rho_mean
 
     @property
-    def dist(self):
+    def counts(self):
         """Array of distances from void centers (bin midpoints)."""
-        return self._dist
+        return self._counts
 
     @property
     def radius(self):
@@ -82,7 +81,7 @@ class VoidsDensityProfile(ABC):
         return self._radius
 
     @abstractmethod
-    def diff_profile(self):
+    def differential(self):
         """
         Differential density profile.
 
@@ -94,9 +93,9 @@ class VoidsDensityProfile(ABC):
         pass
 
     @abstractmethod
-    def cum_profile(self):
+    def integrated(self):
         """
-        Cumulative density profile.
+        Cumulative (integrated) density profile.
 
         Returns
         -------
@@ -105,17 +104,6 @@ class VoidsDensityProfile(ABC):
         """
         pass
 
-    @abstractmethod
-    def stacked_profile(self):
-        """
-        Stacked density profile across multiple voids.
-
-        Returns
-        -------
-        numpy.ndarray
-            Averaged profile across a sample of voids.
-        """
-        pass
 
     def __repr__(self):
         """
