@@ -254,12 +254,14 @@ class PopCorn(SVFPopCorn):  # TODO : Change names
         if "box" in params.keys():
             box = params['box']
         else:
+            # TODO BUGGY , Test
             _, _, _, box = super()._recover_files()
 
         # Get popvoids
         voids, spheres = _pc_postprocessing.get_properties(
             filename=self._full_run_workdir / FileNames.POPFILE
         )
+
         # Sort voids and spheres ascending in index
         voids.sort_values(by=["id"], inplace=True)
         spheres.sort_values(by=["id"], inplace=True)
