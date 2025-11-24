@@ -104,6 +104,26 @@ class VoidVelocityProfile(VelocityProfile):
         return super().__repr__()
 
     def differential_profile(self, bins, rv):
+        """Differential profiles for void velocities.
+
+        Paramters
+        ---------
+        bins : np.ndarray
+            Bins to compute the profile.
+        rv : bool
+            If True, use radial distances.
+
+        Returns
+        -------
+        format_outputs.Namespace
+            Namespace containing:
+            - radius : np.ndarray, shape=(n_bins,)
+                Midpoints of the bins.
+            - profile : np.ndarray, shape=(n_voids, n_bins)
+                Differential velocity profile.
+            - std : np.ndarray, shape=(n_voids, n_bins)
+                Standard deviation of the profile.
+        """
 
         profile_, n_tracers_, std_ = _compute_profiles(
             bins=bins, counts=self._counts, rv=rv
@@ -193,6 +213,38 @@ def compute_velocity(v_xyz, counts_index, v_mean):
 
 
 def _velocity_profile(dist, rho_vel, bins):
+    """Calculates the velocity profile for a void catalog.
+
+    Parameters
+    ----------
+        dist : list of np.ndarray
+            List containing the distances of tracers from void centers.
+        velocity : list of np.ndarray
+            List containting the velocities of tracers within voids.
+        bins : np.ndarray
+            Bins to compute the profile.
+    
+    Returns
+    -------
+        profile_sum : np.ndarray , shape (n_voids, n_bins)
+            Sum of velocities in each bin for each void.
+        n_tracers : np.ndarray , shape (n_voids, n_bins)
+            Number of tracers in each bin for each void.
+        std : np.ndarray , shape (n_voids, n_bins)
+            Standard deviation of velocities in each bin for each void.
+
+    Notes
+    -----
+        Profiles are computed as follows:
+        1. Tracers within each void are binned according to their distance from
+        the void center. We use an index to characterize the tracers belonging
+        to different bins.
+        2. For each void, we compute the sum of velocities and the number of
+        tracers in each bin using the indexes obtained in step 1.
+        3. Compute the standard deviation of velocities in each bin for each
+        void.
+
+    """
 
     bins_ = len(bins)
     # Get indexes of tracers per void, for different bins.
