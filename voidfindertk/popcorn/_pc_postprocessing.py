@@ -26,10 +26,6 @@ import pandas as pd
 # =============================================================================
 
 
-def _to_float(line):
-    line = line.strip().split()
-    return list(map(np.float32, line))
-
 
 def get_properties(filename):
     """Parse the output file from the PopCorn Void Finder and extract \
@@ -67,78 +63,138 @@ def get_properties(filename):
         - 'level': The level of the sphere (int).
         - 'id': The identifier of the void to which the sphere belongs (int).
 
-    Example
-    -------
-    voids, sphere = get_properties('popcorn_output.txt')
+    Notes
+    -----
+    File format is the following:
+
+    1. First integer value is the number of voids
+    2. Lines of 5 elements are: "id", "n_mem", "volume", "n_part", "flag"
+    3. Lines of 6 elements are: "x", "y", "z", "radius", "fracvol", "level"
+    4. Remaining lines are integers, where "n_part" of them are whithin each
+    void.
     """
-    with open(filename, "r") as f:
-        data = f.readlines()  # Get all the lines in file
+    # Read the file, all lines of the file are in lines variable
+    with open(filename, 'r') as file:
+        lines = file.readlines()
 
-    # map each string in line to a list of spaced separeted values
-    data_outputs = list(map(_to_float, data[1:]))
+    # We will look for lines with specific lenght and retrieve their values
+    # See Notes. Here out_i refers to all the values of lines with i elements.
+    out_5 = _splitline(lines, 5)
+    out_6 = _splitline(lines, 6)
+    out_1 = _splitline(lines, 1)
 
-    voids = []
-    spheres = []
-    tracers = []
-    idx_spheres = []
+    # I will cast the values of the void tracers index to int
+    out_1_ = list(map(int, np.concatenate(out_1)))
 
-    # for idx, out in enumerate(data_outputs):
-    #     if len(out) == 5:
-    #         voids.append(out)
-    #         spheres.append(data_outputs[idx + 1 : idx + 1 + int(out[1])])
-    #         tracers.append(
-    #             np.ravel(
-    #                 np.array(
-    #                     data_outputs[
-    #                         idx
-    #                         + 1
-    #                         + int(out[1]) : idx
-    #                         + 1
-    #                         + int(out[1])
-    #                         + int(out[3])
-    #                     ],
-    #                     dtype=int,
-    #                 )
-    #             )
-    #         )
-    #         idx_spheres += [int(out[0])] * int(out[1])
-    for idx, out in enumerate(data_outputs):
-        if len(out) == 5:  # void header
-            voids.append(out)
+    out1,out2,out3,out4 = _recover_popcorn_parameters(out_5, out_6, out_1_)
 
-            # member spheres
-            n_mem = int(out[1])
-            sphere_lines = data_outputs[idx + 1 : idx + 1 + n_mem]
-            for sl in sphere_lines:
-                if len(sl) == 6:
-                    spheres.append(sl)
-                    idx_spheres.append(int(out[0]))
-                else:
-                    print(f"Skipping malformed sphere: {sl}")
+    # For manipulation purposes i will cast outs to numpy arrays
+    out2 = np.array(out2)
+    out3 = np.array(out3)
 
-            # tracers
-            n_part = int(out[3])
-            start = idx + 1 + n_mem
-            end = start + n_part
-            tracer_block = data_outputs[start:end]
-            flat_tracers = [
-                int(item) for sublist in tracer_block for item in sublist
-            ]
-            tracers.append(np.array(flat_tracers, dtype=int))
+    # Now it is time to build the dataframes for the void catalog and the
+    # spheres catalog
+    void_properties_names = ["id", "n_mem", "volume", "n_part", "flag", "tracers"]
+    sphere_properties_names = ["x", "y", "z", "radius", "fracvol", "level", "id"]
 
-    void_properties_names = ["id", "n_mem", "volume", "n_part", "flag"]
-    sphere_properties_names = ["x", "y", "z", "radius", "fracvol", "level"]
+    # Build a DataFrame for the void catalog
+    popcorn_voids = pd.DataFrame(dict(zip(void_properties_names, [
+    list(map(int, out2.T[0])),
+    list(map(int,out2.T[1])),
+    out2.T[2],
+    list(map(int, out2.T[3])),
+    out2.T[4],
+    out4
+    ])))
 
-    voids = pd.DataFrame(voids, columns=void_properties_names)
-    voids = voids.astype({"id": "int", "n_mem": "int", "n_part": "int"})
-    voids["tracers"] = tracers
+    # Build a DataFrame for the spheres catalog
+    spheres = pd.DataFrame(dict(zip(sphere_properties_names, [
+    out3.T[0],
+    out3.T[1],
+    out3.T[2],
+    out3.T[3],
+    out3.T[4],
+    out3.T[5],
+    list(map(int, out3.T[6]))
+    ])))
 
-    sphere = pd.DataFrame(np.vstack(spheres), columns=sphere_properties_names)
-    sphere["id"] = idx_spheres
+    # A small sanity check
+    if not popcorn_voids.shape[0]==out1:
+        raise IndexError(
+            "Different number of voids and properties found when retrieving \
+                popcorn data")
 
-    return voids, sphere
+    return popcorn_voids, spheres
 
 
 # =============================================================================
-# SHOT NOISE THRESHOLD
+# UTILS
 # =============================================================================
+
+def _splitline(lines, n_values):
+    """For a list of lines split them by space and return the values of the
+    lines that have n_values items.
+    """
+    out_values = []
+    for line in lines:
+        values = line.split()
+        if len(values) == n_values:
+            out_values.append(values)
+        else:
+            pass
+    return out_values
+
+def _recover_popcorn_parameters(out_5_, out_6_, out_1_):
+    """This function recovers the line parameters of the popcorn output based
+    on the output lenght values of the lines.
+    """
+
+    # First line is always the number of pop voids
+    n_pop = out_1_[0]
+
+    # Here we will save the tracers index
+    tracers_index = []
+
+    # Here we will append the values asociated to all lines of lenght 5 i.e:
+    # "id", "n_mem", "volume", "n_part", "flag"
+    # Each void has asociated one line of this kind because it refers to
+    # global properties of a void
+    line_5 = []
+
+    # Here we will append the values of lines with lenght 6 , with values:
+    # "x", "y", "z", "radius", "fracvol", "level"
+    # For a single void there could be "n_part" lines of this kind, since it
+    # refers to the member spheres of a void.
+    line_6 = []
+
+
+    # idx_ value is used for appendig the tracers within a void
+    idx_ = 1
+
+    # We will iterate over the lines of 5 elements.
+    for idx, element in enumerate(out_5_):
+
+        # And append their values to list line_5.
+        line_5.append(element)
+
+        # Now we have 2 for loops:
+
+        # 1) This for loop will append lines of lenght 6, and will change each
+        # element in the line appending the "id" value of the void, so each
+        # line has now a reference of which void belongs to.
+        for i in np.arange(idx + 1 , idx + 1 + int(element[1]), 1, dtype=int):
+            line_6.append(out_6_[i]+ [int(element[0])])
+
+
+        tracers_ = []
+        # 2) This for loop is for appending th e tracers that belong to each
+        # void.
+        for j in np.arange(idx_ , idx_ + int(element[3]), 1, dtype=int):
+
+            tracers_.append(out_1_[j])
+
+
+            idx_ = j + 1
+
+        tracers_index.append(tracers_)
+    return n_pop, line_5, line_6, tracers_index
