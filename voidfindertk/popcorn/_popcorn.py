@@ -151,9 +151,26 @@ class PopCorn(SVFPopCorn):  # TODO : Change names
                 )
         # Run with mpi
         else:
+            # Remove compute_intersects and clean_duplicates.
+            processes.pop()
+            processes.pop()
             for proc in processes:
                 self._env.mpirun(
                     proc,
+                    args=popcorn_params,
+                    num_procs=self._num_procs,
+                    num_cores=self._omp_threads,
+                    working_dir=self._full_run_workdir,
+                )
+            # Must be run without MPI
+            self._env.run(
+                    "compute_intersecs",
+                    args=popcorn_params,
+                    working_dir=self._full_run_workdir,
+                )
+            # Can be run with MPI
+            self._env.mpirun(
+                    "clean_duplicates",
                     args=popcorn_params,
                     num_procs=self._num_procs,
                     num_cores=self._omp_threads,
@@ -225,6 +242,9 @@ class PopCorn(SVFPopCorn):  # TODO : Change names
                 )
         # Run with mpi
         else:
+            # Remove compute_intersects and clean_duplicates.
+            processes.pop()
+            processes.pop()
             for proc in processes:
                 self._env.mpirun(
                     proc,
@@ -233,6 +253,22 @@ class PopCorn(SVFPopCorn):  # TODO : Change names
                     num_cores=self._omp_threads,
                     working_dir=self._full_run_workdir,
                 )
+            # Must be run without MPI
+            self._env.run(
+                    "compute_intersecs",
+                    args=popcorn_params,
+                    working_dir=self._full_run_workdir,
+                )
+            # Can be run with MPI
+            self._env.mpirun(
+                    "clean_duplicates",
+                    args=popcorn_params,
+                    num_procs=self._num_procs,
+                    num_cores=self._omp_threads,
+                    working_dir=self._full_run_workdir,
+                )
+
+
         tracers, popcorn_centers, extra, box = self._recover_files(box=box)
 
         voids = Voids(
