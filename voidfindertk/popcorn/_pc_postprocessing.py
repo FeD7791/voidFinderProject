@@ -99,10 +99,10 @@ def get_properties(filename):
 
     # Build a DataFrame for the void catalog
     popcorn_voids = pd.DataFrame(dict(zip(void_properties_names, [
-    list(map(int, out2.T[0])),
-    list(map(int,out2.T[1])),
+    out2.T[0],
+    out2.T[1],
     out2.T[2],
-    list(map(int, out2.T[3])),
+    out2.T[3],
     out2.T[4],
     out4
     ])))
@@ -115,8 +115,31 @@ def get_properties(filename):
     out3.T[3],
     out3.T[4],
     out3.T[5],
-    list(map(int, out3.T[6]))
+    out3.T[6]
     ])))
+
+    # Type Transformation
+    spheres = spheres.astype(
+        {
+            "x": float,
+            "y": float,
+            "z": float,
+            "radius": float,
+            "fracvol": float,
+            "level": int,
+            "id":int
+            })
+    
+    popcorn_voids = popcorn_voids.astype(
+        {
+            "id":int,
+            "n_mem":int,
+            "volume":float,
+            "n_part":int,
+            "flag":int,
+        }
+    )
+    
 
     # A small sanity check
     if not popcorn_voids.shape[0]==out1:
