@@ -84,13 +84,13 @@ def get_properties(filename):
     out_1 = _splitline(lines, 1)
 
     # I will cast the values of the void tracers index to int
-    out_1_ = list(map(int, np.concatenate(out_1)))
+    # out_1_ = list(map(int, np.concatenate(out_1)))
 
-    out1,out2,out3,out4 = _recover_popcorn_parameters(out_5, out_6, out_1_)
+    out1,out2,out3,out4 = _recover_popcorn_parameters(out_5, out_6, out_1)
 
     # For manipulation purposes i will cast outs to numpy arrays
-    out2 = np.array(out2)
-    out3 = np.array(out3)
+    out2 = np.array(out2)[:,:-1] # Removing last column indexing
+    out3 = np.concatenate(out3)
 
     # Now it is time to build the dataframes for the void catalog and the
     # spheres catalog
@@ -142,7 +142,7 @@ def get_properties(filename):
     
 
     # A small sanity check
-    if not popcorn_voids.shape[0]==out1:
+    if not popcorn_voids.shape[0]==int(out1[0]):
         raise IndexError(
             "Different number of voids and properties found when retrieving \
                 popcorn data")
@@ -159,10 +159,11 @@ def _splitline(lines, n_values):
     lines that have n_values items.
     """
     out_values = []
-    for line in lines:
+    for i, line in enumerate(lines):
         values = line.split()
         if len(values) == n_values:
-            out_values.append(values)
+            # We are adding line number as last item.
+            out_values.append(values+[i])
         else:
             pass
     return out_values
@@ -171,6 +172,7 @@ def _recover_popcorn_parameters(out_5_, out_6_, out_1_):
     """This function recovers the line parameters of the popcorn output based
     on the output lenght values of the lines.
     """
+
 
     # First line is always the number of pop voids
     n_pop = out_1_[0]
@@ -190,34 +192,59 @@ def _recover_popcorn_parameters(out_5_, out_6_, out_1_):
     # refers to the member spheres of a void.
     line_6 = []
 
+    # This are indexes of lines for:
 
-    # idx_ value is used for appendig the tracers within a void
-    idx_ = 1
+    # Lines with originally 6 elements
+    out_6_idx = np.array(out_6_)[:,-1].astype(int)
 
-    # We will iterate over the lines of 5 elements.
-    for idx, element in enumerate(out_5_):
+    # Lines with originally 1 element
+    out_1_idx = np.array(out_1_)[:,-1].astype(int)
 
-        # And append their values to list line_5.
-        line_5.append(element)
-
-        # Now we have 2 for loops:
-
-        # 1) This for loop will append lines of lenght 6, and will change each
-        # element in the line appending the "id" value of the void, so each
-        # line has now a reference of which void belongs to.
-        for i in np.arange(idx + 1 , idx + 1 + int(element[1]), 1, dtype=int):
-            line_6.append(out_6_[i]+ [int(element[0])])
+    # We cast to numpy array for filtering purposes
+    out_6_ = np.array(out_6_)
+    out_1_ = np.array(out_1_, dtype=int)
 
 
-        tracers_ = []
-        # 2) This for loop is for appending th e tracers that belong to each
-        # void.
-        for j in np.arange(idx_ , idx_ + int(element[3]), 1, dtype=int):
+    for element in out_5_:
+        # We perform a for cycle for each line of 5 elements
+        n_mem = int(element[1]) # Number of members
+        n_part = int(element[3]) # Number of tracers
+        idx_5 = element[-1] # line number of this line in file
 
-            tracers_.append(out_1_[j])
+        _out_6 = out_6_[
+            # Get all the lines with 6 elements based on index of lines with
+            # 5 elements:
+            np.isin(
+                # From all the line indexes in lines of 6 elements
+                out_6_idx,
+                # Filter the ones that are between idx_5 plus the number of
+                # members
+                np.arange(idx_5,idx_5+n_mem+1,1)
+                )
+            ][:,:-1] # Remove last column of line indexes when done.
+
+        # _out_6 will have al the lines with 6 elements that are part of a
+        # single void.
+        line_6.append(
+            # Stack all this lines to append to them their void index.
+            np.column_stack((
+                _out_6, np.full(_out_6.shape[0], int(element[0]))
+                )))
 
 
-            idx_ = j + 1
+        tracers_index.append(
+            # In the same fashion we did the indexing with lines of 6 elements
+            out_1_[
+                np.isin(
+                    out_1_idx,
+        # idx_5+n_mem+1 : is the number of line after line of 5 elements
+        # index and after the n_members that come after of it
+                    np.arange(idx_5+n_mem+1,idx_5+n_mem+1+n_part+1,1)
+                    )][:,0]
+                             )
 
-        tracers_index.append(tracers_)
+        line_5.append(np.array(element))
+
     return n_pop, line_5, line_6, tracers_index
+
+
