@@ -15,16 +15,247 @@ import pathlib
 import tempfile
 
 import numpy as np
+import pandas as pd
 
 from voidfindertk.popcorn import _pc_postprocessing
+
+# =============================================================================
+# UTILS
+# =============================================================================
+
+# popfile
+
+POPFILE = pathlib.Path(
+    os.path.abspath(__file__)
+    ).parent.parent / "mock_data" / "popcorn" / "popfile.dat"
+
+
+# Alvaro POPCORN Reader
+
+NAN = float("nan")
+
+###############################################################################
+# READ HEADER
+###############################################################################
+
+
+class Header:
+    def __init__(self, *, root_id, vol, dens, nmem, ntrs):
+        self.root_id = root_id
+        self.vol = vol
+        self.dens = dens
+        self.nmem = nmem
+        self.ntrs = ntrs
+
+
+def _read_header_legacy(line):
+    toks = line.split()
+
+    id = int(toks[0])
+    nmem = int(toks[1])
+    ntrs = int(toks[3])
+    vol = float(toks[2])
+
+    return Header(root_id=id, nmem=nmem, ntrs=ntrs, vol=vol, dens=NAN)
+
+
+def _read_header_std(line):
+    toks = line.split()
+
+    id = int(toks[0])
+    nmem = int(toks[1])
+    ntrs = int(toks[2])
+    vol = float(toks[3])
+    dens = float(toks[4])
+
+    return Header(root_id=id, nmem=nmem, ntrs=ntrs, vol=vol, dens=dens)
+
+
+###############################################################################
+# READ MEMBER
+###############################################################################
+
+
+class Member:
+    def __init__(self, *, x, y, z, r, acc_vol, acc_dens):
+        self.x = x
+        self.y = y
+        self.z = z
+        self.r = r
+        self.acc_vol = acc_vol
+        self.acc_dens = acc_dens
+
+    def as_tuple(self):
+        return self.x, self.y, self.z, self.r, self.acc_vol, self.acc_dens
+
+
+def _read_mem_legacy(line):
+    toks = line.split()
+
+    x = float(toks[0])
+    y = float(toks[1])
+    z = float(toks[2])
+    r = float(toks[3])
+    acc_vol = float(toks[4])
+
+    return Member(x=x, y=y, z=z, r=r, acc_vol=acc_vol, acc_dens=NAN)
+
+
+def _read_mem_std(line):
+    toks = line.split()
+
+    x = float(toks[0])
+    y = float(toks[1])
+    z = float(toks[2])
+    r = float(toks[3])
+    acc_vol = float(toks[4])
+    acc_dens = float(toks[5])
+
+    return Member(x=x, y=y, z=z, r=r, acc_vol=acc_vol, acc_dens=acc_dens)
+
+
+###############################################################################
+# READ POPCORN
+###############################################################################
+
+
+def _read_pop(file, read_header, read_mem):
+    line = file.readline()
+
+    if not line:
+        return None
+
+    header = read_header(line)
+
+    spheres = []
+    for _ in range(header.nmem):
+        sph_line = file.readline()
+        sph = read_mem(sph_line)
+        spheres.append(sph.as_tuple())
+
+    tracers = []
+    for _ in range(header.ntrs):
+        t_line = file.readline()
+        tracer = int(t_line)
+        tracers.append(tracer)
+
+    return (header, spheres, tracers)
+
+
+###############################################################################
+# POPCORN FORMAT
+###############################################################################
+
+
+def _get_format(path):
+    with open(path) as f:
+        line = f.readline()
+
+    toks = line.split()
+
+    match len(toks):
+        case 1:
+            fmt = "legacy"
+            read_header = _read_header_legacy
+            read_mem = _read_mem_legacy
+        case 5:
+            fmt = "std"
+            read_header = _read_header_std
+            read_mem = _read_mem_std
+        case _:
+            raise Exception(
+                f"Invalid popcorn format with {toks} toks. in first line")
+
+    return fmt, read_header, read_mem
+
+
+###############################################################################
+# PUBLIC INTERFACE
+###############################################################################
+
+
+def read_popcorns(path):
+    popcorns = []
+    spheres = []
+    tracers = []
+
+    fstsphere = 0
+    fsttracer = 0
+
+    fmt, read_header, read_mem = _get_format(path)
+
+    with open(path) as f:
+        if fmt == "legacy":
+            f.readline()
+
+        while True:
+            res = _read_pop(f, read_header, read_mem)
+
+            if not res:
+                break
+
+            pheader, psphs, pts = res
+
+            root_id = pheader.root_id
+            vol = pheader.vol
+            dens = pheader.dens
+
+            ns = len(psphs)
+            nt = len(pts)
+
+            pop = (root_id, vol, dens, ns, fstsphere, nt, fsttracer)
+
+            fstsphere += ns
+            fsttracer += nt
+
+            popcorns.append(pop)
+            spheres.extend(psphs)
+            tracers.extend(pts)
+
+    return popcorns, spheres, tracers
+
+# Interface
+
+def alvaro_popreader_to_dataframe(filename):
+    popcorns, spheres, tracers = read_popcorns(path=filename)
+    popcorn_labels = [
+        "root_id", "vol", "dens", "nspheres", "sphere0", "ntracers", "tracer0"]
+    spheres_labels = ["x", "y", "z", "r", "acc_vol", "acc_dens"]
+
+    spheres_df = pd.DataFrame(dict(zip(spheres_labels, np.array(spheres).T)))
+    popcorns_dataframe = pd.DataFrame(dict(zip(popcorn_labels,np.array(popcorns).T)))
+    return spheres_df, popcorns_dataframe, tracers
+
+
 
 # =============================================================================
 # TESTS
 # =============================================================================
 
+def test_get_properties_alvaro_comparison():
+
+    spheres, voids, tracers = alvaro_popreader_to_dataframe(filename=POPFILE)
+    vds, sph = _pc_postprocessing.get_properties(filename=POPFILE)
+
+    assert np.allclose(vds.volume.to_numpy(dtype=float), voids.vol.to_numpy(dtype=float))
+    assert np.allclose(vds.n_part.to_numpy(dtype=int), voids.ntracers.to_numpy(dtype=int))
+    assert np.allclose(sph[['x','y','z','radius']].to_numpy(dtype=float), spheres[['x','y','z','r']].to_numpy(dtype=float))
+    assert np.allclose(sph.fracvol.to_numpy(dtype=float), spheres.acc_vol.to_numpy(dtype=float))
+    assert np.allclose(vds.n_mem.to_numpy(dtype=int), voids.nspheres.to_numpy(dtype=int))
+
+    # Test centers range
+    centers = sph[['x','y','z']].to_numpy(dtype=float)
+    assert np.floor(centers[:,0].min())==0
+    assert np.floor(centers[:,1].min())==0
+    assert np.floor(centers[:,2].min())==0
+
+    assert np.ceil(centers[:,0].max())==1500
+    assert np.ceil(centers[:,1].max())==1500
+    assert np.ceil(centers[:,2].max())==1500
+
 
 def test_get_properties():
-    data = """40210
+    data = """6
     108 1 1.987356e+03 1 -1
     3.446931e+02 4.357584e+02 1.575218e-01 7.799421e+00 1.987356e+03 0
     23378
