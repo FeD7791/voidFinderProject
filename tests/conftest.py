@@ -541,16 +541,9 @@ def generic_void_builder(build_box_with_eq_voids, find_bubble_neighbors):
 def load_mock_voids_for_statistics():
 
     path = MOCK_DATA / "voids_for_statistics" / "BoxSparkling.pkl"
+    load_from_pickle(filename=path)
 
-    voids = load_from_pickle(filename=path)
-
-    rad = [10**1.45, 10**1.7]
-
-    idx = voids.filter_by(parameter="radius", min_=rad[0], max_=rad[1])
-    voids0 = voids.filter_by_index(index=idx)
-    counts = voids0.perform_nn_search(max_rad=100, search_type="fixed_scale")
-    voids0_ = voids0.copy(counts_=counts)
-    return voids0_
+    return load_from_pickle(filename=path)
 
 
 @pytest.fixture(scope="session")
