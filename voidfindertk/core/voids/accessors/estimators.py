@@ -77,6 +77,7 @@ class ClassicPeebles(Estimator):
         array-like
             Correlation function in (mu, s) bins.
         """
+
         # For DD perform histogram
         dd, mubin, sbin = _perform_histogram2d(
             alpha=self._dd_mu_s.mu,
@@ -174,11 +175,12 @@ class PeeblesHauserFixedScale(ClassicPeebles):
         array-like
             Correlation function in (mu, s) bins.
         """
+
         mu = np.concatenate(self._dd_mu_s.mu)
         s = np.concatenate(self._dd_mu_s.s)
 
         dd, mu_bins_, s_bins_ = np.histogram2d(
-            x=mu, y=s, bins=[mu_bins, s_bins], range=[[0, 1], s_range]
+            x=mu, y=s, bins=[mu_bins, s_bins], range=[[-1, 1], s_range]
         )
 
         dr = _get_dr(
@@ -189,6 +191,7 @@ class PeeblesHauserFixedScale(ClassicPeebles):
         )
         xi_ = dd / dr
         xi_ = xi_ - 1
+
 
         return format_outputs.Namespace(
             xi=xi_, mu_bins=mu_bins_, s_bins=s_bins_
@@ -288,6 +291,7 @@ class PeeblesHauserFixedScale(ClassicPeebles):
         dict
             Multipole order keys with corresponding xi(s) arrays.
         """
+
         out = self.xi_mu_s(mu_bins=mu_bins, s_bins=s_bins, s_range=s_range)
 
         integration_value, s_mids, integration_error = _xi_s_multipoles(
@@ -330,7 +334,7 @@ class PeeblesHauserScaledRadius(ClassicPeebles):
         """
         return self._dr_factor
 
-    def xi_mu_s(self, mu_bins, s_bins, mu_range=[0, 1], s_range=[0, 1]):
+    def xi_mu_s(self, mu_bins, s_bins, mu_range=[-1, 1], s_range=[0, 1]):
         """
         Compute the xi(mu, s) correlation function with scaled-radius bins.
 
@@ -340,6 +344,7 @@ class PeeblesHauserScaledRadius(ClassicPeebles):
             Correlation function in (mu, s) bins.
         """
         # For DD perform histogram
+
         dd, mubin, sbin = _perform_histogram2d(
             alpha=self._dd_mu_s.mu,
             beta=self._dd_mu_s.s,
@@ -411,7 +416,7 @@ class PeeblesHauserScaledRadius(ClassicPeebles):
         )
 
     def xi_s_multipoles(
-        self, n, s_bins, mu_bins, mu_range=[0, 1], s_range=[0, 1]
+        self, n, s_bins, mu_bins, mu_range=[-1, 1], s_range=[0, 1]
     ):
         """
         Compute the multipoles of xi(s) for scaled-radius bins.
@@ -421,6 +426,7 @@ class PeeblesHauserScaledRadius(ClassicPeebles):
         dict
             Multipole order keys with corresponding xi(s) arrays.
         """
+
         out = self.xi_mu_s(
             mu_bins=mu_bins, s_bins=s_bins, mu_range=mu_range, s_range=s_range
         )
@@ -458,7 +464,8 @@ def _get_dr(map_, factor, alpha_bins, beta_bins):
     if map_ == "mu_s":
         mu = alpha_bins[1:] - alpha_bins[:-1]
         rad3 = (beta_bins**3)[1:] - (beta_bins**3)[:-1]
-        dr = 2 * 2 * np.pi * (1 / 3) * np.outer(mu, rad3)
+        # dr = 2 * 2 * np.pi * (1 / 3) * np.outer(mu, rad3)
+        dr = 2 * np.pi * (1 / 3) * np.outer(mu, rad3)
 
     if map_ == "sigma_pi":
         sigma = (alpha_bins**2)[1:] - (alpha_bins**2)[:-1]
@@ -489,7 +496,7 @@ def _xi_s_multipoles(xi, mu_bin, s_bin, n, dim):
 
     xi_l_s = xi * (dmu * pol(mu_mids))[:, None]
 
-    xi_l_s = (2 * n + 1) * np.sum(xi_l_s, axis=0)
+    xi_l_s = ((2 * n + 1) / 2) * np.sum(xi_l_s, axis=0)
 
     integration_error = None
 
