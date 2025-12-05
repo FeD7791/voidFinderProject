@@ -61,12 +61,14 @@ class MuS(mapping_abc.Mapping):
     def _alpha_mapping(self):
         # Use this to map to the mu coordinate
         # $\mu = |cos(\theta)| = |z/r|$ ; xyz_void.T[2] = z , dist = r
+        # mu = cos(\theta)
         # First calculate r for each distance
         cos_mu = [
             # np.linalg.norm(xyz, axis=0) : for (x,y,z) --> r
             # xyz.T[2] = z coordinate of (x,y,z)
             # The below expression is then: z/r
-            np.abs(xyz.T[2] / np.linalg.norm(xyz, axis=1))
+            # np.abs(xyz.T[2] / np.linalg.norm(xyz, axis=1))
+            xyz.T[2] / np.linalg.norm(xyz, axis=1)
             for xyz in self.normalized_distance_vectors
         ]
 
