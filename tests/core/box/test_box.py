@@ -16,10 +16,10 @@
 # =============================================================================
 # IMPORTS
 # =============================================================================
+import os
 import pathlib
 import tempfile
 
-from astropy import cosmology
 from astropy import units as u
 
 import numpy as np
@@ -33,7 +33,7 @@ from voidfindertk.io import read_table
 # GLOBAL
 # =============================================================================
 
-_MOCK_REDSHIFT = pathlib.Path("/home/jorgefederico/updates/vftk_2_0/voidFinderProject/tests/mock_data/box/redshift/")
+_MOCK_REDSHIFT = pathlib.Path(os.path.abspath(__file__)).parent.parent.parent / "mock_data" / "box" / "redshift"
 
 colossus_cosmo = {
     # 'flat': True,           # Flat universe (Ω_m + Ω_DE = 1)
@@ -52,9 +52,36 @@ astropy_cosmo = {
     'Ob0': 0.048,           # Optional: baryon density
     }
 
+# Define Custom Unit
+
+mpc_h = u.def_unit(
+    'Mpc/h',
+    u.Mpc / u.dimensionless_unscaled
+)
+
 # =============================================================================
 # TESTS
 # =============================================================================
+
+
+def test_unit_conversion_to_any_other_pos_unit(mkbox):
+    box = mkbox()
+    box_kpc = box.set_units(prop="pos", unit=u.kpc)
+    assert box_kpc.x.unit == u.kpc
+    assert box_kpc.y.unit == u.kpc
+    assert box_kpc.z.unit == u.kpc
+
+
+def test_unit_conversion_to_mpc_h(mkbox):
+    box = mkbox()
+    # First convert to any other unit
+    box_kpc = box.set_units(prop="pos", unit=u.kpc)
+    # Then convert to Mpc/h
+    box_mpc_h = box_kpc.set_units(prop="pos", unit=mpc_h)
+    assert box_mpc_h.x.unit == mpc_h
+    assert box_mpc_h.y.unit == mpc_h
+    assert box_mpc_h.z.unit == mpc_h
+
 
 def test_save_to_file(mkbox):
     box = mkbox()
@@ -117,7 +144,7 @@ def test_box_units():
     vals = np.arange(0, 1000, 1)
     box = Box(x=vals * u.km)
     assert box.x.unit == u.km
-    assert box.y.unit == u.Mpc  # Default unit
+    assert box.y.unit == mpc_h  # Default unit
 
 
 def test_box_set_units(mkbox):
@@ -135,9 +162,9 @@ def test_box_set_units(mkbox):
 
 def test_box_initialization(mkbox):
     box = mkbox(seed=42, size=1000)
-    assert box.x.unit == u.Mpc
-    assert box.y.unit == u.Mpc
-    assert box.z.unit == u.Mpc
+    assert box.x.unit == mpc_h
+    assert box.y.unit == mpc_h
+    assert box.z.unit == mpc_h
     assert box.vx.unit == u.km / u.second
     assert box.vy.unit == u.km / u.second
     assert box.vz.unit == u.km / u.second
