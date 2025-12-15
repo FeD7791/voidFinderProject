@@ -31,6 +31,14 @@ import uttr
 
 from . import plot
 
+# Define Custom Unit
+
+mpc_h = u.def_unit(
+    'Mpc/h',
+    u.Mpc / u.dimensionless_unscaled
+)
+
+# Define Box converter
 
 def _box_converter(a):
     """
@@ -74,17 +82,26 @@ class Box:
         (vx,vy,vz) array of velocity elements
     m : numpy.ndarray
         array of masses
-
+    redshift : numpy.ndarray
+        array of redshift values
+    cosmo : astropy.cosmology
+        Cosmology instance from `astropy.cosmology`
+    boxsize : float, Default: None
+        Lenght of the box. If boxsize is None, it will be infered from the
+        box size.
     """
 
     # Tracer properties
-    x = uttr.ib(default=None, converter=_box_converter, unit=u.Mpc)
-    y = uttr.ib(default=None, converter=_box_converter, unit=u.Mpc)
-    z = uttr.ib(default=None, converter=_box_converter, unit=u.Mpc)
+    x = uttr.ib(default=None, converter=_box_converter, unit=mpc_h)
+    y = uttr.ib(default=None, converter=_box_converter, unit=mpc_h)
+    z = uttr.ib(default=None, converter=_box_converter, unit=mpc_h)
     vx = uttr.ib(default=None, converter=_box_converter, unit=u.km / u.s)
     vy = uttr.ib(default=None, converter=_box_converter, unit=u.km / u.s)
     vz = uttr.ib(default=None, converter=_box_converter, unit=u.km / u.s)
     m = uttr.ib(default=None, converter=_box_converter)
+
+    # Box properties
+    boxsize = uttr.ib(default=None)
     redshift = uttr.ib(default=None, converter=_box_converter)
     cosmo = uttr.ib(default=astropy_cosmology.Planck18)
 
@@ -92,6 +109,7 @@ class Box:
         init=False,
         default=attrs.Factory(plot.BoxPlotter, takes_self=True),
     )
+
 
     def __attrs_post_init__(self):
         """Post init method.
@@ -118,6 +136,8 @@ class Box:
             object.__setattr__(
                 self, "redshift", self.redshift[0] * np.ones(len(self))
             )
+
+
 
     def __len__(self):
         """Length method.
@@ -173,13 +193,17 @@ class Box:
 
     def size(self):
         """
-        Return the lenght of side of the box.
+        Return the lenght of side of the box. If boxsize attribute is None this
+        will be calculated from the max_ - min_ values.
 
         Returns
         -------
             int : Lenght of box.
         """
-        return self.max_ - self.min_
+        if self.boxsize is not None:
+            return self.boxsize
+        else:
+            return self.max_ - self.min_
     
     @property
     def interparticle_min_volume_(self):
@@ -289,6 +313,17 @@ class Box:
         return self.copy(**new_properties)
     
     def save_to_file(self, filename):
+        """Save the Box data to a text file.
+
+        Parameters
+        ----------
+            filename : str
+                Path to store the file.
+
+        Returns
+        -------
+            None
+        """
         dbox = self.to_dict()
 
         values = []
@@ -352,7 +387,7 @@ class Box:
         prop : str
             Property whose units are going to be changed.
 
-        unit : Astropy.unit.Quantity
+        unit : Astropy.unit.Quantity, str
             New unit.
 
         Returns
@@ -360,9 +395,27 @@ class Box:
         Box object (voidfindertk.core.Box)
         """
         if prop == "pos":
-            return self.copy(
-                x=self.x.to(unit), y=self.y.to(unit), z=self.z.to(unit)
-            )
+
+            # Special case for Mpc/h unit
+            if unit == "Mpc/h" and self.x.unit !=mpc_h:
+                # First cast the unit to Mpc
+                x,y,z = _set_unit_to_mpc_h(
+                    x=self.x,
+                    y=self.y,
+                    z=self.z,
+                    cosmo=self.cosmo)
+                # From Mpc got to Mpc/h
+                return self.copy(x=x, y=y, z=z)
+            elif unit != "Mpc/h" and self.x.unit ==mpc_h:
+                x,y,z = _set_mpc_h_to_unit(
+                    x=self.x,y=self.y,z=self.z,cosmo=self.cosmo,unit=unit)
+                return self.copy(
+                    x=x.to(unit), y=y.to(unit), z=z.to(unit)
+                )
+            else:
+                return self.copy(
+                    x=self.x.to(unit), y=self.y.to(unit), z=self.z.to(unit)
+                )
         elif prop == "vel":
             return self.copy(
                 vx=self.vx.to(unit), vy=self.vy.to(unit), vz=self.vz.to(unit)
@@ -403,41 +456,51 @@ class Box:
 
         Periodicity is enforced by wrapping `z_shifted` inside `[min_, max_]`.
         """
-        cosmo = self.cosmo
 
-        # Ensure we are in the default units:
-        self.x.to(u.Mpc)
-        self.y.to(u.Mpc)
-        self.z.to(u.Mpc)
-        self.vx.to(u.km / u.s)
-        self.vy.to(u.km / u.s)
-        self.vz.to(u.km / u.s)
+        if not self.x.unit == mpc_h or not self.vx.unit == u.km / u.s:
+            raise ValueError(
+                "Box units should be in Mpc/h and km/s transform using \
+                .set_units method"
+                )
 
-        if isinstance(cosmo, astropy_cosmology.Cosmology):
-            h_z = cosmo.H(self.redshift).value
-        if isinstance(cosmo, colossus_cosmology.Cosmology):
-            h_z = cosmo.Hz(self.redshift)
+        # Compute the shifted z coordinate with R
+        z_shifted = _redshift_to_zdist(
+            redshift=self.redshift,
+            vz=self.arr_.vz,
+            cosmo=self.cosmo,
+            z=self.arr_.z
+            )
 
-        # a = 1 / (1+z)
-        a = 1 / (self.redshift + 1)
+        # Manage Periodicity
+        z_shifted_p = _add_z_shifted_periodicity(
+            z_shifted=z_shifted,
+            min_=self.min_,
+            max_=self.max_,
+            boxsize=self.size()
+            )
 
-        # Calculate the comoving coordinate shifted values
-        z_shifted = self.arr_.z + self.arr_.vz * (cosmo.h / (a * h_z))
-        # Add periodicity
-        z_shifted_p = np.where(
-            z_shifted >= self.min_,
-            z_shifted,
-            z_shifted + self.size(),
-        )
-        z_shifted_p = np.where(
-            z_shifted_p <= self.max_, z_shifted_p, z_shifted_p - self.size()
-        )
 
         return self.copy(z=z_shifted_p * self.z.unit)
     
 
     def get_slice(self, axis:str, axis_range:tuple, square_range:tuple):
+        """Get a (x,y,z) slice of the box.
 
+        Parameters
+        ----------
+            axis : str
+                Axis to slice {"x","y","z"}
+            axis_range : tuple
+                Range of the axis to slice (min,max)
+            square_range : tuple.
+                Range of the other two axis to slice (min,max) to
+                use the full box range.
+        
+        Returns
+        -------
+            Box
+                New Box object with the slice.
+        """
         if square_range == "max":
             square_range=(self.min_, self.max_)
 
@@ -471,3 +534,58 @@ class Box:
             params.update({"m":m})
 
         return self.copy(**params)
+
+# =============================================================================
+# UTILS
+# =============================================================================
+
+# Redshift Conversion
+
+def _redshift_to_zdist(redshift, vz, cosmo, z):
+    if isinstance(cosmo, astropy_cosmology.Cosmology):
+        h_z = cosmo.H(redshift).value
+    if isinstance(cosmo, colossus_cosmology.Cosmology):
+        h_z = cosmo.Hz(redshift)
+
+    # a = 1 / (1+z)
+    a = 1 / (redshift + 1)
+
+    z_shifted = z + vz * (cosmo.h / (a * h_z))
+
+    return z_shifted
+
+def _add_z_shifted_periodicity(z_shifted, min_, max_, boxsize):
+
+    # Add periodicity
+    z_shifted_p = np.where(
+        z_shifted >= min_,
+        z_shifted,
+        z_shifted + boxsize,
+    )
+    z_shifted_p = np.where(
+        z_shifted_p <= max_, z_shifted_p, z_shifted_p - boxsize
+    )
+    return z_shifted_p
+
+def _set_unit_to_mpc_h(x,y,z,cosmo):
+    # First cast the unit to Mpc
+    x=x.to(u.Mpc) / cosmo.h
+    y=y.to(u.Mpc) / cosmo.h
+    z=z.to(u.Mpc) / cosmo.h
+    # From Mpc got to Mpc/h
+    x=x.value * mpc_h
+    y=y.value * mpc_h
+    z=z.value * mpc_h
+    return x,y,z
+
+def _set_mpc_h_to_unit(x,y,z,cosmo,unit):
+    # First cast the unit to Mpc
+    x = (x.value * cosmo.h) * u.Mpc
+    y = (y.value * cosmo.h) * u.Mpc
+    z = (z.value * cosmo.h) * u.Mpc
+    # From Mpc got to desired unit
+    x = x.to(unit)
+    y = y.to(unit)
+    z = z.to(unit)
+
+    return x,y,z
