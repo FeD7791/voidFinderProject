@@ -119,7 +119,7 @@ class BoxPlotter(accabc.AccessorABC):
         ax.set_xlabel(f"{x} ({xvalues.unit})")
         return ax
     
-    def get_slice(self, axis="x", axis_range=(0,10), square_range=[20,40], map="color",ax=None, **plot_kws):
+    def slice(self, axis="x", axis_range=(0,10), square_range=[20,40], map="color",ax=None, **plot_kws):
 
         plot_kws.setdefault("alpha",0.7)
         plot_kws.setdefault("s",5)
