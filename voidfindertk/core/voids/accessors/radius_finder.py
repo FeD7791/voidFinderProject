@@ -369,7 +369,7 @@ def spherical_density_mapping(centers, box, *, delta, n_neighbors, n_cells):
 
     # This is the density below which all voids should be
     # to be considered an underdensity
-    crit_density = (1 + delta) * (len(box) / (box.size() ** 3))
+    crit_density = (1 + delta) * (len(box) / (box.size ** 3))
     # Find the effective radius for each center
     for idx, distance in enumerate(distances):
         verror, vradius, vtracers, vdensity = _sigle_void_eradius(

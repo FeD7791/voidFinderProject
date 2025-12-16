@@ -115,7 +115,7 @@ class VoidPlotter(accabc.AccessorABC):
 
         # The other plot will show the clustered void
         clustered_tracers = periodicity.min_image_convention(
-            arr=xyz[tracers[index]], box_length=box.size(), ref=centers[index]
+            arr=xyz[tracers[index]], box_length=box.size, ref=centers[index]
         )
         ax[1].scatter(
             clustered_tracers.T[0],

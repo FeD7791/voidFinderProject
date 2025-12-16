@@ -21,6 +21,7 @@ import os
 import pickle
 import warnings
 
+from astropy import units as u
 
 import pandas as pd
 
@@ -68,7 +69,11 @@ def load_from_pickle(filename):
         return pickle.load(f)
 
 
-def read_table(path_or_buffer, **kwargs):
+def read_table(
+        path_or_buffer,
+        xyz_unit=box.box.mpc_h,
+        v_xyz_unit=u.km / u.s,
+        **kwargs):
     """Input reader.
 
     Read a table from a file or buffer and returns a `box.Box` object.
@@ -112,13 +117,14 @@ def read_table(path_or_buffer, **kwargs):
         name: data[name] if name in kwargs["names"] else None
         for name in ["x", "y", "z", "vx", "vy", "vz", "m"]
     }
+
     the_box = box.Box(
-        x=box_data["x"],
-        y=box_data["y"],
-        z=box_data["z"],
-        vx=box_data["vx"],
-        vy=box_data["vy"],
-        vz=box_data["vz"],
+        x=box_data["x"]*xyz_unit,
+        y=box_data["y"]*xyz_unit,
+        z=box_data["z"]*xyz_unit,
+        vx=box_data["vx"]*v_xyz_unit,
+        vy=box_data["vy"]*v_xyz_unit,
+        vz=box_data["vz"]*v_xyz_unit,
         m=box_data["m"],
     )
     return the_box

@@ -202,7 +202,7 @@ def volume_per_bins(map_, factor, alpha_bins, beta_bins):
         n_box : int
             Number of tracers in the box (len(box))
         box_volume : float
-            Volume of the box (box.size()**3)
+            Volume of the box (box.size**3)
         n_voids : int
             Number of voids
         alpha_bins : numpy.ndarray

@@ -63,7 +63,7 @@ def test_sparkling_search(build_box_with_eq_voids, writeprofiles):
         workdir=temp_dir,
         run_work_dir="sparkling",
         omp_cores=4,
-        boxsize=box.size(),
+        boxsize=box.size,
         deltathreshold=-0.8,
         maxradiussearch=150.0,
         writeprofiles=writeprofiles

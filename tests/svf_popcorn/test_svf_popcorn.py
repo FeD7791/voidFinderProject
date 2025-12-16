@@ -48,7 +48,7 @@ def test_svf_popcorn_initialization(generic_void_builder):
     voids = generic_void_builder(rad=30)
     with tempfile.TemporaryDirectory() as tempdir:
         svf = SVFPopCorn(
-            boxsize=voids.box.size(), workdir=tempdir, densth=-0.8
+            boxsize=voids.box.size, workdir=tempdir, densth=-0.8
         )
         shutil.rmtree(svf._run_work_dir)
         shutil.rmtree(svf._workdir)
@@ -59,7 +59,7 @@ def test_svf_popcorn_run(dataset_box):
     box = dataset_box("cosmicv")
     with tempfile.TemporaryDirectory() as tempdir:
         svf = SVFPopCorn(
-            boxsize=box.size(),
+            boxsize=box.size,
             workdir=tempdir,
             densth=-0.8,
             minradius=1,

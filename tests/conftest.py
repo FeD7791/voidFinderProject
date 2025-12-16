@@ -17,10 +17,14 @@
 # =============================================================================
 
 import io
+import gc
 import os
 import pathlib
+import tempfile
 from functools import reduce
 
+
+from astropy import cosmology
 
 import attr
 
@@ -44,6 +48,7 @@ from voidfindertk.core.voids import Voids
 from voidfindertk.datasets import spherical_cloud
 from voidfindertk.io import load_from_pickle, read_table
 from voidfindertk.settings import SETTINGS
+from voidfindertk.sparkling import BoxSparkling
 from voidfindertk.utils import box_to_grid, images_manager
 from voidfindertk.zobov import ZobovVF
 from voidfindertk.zobov._zobov import _Paths
@@ -536,14 +541,39 @@ def generic_void_builder(build_box_with_eq_voids, find_bubble_neighbors):
 
     return _generic_void_builder
 
+# =============================================================================
+# UTILS
+# =============================================================================
+
+
 
 @pytest.fixture(scope="session")
 def load_mock_voids_for_statistics():
 
-    path = MOCK_DATA / "voids_for_statistics" / "BoxSparkling.pkl"
-    load_from_pickle(filename=path)
+    datapath = pathlib.Path(
+        "/home/jorgefederico/updates/vftk_app/voidFinderProject/minerva_void_catalogs/sparkling/sparkling_001_r/tracers.dat"
+        )
+    workdir = pathlib.Path("/home/jorgefederico/updates/vftk_app/voidFinderProject/minerva_void_catalogs/")
+    n = 1
+    key = "r"
 
-    return load_from_pickle(filename=path)
+    # TODO : Fix this whenever posible with a dataset
+    # path = MOCK_DATA / "voids_for_statistics" / "BoxSparkling.pkl"
+
+    box = read_table(datapath, usecols=[0,1,2,3,4,5], names=["x","y","z","vx","vy","vz"])
+    with tempfile.TemporaryDirectory() as tempdir:
+        sparkling = BoxSparkling(
+                        omp_cores=4,
+                        boxsize=box.size,
+                        maxradiussearch=200,
+                        deltathreshold=-0.8,
+                        workdir=workdir / "sparkling",
+                        run_work_dir="sparkling_001_r",
+                        )
+    del box
+    gc.collect()
+    import ipdb; ipdb.set_trace()
+    return sparkling.build_from_existing_files(to_pickle=False)
 
 
 @pytest.fixture(scope="session")

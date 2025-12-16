@@ -348,7 +348,7 @@ def centers_barycentre_method(
     # Get tracers xyz coords
     tracers_xyz = box.xyz_
     # boxsize
-    boxsize = box.size()
+    boxsize = box.size
     # Get centers
     centers = []
     for index in tracers_in_voids:

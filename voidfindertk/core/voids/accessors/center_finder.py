@@ -134,7 +134,7 @@ def center_calculator(
     ----------
     box : Box
         Simulation box object containing tracer positions and size information.
-        Must have `arr_.x`, `arr_.y`, `arr_.z` attributes and `size()` method.
+        Must have `arr_.x`, `arr_.y`, `arr_.z` attributes and `size` method.
 
     tracers_in_voids : list of lists
         List where each element contains the indices of tracers belonging to
@@ -195,7 +195,7 @@ def center_calculator(
             c_ = Parallel(n_jobs=n_jobs)(
                 delayed(_single_center_search)(
                     tracers=tracers,
-                    box_size=box.size(),
+                    box_size=box.size,
                     threshold=threshold,
                     n_neighbors=n_neighbors,
                     grid=grid,  # shared memory

@@ -35,11 +35,11 @@ def test_simple_vsf(generic_void_builder):
     bins = 20
 
     mids, counts = vsf.simple_vsf(
-        radius=radius, boxsize=voids.box.size(), bins=bins
+        radius=radius, boxsize=voids.box.size, bins=bins
     )
 
     mids2, counts2 = vsf.simple_vsf(
-        radius=radius, boxsize=voids.box.size(), bins=np.arange(5, 50, 1)
+        radius=radius, boxsize=voids.box.size, bins=np.arange(5, 50, 1)
     )
 
     assert len(counts) == bins

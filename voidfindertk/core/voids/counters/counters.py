@@ -230,7 +230,7 @@ def _apply_min_image_conv_and_find_xyz(
 
     # Apply min image conv if needed
     if min_image_conv:
-        boxsize = box.size()
+        boxsize = box.size
         xyz_ = [
             periodicity.min_image_convention(
                 arr=arr, box_length=boxsize, ref=center

@@ -168,7 +168,7 @@ def test_kind1_effective_radius(build_box_with_eq_voids, build_box_from_cloud):
     # Get box from cloud2
     b2 = build_box_from_cloud(cloud=cloud2)
     # Threshold
-    rho_threshold = ((len(b2) / b2.size() ** 3)) * (1 + delta)
+    rho_threshold = ((len(b2) / b2.size ** 3)) * (1 + delta)
 
     # perform search
     eff_rad_obj = radius_finder.spherical_density_mapping(

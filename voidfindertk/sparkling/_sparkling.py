@@ -492,7 +492,7 @@ class BoxSparkling(FileBasedVoidFinderABC):
     def _recover_files(self):
         """Recover void parameters from files."""
         box = postprocess.read_sparkling_tracers(path=self._filetracers)
-        self.boxsize = box.size()
+        self.boxsize = box.size
         tracers_in_voids, centers, extra = self.build_voids(
             model_find_parameters={"box": box}
         )

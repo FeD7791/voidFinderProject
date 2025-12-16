@@ -61,11 +61,11 @@ def test_center_calculator(build_box_with_eq_voids, find_bubble_neighbors):
     # This way comparison between cener locations are easier
     centers_for_test = []
     for center in new_centers_:
-        counts = np.histogram(center, range=[0, box.size()])[0]
+        counts = np.histogram(center, range=[0, box.size])[0]
         if (counts[0] > 0) & (counts[-1] > 0):
             tracers_ = np.where(
-                center > 0.8 * box.size(),  # Condition
-                center - box.size(),  # If condition condition fullfilled
+                center > 0.8 * box.size,  # Condition
+                center - box.size,  # If condition condition fullfilled
                 center,  # Else
             )
             centers_for_test.append(tracers_)

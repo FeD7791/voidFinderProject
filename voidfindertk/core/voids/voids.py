@@ -405,7 +405,7 @@ class Voids:
         if "radius" not in self.extra_.keys():
             raise ValueError("Missing radius parameter for this void catalgue")
         rad, v_size_f = vsf.simple_vsf(
-            radius=self.extra_.radius, boxsize=self.box.size(), bins=bins
+            radius=self.extra_.radius, boxsize=self.box.size, bins=bins
         )
 
         if shot_noise_radius and isinstance(shot_noise_radius, bool):

@@ -48,7 +48,7 @@ def test_popcorn_run(dataset_box):
     box = dataset_box("cosmicv")
     with tempfile.TemporaryDirectory() as tempdir:
         popcorn = PopCorn(
-            boxsize=box.size(),
+            boxsize=box.size,
             workdir=tempdir,
             densth=-0.8,
             minradius=1,
@@ -73,7 +73,7 @@ def test_build_popcorn_from_svf_popcorn():
         names=["x", "y", "z", "vx", "vy", "vz"],
     )
     popcorn = PopCorn(
-        boxsize=box.size(),
+        boxsize=box.size,
         run_work_dir="run_svf20250717T234824_6xcofo",
         workdir="/home/jorgefederico/vftk/voidFinderProject/tests_workdir/",
         densth=-0.8,
