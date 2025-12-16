@@ -215,12 +215,6 @@ class Box:
         )
 
         return textwrap.fill(s, width=80)
-    
-
-    @property
-    def interparticle_min_volume_(self):
-        """Minimun volume cell per particle."""
-        return self.rho_med_ ** (-1)
 
     @property
     def rho_med_(self):
