@@ -208,7 +208,7 @@ class Box:
         length = len(self)
 
         s = (
-        f"<{cls_name} size={length}> "
+        f"<{cls_name} N={length}> "
         f"cosmo={self.cosmo.name} "
         f"size={self._size if self._size is not None else 'Inferred'} "
         f"redshift={self._redshift} "
@@ -537,9 +537,6 @@ class Box:
         x3_ = x3[arr_mask]
 
         params = dict(zip([axis] + axis_, [x1_, x2_, x3_]))
-        if len(self.redshift) != 0:
-            redshift = dict_box["redshift"][arr_mask]
-            params.update({"redshift": redshift})
 
         if len(self.m) != 0:
             m = dict_box["m"][arr_mask]
