@@ -113,13 +113,12 @@ def test_box_add_redshift_dist(cosmo_name, cosmo):
 
     real_box = read_table(_MOCK_REDSHIFT / "real_box.txt", usecols=[0,1,2,3,4,5], names=["x","y","z","vx","vy","vz"], skiprows=1, sep=r"\s+")
     redshift_box = read_table(_MOCK_REDSHIFT / "redshift_box.txt",usecols=[0,1,2,3,4,5], names=["x","y","z","vx","vy","vz"], skiprows=1)
-
+    
     real_box = real_box.copy(redshift=0.5)
 
-
-
-    real_box.build_cosmo_flcdm(from_lib=cosmo_name, **cosmo)
+    real_box = real_box.set_cosmology(from_lib=cosmo_name, **cosmo)
     real_box_ = real_box.add_redshift_dist
+
     
     assert np.allclose(real_box_.x, redshift_box.x)
     assert np.allclose(real_box_.y, redshift_box.y)
@@ -132,7 +131,7 @@ def test_box_add_redshift_dist(cosmo_name, cosmo):
 
 def test_box_rho_med(mkbox):
     box = mkbox()
-    len_box_side = box.size()
+    len_box_side = box.size
     n_tracers = len(box)
 
     rho = box.rho_med_
@@ -170,7 +169,7 @@ def test_box_initialization(mkbox):
     assert box.vz.unit == u.km / u.second
 
     assert len(box) == 1000
-    assert repr(box) == "<Box size=1000>"
+    assert repr(box) == "<Box size=1000> cosmo=Planck18 size=Inferred redshift=0.0"
     assert isinstance(box.x, np.ndarray)
     assert isinstance(box.y, np.ndarray)
     assert isinstance(box.z, np.ndarray)
