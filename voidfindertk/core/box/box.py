@@ -541,6 +541,11 @@ class Box:
         if len(self.m) != 0:
             m = dict_box["m"][arr_mask]
             params.update({"m": m})
+        if len(self.vx) != 0 and len(self.vy) != 0 and len(self.vz) != 0:
+            vx = dict_box["vx"][arr_mask]
+            vy = dict_box["vy"][arr_mask]
+            vz = dict_box["vz"][arr_mask]
+            params.update({"vx": vx, "vy": vy, "vz": vz})
 
         return self.copy(**params)
 
