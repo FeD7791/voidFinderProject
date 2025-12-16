@@ -16,6 +16,7 @@
 # IMPORTS
 # =============================================================================
 import pathlib
+import textwrap
 
 
 from astropy import cosmology as astropy_cosmology
@@ -33,12 +34,10 @@ from . import plot
 
 # Define Custom Unit
 
-mpc_h = u.def_unit(
-    'Mpc/h',
-    u.Mpc / u.dimensionless_unscaled
-)
+mpc_h = u.def_unit("Mpc/h", u.Mpc / u.dimensionless_unscaled)
 
 # Define Box converter
+
 
 def _box_converter(a):
     """
@@ -101,22 +100,52 @@ class Box:
     m = uttr.ib(default=None, converter=_box_converter)
 
     # Box properties
-    boxsize = uttr.ib(default=None)
-    redshift = uttr.ib(default=None, converter=_box_converter)
-    cosmo = uttr.ib(default=astropy_cosmology.Planck18)
+    _size = uttr.ib(default=None)
+    _redshift = uttr.ib(
+        default=0.,
+        validator=attrs.validators.instance_of(float))
+    _cosmo = uttr.ib(default=astropy_cosmology.Planck18)
+
+
+    @property
+    def size(self):
+        if self._size is not None:
+            return self._size
+        else:
+            return self.max_ - self.min_
+
+    @property
+    def redshift(self):
+        return self._redshift
+
+    @property
+    def cosmo(self):
+        return self._cosmo
 
     plot = uttr.ib(
         init=False,
         default=attrs.Factory(plot.BoxPlotter, takes_self=True),
     )
 
-
     def __attrs_post_init__(self):
         """Post init method.
 
         Checks that the lenght of the inputs are the same
         """
-        attributes = np.array([self.x, self.y, self.z], dtype=object)
+        available_attrs = [
+            attribute for attribute in [
+                self.x,
+                self.y,
+                self.z,
+                self.vx,
+                self.vy,
+                self.vz,
+                self.m
+                ]
+            if attribute is not None
+        ]
+
+        attributes = np.array(available_attrs, dtype=object)
         k = np.array(list(map(len, attributes)))
         indx = np.where(k > 0)[0]
         lengths = set(map(len, attributes[indx]))
@@ -125,18 +154,6 @@ class Box:
         # one value.
         if len(lengths) != 1:
             raise ValueError("Arrays should be of the same size")
-
-        # Validator 2 : redshift allowed values are 1 or same lenght as x,y,z
-        if len(self.redshift) > 1 and len(self.redshift) != k[0]:
-            raise ValueError(
-                "redshift allowed sizes should be: 1 or same as x,y,z"
-            )
-
-        if len(self.redshift) == 1:
-            object.__setattr__(
-                self, "redshift", self.redshift[0] * np.ones(len(self))
-            )
-
 
 
     def __len__(self):
@@ -189,22 +206,17 @@ class Box:
         """
         cls_name = type(self).__name__
         length = len(self)
-        return f"<{cls_name} size={length}>"
 
-    def size(self):
-        """
-        Return the lenght of side of the box. If boxsize attribute is None this
-        will be calculated from the max_ - min_ values.
+        s = (
+        f"<{cls_name} size={length}> "
+        f"cosmo={self.cosmo.name} "
+        f"size={self._size if self._size is not None else 'Inferred'} "
+        f"redshift={self._redshift} "
+        )
 
-        Returns
-        -------
-            int : Lenght of box.
-        """
-        if self.boxsize is not None:
-            return self.boxsize
-        else:
-            return self.max_ - self.min_
+        return textwrap.fill(s, width=80)
     
+
     @property
     def interparticle_min_volume_(self):
         """Minimun volume cell per particle."""
@@ -213,7 +225,7 @@ class Box:
     @property
     def rho_med_(self):
         """Mean density."""
-        return self.__len__() / self.size() ** 3
+        return self.__len__() / self.size ** 3
 
     @property
     def xyz_(self):
@@ -255,7 +267,7 @@ class Box:
         """
         return np.max(np.ceil(self.xyz_))
 
-    def build_cosmo_flcdm(self, from_lib="colossus", **kwargs):
+    def set_cosmology(self, from_lib="colossus", **kwargs):
         """Build a cosmology based on library object.
 
         Parameters
@@ -271,7 +283,7 @@ class Box:
             cosmo = colossus_cosmology.setCosmology(**kwargs)
         if from_lib == "astropy":
             cosmo = astropy_cosmology.FlatLambdaCDM(**kwargs)
-        self.copy(**{"cosmo": cosmo})
+        return self.copy(**{"cosmo": cosmo})
 
     def mass_cutoff(self, mass_threshold):
         """
@@ -311,7 +323,7 @@ class Box:
             else:
                 new_properties[e[0]] = np.array([])
         return self.copy(**new_properties)
-    
+
     def save_to_file(self, filename):
         """Save the Box data to a text file.
 
@@ -330,12 +342,16 @@ class Box:
         headers = []
 
         # Values to save in the file
-        iterables = ['x', 'y', 'z', 'vx', 'vy', 'vz', 'm', 'redshift']
-        iterables_with_units = ['x', 'y', 'z', 'vx', 'vy', 'vz']
+        iterables = ["x", "y", "z", "vx", "vy", "vz", "m"]
+        iterables_with_units = ["x", "y", "z", "vx", "vy", "vz"]
 
-        for key,value in dbox.items():
+        for key, value in dbox.items():
             if key in iterables and len(value) > 0:
-                values.append(value.value) if key in iterables_with_units else values.append(value)
+                (
+                    values.append(value.value)
+                    if key in iterables_with_units
+                    else values.append(value)
+                )
                 headers.append(key)
 
         # Stack column-wise the values
@@ -348,7 +364,7 @@ class Box:
         # Save the data to a text file
         np.savetxt(
             filename, data, header=" ".join(headers), comments="# ", fmt="%.4f"
-            )
+        )
 
     def to_dict(self):
         """Transform the class Box to a dictionary.
@@ -357,7 +373,10 @@ class Box:
         -------
             dict
         """
-        return attrs.asdict(self, filter=lambda a, _: a.init)
+        # Get initialized props
+        props = attrs.asdict(self, filter=lambda a, _: a.init)
+        return {k.lstrip("_"): v for k, v in props.items()}
+
 
     def copy(self, **kwargs):
         """Perform a deep copy of the class Box.
@@ -397,21 +416,18 @@ class Box:
         if prop == "pos":
 
             # Special case for Mpc/h unit
-            if unit == "Mpc/h" and self.x.unit !=mpc_h:
+            if unit == "Mpc/h" and self.x.unit != mpc_h:
                 # First cast the unit to Mpc
-                x,y,z = _set_unit_to_mpc_h(
-                    x=self.x,
-                    y=self.y,
-                    z=self.z,
-                    cosmo=self.cosmo)
+                x, y, z = _set_unit_to_mpc_h(
+                    x=self.x, y=self.y, z=self.z, cosmo=self.cosmo
+                )
                 # From Mpc got to Mpc/h
                 return self.copy(x=x, y=y, z=z)
-            elif unit != "Mpc/h" and self.x.unit ==mpc_h:
-                x,y,z = _set_mpc_h_to_unit(
-                    x=self.x,y=self.y,z=self.z,cosmo=self.cosmo,unit=unit)
-                return self.copy(
-                    x=x.to(unit), y=y.to(unit), z=z.to(unit)
+            elif unit != "Mpc/h" and self.x.unit == mpc_h:
+                x, y, z = _set_mpc_h_to_unit(
+                    x=self.x, y=self.y, z=self.z, cosmo=self.cosmo, unit=unit
                 )
+                return self.copy(x=x.to(unit), y=y.to(unit), z=z.to(unit))
             else:
                 return self.copy(
                     x=self.x.to(unit), y=self.y.to(unit), z=self.z.to(unit)
@@ -461,29 +477,27 @@ class Box:
             raise ValueError(
                 "Box units should be in Mpc/h and km/s transform using \
                 .set_units method"
-                )
+            )
 
         # Compute the shifted z coordinate with R
         z_shifted = _redshift_to_zdist(
             redshift=self.redshift,
             vz=self.arr_.vz,
             cosmo=self.cosmo,
-            z=self.arr_.z
-            )
+            z=self.arr_.z,
+        )
 
         # Manage Periodicity
         z_shifted_p = _add_z_shifted_periodicity(
             z_shifted=z_shifted,
             min_=self.min_,
             max_=self.max_,
-            boxsize=self.size()
-            )
-
+            boxsize=self.size,
+        )
 
         return self.copy(z=z_shifted_p * self.z.unit)
-    
 
-    def get_slice(self, axis:str, axis_range:tuple, square_range:tuple):
+    def get_slice(self, axis: str, axis_range: tuple, square_range: tuple):
         """Get a (x,y,z) slice of the box.
 
         Parameters
@@ -495,17 +509,17 @@ class Box:
             square_range : tuple.
                 Range of the other two axis to slice (min,max) to
                 use the full box range.
-        
+
         Returns
         -------
             Box
                 New Box object with the slice.
         """
         if square_range == "max":
-            square_range=(self.min_, self.max_)
+            square_range = (self.min_, self.max_)
 
         axis_values = ["x", "y", "z"]
-        axis_ = [val for val in axis_values if val!=axis]
+        axis_ = [val for val in axis_values if val != axis]
 
         dict_box = self.to_dict()
 
@@ -513,33 +527,33 @@ class Box:
         x2 = dict_box[axis_[0]].value
         x3 = dict_box[axis_[1]].value
 
-        x1_mask = (x1>=axis_range[0])&(x1<axis_range[1])
-        x2_mask = (x2>=square_range[0])&(x2<square_range[1])
-        x3_mask = (x3>=square_range[0])&(x3<square_range[1])
+        x1_mask = (x1 >= axis_range[0]) & (x1 < axis_range[1])
+        x2_mask = (x2 >= square_range[0]) & (x2 < square_range[1])
+        x3_mask = (x3 >= square_range[0]) & (x3 < square_range[1])
         arr_mask = x1_mask & x2_mask & x3_mask
 
         x1_ = x1[arr_mask]
         x2_ = x2[arr_mask]
         x3_ = x3[arr_mask]
 
-
-
-        params = dict(zip([axis]+axis_, [x1_,x2_,x3_]))
+        params = dict(zip([axis] + axis_, [x1_, x2_, x3_]))
         if len(self.redshift) != 0:
             redshift = dict_box["redshift"][arr_mask]
-            params.update({"redshift":redshift})
+            params.update({"redshift": redshift})
 
         if len(self.m) != 0:
             m = dict_box["m"][arr_mask]
-            params.update({"m":m})
+            params.update({"m": m})
 
         return self.copy(**params)
+
 
 # =============================================================================
 # UTILS
 # =============================================================================
 
 # Redshift Conversion
+
 
 def _redshift_to_zdist(redshift, vz, cosmo, z):
     if isinstance(cosmo, astropy_cosmology.Cosmology):
@@ -554,6 +568,7 @@ def _redshift_to_zdist(redshift, vz, cosmo, z):
 
     return z_shifted
 
+
 def _add_z_shifted_periodicity(z_shifted, min_, max_, boxsize):
 
     # Add periodicity
@@ -567,18 +582,20 @@ def _add_z_shifted_periodicity(z_shifted, min_, max_, boxsize):
     )
     return z_shifted_p
 
-def _set_unit_to_mpc_h(x,y,z,cosmo):
-    # First cast the unit to Mpc
-    x=x.to(u.Mpc) / cosmo.h
-    y=y.to(u.Mpc) / cosmo.h
-    z=z.to(u.Mpc) / cosmo.h
-    # From Mpc got to Mpc/h
-    x=x.value * mpc_h
-    y=y.value * mpc_h
-    z=z.value * mpc_h
-    return x,y,z
 
-def _set_mpc_h_to_unit(x,y,z,cosmo,unit):
+def _set_unit_to_mpc_h(x, y, z, cosmo):
+    # First cast the unit to Mpc
+    x = x.to(u.Mpc) / cosmo.h
+    y = y.to(u.Mpc) / cosmo.h
+    z = z.to(u.Mpc) / cosmo.h
+    # From Mpc got to Mpc/h
+    x = x.value * mpc_h
+    y = y.value * mpc_h
+    z = z.value * mpc_h
+    return x, y, z
+
+
+def _set_mpc_h_to_unit(x, y, z, cosmo, unit):
     # First cast the unit to Mpc
     x = (x.value * cosmo.h) * u.Mpc
     y = (y.value * cosmo.h) * u.Mpc
@@ -588,4 +605,4 @@ def _set_mpc_h_to_unit(x,y,z,cosmo,unit):
     y = y.to(unit)
     z = z.to(unit)
 
-    return x,y,z
+    return x, y, z
