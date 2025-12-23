@@ -127,7 +127,7 @@ class BoxPlotter(accabc.AccessorABC):
         plot_kws.setdefault("c","blue")
 
 
-        ax = plt.gca() if ax is None else axis_range
+        ax = plt.gca() if ax is None else ax
         box = self._box.get_slice(axis=axis, axis_range=axis_range, square_range=square_range)
 
         xyz = box.xyz_
@@ -145,6 +145,7 @@ class BoxPlotter(accabc.AccessorABC):
         if map=="shade":
             plot_kws.pop("alpha")
             ax.scatter(xyz[:, idx_[0]], xyz[:, idx_[1]], alpha=alpha, **plot_kws)
+            ax.set_aspect('equal')
         
         if map=="color":
             plot_kws.pop("c")
