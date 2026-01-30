@@ -22,6 +22,7 @@ from a counter.
 # =============================================================================
 # IMPORTS
 # =============================================================================
+import pickle
 
 import attrs
 import copy
@@ -34,6 +35,7 @@ from ....utils import format_outputs
 # =============================================================================
 # METHODS
 # =============================================================================
+
 
 
 @attrs.define(repr=False)
@@ -86,6 +88,20 @@ class CountsWrapper:
         new._extra = copy.deepcopy(self._extra)
         new._extra.update(updates)
         return new
+    
+    def to_pickle(self, filename, **kwargs):
+        """Save Counts to pickle.
+
+        Parameters
+        ----------
+            filename: pathlike object, str.
+                Directory where the object is saved.
+        Notes
+        -----
+            filename = path/to/dir/counts.pkl
+        """
+        with open(filename, "wb") as f:
+            pickle.dump(self, f, **kwargs)
 
     def __repr__(self) -> str:
         return f"<counts n values:{len(self.xyz)}, properties: \
@@ -98,7 +114,7 @@ def void_radius_dist(counts, radius):
     return rv_dist
 
 
-def mean_velocity(box, counts, range, radius):
+def mean_velocity(v_xyz_, counts, range, radius):
     """
     Compute the mean velocity vector of tracers around each void 
     within a specified radial range (in units of the void radius).
@@ -138,7 +154,7 @@ def mean_velocity(box, counts, range, radius):
         If the `'radius'` key is missing from `counts._extra`.
 
     """
-    v_xyz = box.v_xyz_
+    v_xyz = v_xyz_
     dist = counts.dist
     index = counts.index
     radius = radius

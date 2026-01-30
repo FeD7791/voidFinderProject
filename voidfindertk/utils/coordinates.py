@@ -50,13 +50,12 @@ class MuS(mapping_abc.Mapping):
 
     """
 
-    mu = attrs.field(init=False)
-    s = attrs.field(init=False)
+    def mu(self):
+        return self._alpha_mapping()
+    
+    def s(self, rv):
+        return self._beta_mapping(rv=rv)
 
-    def __attrs_post_init__(self):
-        super().__attrs_post_init__()
-        self.mu = self.alpha_
-        self.s = self.beta_
 
     def _alpha_mapping(self):
         # Use this to map to the mu coordinate
@@ -68,20 +67,23 @@ class MuS(mapping_abc.Mapping):
             # xyz.T[2] = z coordinate of (x,y,z)
             # The below expression is then: z/r
             # np.abs(xyz.T[2] / np.linalg.norm(xyz, axis=1))
-            xyz.T[2] / np.linalg.norm(xyz, axis=1)
-            for xyz in self.normalized_distance_vectors
+            xyz[:,2] / np.linalg.norm(xyz, axis=1)
+            for xyz in self._xyz
         ]
 
         return cos_mu
 
-    def _beta_mapping(self):
+    def _beta_mapping(self, rv):
         # Use this to map to the s coordinate
         s = [
             np.linalg.norm(xyz, axis=1)
-            for xyz in self.normalized_distance_vectors
+            for xyz in self._xyz
         ]
 
-        return s
+        if rv==True:
+            return [s_ / rv_ for s_, rv_ in zip(s, self._rv)]
+        else:
+            return s
 
     def __repr__(self):
         return "<MuS>"
@@ -112,44 +114,59 @@ class SigmaPi(mapping_abc.Mapping):
 
     """
 
-    sigma = attrs.field(init=False)
-    pi = attrs.field(init=False)
+    def sigma(self, rv):
+        return self._alpha_mapping(rv=rv)
+    
+    def pi(self, rv):
+        return self._beta_mapping(rv=rv)
 
-    def __attrs_post_init__(self):
-        super().__attrs_post_init__()
-        self.sigma = self.alpha_
-        self.pi = self.beta_
 
-    def _alpha_mapping(self):
+    def _alpha_mapping(self, rv):
         # sigma = sqrt(x**2 + y**2)
         sigma = [
-            np.sqrt(xyz.T[0] ** 2 + xyz.T[1] ** 2)
-            for xyz in self.normalized_distance_vectors
+            np.sqrt(xyz[:,0] ** 2 + xyz[:,1] ** 2)
+            for xyz in self._xyz
         ]
-        return sigma
+        if rv==True:
+            return [sigma_ / rv_ for sigma_, rv_ in zip(sigma, self._rv)]
+        else:
+            return sigma
 
-    def _beta_mapping(self):
+    def _beta_mapping(self, rv):
         # pi = z
-        pi = [np.abs(xyz.T[2]) for xyz in self.normalized_distance_vectors]
-        return pi
+        pi = [np.abs(xyz[:,2]) for xyz in self._xyz]
+        if rv==True:
+            return [pi_ / rv_ for pi_, rv_ in zip(pi, self._rv)]
+        else:
+            return pi
 
     def __repr__(self):
         return "<SigmaPi>"
 
 
-def mids_1d(*, bins: np.ndarray):
-    if len(bins.shape) == 2:
-        bins_ = bins[0]
-        return (bins_[1:] + bins_[:-1]) / 2
-    if len(bins.shape) == 1:
-        return (bins[1:] + bins[:-1]) / 2
+def stacked_histogram_2d(alpha, beta, alpha_bins, beta_bins, a_range, b_range):
+    
+    if a_range is None and b_range is None:
+        range_ = None
+    else:
+        range_ = [(a_range[0], a_range[1]), (b_range[0], b_range[1])]
 
+    hist2d = []
+    abins = []
+    bbins = []
 
-def mids(*, bins: np.ndarray):
-    if len(bins.shape) == 2:
-        return (bins[:, 1:] + bins[:, :-1]) / 2
-    if len(bins.shape) == 1:
-        return (bins[1:] + bins[:-1]) / 2
+    for a, b in zip(alpha, beta):
+        h, abin, bbin = np.histogram2d(
+            x=a,
+            y=b,
+            bins=[alpha_bins, beta_bins],
+            range=range_,
+        )
+        hist2d.append(h)
+        abins.append(abin)
+        bbins.append(bbin)
+
+    return hist2d, np.array(abins), np.array(bbins)
 
 
 def histogram2d(alpha, beta, alpha_bins, beta_bins, a_range, b_range, rad):

@@ -28,6 +28,8 @@ from astropy import cosmology
 
 import attr
 
+import gdown
+
 import grispy as gsp
 
 import joblib
@@ -572,7 +574,6 @@ def load_mock_voids_for_statistics():
                         )
     del box
     gc.collect()
-    import ipdb; ipdb.set_trace()
     return sparkling.build_from_existing_files(to_pickle=False)
 
 
@@ -592,6 +593,11 @@ def dataset_box():
         if dataset == "cosmicv":
             box = _build_cosmicv()
             return box
+        if dataset == "fiducial_tracers":
+            box = _get_dataset_from_drive(
+                file_id=FileIDs.fiducial_tracers
+            )
+            return box
 
     return _dataset_box
 
@@ -607,6 +613,85 @@ def _build_cosmicv():
         path, usecols=[1, 2, 3], names=["x", "y", "z"], sep=r"\s+"
     )
     return box
+
+@attr.define
+class FileIDs:
+    fiducial_tracers_r = "1s0WNZfMtpQh8MfgPpoTRKdKERKb2MnQO"
+    tracers_sparkling_s = "1YAmgBWU4Yyb2S8iU2P17RPQOKsYRkG3B"
+    voids_sparkling_s = "1TQv_hwDH6Hi5Qi3a4tCMGEvBzyEC6jdT"
+
+def _file_kwargs(file_id):
+
+    files_kwargs = {
+        # fiducial_tracers.csv
+        FileIDs.fiducial_tracers_r : {
+        "skiprows": 1,
+        "usecols": [1, 2, 3, 4, 5, 6],
+        "sep": ",",
+        "names": ["x", "y", "z", "vx", "vy", "vz"],},
+
+        # sparkling: tracers.dat
+        FileIDs.tracers_sparkling_s: {
+        "skiprows": 1,
+        "usecols": [1, 2, 3, 4, 5, 6],
+        "sep": ",",
+        "names": ["x", "y", "z", "vx", "vy", "vz"],
+        },
+        
+        # sparkling: voids.dat
+        FileIDs.voids_sparkling_s: {
+        "omp_cores":4,
+        "boxsize":250,
+        "maxradiussearch":200,
+        "deltathreshold":-0.8,
+        "workdir":None,
+        "writeprofiles":0,
+        "run_work_dir":f"sparkling_s"
+        }
+    }
+    return files_kwargs[file_id]
+
+# Download from URL
+def _google_download(output_filepath, file_id):
+    """Downloads File to output_filepath"""
+    output_filepath = str(output_filepath)
+    gdown.download(
+        id=file_id, output=output_filepath, quiet=False)
+
+def _get_dataset_from_drive(file_id):
+    with tempfile.TemporaryDirectory() as tempdir:
+        output = pathlib.Path(tempdir) / "tracers.csv"
+        _google_download(output_filepath=output, file_id=file_id)
+        return read_table(output, **_file_kwargs(file_id))
+
+@pytest.fixture(scope="session")
+def sparkling_voids():
+    return _sparkling_voids()
+
+def _sparkling_voids(
+        dataset_id=FileIDs.tracers_sparkling_s,
+        void_id=FileIDs.voids_sparkling_s
+        ):
+    with tempfile.TemporaryDirectory() as tempdir:
+
+        void_catalog_kwargs = _file_kwargs(
+            file_id=void_id
+        )
+
+        void_catalog_kwargs["workdir"] = tempdir
+
+        tracers_catalog = pathlib.Path(tempdir) / void_catalog_kwargs[
+            "run_work_dir"] / "tracers.dat"
+        voids_catalog = pathlib.Path(tempdir) / void_catalog_kwargs[
+            "run_work_dir"] / "voids.dat"
+
+        sparkling = BoxSparkling(**void_catalog_kwargs)
+        
+        _google_download(output_filepath=tracers_catalog, file_id=dataset_id)
+        _google_download(output_filepath=voids_catalog, file_id=void_id)
+        return sparkling.build_from_existing_files(to_pickle=False)
+
+
 
 # =============================================================================
 # ENVIRONMENTS

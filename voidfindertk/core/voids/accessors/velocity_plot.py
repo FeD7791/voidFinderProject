@@ -80,26 +80,8 @@ class VelocityProfilePlotter:
     _v_vdensprof: object
     _default_kind = "void_velocity_profile"
 
-    @property
-    def _xaxis(self):
-        """
-        Determine the x-axis label based on the profile type.
-
-        Returns
-        -------
-        str
-            X-axis label string. Returns "$R[Mpc h^{-1}]$" for FixedScale
-            profiles or "$R_{v}$" for ScaledRadius profiles.
-        """
-        fixedscale_pattern = re.compile(r"FixedScale", re.IGNORECASE)
-        scaledradius_pattern = re.compile(r"ScaledRadius", re.IGNORECASE)
-
-        if fixedscale_pattern.search(self._v_vdensprof.__class__.__name__):
-            return r"$R[Mpc h^{-1}]$"
-        if scaledradius_pattern.search(self._v_vdensprof.__class__.__name__):
-            return r"$R_{v}$"
-
-    def differential_profile(self, bins, idx, range=None, ax=None, **plot_kws):
+    def differential_profile(
+            self, bins, rv=False, index=None, ax=None, **plot_kws):
         """
         Plot differential velocity profile for specified void indices.
 
@@ -137,13 +119,33 @@ class VelocityProfilePlotter:
         ...                             linestyle='--')
         """
         ax = plt.gca() if ax is None else ax
-        out = self._v_vdensprof.differential_profile(bins=bins, range=range)
-        idx_ = plot_utils.idx(idx=idx)
 
-        for id in idx_:
+        plot_kws_ = plot_utils.kwargs_manager(plot_kws, [
+            "xlabel",
+            "ylabel",
+            "title",
+            "grid",
+        ])
+
+        plot_kws_.setdefault(
+            "xlabel", r"$R_{v}$" if rv==True else r"$R[Mpc h^{-1}]$")
+        plot_kws_.setdefault("ylabel", r"$\delta(r)$")
+        plot_kws_.setdefault("title", "Void Density Profile")
+        plot_kws_.setdefault("grid", True)
+
+        out = self._v_vdensprof.differential_profile(bins=bins, rv=rv)
+
+        if index is not None:
+            idx_ = plot_utils.idx(idx=index)
+            for id in idx_:
+                sns.lineplot(
+                    x=out.radius,
+                    y=out.single[id], ax=ax, **plot_kws)
+        else:
             sns.lineplot(
-                x=out.radius[id], y=out.profile[id], ax=ax, **plot_kws
-            )
+                    x=out.radius,
+                    y=out.stacked, ax=ax, **plot_kws)
+
 
         ax.set_title("Velocity profile")
         ax.set_xlabel(self._xaxis)

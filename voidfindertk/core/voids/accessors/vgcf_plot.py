@@ -18,7 +18,6 @@
 # =============================================================================
 # IMPORTS
 # =============================================================================
-import re
 
 import attr
 
@@ -26,11 +25,9 @@ import matplotlib.pyplot as plt
 
 import numpy as np
 
-import scipy
-
 import seaborn as sns
 
-from ....utils import accabc, coordinates, plot_utils
+from ....utils import accabc, plot_utils
 
 
 @attr.define(auto_attribs=True, slots=False)
@@ -46,7 +43,14 @@ class VGCFEstimatorPlotter(accabc.AccessorABC):
     _default_kind = "vgcf"
 
     def xi_mu_s(
-        self, s_bins=20, mu_bins=10, s_range=[0, 1], ax=None, **plot_kws
+        self,
+        s_bins=20,
+        mu_bins=10,
+        s_range=[0, 1],
+        mu_range=[-1,1],
+        rv=False,
+        gaussian_sigma=0.0,
+        ax=None, **plot_kws
     ):
         """
         Plot the 2D void-galaxy cross-correlation function xi(mu, s).
@@ -70,39 +74,44 @@ class VGCFEstimatorPlotter(accabc.AccessorABC):
             Axis containing the xi(mu, s) plot.
         """
         plot_kws.setdefault("colorbar", True)
-        plot_kws.setdefault("sigma", 1.5)
+
+
+        plot_kws_ = plot_utils.kwargs_manager(plot_kws, [
+            "xlabel",
+            "ylabel",
+            "title",
+            "grid",
+        ])
+
+        plot_kws_.setdefault("xlabel", r"$\mu$")
+        plot_kws_.setdefault("ylabel", r"$s$")
+        plot_kws_.setdefault("title", r"2D Correlation Function $\xi(s, \mu)$ ")
+        plot_kws_.setdefault("grid", True)
+
         contour_kws, fcontour_kws, cbar_levels = (
             plot_utils.vgcf_xi_map_plot_input_handler(plot_kws=plot_kws)
         )
 
-        fixedscale_pattern = re.compile(r"FixedScale", re.IGNORECASE)
-        scaledradius_pattern = re.compile(r"ScaledRadius", re.IGNORECASE)
 
         output = self._vgcf.xi_mu_s(
-            mu_bins=mu_bins, s_bins=s_bins, s_range=s_range
+            mu_bins=mu_bins,
+            s_bins=s_bins,
+            s_range=s_range,
+            rv=rv,
+            mu_range=mu_range,
+            gaussian_sigma=gaussian_sigma
         )
 
-        if fixedscale_pattern.search(self._vgcf.__class__.__name__):
-            mu_mids = coordinates.mids_1d(bins=output.mu_bins)
-            s_mids = coordinates.mids_1d(bins=output.s_bins)
-        if scaledradius_pattern.search(self._vgcf.__class__.__name__):
-            mu_mids = coordinates.mids_1d(
-                bins=output.mu_bins / self._vgcf._radius
-            )
-            s_mids = coordinates.mids_1d(
-                bins=output.s_bins / self._vgcf._radius
-            )
 
         # Set varables
-        xi = output.xi
 
         ax = plt.gca() if ax is None else ax
 
+        mu_mids = (output.mu_bins[:-1] + output.mu_bins[1:]) / 2
+        s_mids = (output.s_bins[:-1] + output.s_bins[1:]) / 2
         x, y = np.meshgrid(mu_mids, s_mids)
 
-        # Gaussian smothing
-        xi_smoth = scipy.ndimage.gaussian_filter(xi, sigma=plot_kws["sigma"])
-        z = xi_smoth.T
+        z = output.xi.T
 
         cf = ax.contourf(x, y, z, levels=cbar_levels.levels, **fcontour_kws)
         cs = ax.contour(x, y, z, **contour_kws)
@@ -112,10 +121,10 @@ class VGCFEstimatorPlotter(accabc.AccessorABC):
             cbar = ax.figure.colorbar(cf, ax=ax)
             cbar.set_label(r"$\xi(\mu, s)$")
 
-        ax.set_xlabel(r"$\mu$")
-        ax.set_ylabel(r"$s$")
-        ax.set_title(r"2D Correlation Function $\xi(s, \mu)$ ")
-        ax.grid(True)
+        ax.set_xlabel(plot_kws_["xlabel"])
+        ax.set_ylabel(plot_kws_["ylabel"])
+        ax.set_title(plot_kws_["title"])
+        ax.grid(plot_kws_["grid"])
         return ax
 
     def xi_s_multipoles(
@@ -124,7 +133,10 @@ class VGCFEstimatorPlotter(accabc.AccessorABC):
         s_bins=20,
         mu_bins=10,
         s_range=[0, 1],
-        n_batches=10,
+        mu_range=[-1,1],
+        rv=False,
+        gaussian_sigma=0.0,
+        g_sigma_1d=0.0,
         ax=None,
         errorbar=False,
         **plot_kws,
@@ -153,17 +165,30 @@ class VGCFEstimatorPlotter(accabc.AccessorABC):
             s_bins=s_bins,
             mu_bins=mu_bins,
             s_range=s_range,
-            n_batches=n_batches,
+            mu_range=mu_range,
+            rv=rv,
+            gaussian_sigma=gaussian_sigma,
+            g_sigma_1d=g_sigma_1d
         )
 
-        # Defaul Values
 
-        plot_kws.setdefault("marker", "o")
+        # Defaul Values
+        plot_kws_ = plot_utils.kwargs_manager(plot_kws, [
+            "xlabel",
+            "ylabel",
+            "title",
+            "grid",
+        ])
+
+        plot_kws_.setdefault("xlabel", r"$s$")
+        plot_kws_.setdefault("ylabel", r"$\xi(s)$")
+        plot_kws_.setdefault("title", rf"1D Correlation Function $\xi(s)$ for $n={n}$")
+        plot_kws_.setdefault("grid", True)
 
         # Plot beginig
         ax = plt.gca() if ax is None else ax
         sns.lineplot(x=mpols.s, y=mpols.xi_s, ax=ax, **plot_kws)
-        if errorbar:
+        if errorbar==True:
             ax.errorbar(
                 x=mpols.s,
                 y=mpols.xi_s,
@@ -171,10 +196,11 @@ class VGCFEstimatorPlotter(accabc.AccessorABC):
                 color="k",
                 linestyle="none",
             )
-        ax.set_xlabel(r"$s$")
-        ax.set_ylabel(r"$\xi(s)$")
-        ax.set_title(rf"1D Correlation Function $\xi(s)$ for $n={n}$")
-        ax.grid(True)
+
+        ax.set_xlabel(plot_kws_["xlabel"])
+        ax.set_ylabel(plot_kws_["ylabel"])
+        ax.set_title(plot_kws_["title"])
+        ax.grid(plot_kws_["grid"])
         return ax
 
     def xi_sigma_pi(
@@ -183,6 +209,8 @@ class VGCFEstimatorPlotter(accabc.AccessorABC):
         pi_bins=20,
         sigma_range=[0, 80],
         pi_range=[0, 80],
+        rv=False,
+        gaussian_sigma=0.01,
         ax=None,
         **plot_kws,
     ):
@@ -206,7 +234,17 @@ class VGCFEstimatorPlotter(accabc.AccessorABC):
             Axis containing the xi(sigma, pi) plot.
         """
         plot_kws.setdefault("colorbar", True)
-        plot_kws.setdefault("sigma", 1.5)
+
+        plot_kws_ = plot_utils.kwargs_manager(plot_kws, [
+            "xlabel",
+            "ylabel",
+            "title",
+            "grid",
+        ])
+        plot_kws_.setdefault("xlabel", r"$\sigma$")
+        plot_kws_.setdefault("ylabel", r"$\pi$")
+        plot_kws_.setdefault("title", r"2D Correlation Function $\xi(\sigma, \pi)$ ")
+        plot_kws_.setdefault("grid", True)
         contour_kws, fcontour_kws, cbar_levels = (
             plot_utils.vgcf_xi_map_plot_input_handler(plot_kws=plot_kws)
         )
@@ -216,21 +254,10 @@ class VGCFEstimatorPlotter(accabc.AccessorABC):
             pi_bins=pi_bins,
             sigma_range=sigma_range,
             pi_range=pi_range,
+            rv=rv,
+            gaussian_sigma=gaussian_sigma,
         )
 
-        fixedscale_pattern = re.compile(r"FixedScale", re.IGNORECASE)
-        scaledradius_pattern = re.compile(r"ScaledRadius", re.IGNORECASE)
-
-        if fixedscale_pattern.search(self._vgcf.__class__.__name__):
-            sigma_mids = coordinates.mids_1d(bins=output.sigma_bins)
-            pi_mids = coordinates.mids_1d(bins=output.pi_bins)
-        if scaledradius_pattern.search(self._vgcf.__class__.__name__):
-            sigma_mids = coordinates.mids_1d(
-                bins=output.sigma_bins / self._vgcf._radius
-            )
-            pi_mids = coordinates.mids_1d(
-                bins=output.pi_bins / self._vgcf._radius
-            )
 
         # Concatenate mirrored sides of the plot
         # To read this properly go from the inside to out
@@ -254,16 +281,16 @@ class VGCFEstimatorPlotter(accabc.AccessorABC):
             )
         )
 
+        sigma_mids = (output.sigma_bins[:-1] + output.sigma_bins[1:]) / 2
+        pi_mids = (output.pi_bins[:-1] + output.pi_bins[1:]) / 2
+
         x, y = np.meshgrid(
             np.concatenate((-sigma_mids[::-1], sigma_mids)),
             np.concatenate((-pi_mids[::-1], pi_mids)),
         )
 
-        # Gaussian smothing
-        xi_smoth = scipy.ndimage.gaussian_filter(
-            xi_full, sigma=plot_kws["sigma"]
-        )
-        z = xi_smoth.T
+        z = xi_full.T
+
 
         ax = plt.gca() if ax is None else ax
 
@@ -276,9 +303,8 @@ class VGCFEstimatorPlotter(accabc.AccessorABC):
             cbar = ax.figure.colorbar(cf, ax=ax)
             cbar.set_label(r"$\xi(\sigma, \pi)$")
 
-        ax.set_xlabel(r"$\sigma$")
-        ax.set_ylabel(r"$\pi$")
-        ax.set_title(
-            r"2D Correlation Function $\xi(\pi, \sigma)$ (Full Quadrants)"
-        )
+        ax.set_xlabel(plot_kws_["xlabel"])
+        ax.set_ylabel(plot_kws_["ylabel"])
+        ax.set_title(plot_kws_["title"])
+        ax.grid(plot_kws_["grid"])
         return ax

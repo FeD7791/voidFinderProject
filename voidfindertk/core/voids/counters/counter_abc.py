@@ -47,14 +47,14 @@ class Counter(ABC):
         xyz, dist, index = self._perform_counts(**kwargs)
         return format_outputs.Namespace(xyz=xyz, dist=dist, index=index)
 
-    def get_sigma_pi_counts(self, **kwargs):
+    def get_sigma_pi_counts(self, rv, **kwargs):
         xyz, dist, index = self._perform_counts(**kwargs)
-        sigmapi = coordinates.SigmaPi(normalized_distance_vectors=xyz)
+        sigmapi = coordinates.SigmaPi(normalized_distance_vectors=xyz, rv=rv)
         return format_outputs.Namespace(
             sigma_pi=sigmapi, dist=dist, index=index
         )
 
-    def get_mu_s_counts(self, **kwargs):
+    def get_mu_s_counts(self, rv, **kwargs):
         xyz, dist, index = self._perform_counts(**kwargs)
-        mus = coordinates.MuS(normalized_distance_vectors=xyz)
+        mus = coordinates.MuS(normalized_distance_vectors=xyz, rv=rv)
         return format_outputs.Namespace(mu_s=mus, dist=dist, index=index)

@@ -32,6 +32,15 @@ from . import format_outputs, validators
 # =============================================================================
 
 
+def kwargs_manager(plot_kws:dict, removed_keywords:list):
+    """Removes keywords from plot_kws and returns them in a new dictionary."""
+    new_dict = {}
+    for key in removed_keywords:
+        if key in plot_kws:
+            new_dict = new_dict | {key : plot_kws.pop(key)}
+    return new_dict
+
+
 def vgcf_xi_map_plot_input_handler(plot_kws: dict):
 
     plot_kws.setdefault("levels", 10)

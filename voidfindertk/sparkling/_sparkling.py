@@ -477,9 +477,10 @@ class BoxSparkling(FileBasedVoidFinderABC):
             "radius": radius,
             "volume": postprocess.volume(radius=radius),
             "properties": output_df,
-            "rho_diff_profile": profiles[0],
-            "rho_cum_profile": profiles[1],
-            "velocity_profile": profiles[2],
+            "diff_profile": profiles[0].rho_diff,
+            "integrated_profile": profiles[1].rho_cum,
+            "velocity_profile": profiles[2].velocity_profile,
+            "radius_profiles": profiles[2].radius
             }
         else:
             extra = {

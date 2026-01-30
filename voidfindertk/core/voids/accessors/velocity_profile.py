@@ -16,17 +16,19 @@
 # =============================================================================
 # IMPORTS
 # =============================================================================
-
+from collections.abc import Iterable
 
 import attrs
+
+from scipy.ndimage import gaussian_filter
 
 from numba import njit
 
 import numpy as np
 
 
+from . import velocity_plot
 from ..counters import counter_tools
-from .velocity_profile_abc import VelocityProfile
 from ....utils import format_outputs, validators
 
 
@@ -58,39 +60,49 @@ def interface(counts, box, range, radius):
         Concrete VoidVelocityProfile instance.
 
     """
-    # In this section the bulk velocity of the void is calculated and stored
-    # in v_mean. For no Bulk v_mean is an array of zeros.
+
     if range is None:
+        # range = None means: observer frame
         v_mean = np.zeros(len(radius))
     else:
+        # range = [min, max] means: void frame
         validators.is_iterable(obj=range, length=2)
         v_mean = counter_tools.mean_velocity(
-            box=box, counts=counts, range=range, radius=radius
+            v_xyz_=box.v_xyz_, counts=counts, range=range, radius=radius
         )
-    # Append to counts the velocity of each particle within the void.
+
     velocity=compute_velocity(
         v_xyz=box.v_xyz_, counts_index=counts.index, v_mean=v_mean
         )
 
-    # Append to counts the distances of tracers from the void centers,
-    # normalized to void radius as rv_dist.
-    # Also append the radial velocity projection of the tracers within voids
-    # as rho_vel
-    counts_ = counts.copy(
+    return VoidVelocityProfile(
+        dist=counts.dist,
         rv_dist=counter_tools.void_radius_dist(counts=counts, radius=radius),
         rho_vel=counter_tools.radial_velocity(counts=counts, velocity=velocity),
         velocity=velocity,
-        deep=True,
-    )
-
-    return VoidVelocityProfile(
-        counts=counts_
+        distance_unit=str(box.x.unit),
+        velocity_unit=str(box.vx.unit)
     )
 
 
 
-@attrs.define
-class VoidVelocityProfile(VelocityProfile):
+@attrs.define(repr=False)
+class VoidVelocityProfile:
+
+    _dist: object = attrs.field()
+    _velocity: np.ndarray = attrs.field()
+    _rv_dist: np.ndarray = attrs.field()
+    _rho_vel: np.ndarray = attrs.field()
+    _distance_unit: str = attrs.field()
+    _velocity_unit: str = attrs.field()
+
+    plot: "velocity_plot.VelocityProfilePlotter" = attrs.field(
+        init=False,
+        default=attrs.Factory(
+            lambda self: velocity_plot.VelocityProfilePlotter(self),
+            takes_self=True,
+        ),
+    )
     # TODO: Build docstring for this object, also complete jackknife.
     def __repr__(self):
         """
@@ -101,74 +113,65 @@ class VoidVelocityProfile(VelocityProfile):
         str
             Formatted representation of the velocity profile instance.
         """
-        return super().__repr__()
+        repr = format_outputs.repr(self_class=self)
+        return repr
+    
+    def _index_handler(self, index):
+        if index is None:
+            index = np.arange(0, len(self._dist), 1)
+        else:
+            validators.isinstance_of(value=index, obj=Iterable, name="index")
+            validators.array_dtype_validator(
+                array=index, dtype=np.integer, name="index")
+        return index
 
-    def differential_profile(self, bins, rv):
-        """Differential profiles for void velocities.
 
-        Paramters
-        ---------
-        bins : np.ndarray
-            Bins to compute the profile.
-        rv : bool
-            If True, use radial distances.
+    def velocity_profile(self, bins, rv, index=None):
+        validators.isinstance_of(value=bins, obj=Iterable, name="bins")
 
-        Returns
-        -------
-        format_outputs.Namespace
-            Namespace containing:
-            - radius : np.ndarray, shape=(n_bins,)
-                Midpoints of the bins.
-            - profile : np.ndarray, shape=(n_voids, n_bins)
-                Differential velocity profile.
-            - std : np.ndarray, shape=(n_voids, n_bins)
-                Standard deviation of the profile.
-        """
+        rv_dist = [self._rv_dist[idx] for idx in self._index_handler(index)]
+        dist = [self._dist[idx] for idx in self._index_handler(index)]
+        rho_vel = [self._rho_vel[idx] for idx in self._index_handler(index)]
 
-        profile_, n_tracers_, std_ = _compute_profiles(
-            bins=bins, counts=self._counts, rv=rv
+        profile_single, n_tracers_single, _ = _compute_profiles(
+            bins=bins, rv=rv, rv_dist=rv_dist, dist=dist,
+            rho_vel=rho_vel
         )
 
-        # Avoid dividing by 0
-        n_tracers_[n_tracers_ == 0] = 1
+        profile_stacked = np.sum(profile_single, axis=0)
+        n_tracers_stacked = np.sum(n_tracers_single, axis=0)
+
+        n_tracers_single[n_tracers_single == 0] = 1
+        n_tracers_stacked[n_tracers_stacked == 0] = 1
+
 
         return format_outputs.Namespace(
             radius=(bins[1:] + bins[:-1]) / 2,
-            profile=profile_ / n_tracers_,
-            std=std_,
-        )
-
-    def stacked_profile(self, bins, rv, n_batches=100):
-
-        profile_, n_tracers_, _ = _compute_profiles(
-            bins=bins, counts=self._counts, rv=rv
-        )
-
-        profile_ = np.sum(profile_, axis=0)
-        n_tracers_ = np.sum(n_tracers_, axis=0)
-        n_tracers_[n_tracers_ == 0] = 1
-
-        # cov_ = statistics.simple_1d_jackknife(
-        #     matrix=profile_ / n_tracers_, n_batches=n_batches, estimator=np.mean
-        # )
-
-        return format_outputs.Namespace(
-            radius=(bins[1:] + bins[:-1]) / 2,
-            profile=profile_ / n_tracers_,
+            single=profile_single / n_tracers_single,
+            stacked=profile_stacked / n_tracers_stacked,
             cov=0,
         )
 
-    def velocity_dispersion(self, bins, radial=False, rv=False):
+    def velocity_dispersion(self, bins, radial=False, rv=False, index=None):
+
+        validators.isinstance_of(value=bins, obj=Iterable, name="bins")
 
         if rv:
-            dist = np.concatenate(self._counts.rv_dist)
+            dist = np.concatenate(
+                [self._rv_dist[idx] for idx in self._index_handler(index)])
         else:
-            dist = np.concatenate(self._counts.dist)
+            dist = np.concatenate(
+                [self._dist[idx] for idx in self._index_handler(index)]
+            )
 
         if radial:
-            prop = np.concatenate(self._counts.rho_vel)
+            prop = np.concatenate(
+                [self._rho_vel[idx] for idx in self._index_handler(index)]
+            )
         else:
-            prop = np.concatenate(self._counts.velocity)
+            prop = np.concatenate(
+                [self._velocity[idx] for idx in self._index_handler(index)]
+            )
 
         stacked_output = _stack_voids_by_dist(
             concatenated_dist=dist,
@@ -194,9 +197,6 @@ class VoidVelocityProfile(VelocityProfile):
             disp_z=std_values[2],
             disp_mean=std_values[3],
         )
-
-    def cummulative_profile(self):
-        print("Not implemented")
 
 
 # =============================================================================
@@ -269,15 +269,15 @@ def _velocity_profile(dist, rho_vel, bins):
     return np.nan_to_num(profile_sum, nan=0), n_tracers, std
 
 
-def _compute_profiles(bins, counts, rv):
+def _compute_profiles(bins, rv, rv_dist, dist, rho_vel):
     if rv:
         profile_, n_tracers_, std_ = _velocity_profile(
-            dist=counts.rv_dist, rho_vel=counts.rho_vel, bins=bins
+            dist=rv_dist, rho_vel=rho_vel, bins=bins
         )
 
     else:
         profile_, n_tracers_, std_ = _velocity_profile(
-            dist=counts.dist, rho_vel=counts.rho_vel, bins=bins
+            dist=dist, rho_vel=rho_vel, bins=bins
         )
     return profile_, n_tracers_, std_
 

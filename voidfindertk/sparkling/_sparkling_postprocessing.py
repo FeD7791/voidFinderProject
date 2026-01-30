@@ -100,7 +100,7 @@ def find_tracers_in_voids(box, centers, radius):
     """
     counter = GrispyBubbleCounter(tracers=box, centers=centers)
     counts = counter.get_counts(
-        max_rad=radius, min_image_conv=False, radial=False
+        max_rad=radius, min_image_conv=False, radial=False, filter_unique=True
     )
     rho_void = _delta(tracers=counts.xyz, radius=radius)
     return counts, rho_void

@@ -399,15 +399,21 @@ class VoidPlotter(accabc.AccessorABC):
             ax.set_xlabel(_xlabel)
             ax.set_ylabel(r"$\frac{\rho}{\overline{\rho}} - 1$")
     
-    def joint_plot(self, param_a, param_b, param_a_bins, param_b_bins, perc_vals=None):
-        a = self._voids.extra_[param_a]
-        b = self._voids.extra_[param_b]
-        df = pd.DataFrame({param_a: a, param_b: b})
+    def joint_plot(
+            self,
+            param_a, param_b,
+            param_a_bins, param_b_bins,
+            perc_vals_a=None, perc_vals_b=None):
+
+
+        a = param_a
+        b = param_b
+        df = pd.DataFrame({"x": a, "y": b})
 
         g = sns.jointplot(
             data=df,
-            x=param_a,
-            y=param_b,
+            x="x",
+            y="b",
             kind="hist",
             bins=(param_a_bins, param_b_bins),
             cbar=False,
@@ -415,9 +421,12 @@ class VoidPlotter(accabc.AccessorABC):
             marginal_ticks=True,
         )
 
-        if perc_vals is not None:
-            for val in perc_vals:
+        if perc_vals_a is not None:
+            for val in perc_vals_a:
                 g.ax_joint.axvline(x=val, color="blue", linestyle="--", linewidth=2)
+        elif perc_vals_b is not None:
+            for val in perc_vals_b:
+                g.ax_joint.axhline(y=val, color="blue", linestyle="--", linewidth=2)
 
         g.set_axis_labels(param_a, param_b)
         return g

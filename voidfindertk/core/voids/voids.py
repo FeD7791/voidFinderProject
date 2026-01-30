@@ -15,6 +15,7 @@
 # IMPORTS
 # =============================================================================
 import pickle
+import warnings
 
 import attrs
 
@@ -26,9 +27,8 @@ from . import plot as void_plotter
 from .accessors import center_finder
 from .accessors import density_profile
 from .accessors import radius_finder
-from .accessors import s_r_class
+from .accessors import correlation_function
 from .accessors import velocity_profile
-from .accessors import vgcf
 from .accessors import vsf
 from .accessors.cleaner import cleaners
 from .counters import counter_tools, counters
@@ -37,6 +37,7 @@ from ...utils import (
     Bunch,
     format_outputs,
     validators,
+    coordinates
 )
 
 
@@ -171,72 +172,6 @@ class Voids:
         return format_outputs.Namespace(**values)
 
 
-    # def density_class(
-    #     self,
-    #     bins,
-    #     search_range=[2, 3],
-    #     density_profile=None,
-    #     classify_by="tertiles",
-    #     **kwargs,
-    # ):
-    #     """Perform classification of voids based on differential density \
-    #     profiles.
-
-    #     Parametes
-    #     ---------
-    #         bins : iterable, int
-    #             Bins used to calculate the profile
-    #         range : iterable of lenght 2.
-    #             radial interval used to calculate the profile.
-    #         density_profile : object
-    #             voidfindertk density profile object.
-    #         classify_by : str ; {"tertiles", "percentile"}
-    #             Satatistic classification intervals.
-    #     Returns
-    #     -------
-    #         types.SimpleNameSpace:
-    #             Output of the aforementioned interval with two values:
-    #             -density_class : types.SimplenameSpace kind of output with the
-    #             classified values.
-    #             -density_profile: Density profile object used to make the
-    #             classification.
-    #     """
-    #     classification_kwargs = format_outputs.kwargs_filter(
-    #         kwargs=kwargs, filter_values=["percentile"]
-    #     )
-    #     vdp_kwargs = format_outputs.kwargs_filter(
-    #         kwargs=kwargs,
-    #         filter_values=[
-    #             "profile_type",
-    #             "max_rad",
-    #             "min_image_conv",
-    #             "radial",
-    #             "nn_search_method",
-    #         ],
-    #     )
-
-    #     if density_profile is None:
-    #         density_profile = self.void_density_profile(
-    #             counts=self.counts_, **vdp_kwargs
-    #         )
-
-    #     rs_class = s_r_class.interface(method=classify_by)
-    #     density_class = rs_class(
-    #         n_bins=bins,
-    #         search_range=search_range,
-    #         density_profile=density_profile,
-    #         **classification_kwargs,
-    #     )
-
-    #     perc_vals = density_class.perc_vals
-    #     delattr(density_class, "perc_vals")
-
-    #     return format_outputs.Namespace(
-    #         density_class=density_class,
-    #         density_profile=density_profile,
-    #         percentile_values=perc_vals,
-    #     )
-
     def mean_velocity(self, range=[0, 1]):
         """
         Calculate mean velocity of tracers within a specified radial range.
@@ -277,8 +212,7 @@ class Voids:
             index : numpy.ndarray
                 Index values of the objects used in the classification.
         """
-        filter_ = _filter_selector(kind_=parameter)
-        index = filter_(arr=self.extra_[parameter], **kwargs)
+        index = _arr_filter(arr=self.extra_[parameter], **kwargs)
         return index
 
     def filter_by_index(self, index):
@@ -298,26 +232,20 @@ class Voids:
                 else None
             ),
         }
-        extra_params = [
-            "radius",
-            "volume",
-            "mean_density",
-            "properties",
-            "spheres",
-            "voids",
-        ]
-        parameters["extra_"] = {}
-        for param in extra_params:
-            if param in self.extra_.keys():
-                if isinstance(self.extra_[param], pd.DataFrame):
-                    parameters["extra_"].update(
-                        {param: self.extra_[param].iloc[index]}
-                    )
-                else:
-                    parameters["extra_"].update(
-                        {param: np.array(self.extra_[param])[index]}
-                    )
-        return self._create_new_instance(parameters=parameters)
+        extra = dict(self.extra_.to_dict())
+
+        for key, value in extra.items():
+            if isinstance(value, pd.DataFrame):
+                extra[key] = value.iloc[index]
+            else:
+
+                extra[key] = np.array(value)[index]
+
+
+        parameters["extra_"] = extra
+
+        return self.copy(**parameters)
+
 
     def void_of(self, tracer):
         """
@@ -603,35 +531,14 @@ class Voids:
             "counts_":self.counts_
         }
         return self._create_new_instance(parameters=parameters)
-
-    def void_galaxy_corr(self, profile_type="fixed_scale"):
-        """
-        Calculate void-galaxy correlation function.
-
-        Parameters
-        ----------
-        profile_type : {'fixed_scale', 'scaled_radius'}, default='fixed_scale'
-            Type of profile to calculate.
-
-        Returns
-        -------
-        object
-            Void-galaxy correlation function results.
-
-        Raises
-        ------
-        AttributeError
-            If counts property is not set.
-        """
-        if self.counts_ is None:
-            raise AttributeError("Set counts property first.")
-
-        return vgcf.interface(
+    
+    def vgccf(self):
+        return correlation_function.interface(
             counts=self.counts_.copy(),
-            radius=self.extra_.radius,
-            box=self.box,
-            profile_type=profile_type,
-        )
+            box_mean_density=self.box.rho_med_,
+            void_radius=self.extra_.radius
+            )
+
 
     def to_pickle(self, filename, **kwargs):
         """Save Void to pickle.
@@ -677,8 +584,7 @@ class Voids:
         )
 
     def void_velocity_profile(
-        self, vel_range=[0.8, 1.2]
-    ):
+        self, vel_range=[0.8, 1.2]):
         """
         Calculate void density profile.
 
@@ -704,7 +610,7 @@ class Voids:
             counts=self.counts_.copy(),
             box=self.box,
             range=vel_range,
-            radius=self.extra_.radius
+            radius=self.extra_.radius,
         )
 
 
@@ -715,7 +621,9 @@ class Voids:
         search_type="scaled_radius",
         min_image_conv=True,
         radial=True,
-        nn_search_method=counters.GrispyBubbleCounter,
+        filter_unique=True,
+        nn_search_method="grispy_bubble",
+        **search_method_kwargs
     ):
         """
         Perform nearest neighbor search around void centers.
@@ -730,7 +638,9 @@ class Voids:
             Whether to use minimum image convention.
         radial : bool, default=True
             Whether to perform radial search.
-        nn_search_method : callable, default=counters.GrispyBubbleCounter
+        nn_search_method : callable, default='grispy_bubble'
+            Methods: {"grispy_bubble", "grispy_shell", "kdtree_point_bubble",\
+            "kdtree_tree_bubble"}
             Method for nearest neighbor search.
         to_pickle : bool or str, default=True
             If True, save counts to pickle. If string, use as filename.
@@ -745,22 +655,58 @@ class Voids:
         ValueError
             If search_type is not recognized.
         """
-        counter = nn_search_method(tracers=self.box, centers=self.centers)
-        if search_type == "scaled_radius":
-            counts = counter.get_counts(
-                max_rad=max_rad * self.extra_.radius,
+
+        # VALIDATORS AND WARNINGS
+
+        validators.string_options_validator(
+            str_value=search_type, str_options=["fixed_scale", "scaled_radius"]
+        )
+        validators.string_options_validator(
+            str_value=nn_search_method,
+            str_options=[
+            "grispy_bubble",
+            "grispy_shell",
+            "kdtree_point_bubble",
+            "kdtree_tree_bubble",
+            ]
+        )
+        validators.isinstance_of(value=max_rad, obj=(int, float))
+
+        # This warning is important cause kdtree_tree_bubble does not work with
+        # r values (max_rad) that are not float.
+        if (
+            search_type=="scaled_radius") and (
+                nn_search_method=="kdtree_tree_bubble"):
+            raise ValueError(
+                "'kdtree_tree_bubble' not available with search_type: \
+                'scaled radius' use 'kdtree_point_bubble' or 'grispy_bubble'\
+                instead")
+
+        if (search_type == "scaled_radius"
+            ) and (
+                self.box.size/4. <= max_rad*np.max(self.extra_.radius)):
+            warnings.warn(
+            f"WARNING: max_rad value too high for search_type 'scaled_radius'\
+            computing search for radius bigger/eq than {self.box.size/4}"
+            )
+
+        # --------------------------------------------------------------------
+
+        nn_search_method_ = counters.select_counter(
+            name=nn_search_method)
+        counter = nn_search_method_(
+            tracers=self.box, centers=self.centers)
+
+        max_rad = max_rad * self.extra_.radius if search_type == "scaled_radius" else max_rad
+
+        counts = counter.get_counts(
+                max_rad=max_rad,
                 min_image_conv=min_image_conv,
                 radial=radial,
+                filter_unique=filter_unique,
+                **search_method_kwargs
             )
-        elif search_type == "fixed_scale":
-            counts = counter.get_counts(
-                max_rad=max_rad, min_image_conv=min_image_conv, radial=radial
-            )
-        else:
-            raise ValueError(
-                "No search_type available option!, available options are: \
-                scaled_radius, fixed_scale"
-            )
+
         return _counts_converter(counts=counts)
 
     def to_dict(self):
@@ -787,7 +733,32 @@ class Voids:
         cls = type(self)
 
         data = self.to_dict()
+
+
+        if "extra_" in kwargs:
+            extra_kwargs = kwargs.pop("extra_")
+            if len(set(map(len, extra_kwargs.values()))) != 1:
+                    raise ValueError(
+                        "All extra parameters should be iterables of same size"
+                    )
+
+            extra = data.pop("extra_")
+            extra = extra.to_dict()
+            extra.update(extra_kwargs)
+            data["extra_"] = extra
+
         data.update(kwargs)
+
+        # If there is any parameters that are not in main Void attributes, then
+        # they will be added to extra.
+        _extra = {
+            key:value for key,value in kwargs.items() if key not in [
+                f.name for f in attrs.fields(type(self))]
+                }
+
+        extra = dict(data.pop("extra_"))
+        extra.update(_extra)
+        data["extra_"] = extra
 
         return cls(**data)
 
@@ -802,8 +773,8 @@ class Voids:
                 Range of values to calculate the profile in r void.
         Returns
         -------
-            void0 : voidfindertk.Void
-                New void with the mean_density appended at extra_ parameter.
+            rho : numpy.ndarray, shape = (n_voids,)
+                Mean integrated density values between rv_range for each void.
         """
 
         validators.is_iterable(rv_range)
@@ -822,28 +793,14 @@ class Voids:
         out = vdp.integrated(bins=bins, rv=True)
         rho = np.array([np.mean(val) for val in out.single])
 
-        edict = dict(self.extra_.to_dict())
-        edict["mean_density"] = rho
+        return rho
 
-        # Now you have to generate another void with extra parameter
-        void0 = self.copy(extra_=edict)
-        return void0
 
 
 # =============================================================================
 # UTILITIES
 # =============================================================================
 
-
-def _filter_selector(kind_):
-    if kind_ == "radius":
-        return _arr_filter
-    if kind_ == "volume":
-        return _arr_filter
-    if kind_ == "mean_density":
-        return _arr_filter
-    else:
-        raise ValueError("The parameter is not available!")
 
 
 def _arr_filter(arr, min_, max_):

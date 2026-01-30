@@ -28,6 +28,7 @@ import numpy as np
 
 import seaborn as sns
 
+from .accessors_grid_utils import plot_single
 from ....utils import accabc, plot_utils
 
 
@@ -80,26 +81,8 @@ class VoidsDensityProfilePlotter(accabc.AccessorABC):
     _vdensprof: object
     _default_kind = "void_density_profile"
 
-    @property
-    def _xaxis(self):
-        """
-        Determine the x-axis label based on the profile type.
 
-        Returns
-        -------
-        str
-            X-axis label string. Returns "$R[Mpc h^{-1}]$" for FixedScale
-            profiles or "$R_{v}$" for ScaledRadius profiles.
-        """
-        fixedscale_pattern = re.compile(r"FixedScale", re.IGNORECASE)
-        scaledradius_pattern = re.compile(r"ScaledRadius", re.IGNORECASE)
-
-        if fixedscale_pattern.search(self._vdensprof.__class__.__name__):
-            return r"$R[Mpc h^{-1}]$"
-        if scaledradius_pattern.search(self._vdensprof.__class__.__name__):
-            return r"$R_{v}$"
-
-    def diff_profile(self, idx, bins, range, ax=None, **plot_kws):
+    def differential(self, bins, rv=False, ax=None, index=None, **plot_kws):
         """
         Plot differential density profile.
 
@@ -133,25 +116,41 @@ class VoidsDensityProfilePlotter(accabc.AccessorABC):
         """
         ax = plt.gca() if ax is None else ax
 
-        out = self._vdensprof.diff_profile(bins=bins, range=range)
-        radius_ = (
-            out.radius * np.ones(len(out.profile))
-            if len(out.radius) == 1
-            else out.radius
-        )
+        plot_kws_ = plot_utils.kwargs_manager(plot_kws, [
+            "xlabel",
+            "ylabel",
+            "title",
+            "grid",
+        ])
 
-        idx_ = plot_utils.idx(idx=idx)
-        for id in idx_:
-            sns.lineplot(x=radius_[id], y=out.profile[id], ax=ax, **plot_kws)
+        plot_kws_.setdefault(
+            "xlabel", r"$R_{v}$" if rv==True else r"$R[Mpc h^{-1}]$")
+        plot_kws_.setdefault("ylabel", r"$\delta(r)$")
+        plot_kws_.setdefault("title", "Void Density Profile")
+        plot_kws_.setdefault("grid", True)
 
-        ax.set_title("Density profile")
-        ax.set_xlabel(self._xaxis)
-        ax.set_ylabel(r"$\frac{\rho}{\overline{\rho}} - 1$")
-        ax.grid(True)
+        out = self._vdensprof.differential(bins=bins, rv=rv)
+
+        if index is not None:
+            idx_ = plot_utils.idx(idx=index)
+            for id in idx_:
+                sns.lineplot(
+                    x=out.radius,
+                    y=out.single[id], ax=ax, **plot_kws)
+        else:
+            sns.lineplot(
+                    x=out.radius,
+                    y=out.stacked, ax=ax, **plot_kws)
+
+
+        ax.set_xlabel(plot_kws_["xlabel"])
+        ax.set_ylabel(plot_kws_["ylabel"])
+        ax.set_title(plot_kws_["title"])
+        ax.grid(plot_kws_["grid"])
 
         return ax
 
-    def cum_profile(self, idx, bins, range, ax=None, **plot_kws):
+    def integrated(self, bins, rv=False, ax=None, index=None, **plot_kws):
         """
         Plot cumulative density profile.
 
@@ -185,82 +184,85 @@ class VoidsDensityProfilePlotter(accabc.AccessorABC):
         """
         ax = plt.gca() if ax is None else ax
 
-        out = self._vdensprof.cum_profile(bins=bins, range=range)
-        radius_ = (
-            out.radius * np.ones(len(out.profile))
-            if len(out.radius) == 1
-            else out.radius
-        )
+        plot_kws.setdefault("color", "blue")
 
-        idx_ = plot_utils.idx(idx=idx)
+        plot_kws_ = plot_utils.kwargs_manager(plot_kws, [
+            "xlabel",
+            "ylabel",
+            "title",
+            "grid",
+        ])
 
-        for id in idx_:
-            sns.lineplot(x=radius_[id], y=out.profile[id], ax=ax, **plot_kws)
+        plot_kws_.setdefault(
+            "xlabel", r"$R_{v}$" if rv==True else r"$R[Mpc h^{-1}]$")
+        plot_kws_.setdefault("ylabel", r"$\Delta(r)$")
+        plot_kws_.setdefault("title", "Void Density Profile")
+        plot_kws_.setdefault("grid", True)
 
-        ax.set_title("Density profile")
-        ax.set_xlabel(self._xaxis)
-        ax.set_ylabel(r"$\frac{\rho}{\overline{\rho}} - 1$")
-        ax.grid(True)
+        out = self._vdensprof.integrated(bins=bins, rv=rv, index=index)
 
+        ax.plot(out.radius, out.stacked, color=plot_kws["color"])
+
+
+            
+        ax.set_xlabel(plot_kws_["xlabel"])
+        ax.set_ylabel(plot_kws_["ylabel"])
+        ax.set_title(plot_kws_["title"])
+        ax.grid(plot_kws_["grid"])
+        plt.tight_layout()
         return ax
+    
 
-    def stacked_profile(self, bins, range, n_batches, ax=None, **plot_kws):
-        """
-        Plot stacked density profile with error bars.
 
-        Computes and visualizes the stacked density profile across multiple
-        batches with covariance-based error estimates.
+@attr.define(auto_attribs=True, slots=False)
+class GridDensityProfilePlotter:
+    _dpg: object
+    _default_kind = "density_profile_grid"
 
-        Parameters
-        ----------
-        bins : int
-            Number of radial bins for the profile.
-        range : tuple
-            Radial range (min, max) for the profile calculation.
-        n_batches : int
-            Number of batches for stacking and covariance calculation.
-        ax : matplotlib.axes.Axes, optional
-            Axes object to plot on. If None, uses current axes.
-        **plot_kws : dict
-            Additional keyword arguments passed to matplotlib.errorbar.
-            Default marker is set to 'o' if not specified.
+    def integrated_density(
+        self,
+        mean_density_range,
+        void_radius_range,
+        n_min_elements,
+        sigma=0.6,
+        cmap_display="radius",
+        ax=None
+        ):
 
-        Returns
-        -------
-        matplotlib.axes.Axes
-            The axes object with the plot.
 
-        Examples
-        --------
-        >>> plotter.stacked_profile(bins=20, range=(0, 10), n_batches=5)
-        >>> plotter.stacked_profile(bins=15, range=(0, 8), n_batches=10,
-        ...                         marker='s', capsize=3, color='blue')
-        """
-        ax = plt.gca() if ax is None else ax
 
-        # Defaul Values
-        plot_kws.setdefault("marker", "o")
 
-        # Get values
-        out = self._vdensprof.stacked_profile(
-            bins=bins, range=range, n_batches=n_batches
+
+        out = self._dpg.integrated_density(
+            mean_density_range,
+            void_radius_range,
+            n_min_elements,
+            sigma=sigma,
         )
+        profiles = out.profiles
+        radial_bins = out.radial_bins
 
-        # sns.lineplot(x=out.radius, y=out.profile, ax=ax, **plot_kws)
-        ax.errorbar(
-            x=out.radius,
-            y=out.profile,
-            yerr=np.sqrt(np.diag(out.cov)),
-            **plot_kws,
+        if cmap_display=="radius":
+            global_cmap_bins = self._dpg._grid._void_radius_bins
+            cmap_bins = out.grid_radius_mids
+        elif cmap_display=="density":
+            global_cmap_bins = self._dpg._grid._mean_density_bins
+            cmap_bins = out.grid_mean_dens_mids
+        else: 
+            raise ValueError(
+                "cmap_display values are: { 'radius', 'density' }"
+            )
+
+        ax =  plot_single(
+            profiles=profiles,
+            radial_bins=radial_bins,
+            global_cmap_bins=global_cmap_bins,
+            cmap_bins=cmap_bins,
+            ax=ax
         )
-        ax.legend()
-
-        ax.set_title("Density profile")
-
-        # Set x-axis labels
-        ax.set_xlabel(self._xaxis)
-        ax.set_ylabel(r"$\frac{\rho}{\overline{\rho}} - 1$")
-
-        ax.grid(True)
-
+        ax.set_xlabel(rf"$d [{self._dpg._distance_unit}]$")
+        ax.set_ylabel(rf"$\Delta$")
+        ax.cbar.set_label(
+            r"$R_v$" if cmap_display=="radius" else r"$\overline{\Delta}$")
+        
         return ax

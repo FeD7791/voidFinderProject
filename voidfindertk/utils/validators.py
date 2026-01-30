@@ -16,6 +16,7 @@
 # IMPORTS
 # =============================================================================
 from collections.abc import Iterable
+import re
 
 import numpy as np
 
@@ -25,6 +26,31 @@ from ..environments import environment_abc
 # =============================================================================
 # VALIDATORS
 # =============================================================================
+
+def array_dtype_validator(array, dtype=np.integer, name=False):
+    array_ = np.array(array)
+    if not np.issubdtype(array_.dtype, dtype) :
+        raise ValueError(
+            f"Array {name if name else " "} not of type {str(dtype.__name__)}")
+
+
+def attrs_validator(instance, attribute, value):
+    if not isinstance(value, np.ndarray):
+        raise TypeError(f"{attribute.name} must be a numpy.ndarray")
+    if value.dtype.kind != "f":
+        raise TypeError(f"{attribute.name} must be an array of floats")
+
+
+def string_options_validator(str_value, str_options, regex=r'^.+$'):
+    if not isinstance(str_value, str):
+        raise ValueError(f"{str_value} is not str type.")
+
+    if str_value not in str_options:
+        # Only reached if both checks above passed
+        if not re.fullmatch(regex, str_value):
+            raise ValueError("Incorrect input pattern!")
+
+
 
 
 def is_numpy_array_of_shape(obj, shape):
@@ -50,6 +76,7 @@ def is_iterable(obj, length=2):
         and len(obj) == length
     ):
         raise ValueError(f"The input is not an iterable of len {length}")
+
 
 
 def integer_validator(value, name=False):

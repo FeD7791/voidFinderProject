@@ -307,7 +307,7 @@ class PopCorn(SVFPopCorn):  # TODO : Change names
         # Get centers of the first sphere
         class0_spheres = spheres[spheres["level"] == 0.0]
         extra = {
-            "files_directory_path": self._full_run_workdir,
+            # "files_directory_path": self._full_run_workdir,
             "volume": voids.volume,
             "voids": voids,
             "spheres": spheres,
