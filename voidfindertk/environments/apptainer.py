@@ -115,6 +115,7 @@ class Apptainer(EnvironmentABC):
             ],
             env=env,
             cwd=working_dir,
+            check=True
         )
 
     def mpirun(
