@@ -41,7 +41,7 @@ dependencies = [
     "numpy<=2.3",
     "pandas",
     "scipy",
-    "numba"
+    "numba",
 
     # oop lib
     "attrs",
