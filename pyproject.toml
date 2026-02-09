@@ -38,9 +38,10 @@ classifiers = [
 ]
 dependencies = [
     # science
-    "numpy",
+    "numpy<=2.3",
     "pandas",
     "scipy",
+    "numba"
 
     # oop lib
     "attrs",
