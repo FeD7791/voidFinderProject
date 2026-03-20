@@ -58,6 +58,7 @@ dependencies = [
     # visualization
     "matplotlib",
     "seaborn",
+    "pyvista",
 
     # io
     "pyyaml",
