@@ -24,7 +24,8 @@ import numpy as np
 from scipy.spatial import cKDTree
 
 from . import counter_abc
-from ....utils import box_to_grid, periodicity, validators
+from .counter_tools import min_image_convention
+from ....utils import box_to_grid
 
 
 
@@ -290,6 +291,7 @@ def _kdtree_bubble_counter_interface(
 
     # Compute distances
     # This are the distances relative to the void centers.
+    # TODO: This should be moved to the section of counts wrapper.
     dist = [
         np.linalg.norm(xyz_i, axis=1) for xyz_i in _transform_to_void_frame
         (xyz=xyz, centers=centers)
@@ -436,7 +438,7 @@ def _apply_min_image_conv_and_find_xyz(
     if min_image_conv:
         boxsize = box.size
         xyz_ = [
-            periodicity.min_image_convention(
+            min_image_convention(
                 arr=arr, box_length=boxsize, ref=center
             )
             for arr, center in zip(xyz, centers)
