@@ -1,0 +1,71 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+# Copyright (c) 2023 - 2025, Bustillos Federico, Gualpa Sebastian, Cabral Juan,
+#                            Paz Dante, Ruiz Andres, Correa Carlos, Alvaro Roy
+#                            Schachner
+# License: MIT
+# Full Text: https://github.com/FeD7791/voidFinderProject/blob/dev/LICENSE.txt
+# All rights reserved.
+
+# =============================================================================
+# DOCS
+# =============================================================================
+
+"""Void finder utils."""
+
+# =============================================================================
+# IMPORTS
+# =============================================================================
+
+import gc
+
+
+import numpy as np
+
+
+from voidfindertk.core.voids.counters import select_counter
+
+
+# =============================================================================
+# UTILS
+# =============================================================================
+
+def find_tracers_on_radius_based_void(
+        *,void_radius, counter_method, box, centers):
+    method = select_counter(name=counter_method)
+    counter = method(
+        tracers=box,
+        centers=centers
+    )
+
+    print("Searching for tracers within voids...")
+    counts = counter.get_counts(
+        max_rad=void_radius,
+        min_image_conv=True,
+        radial=False,
+        filter_unique=True
+        )
+    index = counts.index
+
+    del counts
+    gc.collect()
+    return index
+
+
+def compute_density_on_spherical_voids(tracers, radius):
+    """Compute density in each void.
+
+    Parameters
+    ----------
+        n_tracers : list
+            list of n numpy.ndarray
+        radius : list
+            list of float
+    """
+    print("Computing density of voids...")
+    n_ = list(map(len, tracers))
+
+    sphere_factor = (4 / 3) * np.pi
+    v_ = [sphere_factor * r**3 for r in radius]
+
+    return np.array([n / v for n, v in zip(n_, v_)]) - 1
