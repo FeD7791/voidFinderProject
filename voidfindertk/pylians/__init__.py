@@ -19,4 +19,4 @@
 
 from ._pylians_void_finder_interface import PyliansVoidFinder
 
-__all__ = ["PyliansVoidFinder"]
+__all__ = ["PyliansVoidFinder"] 
