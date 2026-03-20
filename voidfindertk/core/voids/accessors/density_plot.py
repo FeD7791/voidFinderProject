@@ -231,12 +231,10 @@ class GridDensityProfilePlotter:
 
 
 
-
-
         out = self._dpg.integrated_density(
-            mean_density_range,
-            void_radius_range,
-            n_min_elements,
+            mean_density_range=mean_density_range,
+            void_radius_range=void_radius_range,
+            n_min_elements=n_min_elements,
             sigma=sigma,
         )
         profiles = out.profiles
@@ -266,3 +264,4 @@ class GridDensityProfilePlotter:
             r"$R_v$" if cmap_display=="radius" else r"$\overline{\Delta}$")
         
         return ax
+

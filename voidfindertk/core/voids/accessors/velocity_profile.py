@@ -20,8 +20,6 @@ from collections.abc import Iterable
 
 import attrs
 
-from scipy.ndimage import gaussian_filter
-
 from numba import njit
 
 import numpy as np
@@ -30,6 +28,7 @@ import numpy as np
 from . import velocity_plot
 from ..counters import counter_tools
 from ....utils import format_outputs, validators
+from .environment_analyzer import GridProfile, apply_smoothing
 
 
 # =============================================================================
@@ -121,14 +120,15 @@ class VoidVelocityProfile:
             index = np.arange(0, len(self._dist), 1)
         else:
             validators.isinstance_of(value=index, obj=Iterable, name="index")
+
             validators.array_dtype_validator(
                 array=index, dtype=np.integer, name="index")
+
         return index
 
 
     def velocity_profile(self, bins, rv, index=None):
         validators.isinstance_of(value=bins, obj=Iterable, name="bins")
-
         rv_dist = [self._rv_dist[idx] for idx in self._index_handler(index)]
         dist = [self._dist[idx] for idx in self._index_handler(index)]
         rho_vel = [self._rho_vel[idx] for idx in self._index_handler(index)]
@@ -197,6 +197,79 @@ class VoidVelocityProfile:
             disp_z=std_values[2],
             disp_mean=std_values[3],
         )
+    
+
+    
+    def grid_interface(self, grid, bins, rv, profile_type="velocity", **kwargs):
+
+        if profile_type=="velocity":
+            profile = self.velocity_profile(bins=bins, rv=rv, index=None)
+            return GridVoidVelocityProfiles(
+                profile=profile.single,
+                bins=bins,
+                grid=grid,
+                velocity_unit=self._velocity_unit
+            )
+        elif profile_type=="dispersion":
+            return GridVoidVelocityDispersion(
+            profile=self,
+            bins=bins,
+            grid=grid,
+            velocity_unit=self._velocity_unit,
+            radial=False,
+            rv=rv
+        )
+        else:
+            raise ValueError("Not available profile_type")
+
+
+
+
+@attrs.define
+class GridVoidVelocityProfiles(GridProfile):
+    _velocity_unit:str = attrs.field()
+
+@attrs.define
+class GridVoidVelocityDispersion(GridProfile):
+
+    _radial:bool = attrs.field()
+    _rv:bool = attrs.field()
+    _velocity_unit:str = attrs.field()
+
+
+    def profile(
+        self,
+        mean_density_range,
+        void_radius_range,
+        n_min_elements,
+        sigma=0.6,
+        ):
+
+        params = self._grid.get_index(
+                radius_range=void_radius_range,
+                delta_range=mean_density_range,
+                n_min_elements=n_min_elements
+                )
+        matrix_x=[]
+        matrix_y=[]
+        matrix_z=[]
+        matrix_mean=[]
+        for idx in params.index:
+            profile = self._profile.velocity_dispersion(
+                bins=self._bins, radial=self._radial, rv=self._rv, index=idx)
+            matrix_x.append(profile.disp_x)
+            matrix_y.append(profile.disp_y)
+            matrix_z.append(profile.disp_z)
+            matrix_mean.append(profile.disp_mean)
+
+        return format_outputs.Namespace(
+        profiles=apply_smoothing(matrices=matrix_z, sigma=sigma),
+        radial_bins=self._bins,
+        grid_radius_mids=params.radius_mids,
+        grid_mean_dens_mids=params.mean_density_mids
+        )
+
+
 
 
 # =============================================================================

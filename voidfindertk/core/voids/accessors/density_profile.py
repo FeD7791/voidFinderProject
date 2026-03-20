@@ -25,7 +25,7 @@ import numpy as np
 from . import density_plot
 from ..counters import counter_tools
 from ....utils import format_outputs, validators
-from .accessors_grid_utils import apply_smoothing, index_list_array_handler
+from .environment_analyzer import GridProfile
 
 # =============================================================================
 # FUNCTIONS
@@ -130,6 +130,7 @@ class DensityProfile:
         else:
             dist = self._dist
         void_radius = self._void_radius
+
 
 
         n_tracers_matrix = []
@@ -239,114 +240,27 @@ class DensityProfile:
         return rho
     
 
-    def grid_interface(self, grid, bins, rv=False):
-        integrated = (
-            self.integrated(bins=bins, rv=rv, index=None)).single
-        differential = (
-            self.differential(bins=bins, rv=rv, index=None)).single
-        return DensityProfileGrid(
-            integrated=integrated,
-            differential=differential,
-            grid=grid,
-            bins=bins,
-            distance_unit = str(self._distance_unit) if rv==False else r"$R_v$"
-        )
+    def grid_interface(self, grid, bins, rv, profile_type, **kwargs):
+        if profile_type=="integrated":
+            profile = self.integrated(bins=bins, rv=rv, index=None)
+            return GridVoidDensityProfiles(
+                profile=profile.single,
+                bins=bins,
+                grid=grid,
+                distance_unit=self._distance_unit
+            )
+        else:
+            raise ValueError("Not available profile_type")
 
 
 # =============================================================================
 # UTILS
 # =============================================================================
-
 @attr.define
-class DensityProfileGrid:
-    _integrated:np.ndarray = attr.field()
-    _differential: np.ndarray = attr.field()
-    _grid:object = attr.field()
-    _bins:np.ndarray = attr.field()
+class GridVoidDensityProfiles(GridProfile):
     _distance_unit:str = attr.field()
 
-    # Plot accessor
-    plot: "density_plot.GridDensityProfilePlotter" = attr.field(
-        init=False,
-        default=attr.Factory(
-            lambda self: density_plot.GridDensityProfilePlotter(self),
-            takes_self=True,
-        ),
-    )
 
-    def _get_profiles(
-            self,
-            single_profiles,
-            params,
-            sigma
-            ):
-        matrix = []
-
-        for idx in index_list_array_handler(index=params.index):
-            matrix.append(np.mean(single_profiles[idx], axis=0))
-
-        return format_outputs.Namespace(
-        profiles=apply_smoothing(matrices=matrix, sigma=sigma),
-        radial_bins=self._bins,
-        grid_radius_mids=params.radius_mids,
-        grid_mean_dens_mids=params.mean_density_mids
-        )
-    
-    def _get_params(
-            self,
-            mean_density_range,
-            void_radius_range,
-            n_min_elements,
-
-    ):
-        params = self._grid.get_index(
-                radius_range=void_radius_range,
-                delta_range=mean_density_range,
-                n_min_elements=n_min_elements
-                )
-        return params
-        
-
-    def integrated_density(
-        self,
-        mean_density_range,
-        void_radius_range,
-        n_min_elements,
-        sigma=0.6,
-
-        ):
-
-        params = self._get_params(
-            mean_density_range=mean_density_range,
-            void_radius_range=void_radius_range,
-            n_min_elements=n_min_elements,
-            )
-        
-        return self._get_profiles(
-            single_profiles=self._integrated,
-            params=params,
-            sigma=sigma
-            )
-    
-    def differential_density(
-        self,
-        mean_density_range,
-        void_radius_range,
-        n_min_elements,
-        sigma=0.6,
-        ):
-
-        params = self._get_params(
-            mean_density_range=mean_density_range,
-            void_radius_range=void_radius_range,
-            n_min_elements=n_min_elements,
-            )
-        
-        return self._get_profiles(
-            single_profiles=self._differential,
-            params=params,
-            sigma=sigma
-            )
 
 
 

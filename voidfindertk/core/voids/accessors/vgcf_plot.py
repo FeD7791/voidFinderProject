@@ -44,13 +44,14 @@ class VGCFEstimatorPlotter(accabc.AccessorABC):
 
     def xi_mu_s(
         self,
+
         s_bins=20,
         mu_bins=10,
-        s_range=[0, 1],
-        mu_range=[-1,1],
         rv=False,
         gaussian_sigma=0.0,
-        ax=None, **plot_kws
+        ax=None,
+        index=None,
+        **plot_kws
     ):
         """
         Plot the 2D void-galaxy cross-correlation function xi(mu, s).
@@ -94,12 +95,11 @@ class VGCFEstimatorPlotter(accabc.AccessorABC):
 
 
         output = self._vgcf.xi_mu_s(
-            mu_bins=mu_bins,
-            s_bins=s_bins,
-            s_range=s_range,
-            rv=rv,
-            mu_range=mu_range,
-            gaussian_sigma=gaussian_sigma
+        mu_bins=mu_bins,
+        s_bins=s_bins,
+        rv=rv,
+        gaussian_sigma=gaussian_sigma,
+        index=index
         )
 
 
@@ -111,7 +111,7 @@ class VGCFEstimatorPlotter(accabc.AccessorABC):
         s_mids = (output.s_bins[:-1] + output.s_bins[1:]) / 2
         x, y = np.meshgrid(mu_mids, s_mids)
 
-        z = output.xi.T
+        z = output.xi_stacked.T
 
         cf = ax.contourf(x, y, z, levels=cbar_levels.levels, **fcontour_kws)
         cs = ax.contour(x, y, z, **contour_kws)
@@ -207,10 +207,9 @@ class VGCFEstimatorPlotter(accabc.AccessorABC):
         self,
         sigma_bins=20,
         pi_bins=20,
-        sigma_range=[0, 80],
-        pi_range=[0, 80],
         rv=False,
         gaussian_sigma=0.01,
+        index=False,
         ax=None,
         **plot_kws,
     ):
@@ -250,12 +249,11 @@ class VGCFEstimatorPlotter(accabc.AccessorABC):
         )
 
         output = self._vgcf.xi_sigma_pi(
-            sigma_bins=sigma_bins,
-            pi_bins=pi_bins,
-            sigma_range=sigma_range,
-            pi_range=pi_range,
-            rv=rv,
-            gaussian_sigma=gaussian_sigma,
+        sigma_bins=sigma_bins,
+        pi_bins=pi_bins,
+        rv=rv,
+        index=index,
+        gaussian_sigma=gaussian_sigma
         )
 
 
@@ -270,14 +268,14 @@ class VGCFEstimatorPlotter(accabc.AccessorABC):
                         (
                             # mirroring 1/4 from IV quadrant to I quadrant
                             # This is mirroring along the x axis
-                            np.flip(output.xi, axis=0),
+                            np.flip(output.xi_stacked, axis=0),
                             # Original 1/4 in the IV quadrant
-                            output.xi,
+                            output.xi_stacked,
                         )
                     ),
                     axis=1,
                 ),
-                np.vstack((np.flip(output.xi, axis=0), output.xi)),
+                np.vstack((np.flip(output.xi_stacked, axis=0), output.xi_stacked)),
             )
         )
 

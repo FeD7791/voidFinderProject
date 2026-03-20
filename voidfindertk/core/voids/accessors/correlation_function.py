@@ -21,6 +21,7 @@ import scipy
 
 from . import vgcf_plot
 from ....utils import coordinates, format_outputs, validators
+from .environment_analyzer import GridProfile, apply_smoothing
 
 
 
@@ -30,14 +31,17 @@ from ....utils import coordinates, format_outputs, validators
 
 def interface(counts, box, void_radius):
     return VoidGalaxyCrossCorrFunc(
-            mu_s=coordinates.MuS(
-                xyz=counts.xyz, rv=void_radius),
-            sigma_pi=coordinates.SigmaPi(
-                xyz=counts.xyz, rv=void_radius),
+        mu_s=counts.mu_s(void_radius=void_radius),
+        sigma_pi=counts.sigma_pi(void_radius=void_radius),
 
-            box_mean_density=box.rho_med_,
-            void_radius=void_radius,
-            distance_unit=str(box.x.unit)
+        # mu_s=coordinates.MuS(
+        #     xyz=counts.xyz, rv=void_radius),
+        # sigma_pi=coordinates.SigmaPi(
+        #     xyz=counts.xyz, rv=void_radius),
+
+        box_mean_density=box.rho_med_,
+        void_radius=void_radius,
+        distance_unit=str(box.x.unit)
         )
 
 
@@ -232,8 +236,67 @@ class VoidGalaxyCrossCorrFunc:
             integration_value, sigma=g_sigma_1d
         )
         return format_outputs.Namespace(xi_s=integration_value, s=s_mids)
+    
+    def grid_interface(self, grid, rv, s_bins, mu_bins, multipole_index, **kwargs):
+        return GridXiMultipoles(
+            # Mandatory
+            grid=grid,
+            bins=s_bins,
+            profile=self,
+            # Particular
+            s_bins=s_bins,
+            mu_bins=mu_bins,
+            distance_unit=self._distance_unit,
+            n=multipole_index,
+            gaussian_sigma=0.01,
+            g_sigma_1d=0.01,
+            rv=rv,
+        )
 
 
+@attrs.define
+class GridXiMultipoles(GridProfile):
+    _s_bins:np.ndarray = attrs.field()
+    _mu_bins:np.ndarray = attrs.field()
+    _distance_unit:str = attrs.field()
+    _n:int = attrs.field()
+    _gaussian_sigma:float = attrs.field()
+    _g_sigma_1d:float = attrs.field()
+    _rv:bool = attrs.field()
+
+    def profile(
+        self,
+        mean_density_range,
+        void_radius_range,
+        n_min_elements,
+        sigma=0.6,
+        ):
+
+        params = self._grid.get_index(
+                radius_range=void_radius_range,
+                delta_range=mean_density_range,
+                n_min_elements=n_min_elements
+                )
+
+        multipoles_matrix = []
+        for idx in params.index:
+            profile = self._profile.xi_s_multipoles(
+                n=self._n,
+                s_bins=self._s_bins,
+                mu_bins=self._mu_bins, rv=self._rv,
+                gaussian_sigma=self._gaussian_sigma,
+                g_sigma_1d=self._g_sigma_1d,
+                index=idx
+            )
+            multipoles_matrix.append(profile.xi_s)
+
+
+        return format_outputs.Namespace(
+        profiles=apply_smoothing(matrices=multipoles_matrix, sigma=sigma),
+        radial_bins=self._bins, # TODO This parameter is unused
+        grid_radius_mids=params.radius_mids,
+        grid_mean_dens_mids=params.mean_density_mids
+        )
 
 
 

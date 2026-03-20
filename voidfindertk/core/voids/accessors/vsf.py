@@ -69,11 +69,12 @@ def log_binning_and_log_output(bins_arg="bins"):
 
             # Call the original function
             radius, counts = func(*args, **kwargs)
+            vsf = np.where(counts > 0.0, np.log10(counts), np.nan)
 
             # Return the log10 of the result, we guard for infinity values
             return (
                 np.log10(radius),
-                np.where(counts > 0.0, np.log10(counts), np.nan),
+                vsf,
             )
 
         return wrapper
@@ -105,7 +106,6 @@ def simple_vsf(
 
     # Histogram calculation
     counts, bin_edges = np.histogram(radius, bins=bins)
-
     # Mid values of the histogram
     mids = 0.5 * (bin_edges[:-1] + bin_edges[1:])
     # Differential number density

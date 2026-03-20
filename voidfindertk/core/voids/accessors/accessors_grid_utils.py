@@ -32,6 +32,7 @@ def index_list_array_handler(index):
     
 
 def apply_smoothing(matrices, sigma=0.6):
+    matrices = np.array(matrices).T
     matrix = np.rot90(np.flipud(matrices), 3)
     smoothed = gaussian_filter(matrix, sigma=sigma)
     return smoothed

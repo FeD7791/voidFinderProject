@@ -24,7 +24,8 @@ import numpy as np
 
 import pandas as pd
 
-from scipy.spatial.distance import cdist
+from scipy.spatial import cKDTree
+
 
 from .....utils import install_assistant
 
@@ -107,7 +108,7 @@ def get_cleaner(*, cleaner_method):
 # =============================================================================
 
 
-def _overlap_cleaner(center, radius, **kwargs):
+def _overlap_cleaner(center, radius, boxsize, **kwargs):
     """Remove overlapping voids based on their centers and radii by \
     comparing the distances between void centers and their combined radii.
 
@@ -153,7 +154,11 @@ def _overlap_cleaner(center, radius, **kwargs):
     size = len(center)
 
     # This matrix has zeros at diagonals
-    dist = cdist(center, center)
+    # tree = cKDTree(center, boxsize=boxsize)
+    # dist, _ = tree.query(center, k=size)
+    delta = center[:, None, :] - center[None, :, :]
+    delta -= boxsize * np.round(delta / boxsize)
+    dist = np.linalg.norm(delta, axis=-1)
 
     # Matrix with entrances r[i]+r[j]
     matrix0 = np.vstack([radius] * len(center))
@@ -167,6 +172,7 @@ def _overlap_cleaner(center, radius, **kwargs):
     )
 
     return v_idx
+
 
 
 # =============================================================================
