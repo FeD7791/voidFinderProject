@@ -28,10 +28,10 @@ import pandas as pd
 
 import seaborn as sns
 
+from .counters.counter_tools import min_image_convention
 from ...utils import (
     accabc,
     format_outputs,
-    periodicity,
     plot_utils,
     validators,
 )
@@ -114,7 +114,7 @@ class VoidPlotter(accabc.AccessorABC):
         )
 
         # The other plot will show the clustered void
-        clustered_tracers = periodicity.min_image_convention(
+        clustered_tracers = min_image_convention(
             arr=xyz[tracers[index]], box_length=box.size, ref=centers[index]
         )
         ax[1].scatter(

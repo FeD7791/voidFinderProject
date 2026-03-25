@@ -224,7 +224,6 @@ class VoidVelocityProfile:
 
 
 
-
 @attrs.define
 class GridVoidVelocityProfiles(GridProfile):
     _velocity_unit:str = attrs.field()
@@ -328,7 +327,10 @@ def _velocity_profile(dist, rho_vel, bins):
     n_tracers = []
     std = []
 
+
     for v_, id_ in zip(rho_vel, digi_idx):
+
+
         n_tracers.append(
             np.bincount(
                 id_, minlength=bins_ if isinstance(bins_, int) else len(bins_)
@@ -336,6 +338,8 @@ def _velocity_profile(dist, rho_vel, bins):
         )
         profile_sum.append([np.sum(v_[id_ == id]) for id in available_indexes])
         std.append([np.std(v_[id_ == id]) for id in available_indexes])
+
+
 
     profile_sum = np.array(profile_sum)
     n_tracers = np.array(n_tracers)
@@ -349,7 +353,7 @@ def _compute_profiles(bins, rv, rv_dist, dist, rho_vel):
         )
 
     else:
-        profile_, n_tracers_, std_ = _velocity_profile(
+        profile_, n_tracers_, std_= _velocity_profile(
             dist=dist, rho_vel=rho_vel, bins=bins
         )
     return profile_, n_tracers_, std_

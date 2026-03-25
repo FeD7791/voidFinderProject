@@ -243,6 +243,7 @@ class DensityProfile:
     def grid_interface(self, grid, bins, rv, profile_type, **kwargs):
         if profile_type=="integrated":
             profile = self.integrated(bins=bins, rv=rv, index=None)
+
             return GridVoidDensityProfiles(
                 profile=profile.single,
                 bins=bins,

@@ -31,6 +31,7 @@ from .accessors import correlation_function
 from .accessors import velocity_profile
 from .accessors import vsf
 from .accessors.cleaner import cleaners
+from .accessors import environment_analyzer, void_stacking
 from .counters import counter_tools, counters
 from ..box import Box
 from ...utils import (
@@ -54,16 +55,6 @@ def _centers_converter(centers):
     return centers_
 
 
-def _counts_converter(counts):
-    if isinstance(counts, format_outputs.Namespace):
-        counts_ = counter_tools.CountsWrapper(counts)
-    elif isinstance(counts, counter_tools.CountsWrapper):
-        counts_ = counts
-    elif isinstance(counts, type(None)):
-        counts_ = None
-    else:
-        raise ValueError("Invalid counts format.")
-    return counts_
 
 
 # =============================================================================
@@ -104,7 +95,7 @@ class Voids:
     tracers_in_voids_: tuple = attrs.field(converter=tuple)
     centers_: np.ndarray = attrs.field(converter=_centers_converter)
     extra_: Bunch = attrs.field(converter=lambda e: Bunch("extra", e))
-    counts_ = attrs.field(default=None, converter=_counts_converter)
+    counts_ = attrs.field(default=None)
 
     # plot accessor
     plot: void_plotter.VoidPlotter = attrs.field(
@@ -159,18 +150,6 @@ class Voids:
         )
 
     # utilities ===============================================================
-
-    def environment_classification(self, percentiles):
-        delta = self.extra_.mean_density
-        perc_values = np.percentile(delta, percentiles)
-        percentile_indices = np.digitize(delta, bins=perc_values)
-        values = {
-            f"a{idx}": np.where(percentile_indices == idx)[0]
-            for idx in np.unique(percentile_indices)
-        }
-        values["perc_vals"] = perc_values
-        return format_outputs.Namespace(**values)
-
 
     def mean_velocity(self, range=[0, 1]):
         """
@@ -375,6 +354,15 @@ class Voids:
         cleaner = cleaners.get_cleaner(cleaner_method=cleaner_method)
         index = cleaner(**kwargs)
         return index
+    
+    def clean(self, cleaner_method, **cleaner_kwargs):
+        cleaner_kwargs.setdefault("center", self.centers_)
+        cleaner_kwargs.setdefault("radius", self.extra_.radius)
+        cleaner_kwargs.setdefault("boxsize", self.box.size)
+        index = self._cleaner(cleaner_method=cleaner_method, **cleaner_kwargs)
+        return self.filter_by_index(index=index)
+
+
 
     @classmethod
     def _create_new_instance(cls, parameters):
@@ -402,11 +390,9 @@ class Voids:
             extra_=parameters["extra_"],
         )
 
-    def find_radius_and_clean(
-        self, cleaner_method="overlap", radius_method="density", **kwargs
-    ):
+    def find_radius(self, radius_method="density", **kwargs):
         """
-        Find the radius of voids and cleans them using the specified methods.
+        Find the radius of voids using the specified methods.
 
         This method calculates the effective radius of voids using the
         specified radius method, applies a cleaning process, and returns a new
@@ -414,8 +400,6 @@ class Voids:
 
         Parameters
         ----------
-        cleaner_method : str, {'overlap','cbl'}, default='overlap'
-            The cleaner method to use.
         radius_method : str, {'density','extra','volume'}
             The method to use for calculating the effective radius. Default is
             "default".
@@ -426,8 +410,7 @@ class Voids:
         Returns
         -------
         Voids
-            A new instance of the Voids class with cleaned voids and calculated
-            radii.
+            A new instance of the Voids class with calculated radii.
         """
         # 1) Find radius by method radius_method
         rad_method = radius_finder.get_radius_searcher(method=radius_method)
@@ -439,25 +422,7 @@ class Voids:
         edict = dict(self.extra_.to_dict())
         edict["radius"] = radius
 
-        # Now you have to generate another void with extra parameter
-        void0 = self.copy(extra_=edict)
-
-        # 2) Pre cleaning, removing voids with flagged as errors.
-        idx = np.where(radius > 0)[0]
-        voids_ = void0.filter_by_index(index=idx)
-
-        # 3) Overlap cleaning
-        if cleaner_method is not None:
-            idx_ = voids_._cleaner(
-                cleaner_method=cleaner_method,
-                center=voids_.centers_,
-                radius=voids_.extra_.radius,
-                **kwargs,
-            )
-
-            voids_ = voids_.filter_by_index(index=idx_)
-
-        return voids_
+        return self.copy(extra_=edict)
 
     def find_centers(
         self,
@@ -535,7 +500,7 @@ class Voids:
     def vgccf(self):
         return correlation_function.interface(
             counts=self.counts_.copy(),
-            box_mean_density=self.box.rho_med_,
+            box=self.box,
             void_radius=self.extra_.radius
             )
 
@@ -582,6 +547,7 @@ class Voids:
             radius=self.extra_.radius,
 
         )
+    vdp = void_density_profile
 
     def void_velocity_profile(
         self, vel_range=[0.8, 1.2]):
@@ -612,6 +578,7 @@ class Voids:
             range=vel_range,
             radius=self.extra_.radius,
         )
+    vvp = void_velocity_profile
 
 
     def perform_nn_search(
@@ -707,7 +674,7 @@ class Voids:
                 **search_method_kwargs
             )
 
-        return _counts_converter(counts=counts)
+        return counts
 
     def to_dict(self):
         """Transform the class Void to a dictionary.
@@ -762,38 +729,31 @@ class Voids:
 
         return cls(**data)
 
+    def grid(
+            self,
+            void_radius_bins,
+            mean_density_bins,
+            mean_dens_void_radius_range=[2,3],
+            mean_dens_n_examination_bins=10,
+            vdp_profile_type="integrated"
+            ):
 
-    def set_mean_density(self, void_density_profile,
-            n_examination_bins=10, rv_range=[2,3]):
-        """Set mean density between range property for voids.
-
-        Parameters
-        ----------
-            range : iterable, len = 2
-                Range of values to calculate the profile in r void.
-        Returns
-        -------
-            rho : numpy.ndarray, shape = (n_voids,)
-                Mean integrated density values between rv_range for each void.
-        """
-
-        validators.is_iterable(rv_range)
-        validators.isinstance_of(
-            value=self.counts_, obj=counter_tools.CountsWrapper
+        return environment_analyzer.grid_interface(
+            void_radius_bins=void_radius_bins,
+            mean_density_bins=mean_density_bins,
+            vdp=self.vdp(),
+            void_radius=self.extra_.radius,
+            mean_dens_void_radius_range=mean_dens_void_radius_range,
+            mean_dens_n_examination_bins=mean_dens_n_examination_bins,
+            profile_type=vdp_profile_type
         )
-        if not isinstance(
-            void_density_profile, density_profile.DensityProfile):
-            raise ValueError(
-                "variable void_density_profile not instance of DensityProfile"
-                )
-        
-        bins = np.linspace(rv_range[0], rv_range[1], n_examination_bins)
-
-        vdp = void_density_profile
-        out = vdp.integrated(bins=bins, rv=True)
-        rho = np.array([np.mean(val) for val in out.single])
-
-        return rho
+    
+    def profiles_interface(self, bins, bins_mus):
+        return void_stacking.interface(
+            counts=self.counts_, bins=bins, box=self.box,
+            void_radius=self.extra_.radius,
+            bins_mus=bins_mus
+        )
 
 
 
