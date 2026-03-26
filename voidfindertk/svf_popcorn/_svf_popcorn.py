@@ -224,32 +224,21 @@ class SVFPopCorn(FileBasedVoidFinderABC):
         Object
             The processed box object.
         """
-        # 1. Map box to dict
+
+
         dict_box = box.to_dict()
 
-        # 2. Remove cosmo attribute since it has no len()
-        cosmo = dict_box.pop("cosmo")
+        missin_params = []
+        for parameter in ["x", "y", "z", "vx", "vy", "vz", "m"]:
+            if  parameter not in dict_box.keys():
+                missin_params.append(parameter)
 
-        # 3. modified_values is the new dict with the missing dummy values
-        modified_values = {}
+            if len(missin_params) > 0:
+                raise ValueError(
+                    f"Missing {parameter} parameters that are mandatory for\
+                        this method")
 
-        # 4. Add the removed cosmo to this new set of values
-        modified_values["cosmo"] = cosmo
-
-        # 5. All values should be the same
-        n_values = list(map(len, dict_box.values()))
-        max_n_values = np.max(n_values)
-
-        # Set dummy missing values
-        for n_, key in zip(
-            n_values, ["x", "y", "z", "vx", "vy", "vz", "m", "redshift"]
-        ):  # Setting dummy values is done for the following keys only
-            if n_ == 0 and key in ["vx", "vy", "vz", "m"]:
-                modified_values[key] = np.zeros(max_n_values)
-
-        box2 = box.copy(**modified_values)
-
-        return box2
+        return box
 
     def model_find(self, box):
         """
