@@ -25,7 +25,7 @@ import numpy as np
 import pandas as pd
 
 from ..io import read_table
-from ..utils import periodicity
+from ..core.voids.counters import counter_tools
 
 
 
@@ -352,7 +352,7 @@ def centers_barycentre_method(
     # Get centers
     centers = []
     for index in tracers_in_voids:
-        center = periodicity.find_barycenter(
+        center = counter_tools.find_barycenter(
             arr=tracers_xyz[index],
             box_length=boxsize,
             weights=tracer_volumes[index],
