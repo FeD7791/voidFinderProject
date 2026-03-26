@@ -73,6 +73,10 @@ def interface(counts, bins, box, void_radius, bins_mus:tuple):
         properties=properties
     )
 
+@attrs.define
+class GlobalFileNames:
+    n_tracers_1d = "counts_1d.txt"
+    radial_velocity_matrix = "radial_velocity_matrix.txt"
 
 @attrs.define
 class TracersInVoidsProperties:
@@ -310,7 +314,34 @@ class Profiles:
 
         return _xi_s_multipoles(
             xi=xi, mu_bin=mu_bins, s_bin=s_bins, n=n)
+    
 
+    def pipeline(self, workdir):
+        index_matrix = self._void_stacking.filter_index_matrix(
+            voids_index=None,
+            index_matrix=self._void_stacking._index_matrix
+        )
+        # 1. 1D - Counts
+        n_tracers = np.array(
+            self._void_stacking.count(index_matrix=index_matrix)
+            )
+        np.savetxt(workdir / GlobalFileNames.n_tracers_1d, n_tracers)
+
+        # 2. radial velocity matrix
+        radial_v_xyz = self._properties.radial_v_xyz()
+
+        sum_radial_v_matrix = []
+        for row in index_matrix:
+            sum_radial_v = compute_property(
+                property_arr=radial_v_xyz,
+                index_row=row,
+                operation=np.sum, axis=None
+            )
+            sum_radial_v_matrix.append(sum_radial_v)
+
+        np.savetxt(
+            workdir / GlobalFileNames.radial_velocity_matrix(), 
+            np.array(sum_radial_v_matrix))
 
 
 
