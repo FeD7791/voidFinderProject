@@ -522,13 +522,13 @@ class RevolverVoxelVoidFinder(FileBasedVoidFinderABC):
         return super().__del__()
 
     def preprocess(self, box):
-        if str(box.x.unit) != "Mpc_h":
+        if str(box.x.unit) != "Mpc/h":
             warnings.warn(
                 (
-            f"Beware Position units are {box.x.unit}. "
+            f"Beware Position units are {str(box.x.unit)}. "
             "Revolver works on Mpc/h. "
             "If box units are not the intended units please change "
-            "units using box.set_units(prop='pos', unit='Mpc_h')",
+            "units using box.set_units(prop='pos', unit='Mpc_h')"
             "You will need to set a cosmology on Box."
             )
             )
