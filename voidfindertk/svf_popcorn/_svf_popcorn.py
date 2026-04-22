@@ -79,6 +79,9 @@ class FileNames:
     POPFILE = "popfile.dat"
     RAWPOPFILE = "rawpopfile.dat"
     PAIRSFILE = "pairsfile.dat"
+    POPTABLE = "poptable.dat"
+    POPSPHERESTABLE = "popspherestable.dat"
+    SPHERICALVOIDSTABLE = "sphericalvoidstable.dat"
 
 
 @attr.define(frozen=True)
@@ -224,19 +227,14 @@ class SVFPopCorn(FileBasedVoidFinderABC):
         Object
             The processed box object.
         """
+        validators.input_params_validator(
+            params=list(box.to_dict().keys()), required_params=["x", "y", "z"]
+        )
 
-
-        dict_box = box.to_dict()
-
-        missin_params = []
-        for parameter in ["x", "y", "z", "vx", "vy", "vz", "m"]:
-            if  parameter not in dict_box.keys():
-                missin_params.append(parameter)
-
-            if len(missin_params) > 0:
-                raise ValueError(
-                    f"Missing {parameter} parameters that are mandatory for\
-                        this method")
+        # Generate dataset file from box
+        _svf_pc_wrapper.popcorn_svf_input_data_builder(
+            box=box, file_path=str(self._full_run_workdir / FileNames.TRSFILE)
+        )  # Save File to workdir
 
         return box
 
@@ -288,11 +286,6 @@ class SVFPopCorn(FileBasedVoidFinderABC):
                 self._full_run_workdir / FileNames.CONFIG
             ),  # Workdir path
         )
-
-        # Generate dataset file from box
-        _svf_pc_wrapper.popcorn_svf_input_data_builder(
-            box=box, file_path=str(self._full_run_workdir / FileNames.TRSFILE)
-        )  # Save File to workdir
 
         # Run Void Finder
         svf_params = [f"config={self._full_run_workdir / FileNames.CONFIG}"]
@@ -349,6 +342,9 @@ class SVFPopCorn(FileBasedVoidFinderABC):
                 self._full_run_workdir / FileNames.SPHFILE
             )
         )
+        properties.to_csv(
+            self._full_run_workdir / FileNames.SPHERICALVOIDSTABLE, index=False)
+
 
         # Get tracers in void
         tracers_in_voids = _svf_pc_postprocessing.get_tracers_in_voids(

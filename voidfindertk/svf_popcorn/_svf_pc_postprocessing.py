@@ -121,10 +121,12 @@ def get_tracers_in_voids(*, box, popcorn_output_file_path):
 
 
 def get_box_from_tracers_file(tracers_file_path):
+
     box = read_table(
         tracers_file_path,
         sep=r"\s+",
-        usecols=[0,1,2,3,4,5,6],
-        names=["ma","x","y","z","vx","vy","vz"],
+        usecols=[1,2,3],
+        names=["x","y","z"],
         )
+
     return box

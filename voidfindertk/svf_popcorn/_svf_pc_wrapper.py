@@ -123,25 +123,11 @@ def popcorn_svf_input_data_builder(*, box, file_path):
     file_path : pathlib.Path
         File path to place the generated input file.
     """
-    # Pre processing
-    df = pd.DataFrame(
-        np.array(
-            [
-                np.ravel(box.m),  # This is log of Msun
-                np.ravel(box.arr_.x),
-                np.ravel(box.arr_.y),
-                np.ravel(box.arr_.z),
-                np.ravel(box.arr_.vx),
-                np.ravel(box.arr_.vy),
-                np.ravel(box.arr_.vz),
-            ]
-        ).T
-    )
+    xyz = box.xyz_
 
-    df.columns = ["m", "x", "y", "z", "vx", "vy", "vz"]
-    df.to_csv(
-        file_path,
-        sep=" ",
-        index=False,
-        header=False,  # float_format="%.2f"
-    )
+
+    xyz_m = np.column_stack((xyz, np.zeros(len(box))))
+
+    xyz_m = np.hstack((xyz_m[:, -1][:, None], xyz_m[:, :-1]))
+
+    np.savetxt(file_path, xyz_m)
