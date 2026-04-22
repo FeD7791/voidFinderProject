@@ -564,6 +564,7 @@ class RevolverVoxelVoidFinder(FileBasedVoidFinderABC):
                 self._full_run_workdir / Filenames.box, sep=r"\s+",
                 usecols=[0,1,2], names=['x','y','z']
                 )
+
         properties = postprocess.get_revolver_properties(
             properties_filepath=self._full_run_workdir / Filenames().voxel_voids_filename
         )
@@ -590,6 +591,7 @@ class RevolverVoxelVoidFinder(FileBasedVoidFinderABC):
             "density":density,
             "radius":radius,
             "properties":properties,
+            "properties_barc":properties_barycenters,
             "barycentres":barycentres
         }
         return tracers_index, centers, extra, box

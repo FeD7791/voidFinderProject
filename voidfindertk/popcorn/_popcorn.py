@@ -194,7 +194,8 @@ class PopCorn(SVFPopCorn):  # TODO : Change names
             A tuple containing tracers, centers, and additional information
             regarding the files directory and effective radii.
         """
-        tracers, popcorn_centers, extra = self._recover_files()
+        tracers, popcorn_centers, extra, _ = self._recover_files(
+            box=model_find_parameters["box"])
         return tracers, popcorn_centers, extra
 
     def build_popcorn_from_svf_popcorn(self, box=None, to_pickle=True):
@@ -290,7 +291,6 @@ class PopCorn(SVFPopCorn):  # TODO : Change names
         if "box" in params.keys():
             box = params['box']
         else:
-            # TODO BUGGY , Test
             _, _, _, box = super()._recover_files()
 
         # Get popvoids
@@ -301,6 +301,10 @@ class PopCorn(SVFPopCorn):  # TODO : Change names
         # Sort voids and spheres ascending in index
         voids.sort_values(by=["id"], inplace=True)
         spheres.sort_values(by=["id"], inplace=True)
+        voids.to_csv(
+            self._full_run_workdir / FileNames.POPTABLE, index=False)
+        spheres.to_csv(
+            self._full_run_workdir / FileNames.POPSPHERESTABLE, index=False)
 
         # Get Tracers
         tracers = voids.tracers

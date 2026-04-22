@@ -17,7 +17,7 @@
 # =============================================================================
 # IMPORTS
 # =============================================================================
-
+import subprocess
 
 import pathlib
 
@@ -443,12 +443,24 @@ class BoxSparkling(FileBasedVoidFinderABC):
             void_profiles_params=void_profiles_params,
             outher_shell_params=outher_shell_params,
         )
+        try:
+            self._env.run(
+                "sparkling_box",
+                args=[self._full_run_workdir / FILENAMES.params_filename],
+                working_dir=self._full_run_workdir,
+            )
+        except subprocess.CalledProcessError as e:
+            print(
+                "The following is a SPARKLING error not VoidFinderToolkit\
+                    error. VoidFinderToolkit continues.")
+            print("Return code:", e.returncode)
 
-        self._env.run(
-            "sparkling_box",
-            args=[self._full_run_workdir / FILENAMES.params_filename],
-            working_dir=self._full_run_workdir,
-        )
+            if e.returncode < 0:
+                print("Terminated by signal:", -e.returncode)
+
+            print("STDOUT:\n", e.stdout)
+            print("STDERR:\n", e.stderr)
+
         return {"box": procesed_box}
 
     def build_voids(self, model_find_parameters):
