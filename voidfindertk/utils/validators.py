@@ -27,6 +27,11 @@ from ..environments import environment_abc
 # VALIDATORS
 # =============================================================================
 
+def input_params_validator(params:list, required_params:list):
+    for param in required_params:
+        if param not in params:
+            raise ValueError(f"Missing required parameter: {param}")
+
 def array_dtype_validator(array, dtype=np.integer, name=False):
     array_ = np.array(array)
     if not np.issubdtype(array_.dtype, dtype) :
@@ -34,11 +39,14 @@ def array_dtype_validator(array, dtype=np.integer, name=False):
             f"Array {name if name else " "} not of type {str(dtype.__name__)}")
 
 
-def attrs_validator(instance, attribute, value):
-    if not isinstance(value, np.ndarray):
-        raise TypeError(f"{attribute.name} must be a numpy.ndarray")
-    if value.dtype.kind != "f":
-        raise TypeError(f"{attribute.name} must be an array of floats")
+def attrs_validator(type_object):
+    def _generic_attrs_validator(instance, attribute, value):
+        if not isinstance(value, type_object):
+            raise TypeError(f"{attribute.name} must be type \
+                            {str(type_object.__name__)} object \
+                                got {type(value).__name__}" )
+    return _generic_attrs_validator
+
 
 
 def string_options_validator(str_value, str_options, regex=r'^.+$'):

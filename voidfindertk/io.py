@@ -69,15 +69,20 @@ def load_from_pickle(filename):
         return pickle.load(f)
 
 
+
 def read_table(
-        path_or_buffer,
-        xyz_unit=box.box.mpc_h,
-        v_xyz_unit=u.km / u.s,
-        **kwargs):
+        path_or_buffer, **kwargs):
 
     kwargs.setdefault("sep", r"\s+")
     kwargs.setdefault("usecols", [0, 1, 2, 3, 4, 5, 6])
     kwargs.setdefault("names", ["x", "y", "z", "vx", "vy", "vz", "m"])
+
+    box_data = {}
+    for key in ["size", "redshift", "cosmo"]:
+        if key in kwargs.keys():
+            value = kwargs.pop(key)
+            box_data[key] = value
+
 
     # handle DataFrame input
     if isinstance(path_or_buffer, pd.DataFrame):
@@ -97,18 +102,9 @@ def read_table(
 
     data.drop_duplicates(ignore_index=True, inplace=True)
 
+
     box_data = {
         name: data[name] if name in data.columns else None
         for name in ["x", "y", "z", "vx", "vy", "vz", "m"]
     }
-
-    the_box = box.Box(
-        x=box_data["x"] * xyz_unit,
-        y=box_data["y"] * xyz_unit,
-        z=box_data["z"] * xyz_unit,
-        vx=box_data["vx"] * v_xyz_unit,
-        vy=box_data["vy"] * v_xyz_unit,
-        vz=box_data["vz"] * v_xyz_unit,
-        m=box_data["m"],
-    )
-    return the_box
+    return box.Box(**box_data)

@@ -50,13 +50,15 @@ class MuS(mapping_abc.Mapping):
 
     """
 
+    @property
     def mu(self):
-        return self._alpha_mapping()
+        return self._alpha_mapping
     
-    def s(self, rv):
-        return self._beta_mapping(rv=rv)
+    @property
+    def s(self):
+        return self._beta_mapping
 
-
+    @property
     def _alpha_mapping(self):
         # Use this to map to the mu coordinate
         # $\mu = |cos(\theta)| = |z/r|$ ; xyz_void.T[2] = z , dist = r
@@ -73,17 +75,16 @@ class MuS(mapping_abc.Mapping):
 
         return cos_mu
 
-    def _beta_mapping(self, rv):
+    @property
+    def _beta_mapping(self):
         # Use this to map to the s coordinate
         s = [
             np.linalg.norm(xyz, axis=1)
             for xyz in self._xyz
         ]
 
-        if rv==True:
-            return [s_ / rv_ for s_, rv_ in zip(s, self._rv)]
-        else:
-            return s
+
+        return s
 
     def __repr__(self):
         return "<MuS>"
@@ -114,31 +115,31 @@ class SigmaPi(mapping_abc.Mapping):
 
     """
 
-    def sigma(self, rv):
-        return self._alpha_mapping(rv=rv)
+    @property
+    def sigma(self):
+        return self._alpha_mapping
     
-    def pi(self, rv):
-        return self._beta_mapping(rv=rv)
+    @property
+    def pi(self):
+        return self._beta_mapping
 
 
-    def _alpha_mapping(self, rv):
+    @property
+    def _alpha_mapping(self):
         # sigma = sqrt(x**2 + y**2)
         sigma = [
             np.sqrt(xyz[:,0] ** 2 + xyz[:,1] ** 2)
             for xyz in self._xyz
         ]
-        if rv==True:
-            return [sigma_ / rv_ for sigma_, rv_ in zip(sigma, self._rv)]
-        else:
-            return sigma
 
-    def _beta_mapping(self, rv):
+        return sigma
+
+    @property
+    def _beta_mapping(self):
         # pi = z
         pi = [np.abs(xyz[:,2]) for xyz in self._xyz]
-        if rv==True:
-            return [pi_ / rv_ for pi_, rv_ in zip(pi, self._rv)]
-        else:
-            return pi
+
+        return pi
 
     def __repr__(self):
         return "<SigmaPi>"
