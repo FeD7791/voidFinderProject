@@ -19,6 +19,7 @@
 from abc import ABC
 import ast
 from collections.abc import Iterable
+import itertools
 from itertools import product
 
 
@@ -159,7 +160,7 @@ class RadiusDensityGrid:
 
 
     def __repr__(self) -> str:
-        return f"{self.__class__.__name__}: Radius bins: {list(set(self._void_radius_bins))}\nDelta bins: {list(set(self._mean_density_bins))}"
+        return format_outputs.repr(self_class=self)
 
 
     def _overlap(self, bin_, query):
@@ -168,83 +169,100 @@ class RadiusDensityGrid:
         return not (a2 <= b1 or b2 <= a1)
         
 
-    def get_index(self, radius_range=None, delta_range=None, n_min_elements=20):
-        """
-        Retrieve indices of voids located within a selected region of the
-        radius-density grid.
+    # def get_index(self, radius_range=None, delta_range=None, n_min_elements=20):
+    #     """
+    #     Retrieve indices of voids located within a selected region of the
+    #     radius-density grid.
 
-        The method selects all grid cells overlapping the requested
-        parameter ranges and returns combined void indices together with
-        the corresponding bin midpoints.
+    #     The method selects all grid cells overlapping the requested
+    #     parameter ranges and returns combined void indices together with
+    #     the corresponding bin midpoints.
 
-        Parameters
-        ----------
-        radius_range : iterable of length 2
-            Minimum and maximum void radius defining the selection region.
+    #     Parameters
+    #     ----------
+    #     radius_range : iterable of length 2
+    #         Minimum and maximum void radius defining the selection region.
 
-        delta_range : iterable of length 2
-            Minimum and maximum integrated mean density defining the
-            selection region.
+    #     delta_range : iterable of length 2
+    #         Minimum and maximum integrated mean density defining the
+    #         selection region.
 
-        n_min_elements : int, default=20
-            Minimum number of voids required per grid cell to perform the
-            stacking. Cells with fewer elements are discarded.
+    #     n_min_elements : int, default=20
+    #         Minimum number of voids required per grid cell to perform the
+    #         stacking. Cells with fewer elements are discarded.
 
-        Returns
-        -------
-        SimpleNamespace
-            Object containing:
+    #     Returns
+    #     -------
+    #     SimpleNamespace
+    #         Object containing:
 
-            index : list of ndarray
-                Lists of void indices for each valid grid cell.
+    #         index : list of ndarray
+    #             Lists of void indices for each valid grid cell.
 
-            radius_mids : ndarray
-                Midpoints of the selected radius bins.
+    #         radius_mids : ndarray
+    #             Midpoints of the selected radius bins.
 
-            mean_density_mids : ndarray
-                Midpoints of the selected density bins.
+    #         mean_density_mids : ndarray
+    #             Midpoints of the selected density bins.
 
-        Raises
-        ------
-        ValueError
-            If the provided ranges do not overlap any grid bins.
-        """
-        validators.is_iterable(radius_range, length=2)
-        validators.is_iterable(delta_range, length=2)
+    #     Raises
+    #     ------
+    #     ValueError
+    #         If the provided ranges do not overlap any grid bins.
+    #     """
+    #     validators.is_iterable(radius_range, length=2)
+    #     validators.is_iterable(delta_range, length=2)
 
-        rad_indices = [
-            i for i, b in enumerate(self._void_radius_references) if self._overlap(bin_=ast.literal_eval(b), query=radius_range)]
+    #     rad_indices = [
+    #         i for i, b in enumerate(self._void_radius_references) if self._overlap(bin_=ast.literal_eval(b), query=radius_range)]
 
-        delta_indices = [
-            i for i, b in enumerate(self._mean_density_references) if self._overlap(bin_=ast.literal_eval(b), query=delta_range)]
+    #     delta_indices = [
+    #         i for i, b in enumerate(self._mean_density_references) if self._overlap(bin_=ast.literal_eval(b), query=delta_range)]
 
-        if len(rad_indices)==0 or len(delta_indices)==0:
-            raise ValueError(
-                f"Empty index values caused by wrong radius_range: {radius_range}, delta_range: {delta_range}")
+    #     if len(rad_indices)==0 or len(delta_indices)==0:
+    #         raise ValueError(
+    #             f"Empty index values caused by wrong radius_range: {radius_range}, delta_range: {delta_range}")
 
-        void_radius_index = [self._void_radius_index[i] for i in rad_indices]
-        mean_density_index = [self._mean_density_index[i] for i in delta_indices]
+    #     void_radius_index = [self._void_radius_index[i] for i in rad_indices]
+    #     mean_density_index = [self._mean_density_index[i] for i in delta_indices]
         
-        index_combinations = [
-            list(map(int,set(i)&set(j))) for i, j in product(
-                void_radius_index, mean_density_index)]
+    #     index_combinations = [
+    #         list(map(int,set(i)&set(j))) for i, j in product(
+    #             void_radius_index, mean_density_index)]
 
 
-        # Manage index
-        out = _index_postprocessing(
-            index_combinations=index_combinations,
-            n_min_elements=n_min_elements,
-            void_radius_bins=self._void_radius_bins,
-            mean_density_bins=self._mean_density_bins,
-            rad_indices=rad_indices,
-            delta_indices=delta_indices
-            )
+    #     # Manage index
+    #     out = _index_postprocessing(
+    #         index_combinations=index_combinations,
+    #         n_min_elements=n_min_elements,
+    #         void_radius_bins=self._void_radius_bins,
+    #         mean_density_bins=self._mean_density_bins,
+    #         rad_indices=rad_indices,
+    #         delta_indices=delta_indices
+    #         )
 
-        return format_outputs.Namespace(
-            index= out.index_combinations,
-            radius_mids=out.radius_mids,
-            mean_density_mids=out.density_mids
-        )
+    #     return format_outputs.Namespace(
+    #         index= out.index_combinations,
+    #         radius_mids=out.radius_mids,
+    #         mean_density_mids=out.density_mids
+    #     )
+        
+    def get_index(self, radius_bins, delta_bins, n_min_elements=20):
+        combinations = _build_combinations(radius_bins, delta_bins)
+
+        indexes = []
+        for comb in combinations:
+            index = _filter_based_on_density_and_radius(
+                radius_arr=self._void_radius,
+                dens_arr=self._void_mean_density,
+                radius_range=comb[0],
+                density_range=comb[1]
+                )
+            indexes.append(index)
+        
+        len_idx = list(map(len, indexes))
+        item_index = np.where(np.array(len_idx)>=n_min_elements)[0]
+        return [indexes[i] for i in item_index]
         
 
     def env_map(self, sigma=0.6):
@@ -528,6 +546,40 @@ class GridProfile(ABC):
 # =============================================================================
 # UTILS
 # =============================================================================
+def _build_combinations(radius_bins, delta_bins):
+    """radius: list of radius values
+    delta: list of delta values
+    """
+    radius = radius_bins
+    delta = delta_bins
+
+
+    list_of_tuples_of_radius = np.array(list(zip(radius[:-1], radius[1:])))
+    list_of_tuples_of_delta = np.array(list(zip(delta[:-1], delta[1:])))
+    combinations = [(x, y) for x, y in itertools.product(
+        list_of_tuples_of_radius,
+        list_of_tuples_of_delta
+        )]
+    return combinations
+
+def _filter_based_on_density_and_radius(
+        radius_arr, dens_arr, radius_range, density_range):
+    radius = radius_range
+    density = density_range
+
+    idx_1 = set(_arr_filter(radius_arr, min_=radius[0], max_=radius[1]))
+    idx_2 = set(_arr_filter(dens_arr, min_=density[0], max_=density[1]))
+
+    idx = list(map(int, idx_1 & idx_2))
+    return idx
+
+
+
+
+
+def _arr_filter(arr, min_, max_):
+    index = np.where((arr >= min_) & (arr <= max_))[0]
+    return index
 
 def find_index(parameter_bins, parameter_values):
     """Gets indexes based on bins for parameter_values.
@@ -568,10 +620,6 @@ def find_index(parameter_bins, parameter_values):
         bin_ranges=bin_ranges
     )
 
-
-def _arr_filter(arr, min_, max_):
-    index = np.where((arr >= min_) & (arr <= max_))[0]
-    return index
 
 def _index_postprocessing(
         index_combinations,

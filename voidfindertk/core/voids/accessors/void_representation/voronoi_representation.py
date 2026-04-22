@@ -28,19 +28,19 @@ from types import SimpleNamespace
 from scipy.spatial.distance import cdist
 
 from . import plot_voronoi
-from .....utils import format_outputs
+from .....utils import format_outputs, accabc
 
 
 # =============================================================================
 # Voronoi representation
 # =============================================================================
-@attrs.define(repr=False)
+@attrs.define(auto_attribs=True, slots=False)
 class VoidVoronoiRepresentation:
-    _box = attrs.field()
-    _counts = attrs.field()
-    _tracers = attrs.field()
-    _centers = attrs.field()
-    _flag = attrs.field(init=False)
+    _box:object = attrs.field()
+    _counts:object = attrs.field()
+    _tracers:list = attrs.field()
+    _centers:np.ndarray = attrs.field()
+    _flag:np.ndarray = attrs.field(init=False)
 
     plot: plot_voronoi.VoronoiPlotter = attrs.field(
         init=False,

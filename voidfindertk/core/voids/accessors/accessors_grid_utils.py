@@ -47,7 +47,7 @@ def apply_smoothing(matrices, sigma=0.6):
 def _mids(arr):
     return (arr[:-1] + arr[1:]) / 2
 
-def plot_single(profiles:list, radial_bins, global_cmap_bins, cmap_bins, ax):
+def  plot_single(profiles:list, radial_bins, global_cmap_bins, cmap_bins, ax):
 
     ax = plt.gca() if ax is None else ax
 

@@ -101,27 +101,6 @@ def mean_velocity(v_xyz_, counts, range, radius):
 
 
 
-def radial_velocity(counts, velocity):
-    """Calculates radial velocity for each void using existing counts
-
-    Parameters
-    ----------
-        counts : object
-            counts object with the dist, velocity attributes.
-        v_mean : numpy.ndarray, shape=(n_voids,)
-
-    """
-
-    n_voids = len(counts.dist)
-
-    rho_vel = []
-    for id in np.arange(n_voids):
-        xyz = counts.xyz[id] / counts.dist[id][:, None]
-        vel = velocity[id]
-        rho_vel.append(np.einsum("ij,ij->i", vel, xyz))
-
-    return rho_vel
-
 
 def remove_bulk(arr, index, mean):
     """Perform arr - mean for each void."""
