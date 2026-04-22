@@ -14,6 +14,7 @@
 # =============================================================================
 # IMPORTS
 # =============================================================================
+from collections.abc import Iterable
 import pickle
 import warnings
 
@@ -31,7 +32,7 @@ from .accessors import correlation_function
 from .accessors import velocity_profile
 from .accessors import vsf
 from .accessors.cleaner import cleaners
-from .accessors import environment_analyzer, void_stacking
+from .accessors import environment_analyzer, void_stacking, void_velocity, void_representation
 from .counters import counter_tools, counters
 from ..box import Box
 from ...utils import (
@@ -110,10 +111,7 @@ class Voids:
                 "Number of voids can never outnumber number of tracers"
             )
 
-    @property
-    def numbers_of_voids_(self):
-        """int: Number of voids."""
-        return len(self.tracers_in_voids_)
+
 
     @property
     def e_(self):
@@ -140,14 +138,20 @@ class Voids:
     def counts(self):
         """Counts with values dist, xyz, and index for each void."""
         return self.counts_.copy()
+    
+
+    def __len__(self):
+        """int: Number of voids."""
+        return len(self.tracers_in_voids_)
 
     # REPR ====================================================================
     def __repr__(self):
         """Representation method."""
         return (
             f"<Voids '{self.method}' "
-            f"{self.numbers_of_voids_}V, {len(self.box)}T>"
+            f"{len(self)}V, {len(self.box)}T>"
         )
+
 
     # utilities ===============================================================
 
@@ -212,13 +216,26 @@ class Voids:
             ),
         }
         extra = dict(self.extra_.to_dict())
-
+        popkeys = []
         for key, value in extra.items():
+            # Keep only iterables
             if isinstance(value, pd.DataFrame):
-                extra[key] = value.iloc[index]
-            else:
-
+                # Reseting index since when doing prop.index could give
+                # indexes outs of range.
+                extra[key] = (value.iloc[index]).reset_index(drop=True)
+            elif isinstance(value, pd.Series):
+                extra[key] = value.to_numpy()[index]
+            elif isinstance(value, list):
+                extra[key] = [value[idx] for idx in index]
+            elif isinstance(value, np.ndarray):
                 extra[key] = np.array(value)[index]
+            else:
+                popkeys.append(key)
+
+
+        if len(popkeys) > 0:
+            for key in popkeys:
+                extra.pop(key)
 
 
         parameters["extra_"] = extra
@@ -587,7 +604,6 @@ class Voids:
         max_rad,
         search_type="scaled_radius",
         min_image_conv=True,
-        radial=True,
         filter_unique=True,
         nn_search_method="grispy_bubble",
         **search_method_kwargs
@@ -669,12 +685,12 @@ class Voids:
         counts = counter.get_counts(
                 max_rad=max_rad,
                 min_image_conv=min_image_conv,
-                radial=radial,
+                radial=True, # Always compute void centric xyz coordinates
                 filter_unique=filter_unique,
                 **search_method_kwargs
             )
-
-        return counts
+        print(f"Saved output in counts_ attribute")
+        return self.copy(counts_=counts)
 
     def to_dict(self):
         """Transform the class Void to a dictionary.
@@ -702,30 +718,28 @@ class Voids:
         data = self.to_dict()
 
 
-        if "extra_" in kwargs:
-            extra_kwargs = kwargs.pop("extra_")
-            if len(set(map(len, extra_kwargs.values()))) != 1:
-                    raise ValueError(
-                        "All extra parameters should be iterables of same size"
-                    )
-
-            extra = data.pop("extra_")
-            extra = extra.to_dict()
-            extra.update(extra_kwargs)
-            data["extra_"] = extra
-
-        data.update(kwargs)
 
         # If there is any parameters that are not in main Void attributes, then
         # they will be added to extra.
-        _extra = {
-            key:value for key,value in kwargs.items() if key not in [
-                f.name for f in attrs.fields(type(self))]
-                }
+        _extra = {}
+        _pop_keys = []
+        for key, value in kwargs.items():
+            if key not in [f.name for f in attrs.fields(type(self))]:
+                _extra[key] = value
+                _pop_keys.append(key)
+        
 
-        extra = dict(data.pop("extra_"))
-        extra.update(_extra)
-        data["extra_"] = extra
+        # In case there are parameters to be added to extra, we update extra
+        if len(_extra.keys()) > 0:
+            for key in _pop_keys:
+                kwargs.pop(key)
+            extra_ = dict(data["extra_"].to_dict())
+            extra_.update(_extra)
+            data.pop("extra_")
+            data["extra_"] = extra_
+
+        # Update remaining parameters
+        data.update(kwargs)
 
         return cls(**data)
 
@@ -738,7 +752,7 @@ class Voids:
             vdp_profile_type="integrated"
             ):
 
-        return environment_analyzer.grid_interface(
+        grid =  environment_analyzer.grid_interface(
             void_radius_bins=void_radius_bins,
             mean_density_bins=mean_density_bins,
             vdp=self.vdp(),
@@ -747,13 +761,36 @@ class Voids:
             mean_dens_n_examination_bins=mean_dens_n_examination_bins,
             profile_type=vdp_profile_type
         )
-    
-    def profiles_interface(self, bins, bins_mus):
-        return void_stacking.interface(
-            counts=self.counts_, bins=bins, box=self.box,
-            void_radius=self.extra_.radius,
-            bins_mus=bins_mus
+        print("Grid registered to extra under name: 'grid' ")
+        return self.copy(grid=grid)
+
+    def voids_velocity(self, void_radius_range=[0.8, 1.2]):
+        """Computes Velocities in all frames.
+
+        Parameters
+        ----------
+        void_radius_range : list, default=[0.8, 1.2]
+            Radial range as fractions of void radius for velocity calculation.
+        """
+        velocity =  void_velocity.VoidVelocity(
+            box=self.box,
+            counts=self.counts_,
+            radius=np.array(self.extra_.radius)
         )
+        vel = velocity.pipeline(void_radius_range=void_radius_range)
+
+        print("Velocities registered to extra under name: 'velocity' ")
+        return self.copy(velocity=vel)
+
+    
+    def void_representation(self):
+        return void_representation.voronoi_representation.VoidVoronoiRepresentation(
+            box=self.box,
+            counts=self.counts_,
+            tracers=self.tracers,
+            centers=self.centers
+        )
+
 
 
 
