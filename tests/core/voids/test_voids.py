@@ -34,6 +34,30 @@ from voidfindertk.datasets import spherical_cloud
 # TESTS
 # =============================================================================
 
+def test_voids_register_pattern_on_extra(sparkling_voids):
+    """Here we test
+
+    1. Appendin new properties: velocity , grid
+    2. Filtering by index ensuring non iterable elements are kept
+    """
+    counts = sparkling_voids.perform_nn_search(
+        max_rad=10, search_type="fixed_scale"
+    )
+    sparkling_voids = sparkling_voids.copy(counts_=counts)
+
+    sparkling_voids = sparkling_voids.voids_velocity()
+
+    sparkling_voids = sparkling_voids.grid(
+        void_radius_bins=np.linspace(0, 60, 20),
+        mean_density_bins=np.linspace(-1,1, 20),
+    )
+
+    sparkling_voids = sparkling_voids.filter_by_index(index=[0, 1, 2])
+
+    assert len(sparkling_voids)==3
+    assert list(sparkling_voids.extra_.to_dict().keys())==['radius', 'volume', 'properties']
+
+
 
 @pytest.mark.parametrize("param", ["radius", "volume"])
 def test_filter_by(generic_void_builder, param):
