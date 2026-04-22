@@ -36,6 +36,19 @@ from voidfindertk.datasets import spherical_cloud
 
 
 # =============================================================================
+# UTILS
+# =============================================================================
+
+
+def _make_grid(n, boxsize):
+    x = np.linspace(0, boxsize, n)
+    spacing = x[1] - x[0]
+    X, Y, Z = np.meshgrid(x, x, x, indexing='ij')
+    centers = np.column_stack([X.ravel(), Y.ravel(), Z.ravel()])
+    return centers, spacing
+
+
+# =============================================================================
 # TESTS
 # =============================================================================
 
@@ -141,6 +154,23 @@ def test_cbl_cleaner(build_box_with_eq_voids):
     # Centers : cbl cleaners dismisses some of the voids as reals void, so it
     # ends cutting the catalogue a little bit
 
+# def test_overlap_cleaner():
+
+
+
+#     centers, spacing = _make_grid(n=2, boxsize=1000)
+#     import ipdb; ipdb.set_trace()
+#     # All values have same small radius so there is no overlap
+
+#     radius1 = (spacing - 10)*np.ones(len(centers))
+#     index = cleaners._overlap_cleaner(center=centers, radius=radius1)
+    
+#     radius2 = radius1
+#     radius2[0] = radius1[0] + 10
+
+#     assert len(index) == len(centers)
+#     resulting_index1 = np.arange(0, len(centers), 1)
+#     import ipdb; ipdb.set_trace()
 
 def test_overlap_cleaner():
 
@@ -159,7 +189,7 @@ def test_overlap_cleaner():
         ]
     )
     index = cleaners._overlap_cleaner(
-        center=centers1, radius=radius1
+        center=centers1, radius=radius1, boxsize=1510
     )
     centers_new = centers1[index]
     radius_new = radius1[index]
@@ -188,7 +218,7 @@ def test_overlap_cleaner():
         ]
     )
     index2 = cleaners._overlap_cleaner(
-        center=centers2, radius=radius2
+        center=centers2, radius=radius2, boxsize=800
     )
     centers_new2 = centers2[index2]
     radius_new2 = radius2[index2]
