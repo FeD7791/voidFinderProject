@@ -17,6 +17,7 @@
 # =============================================================================
 import pathlib
 import textwrap
+import warnings
 
 
 from astropy import cosmology as astropy_cosmology
@@ -28,15 +29,90 @@ from colossus.cosmology import cosmology as colossus_cosmology
 
 import numpy as np
 
+import pandas as pd
+
 import uttr
 
 from . import plot
+# from . import catalogue
 
 # Define Custom Unit
 
 mpc_h = u.def_unit("Mpc/h", u.Mpc / u.dimensionless_unscaled)
 
 # Define Box converter
+
+
+
+# @attrs.define
+# class Box(catalogue.Catalogue):
+
+#     _size:float = attrs.field(default=None)
+#     _inferred_size:float = attrs.field(default=None)
+
+#     def __attrs_post_init__(self):
+#         if ['x','y','z'] not in self._data.columns:
+#             warnings.warn("Coordinates Warning: 'x', 'y', 'z' not in \
+#                 input data.columns some methods might fail.")
+            
+#         self._inferred_size = self._infer_size()
+        
+#     def _infer_size(self):
+#         xyz_max = np.ceil(np.max(self._data.to_numpy(), axis=0))
+
+#         xyz_min = np.floor(np.min(self._data.to_numpy(), axis=0))
+
+#         box_min = list(set(xyz_min))
+#         box_max = list(set(xyz_max))
+
+#         if len(box_max) > 1 or len(box_min) > 1:
+#             raise ValueError(
+#                 "Different x,y,z column ranges. Not a Box"
+#             )
+        
+#         return np.abs(box_max[0] - box_min[0])
+
+
+#     @property
+#     def size(self):
+#         return self._size if self._size is not None else self._inferred_size
+    
+#     def to_arr(self, cols:list):
+#         return self._data[cols].to_numpy()
+            
+
+#     def mean_dens(self):
+#         return 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 def _box_converter(a):
@@ -56,6 +132,43 @@ def _box_converter(a):
         return np.array([a]).ravel()
     else:
         return np.array([])
+    
+
+@attrs.define
+class VFTKCosmology:
+    _omega_matter_0 = attrs.field()
+    _omega_lambda_0 = attrs.field()
+    _h = attrs.field()
+    _cosmo = attrs.field(init=False)
+    _astropy_cosmo = attrs.field(default=astropy_cosmology.FlatLambdaCDM)
+    _units = attrs.field(default=u.km / u.s / u.Mpc)
+
+    def __attrs_post_init__(self):
+        self._cosmo = self._astropy_cosmo(
+            H0=self._h * 100 * self._units,
+            Om0=self._omega_matter_0,
+            Ode0=self._omega_lambda_0,
+        )
+
+    @property
+    def omega_matter_0(self):
+        return self._cosmo.Om0
+    @property
+    def omega_lambda_0(self):
+        return self._cosmo.Ode0
+    @property
+    def h(self):
+        return self._cosmo.h
+    @property
+    def cosmo(self):
+        return self._cosmo
+    @property
+    def astropy_cosmo(self):
+        return str(self._astropy_cosmo.__class__.__name__)
+    @property
+    def units(self):
+        return self._units
+
 
 
 @uttr.s(repr=False, frozen=True, cmp=False)
@@ -112,6 +225,7 @@ class Box:
         if self._size is not None:
             return self._size
         else:
+            warnings.warn("Box size is None - Using inferred boxsize!")
             return self.max_ - self.min_
 
     @property
