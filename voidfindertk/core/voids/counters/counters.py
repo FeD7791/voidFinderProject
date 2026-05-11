@@ -105,7 +105,6 @@ def _grispy_shell_counter_interface(
         box=box,
         min_image_conv=min_image_conv,
         centers=centers,
-        dist=dist,
         index=index,
     )
     return xyz, dist, index
