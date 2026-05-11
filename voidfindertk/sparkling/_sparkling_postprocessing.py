@@ -21,7 +21,7 @@ import numpy as np
 
 import pandas as pd
 
-from ..io import read_table
+from ..io import read_table, read_catalogue
 from ..utils import format_outputs
 from ..core.voids.counters.counters import GrispyBubbleCounter
 

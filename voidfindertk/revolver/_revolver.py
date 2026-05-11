@@ -32,6 +32,7 @@ from ..environments import Apptainer
 from ..utils import validators
 from ..io import read_table
 from ..core.box import Box
+from ..core.catalogue import catalogue
 
 # =============================================================================
 # REVOLVER WRAPPER
@@ -547,7 +548,7 @@ class RevolverVoxelVoidFinder(FileBasedVoidFinderABC):
     def _recover_files(self, box=None):
 
         if box is not None:
-            validators.isinstance_of(value=box, obj=Box, name=box)
+            validators.isinstance_of(value=box, obj=Box|catalogue.Box, name=box)
         else:
             box = read_table(
                 self._full_run_workdir / Filenames.box, sep=r"\s+",
