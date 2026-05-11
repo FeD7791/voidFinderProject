@@ -16,6 +16,7 @@
 # IMPORTS
 # =============================================================================
 import pathlib
+import pickle
 import textwrap
 import warnings
 
@@ -656,6 +657,20 @@ class Box:
             params.update({"vx": vx, "vy": vy, "vz": vz})
 
         return self.copy(**params)
+    
+    def to_pickle(self, filename, **kwargs):
+        """Save Void to pickle.
+
+        Parameters
+        ----------
+            filename: pathlike object, str.
+                Directory where the object is saved.
+        Notes
+        -----
+            filename = path/to/dir/void.pkl
+        """
+        with open(filename, "wb") as f:
+            pickle.dump(self, f, **kwargs)
 
 
 # =============================================================================

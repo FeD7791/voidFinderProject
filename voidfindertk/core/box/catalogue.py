@@ -16,7 +16,6 @@
 # =============================================================================
 # IMPORTS
 # =============================================================================
-
 from abc import ABC, abstractmethod
 import warnings
 
@@ -184,3 +183,27 @@ class Catalogue(ABC):
 
     def __attrs_post_init__(self):
         self._n_tracers = self._data.shape[0]
+
+
+@attrs.define
+class Box(Catalogue):
+
+    # mandatory
+    _x: np.ndarray = attrs.field()
+    _y: np.ndarray = attrs.field()
+    _z: np.ndarray = attrs.field()
+
+    _xyz_unit: u = attrs.field()
+
+    # optional standard fields
+    _vx: np.ndarray | None = attrs.field(default=None)
+    _vy: np.ndarray | None = attrs.field(default=None)
+    _vz: np.ndarray | None = attrs.field(default=None)
+
+    _v_xyz_unit: u = attrs.field()
+
+    # arbitrary extra properties
+    _extra: format_outputs.Namespace = attrs.field(
+        factory=format_outputs.Namespace,
+        init=False
+        )
