@@ -68,6 +68,37 @@ def timing(func):
 # =============================================================================
 # FUNCTIONS
 # =============================================================================
+@attrs.define(repr=False)
+class UpdateCatalogProperties:
+    _catalog_volume = attrs.field(init=False, default=None)
+    _n_tracers = attrs.field(init=False, default=None)
+
+
+    @property
+    def catalog_volume(self):
+        return self._catalog_volume
+    @property
+    def n_tracers(self):
+        return self._n_tracers
+    
+    @property
+    def catalog_mean_density(self):
+        n_tracers = self._n_tracers
+        catalog_volume = self._catalog_volume
+        return n_tracers / catalog_volume
+    
+    def __repr__(self):
+        return format_outputs.repr(self_class=self)
+    
+    def __attrs_post_init__(self):
+        self._catalog_volume = np.float64(0.0)
+        self._n_tracers = np.float64(0.0)
+    
+    def update(self, properties):
+        self._catalog_volume = self._catalog_volume + properties.catalog_volume
+        self._n_tracers = self._n_tracers + properties.n_tracers
+
+
 
 @attrs.define(repr=False)
 class UpdateGlobalProperties:
@@ -78,9 +109,8 @@ class UpdateGlobalProperties:
     _vsf_counts = attrs.field(init=False, default=None)
     _vef_counts = attrs.field(init=False, default=None)
     _vef_vsf_hist_counts = attrs.field(init=False, default=None)
+    # Number of voids
     _n_voids = attrs.field(init=False, default=None)
-    _catalog_volume = attrs.field(init=False, default=None)
-    _n_tracers = attrs.field(init=False, default=None)
 
     # Distribution properties
     @property
@@ -95,12 +125,7 @@ class UpdateGlobalProperties:
     @property
     def n_voids(self):
         return self._n_voids
-    @property
-    def catalog_volume(self):
-        return self._catalog_volume
-    @property
-    def n_tracers(self):
-        return self._n_tracers
+
     
     def __repr__(self):
         return format_outputs.repr(self_class=self)
@@ -115,8 +140,6 @@ class UpdateGlobalProperties:
                 shape=(self._vsf_init, self._vef_init)
                 )
         self._n_voids = np.float64(0.0)
-        self._catalog_volume = np.float64(0.0)
-        self._n_tracers = np.float64(0.0)
 
 
 
@@ -125,8 +148,6 @@ class UpdateGlobalProperties:
         self._update_vef_counts(properties.vef_counts)
         self._update_vef_vsf_hist_counts(properties.vef_vsf_hist_counts)
         self._n_voids = self._n_voids + properties.n_voids
-        self._catalog_volume = self._catalog_volume + properties.catalog_volume
-        self._n_tracers = self._n_tracers + properties.n_tracers
 
     def _update_vef_counts(self, vef_counts:np.ndarray):
         if self._vef_counts is not None:
@@ -156,7 +177,7 @@ class UpdateProperties:
 
 
     # Update parameters
-    _n_tracers = attrs.field(init=False, default=None)
+    _n_tracers = attrs.field(init=False, default=None) # Environment number of tracers
     _n_voids = attrs.field(init=False, default=None)
     _n_tracers_sigma_pi = attrs.field(init=False, default=None)
     _n_tracers_mu_s = attrs.field(init=False, default=None)
@@ -369,6 +390,123 @@ class UpdateProperties:
 
 
 
+@attrs.define
+class CatalogProperties:
+    # Box property 
+    _catalog_volume:float = attrs.field(init=False, default=None)
+    _n_tracers:int = attrs.field(init=False, default=None)
+
+
+    @property
+    def catalog_volume(self):
+        return self._catalog_volume
+    @property
+    def n_tracers(self):
+        return self._n_tracers
+
+
+    def __repr__(self):
+        return format_outputs.repr(self_class=self)
+    
+    def gather(self, voids):
+        box = voids.box
+        catalog_volume = box.size**3
+        n_tracers = len(box)
+
+        self._catalog_volume=catalog_volume
+        self._n_tracers=n_tracers
+        
+
+    def get_properties(self, **kwargs):
+        return format_outputs.Namespace(
+            catalog_volume=self._catalog_volume,
+            n_tracers=self._n_tracers,
+        )
+
+
+
+
+
+@attrs.define
+class VoidGlobalProperties:
+    _void_radius:np.ndarray = attrs.field(init=False, default=None)
+    _void_mean_dens:np.ndarray = attrs.field(init=False, default=None)
+    _n_voids:int = attrs.field(init=False, default=None)
+
+
+    @property
+    def void_radius(self):
+        return self._void_radius
+    @property
+    def void_mean_dens(self):
+        return self._void_mean_dens
+    @property
+    def n_voids(self):
+        return self._n_voids
+    
+    def __repr__(self):
+        return format_outputs.repr(self_class=self)
+
+    def gather(self, voids):
+        grid=voids.extra_.grid
+        self._n_voids=len(voids)
+        self._void_radius=grid.void_radius
+        self._void_mean_dens=grid.void_mean_density
+        
+
+
+
+    def get_properties(self, bins_scheeme, **kwargs):
+        """Transforms current properties to data useful for global profiles
+        such as VSF and VEF.
+        """
+        vsf_bins = bins_scheeme.vsf_bins
+        vef_bins = bins_scheeme.vef_bins
+
+        counts_vsf = self._compute_void_radius(
+            bins=vsf_bins)
+
+
+        counts_vef = self._compute_void_mean_dens(
+            bins=vef_bins)
+
+
+
+        counts_hist2d = self._compute_vsf_vef_hist2d(
+            bins_rad=vsf_bins,
+            bins_dens=vef_bins
+            )
+
+
+
+        n_voids=self._n_voids
+
+
+        return format_outputs.Namespace(
+            vsf_counts=counts_vsf,
+            vef_counts=counts_vef,
+            vef_vsf_hist_counts=counts_hist2d,
+            n_voids=n_voids,
+        )
+
+
+    def _compute_void_radius(self, bins):
+        if self._void_radius is not None:
+            return np.histogram(
+                self._void_radius, bins=bins)[0]
+    
+    def _compute_void_mean_dens(self, bins):
+        if self._void_mean_dens is not None:
+            return np.histogram(
+                self._void_mean_dens, bins=bins)[0]
+    
+    def _compute_vsf_vef_hist2d(self, bins_rad, bins_dens):
+        if self._void_radius is not None and self._void_mean_dens is not None:
+            return np.histogram2d(
+                self._void_radius, self._void_mean_dens,
+                bins=[bins_rad, bins_dens]
+            )[0]
+
 
 
 
@@ -394,42 +532,27 @@ class VoidProperties:
     This class works on properties of a single void and uses a single list of
     void indexes to perform void stacking.
     """
-    # Void Properties 1
-    _void_radius:np.ndarray = attrs.field()
-    _void_mean_dens:np.ndarray = attrs.field()
-    _n_voids:int = attrs.field()
 
     # Void dist properties
-    _dist:list = attrs.field()
+    _dist:list = attrs.field(init=False, default=None)
 
-    _obs_v_xyz:list = attrs.field()
-    _obs_rad_v:list = attrs.field()
-    _vf_v_xyz:list = attrs.field()
-    _vf_rad_v:list = attrs.field()
+    _obs_v_xyz:list = attrs.field(init=False, default=None)
+    _obs_rad_v:list = attrs.field(init=False, default=None)
+    _vf_v_xyz:list = attrs.field(init=False, default=None)
+    _vf_rad_v:list = attrs.field(init=False, default=None)
 
     # Void sigma pi, mu s properties
-    _mu:list = attrs.field()
-    _s:list = attrs.field()
-    _sigma:list = attrs.field()
-    _pi:list = attrs.field()
+    _mu:list = attrs.field(init=False, default=None)
+    _s:list = attrs.field(init=False, default=None)
+    _sigma:list = attrs.field(init=False, default=None)
+    _pi:list = attrs.field(init=False, default=None)
 
-    # Box property 
-    _catalog_mean_dens:float = attrs.field()
-    _void_catalogue_volume:float = attrs.field()
-    _n_tracers:int = attrs.field()
 
     # Utility
     _rep_index:np.ndarray = attrs.field(init=False, default=None)
 
-    @property
-    def void_radius(self):
-        return self._void_radius
-    @property
-    def void_mean_dens(self):
-        return self._void_mean_dens
-    @property
-    def n_voids(self):
-        return self._n_voids
+
+
     @property
     def dist(self):
         return self._dist
@@ -458,26 +581,16 @@ class VoidProperties:
     def pi(self):
         return self._pi
     @property
-    def catalog_mean_dens(self):
-        return self._catalog_mean_dens
-    @property
-    def void_catalogue_volume(self):
-        return self._void_catalogue_volume
-    @property
     def rep_index(self):
         return self._rep_index
-    @property
-    def n_tracers(self):
-        return self._n_tracers
 
-    def __attrs_post_init__(self):
+    def _refactor(self):
         """To perform void stacking we work on concatenated properties
         just masking them so we pass from list of lists pattern to single
         np.ndarray
         """
         if self._dist is None:
             raise ValueError("Distance properties always should be computed")
-
         # Cast to np.float64 and remove nan values that can propagate
         if self._obs_v_xyz is not None:
             self._obs_v_xyz = np.vstack(self._obs_v_xyz).astype(np.float64)
@@ -509,20 +622,46 @@ class VoidProperties:
         self._dist = np.nan_to_num(self._dist, nan=np.float64(0.0))
         self._rep_index = rep_idx
 
+
+
     
     def __repr__(self):
         return format_outputs.repr(self_class=self)
+    
+
+    def gather(self, voids):
+        velocities=voids.extra_.velocity
+        counts=voids.counts_
+
+
+        obs_v_xyz=velocities.obs_v_xyz
+        vf_v_xyz =velocities.vf_v_xyz
+        obs_rad_v=velocities.obs_rad_v
+        vf_rad_v =velocities.vf_rad_v
+
+    
+
+
+        self._dist=counts.dist
+        self._obs_v_xyz=obs_v_xyz
+        self._obs_rad_v=obs_rad_v
+        self._vf_v_xyz=vf_v_xyz
+        self._vf_rad_v=vf_rad_v
+        self._mu=counts.mu
+        self._s=counts.s
+        self._sigma=counts.sigma
+        self._pi=counts.pi
+
+        self._refactor()
 
 
 
 
-    def compute_stacked_properties(
-            self, bins_scheeme, voids_indexes:np.ndarray):
-        """Computes void properties.
 
-        The computed properties are:
-
-        vsf and vef, histogram computed over void radius and void mean density respectively.
+    def get_properties(
+            self, bins_scheeme, voids_indexes:np.ndarray, **kwargs):
+        """Transforms current properties to data useful for stacked profiles
+        such as integrated density, velocity, multipole moments, dispersions.
         """
         bins = bins_scheeme.radial_bins
         mu_s_bins = bins_scheeme.mu_s_bins
@@ -553,46 +692,7 @@ class VoidProperties:
             n_tracers_sigma_pi=counts_sigma_pi_mu_s.n_tracers_sigma_pi,
             n_tracers_mu_s=counts_sigma_pi_mu_s.n_tracers_mu_s,
         )
-    
-    def compute_global_properties(self, bins_scheeme):
-        vsf_bins = bins_scheeme.vsf_bins
-        vef_bins = bins_scheeme.vef_bins
-        counts_vsf = self._compute_void_radius(
-            bins=vsf_bins)
-        counts_vef = self._compute_void_mean_dens(
-            bins=vef_bins)
-        counts_hist2d = self._compute_vsf_vef_hist2d(
-            bins_rad=vsf_bins,
-            bins_dens=vef_bins
-            )
-        n_voids=self._n_voids
-        catalog_volume=self._void_catalogue_volume
-        return format_outputs.Namespace(
-            vsf_counts=counts_vsf,
-            vef_counts=counts_vef,
-            vef_vsf_hist_counts=counts_hist2d,
-            n_voids=n_voids,
-            catalog_volume=catalog_volume,
-            n_tracers=self._n_tracers
-        )
 
-
-    def _compute_void_radius(self, bins):
-        if self._void_radius is not None:
-            return np.histogram(
-                self._void_radius, bins=bins)[0]
-    
-    def _compute_void_mean_dens(self, bins):
-        if self._void_mean_dens is not None:
-            return np.histogram(
-                self._void_mean_dens, bins=bins)[0]
-    
-    def _compute_vsf_vef_hist2d(self, bins_rad, bins_dens):
-        if self._void_radius is not None and self._void_mean_dens is not None:
-            return np.histogram2d(
-                self._void_radius, self._void_mean_dens,
-                bins=[bins_rad, bins_dens]
-            )[0]
         
     def _compute_velocity_properties(
             self, dist:np.ndarray, bins:np.ndarray, v_xyz:np.ndarray, rad_v:np.ndarray):
@@ -910,49 +1010,100 @@ class BinsScheeme:
 
 @attrs.define
 class VoidStacking:
+    """Performs Void Stacking pipeline over two modes:
+
+    Stacked Properties (Void Profiles) and Global properties (VSF - VEF)
+
+    Example pipeline:
+
+    1. Gather Properties
+    voids catalog ----> 
+    gathering_catalog_properties
+    gathering_void_global_properties
+    gathering_void_properties
+
+    2. Transform input properties to counts:
+
+    compute_stacked_properties_for_indexes(voids_indexes): Computes properties
+    for voids in the index ditributions only. Generates update_stacked state.
+
+    compute_global_properties: Compute Global properties. Generates
+    update_global state.
+
+    compute_catalog_properties: Generates update_catalog state.
+
+    3. Update Properties
+
+    update_stacked : Updates stacked properties
+    update_global : Updates global properties
+
+    ---> Clean stacked_props and global_prop automatically
+
+
+    """
 
     # Binning
     _bins_scheeme:BinsScheeme = attrs.field(
         validator=validators.attrs_validator(BinsScheeme))
 
-    # Void Properties
-    _void_properties:VoidProperties = attrs.field(
-        init=False, default=None
-        )
+
     
     _init_indexes:int = attrs.field()
 
-    _voids_indexes:list = attrs.field(init=False, default=None)
+
 
     # Update properties
-    _update_stacked_properties:list = attrs.field(init=False, default=None)
+    _update_stacked_properties:list = attrs.field(
+        init=False, default=None)
 
     # Update global
     _update_global_properties:UpdateGlobalProperties = attrs.field(
         init=False, default=None)
     
+    _update_catalog_properties:UpdateCatalogProperties = attrs.field(
+        init=False, default=None
+    )
+
+    # Void Properties
+    _void_properties:VoidProperties = attrs.field(
+        init=False, default=VoidProperties()
+        )
+    _catalog_properties:CatalogProperties = attrs.field(
+        init=False, default=CatalogProperties()
+    )
+    _void_global_properties:VoidGlobalProperties = attrs.field(
+        init=False, default=VoidGlobalProperties()
+    )
+
+
+    
     @property
     def bins_scheeme(self):
         return self._bins_scheeme
     @property
-    def void_properties(self):
-        return self._void_properties
-    @property
     def init_indexes(self):
         return self._init_indexes
-    @property
-    def voids_indexes(self):
-        return self._voids_indexes
     @property
     def update_stacked_properties(self):
         return self._update_stacked_properties
     @property
     def update_global_properties(self):
         return self._update_global_properties
+    @property
+    def update_catalog_properties(self):
+        return self._update_catalog_properties
+    @property
+    def void_properties(self):
+        return self._void_properties
+    @property
+    def catalog_properties(self):
+        return self._catalog_properties
+    @property
+    def void_global_properties(self):
+        return self._void_global_properties
 
     def __attrs_post_init__(self):
-        """Initialize update properties based on bins scheeme and then\
-        updates with current void.
+        """Initialize update properties based on bins scheeme.
         """
 
         # Initializes with zeros
@@ -961,13 +1112,26 @@ class VoidStacking:
             update.append(
                 UpdateProperties(
                 length_init_parameter=len(
-                    self._bins_scheeme.radial_bins)-1 if self._bins_scheeme.radial_bins is not None else None,
+                    self._bins_scheeme.radial_bins
+                    )-1 if self._bins_scheeme.radial_bins is not None else None,
+
+
+
                 shape_mu_s_init_parameter=(
                     len(self._bins_scheeme.mu_s_bins)-1,
-                    len(self._bins_scheeme.mu_s_bins[1])-1) if self._bins_scheeme.mu_s_bins is not None else None,
+                    len(
+                        self._bins_scheeme.mu_s_bins[1]
+                        )-1
+                        ) if self._bins_scheeme.mu_s_bins is not None else None,
+
+
+
                 shape_sigma_pi_init_parameter=(
                     len(self._bins_scheeme.sigma_pi_bins)-1,
-                    len(self._bins_scheeme.sigma_pi_bins[1])-1) if self._bins_scheeme.sigma_pi_bins is not None else None,
+                    len(
+                        self._bins_scheeme.sigma_pi_bins[1]
+                        )-1
+                        ) if self._bins_scheeme.sigma_pi_bins is not None else None,
                         )
             )
         self._update_stacked_properties = update
@@ -977,111 +1141,61 @@ class VoidStacking:
         vef_init=len(self._bins_scheeme.vef_bins)-1 if self._bins_scheeme.vef_bins is not None else None
         )
 
+        self._update_catalog_properties = UpdateCatalogProperties()
+
 
 
     def __repr__(self):
         return format_outputs.repr(self_class=self)
+    
+    def flush(self, props):
+        if isinstance(props, VoidProperties):
+            self._void_properties = VoidProperties()
+        elif isinstance(props, VoidGlobalProperties):
+            self._void_global_properties = VoidGlobalProperties()
+        elif isinstance(props, CatalogProperties):
+            self._catalog_properties = CatalogProperties()
+    
 
     @timing
-    def compute_properties(self):
-        stacked_props = []
-        for indexes in self._voids_indexes:
-            stacked_props.append(self._void_properties.compute_stacked_properties(
-                bins_scheeme=self._bins_scheeme,
-                voids_indexes=indexes
-                ))
-        global_props = self._void_properties.compute_global_properties(
-            bins_scheeme=self._bins_scheeme
-        )
-        return format_outputs.Namespace(
-            stacked_properties=stacked_props,
-            global_properties=global_props
-        )
+    def compute_and_update(self, voids, props, voids_indexes=None):
+        props.gather(voids)
 
 
-    @timing
-    def update_void_properties(
-            self, grid, velocities, counts, box):
-        
-        rho_med = box.rho_med_
-        catalog_volume = box.size**3
-        n_tracers = len(box)
+        if isinstance(props, VoidProperties):
+            if len(voids_indexes)!=self._init_indexes:
+                raise ValueError(
+                    f"List of indexes should have length {self._init_indexes} \
+                        but has length {len(voids_indexes)}")
+
+            for indexes, usp in zip(voids_indexes, self._update_stacked_properties):
+                p_ = props.get_properties(
+                    bins_scheeme=self._bins_scheeme, voids_indexes=indexes)
+                usp.update(properties=p_)
 
 
+        elif isinstance(props, VoidGlobalProperties):
+            p_ = props.get_properties(bins_scheeme=self._bins_scheeme)
+            self._update_global_properties.update(properties=p_)
 
-        obs_v_xyz=velocities.obs_v_xyz
-        vf_v_xyz =velocities.vf_v_xyz
-        obs_rad_v=velocities.obs_rad_v
-        vf_rad_v =velocities.vf_rad_v
 
-        
+        elif isinstance(props, CatalogProperties):
+            p_ = props.get_properties(bins_scheeme=self._bins_scheeme)
+            self._update_catalog_properties.update(properties=p_)
 
-        self._void_properties = VoidProperties(
-            n_voids=len(counts.dist),
-            void_radius=grid.void_radius,
-            void_mean_dens=grid.void_mean_density,
-            dist=counts.dist,
-            obs_v_xyz=obs_v_xyz,
-            obs_rad_v=obs_rad_v,
-            vf_v_xyz=vf_v_xyz,
-            vf_rad_v=vf_rad_v,
-            mu=counts.mu,
-            s=counts.s,
-            sigma=counts.sigma,
-            pi=counts.pi,
-            catalog_mean_dens=rho_med,
-            void_catalogue_volume=catalog_volume,
-            n_tracers=n_tracers
-        )
 
-    @timing
-    def update(self, properties):
-        for prop, update_prop in zip(
-            properties.stacked_properties, self._update_stacked_properties):
-            update_prop.update(prop)
-        self._update_global_properties.update(
-            properties=properties.global_properties)
-
-    @timing
-    def pipeline(self, voids, voids_indexes):
-        grid=voids.extra_.grid
-        velocities=voids.extra_.velocity
-        counts=voids.counts_
-
-        # 1. Update with the new voids
-        print("Updating void properties with the new voids...")
-        self.update_void_properties(
-            grid=grid,
-            velocities=velocities,
-            counts=counts,
-            box=voids.box
-            )
-        
-        # 2. Update voids indexes
-        if len(voids_indexes)==self._init_indexes:
-            self._voids_indexes = voids_indexes
         else:
-            raise ValueError(
-                f"List of indexes should have length {self._init_indexes} \
-                    but has length {len(voids_indexes)}")
-        
-        # 3. Compute new properties
-        print("Computing void properties...")
-        props = self.compute_properties()
+            raise ValueError("Not computable property.")
 
-        # 4. Update with the new properties
-        print("Updating void properties with the new computed properties...")
-        self.update(properties=props)
+    def to_pickle(self, path, **kwargs):
 
+        self.flush(props=self.void_properties)
+        self.flush(props=self.void_global_properties)
+        self.flush(props=self.catalog_properties)
 
+        with open(path, "wb") as f:
+            pickle.dump(self, f, **kwargs)
 
-        print("Void stacking pipeline executed successfully.")
-
-    @property
-    def catalog_mean_density(self):
-        n_tracers = self._update_global_properties.n_tracers
-        catalog_volume = self._update_global_properties.catalog_volume
-        return n_tracers / catalog_volume
 
     @timing
     def compute_profiles(self):
@@ -1105,13 +1219,13 @@ class VoidStacking:
         xi_mu_s_map = []
         xi_sigma_pi_map = []
 
-
+        # Stacked profiles
         for properties in self._update_stacked_properties:
             integrated_density.append(
                 _integrated_density_profile(
                     n_tracers=properties._n_tracers,
                     volume_radial_bins=self._bins_scheeme.volume_radial_bins,
-                    catalog_mean_dens=self.catalog_mean_density,
+                    catalog_mean_dens=self._update_catalog_properties.catalog_mean_density,
                     n_voids=properties.n_voids
                 )
             )
@@ -1119,7 +1233,7 @@ class VoidStacking:
                 _differential_density_profile(
                     n_tracers=properties._n_tracers,
                     volume_radial_bins=self._bins_scheeme.volume_radial_bins,
-                    catalog_mean_dens=self.catalog_mean_density,
+                    catalog_mean_dens=self._update_catalog_properties.catalog_mean_density,
                     n_voids=properties.n_voids
                 )
             )
@@ -1167,14 +1281,14 @@ class VoidStacking:
                 n_voids=properties._n_voids,
                 n_tracers=properties._n_tracers_mu_s,
                 volume_bins_mu_s=self._bins_scheeme.volume_bins_mu_s,
-                catalog_mean_dens=self.catalog_mean_density
+                catalog_mean_dens=self._update_catalog_properties.catalog_mean_density
                 )
             
             xi_sigma_pi = _xi_sigma_pi(
                 n_voids=properties._n_voids,
                 n_tracers=properties._n_tracers_sigma_pi,
                 volume_bins_sigma_pi=self._bins_scheeme.volume_bins_sigma_pi,
-                catalog_mean_dens=self.catalog_mean_density
+                catalog_mean_dens=self._update_catalog_properties.catalog_mean_density
             )
 
             xi_mu_s_map.append(xi_mu_s)
@@ -1204,21 +1318,23 @@ class VoidStacking:
                     )
             )
 
+        # VSF VEF Requires: global + catalog properties
+
         vsf = _vsf_vef(
             hist_counts=self._update_global_properties._vsf_counts,
-            volume_catalog=self._update_global_properties._catalog_volume,
+            volume_catalog=self._update_catalog_properties._catalog_volume,
             radial_bins=self._bins_scheeme.vsf_bins
         )
             
         vef = _vsf_vef(
             hist_counts=self._update_global_properties._vef_counts,
-            volume_catalog=self._update_global_properties._catalog_volume,
+            volume_catalog=self._update_catalog_properties._catalog_volume,
             radial_bins=self._bins_scheeme.vef_bins
         )
 
         vsf_vef_hist2d =  _vsf_vef_hist2d(
             hist2d_counts=self._update_global_properties._vef_vsf_hist_counts,
-            volume_catalog=self._update_global_properties._catalog_volume,
+            volume_catalog=self._update_catalog_properties._catalog_volume,
             radial_bins=self._bins_scheeme.vsf_bins,
             dens_bins=self._bins_scheeme.vef_bins
             )
@@ -1263,15 +1379,16 @@ class VoidStacking:
 # =============================================================================
 
 def _vsf_vef(hist_counts, volume_catalog, radial_bins):
-    vsf = hist_counts / (volume_catalog * np.diff(radial_bins))
-    return np.where(vsf > 0.0, np.log10(vsf), np.nan)
+    vsf = hist_counts / (volume_catalog * (np.log10(radial_bins[1:]) - np.log10(radial_bins[:-1])))
+    import ipdb; ipdb.set_trace()
+    return np.where(vsf > 0.0, vsf, np.nan)
 
 def _vsf_vef_hist2d(hist2d_counts, volume_catalog, radial_bins, dens_bins):
 
-    volume_bins = np.outer(np.diff(radial_bins), np.diff(dens_bins))
+    volume_bins = np.outer(np.diff(radial_bins), np.log10(np.diff(dens_bins)))
     vsf_vef = hist2d_counts / (volume_catalog * volume_bins)
 
-    return np.where(vsf_vef > 0.0, np.log10(vsf_vef), np.nan)
+    return np.where(vsf_vef > 0.0, vsf_vef, np.nan)
 
 
 
@@ -1383,7 +1500,7 @@ class StackedProfiles:
         return self._obs_frame_velocity_x_dispersion
     @property
     def obs_frame_velocity_y_dispersion(self):
-        return self._obs_frame_velocity_z_dispersion
+        return self._obs_frame_velocity_y_dispersion
     @property
     def obs_frame_velocity_z_dispersion(self):
         return self._obs_frame_velocity_z_dispersion
@@ -1391,7 +1508,7 @@ class StackedProfiles:
 
     @property
     def void_frame_velocity_x_dispersion(self):
-        return self._void_frame_velocity_z_dispersion
+        return self._void_frame_velocity_x_dispersion
     @property
     def void_frame_velocity_y_dispersion(self):
         return self._void_frame_velocity_y_dispersion
