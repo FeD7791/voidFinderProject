@@ -142,7 +142,7 @@ class Voids:
 
     def __len__(self):
         """int: Number of voids."""
-        return len(self.tracers_in_voids_)
+        return len(self.centers_)
 
     # REPR ====================================================================
     def __repr__(self):
@@ -155,7 +155,7 @@ class Voids:
 
     # utilities ===============================================================
 
-    def mean_velocity(self, range=[0, 1]):
+    def mean_velocity(self, range=[0.8, 1.2]):
         """
         Calculate mean velocity of tracers within a specified radial range.
 
@@ -601,7 +601,6 @@ class Voids:
     def perform_nn_search(
         self,
         *,
-        max_rad,
         search_type="scaled_radius",
         min_image_conv=True,
         filter_unique=True,
@@ -653,25 +652,53 @@ class Voids:
             "kdtree_tree_bubble",
             ]
         )
-        validators.isinstance_of(value=max_rad, obj=(int, float))
+        search_method_kwargs.setdefault("r_min",2)
+        search_method_kwargs.setdefault("r_max",3)
+        search_method_kwargs.setdefault("max_rad",3)
+
+        validators.isinstance_of(
+            value=search_method_kwargs["max_rad"], obj=(int, float))
+        validators.isinstance_of(
+            value=search_method_kwargs["r_min"], obj=(int, float))
+        validators.isinstance_of(
+            value=search_method_kwargs["r_max"], obj=(int, float))
+        
+        if search_type=="scaled_radius":
+            search_method_kwargs[
+                "max_rad"
+                ] = search_method_kwargs["max_rad"] * self.extra_.radius
+            search_method_kwargs[
+                "r_min"
+                ] = search_method_kwargs["r_min"]*self.extra_.radius
+            search_method_kwargs[
+                "r_max"] = search_method_kwargs["r_max"]*self.extra_.radius
+
+
+        if nn_search_method=="grispy_shell":
+            search_method_kwargs.pop("max_rad")
+        else:
+            search_method_kwargs.pop("r_min")
+            search_method_kwargs.pop("r_max")
+
 
         # This warning is important cause kdtree_tree_bubble does not work with
         # r values (max_rad) that are not float.
-        if (
-            search_type=="scaled_radius") and (
-                nn_search_method=="kdtree_tree_bubble"):
-            raise ValueError(
-                "'kdtree_tree_bubble' not available with search_type: \
-                'scaled radius' use 'kdtree_point_bubble' or 'grispy_bubble'\
-                instead")
+        # if (
+        #     search_type=="scaled_radius") and (
+        #         nn_search_method=="kdtree_tree_bubble"):
+        #     raise ValueError(
+        #         "'kdtree_tree_bubble' not available with search_type: \
+        #         'scaled radius' use 'kdtree_point_bubble' or 'grispy_bubble'\
+        #         instead")
 
-        if (search_type == "scaled_radius"
-            ) and (
-                self.box.size/4. <= max_rad*np.max(self.extra_.radius)):
-            warnings.warn(
-            f"WARNING: max_rad value too high for search_type 'scaled_radius'\
-            computing search for radius bigger/eq than {self.box.size/4}"
-            )
+        # if (search_type == "scaled_radius"
+        #     ) and (
+        #         self.box.size/4. <= search_method_kwargs[
+        #             "max_rad"]*np.max(self.extra_.radius)):
+        #     warnings.warn(
+        #     f"WARNING: max_rad value too high for search_type 'scaled_radius'\
+        #     computing search for radius bigger/eq than {self.box.size/4}"
+        #     )
 
         # --------------------------------------------------------------------
 
@@ -679,11 +706,10 @@ class Voids:
             name=nn_search_method)
         counter = nn_search_method_(
             tracers=self.box, centers=self.centers)
+        
 
-        max_rad = max_rad * self.extra_.radius if search_type == "scaled_radius" else max_rad
 
         counts = counter.get_counts(
-                max_rad=max_rad,
                 min_image_conv=min_image_conv,
                 radial=True, # Always compute void centric xyz coordinates
                 filter_unique=filter_unique,
