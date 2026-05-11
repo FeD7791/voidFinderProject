@@ -71,34 +71,15 @@ def test_void_properties(sparkling_voids):
         grid_mean_dens_bins=np.linspace(-1,1,50)
     )
 
-    void_prop = void_stacking.VoidProperties(
-    n_voids=len(sparkling_voids),
-    void_radius=sparkling_voids.extra_.radius,
-    void_mean_dens=sparkling_voids.extra_.grid.void_mean_density,
-    dist=sparkling_voids.counts_.dist,
-    obs_v_xyz=sparkling_voids.extra_.velocity.obs_v_xyz,
-    obs_rad_v=sparkling_voids.extra_.velocity.obs_rad_v,
-    vf_v_xyz=sparkling_voids.extra_.velocity.vf_v_xyz,
-    vf_rad_v=sparkling_voids.extra_.velocity.vf_rad_v,
-    mu=sparkling_voids.counts_.mu,
-    s=sparkling_voids.counts_.s,
-    sigma=sparkling_voids.counts_.sigma,
-    pi=sparkling_voids.counts_.pi,
-    catalog_mean_dens=sparkling_voids.box.rho_med_,
-    void_catalogue_volume=sparkling_voids.box.size**3,
-    n_tracers=len(sparkling_voids.box)
-    )
-
     all_indexes = np.arange(0,len(sparkling_voids.counts),1)
 
-    props = void_prop.compute_stacked_properties(
+    void_prop = void_stacking.VoidProperties()
+    void_prop.gather(voids=sparkling_voids)
+    props = void_prop.get_properties(
         bins_scheeme=binsscheeme,
         voids_indexes=all_indexes
         )
-    
-    props_vkf = void_prop.compute_global_properties(
-        bins_scheeme=binsscheeme,
-        )
+
     
     # Consistency when using all voids indexes.
     mask = np.isin(void_prop._rep_index, all_indexes)
@@ -146,34 +127,15 @@ def test_update_properties(sparkling_voids):
         grid_mean_dens_bins=np.linspace(-1,1,50)
     )
 
-    void_prop = void_stacking.VoidProperties(
-    n_voids=len(sparkling_voids),
-    void_radius=sparkling_voids.extra_.radius,
-    void_mean_dens=sparkling_voids.extra_.grid.void_mean_density,
-    dist=sparkling_voids.counts_.dist,
-    obs_v_xyz=sparkling_voids.extra_.velocity.obs_v_xyz,
-    obs_rad_v=sparkling_voids.extra_.velocity.obs_rad_v,
-    vf_v_xyz=sparkling_voids.extra_.velocity.vf_v_xyz,
-    vf_rad_v=sparkling_voids.extra_.velocity.vf_rad_v,
-    mu=sparkling_voids.counts_.mu,
-    s=sparkling_voids.counts_.s,
-    sigma=sparkling_voids.counts_.sigma,
-    pi=sparkling_voids.counts_.pi,
-    catalog_mean_dens=sparkling_voids.box.rho_med_,
-    void_catalogue_volume=sparkling_voids.box.size**3,
-    n_tracers=len(sparkling_voids.box)
-    )
-
     all_indexes = np.arange(0,len(sparkling_voids.counts),1)
 
-    props = void_prop.compute_stacked_properties(
+    void_prop = void_stacking.VoidProperties()
+    void_prop.gather(voids=sparkling_voids)
+    props = void_prop.get_properties(
         bins_scheeme=binsscheeme,
         voids_indexes=all_indexes
         )
-    
-    props_vkf = void_prop.compute_global_properties(
-        bins_scheeme=binsscheeme,
-        )
+
 
     update_properties = void_stacking.UpdateProperties(
         length_init_parameter = len(props.n_tracers),
@@ -181,16 +143,13 @@ def test_update_properties(sparkling_voids):
         shape_sigma_pi_init_parameter = props.n_tracers_sigma_pi.shape,
     )
 
-    update_global_properties = void_stacking.UpdateGlobalProperties(
-        vsf_init = len(binsscheeme.vsf_bins) - 1,
-        vef_init = len(binsscheeme.vef_bins) - 1
-    )
+
 
     max_ = 7
     for i in np.arange(0,max_,1):
         update_properties.update(properties=props)
 
-    update_global_properties.update(props_vkf)
+
 
     assert np.allclose(update_properties.n_tracers, max_*props.n_tracers)
     assert np.allclose(update_properties.n_tracers_mu_s, max_*props.n_tracers_mu_s)
@@ -217,8 +176,41 @@ def test_update_properties(sparkling_voids):
     assert np.allclose(update_properties.vf_sum_vz_2, max_*props.vf_sum_vk_2.sum_vz_2)
 
 
-    assert np.allclose(update_global_properties.vef_counts , props_vkf.vef_counts)
-    assert np.allclose(update_global_properties.vsf_counts, props_vkf.vsf_counts)
+def test_update_global_properties(sparkling_voids):
+    sparkling_voids = sparkling_voids.perform_nn_search(
+        max_rad=10, search_type="fixed_scale"
+    )
+
+    sparkling_voids = sparkling_voids.voids_velocity()
+    sparkling_voids = sparkling_voids.grid(
+        void_radius_bins=np.linspace(0, 60, 20),
+        mean_density_bins=np.linspace(-1,1, 20),
+    )
+
+    binsscheeme = void_stacking.BinsScheeme(
+        radial_bins=np.linspace(0,50,50),
+        mu_s_bins=(np.linspace(-1,1,10), np.linspace(0,50,50)),
+        sigma_pi_bins=(np.linspace(0,50,50), np.linspace(0,50,50)),
+        vsf_bins=np.linspace(0,50,40),
+        vef_bins=np.linspace(-1,1,6),
+        grid_radius_bins=np.linspace(0,50,50),
+        grid_mean_dens_bins=np.linspace(-1,1,50)
+    )
+
+
+    void_prop = void_stacking.VoidGlobalProperties()
+    void_prop.gather(voids=sparkling_voids)
+    props = void_prop.get_properties(bins_scheeme=binsscheeme)
+
+    update_global_properties = void_stacking.UpdateGlobalProperties(
+        vsf_init = len(binsscheeme.vsf_bins) - 1,
+        vef_init = len(binsscheeme.vef_bins) - 1
+    )
+    update_global_properties.update(properties=props)
+
+    assert np.allclose(update_global_properties.vef_counts , props.vef_counts)
+    assert np.allclose(update_global_properties.vsf_counts, props.vsf_counts)
+
 
 
 def test_void_stacking(sparkling_voids):
@@ -246,18 +238,70 @@ def test_void_stacking(sparkling_voids):
 
     vs = void_stacking.VoidStacking(
         bins_scheeme=binsscheeme,
-        init_indexes=1
+        init_indexes=2
     )
-    # Execute two times
-    vs.pipeline(voids=sparkling_voids, voids_indexes=[all_indexes])
-    vs.pipeline(voids=sparkling_voids, voids_indexes=[all_indexes])
-    vs.pipeline(voids=sparkling_voids, voids_indexes=[all_indexes])
+    vs.compute_and_update(
+            voids=sparkling_voids,
+            props=vs.void_properties,
+            voids_indexes=[all_indexes, all_indexes]
+        )
 
-    profiles = vs.compute_profiles()
+    n_tracers=vs.update_stacked_properties[0].n_tracers
+    n_tracers_mu_s=vs.update_stacked_properties[0].n_tracers_mu_s
+    n_tracers_sigma_pi=vs.update_stacked_properties[0].n_tracers_sigma_pi
+    n_voids=vs.update_stacked_properties[0].n_voids
+    obs_sum_rad_v=vs.update_stacked_properties[0].obs_sum_rad_v
+    obs_sum_vx=vs.update_stacked_properties[0].obs_sum_vx
+    obs_sum_vx_2=vs.update_stacked_properties[0].obs_sum_vx_2
+    obs_sum_vy=vs.update_stacked_properties[0].obs_sum_vy
+    obs_sum_vy_2=vs.update_stacked_properties[0].obs_sum_vy_2
+    obs_sum_vz=vs.update_stacked_properties[0].obs_sum_vz
+    obs_sum_vz_2=vs.update_stacked_properties[0].obs_sum_vz_2
+    vf_sum_rad_v=vs.update_stacked_properties[0].vf_sum_rad_v
+    vf_sum_vx=vs.update_stacked_properties[0].vf_sum_vx
+    vf_sum_vx_2=vs.update_stacked_properties[0].vf_sum_vx_2
+    vf_sum_vy=vs.update_stacked_properties[0].vf_sum_vy
+    vf_sum_vy_2=vs.update_stacked_properties[0].vf_sum_vy_2
+    vf_sum_vz=vs.update_stacked_properties[0].vf_sum_vz
+    vf_sum_vz_2=vs.update_stacked_properties[0].vf_sum_vz_2
 
-    assert vs.update_global_properties.catalog_volume==3*sparkling_voids.box.size**3
-    assert vs.update_global_properties.n_tracers==3*len(sparkling_voids.box)
-    assert vs.update_global_properties.n_voids==3*len(sparkling_voids)
+    for _ in np.arange(0,3,1):
+        vs.compute_and_update(
+            voids=sparkling_voids,
+            props=vs.void_properties,
+            voids_indexes=[all_indexes, all_indexes]
+        )
+    assert len(vs.update_stacked_properties)==2
+    assert vs.catalog_properties.catalog_volume==None
+    assert vs.catalog_properties.n_tracers==None
+    assert vs.void_global_properties.n_voids==None
+    assert vs.void_global_properties.void_mean_dens==None
+    assert vs.void_global_properties.void_radius==None
+
+
+    assert np.all(vs.update_stacked_properties[0].n_tracers==4*n_tracers)
+    assert np.all(vs.update_stacked_properties[0].n_voids==4*len(sparkling_voids))
+    assert np.all(vs.update_stacked_properties[0].n_tracers==4*n_tracers)
+    assert np.all(vs.update_stacked_properties[1].n_voids==4*len(sparkling_voids))
+
+    assert np.all(vs.update_stacked_properties[0].n_tracers_mu_s==4*n_tracers_mu_s)
+    assert np.all(vs.update_stacked_properties[0].n_tracers_sigma_pi==4*n_tracers_sigma_pi)
+    assert np.all(vs.update_stacked_properties[0].n_voids==4*n_voids)
+    assert np.all(vs.update_stacked_properties[0].obs_sum_rad_v==4*obs_sum_rad_v)
+    assert np.all(vs.update_stacked_properties[0].obs_sum_vx==4*obs_sum_vx)
+    assert np.all(vs.update_stacked_properties[0].obs_sum_vx_2==4*obs_sum_vx_2)
+    assert np.all(vs.update_stacked_properties[0].obs_sum_vy==4*obs_sum_vy)
+    assert np.all(vs.update_stacked_properties[0].obs_sum_vy_2==4*obs_sum_vy_2)
+    assert np.all(vs.update_stacked_properties[0].obs_sum_vz==4*obs_sum_vz)
+    assert np.all(vs.update_stacked_properties[0].obs_sum_vz_2==4*obs_sum_vz_2)
+    assert np.all(vs.update_stacked_properties[0].vf_sum_rad_v==4*vf_sum_rad_v)
+    assert np.all(vs.update_stacked_properties[0].vf_sum_vx==4*vf_sum_vx)
+    assert np.all(vs.update_stacked_properties[0].vf_sum_vx_2==4*vf_sum_vx_2)
+    assert np.all(vs.update_stacked_properties[0].vf_sum_vy==4*vf_sum_vy)
+    assert np.all(vs.update_stacked_properties[0].vf_sum_vy_2==4*vf_sum_vy_2)
+    assert np.all(vs.update_stacked_properties[0].vf_sum_vz==4*vf_sum_vz)
+    assert np.all(vs.update_stacked_properties[0].vf_sum_vz_2==4*vf_sum_vz_2)
+
 
 
 
@@ -266,7 +310,6 @@ def test_void_stacking_plots(sparkling_voids):
         max_rad=10, search_type="fixed_scale"
     )
     sparkling_voids = sparkling_voids.voids_velocity()
-
     sparkling_voids = sparkling_voids.grid(
         void_radius_bins=np.linspace(0, 60, 20),
         mean_density_bins=np.linspace(-1,1, 20),
@@ -276,23 +319,45 @@ def test_void_stacking_plots(sparkling_voids):
         radial_bins=np.linspace(0,50,50),
         mu_s_bins=(np.linspace(-1,1,10), np.linspace(0,50,50)),
         sigma_pi_bins=(np.linspace(0,50,50), np.linspace(0,50,50)),
-        vsf_bins=np.linspace(0,50,40),
+        vsf_bins=np.array([ 0.5       ,  0.5738254 ,  0.65855117,  0.75578677,  0.86737929,
+        0.99544852,  1.14242729,  1.31110758,  1.50469365,  1.72686286,
+        1.98183553,  2.27445511,  2.61028021,  2.99569014,  3.43800616,
+        3.94563049,  4.52820596,  5.19679915,  5.96411066,  6.84471632,
+        7.8553441 ,  9.01519187, 10.34629209, 11.8739303 , 13.6271255 ,
+       15.63918137, 17.94831887, 20.59840236, 23.63977277, 27.13020392,
+       31.136     ]),
         vef_bins=np.linspace(-1,1,6),
-        grid_radius_bins=sparkling_voids.extra_.grid.void_radius_bins,
-        grid_mean_dens_bins=sparkling_voids.extra_.grid.mean_density_bins
+        grid_radius_bins=np.linspace(0,50,50),
+        grid_mean_dens_bins=np.linspace(-1,1,50)
     )
 
+
+    all_indexes = np.arange(0, len(sparkling_voids), 1)
 
     vs = void_stacking.VoidStacking(
         bins_scheeme=binsscheeme,
-        init_indexes=len(sparkling_voids.extra_.grid.void_radius_index)
+        init_indexes=1
     )
-    vs.pipeline(
-        voids=sparkling_voids,
-        voids_indexes=sparkling_voids.extra_.grid.void_radius_index)
+    vs.compute_and_update(
+            voids=sparkling_voids,
+            props=vs.void_properties,
+            voids_indexes=[all_indexes]
+        )
+    vs.compute_and_update(
+            voids=sparkling_voids,
+            props=vs.void_global_properties
+        )
+    vs.compute_and_update(
+            voids=sparkling_voids,
+            props=vs.catalog_properties
+        )
 
+    out = sparkling_voids.vsf(bins=30)
     profiles = vs.compute_profiles()
-    profiles.plot.radial.integrated_density()
-    profiles.plot.radial.void_frame_radial_velocity()
-    profiles.plot.radial.void_frame_velocity_z_dispersion()
-    profiles.plot.radial.monopole_moment()
+    profiles.plot.cbar.integrated_density(cbar_param=[50])
+    profiles.plot.cbar.void_frame_radial_velocity(cbar_param=[50])
+    profiles.plot.cbar.void_frame_velocity_z_dispersion(cbar_param=[50])
+    profiles.plot.cbar.monopole_moment(cbar_param=[50])
+    profiles.plot.globalp.vsf()
+
+    assert np.allclose(out.vsf[12:], profiles.vsf[12:])
