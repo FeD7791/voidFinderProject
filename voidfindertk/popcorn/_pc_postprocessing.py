@@ -25,6 +25,31 @@ import pandas as pd
 # FUNCTIONS
 # =============================================================================
 
+def build_tracers_file_from_voids(voids, filename):
+    xyz = voids.box.xyz_
+    mxyz = np.column_stack((np.zeros(len(xyz)), xyz))
+    n_xyz_v_xyz = np.column_stack((mxyz, np.zeros((len(xyz), 3))))
+    np.savetxt(filename, n_xyz_v_xyz)
+
+
+def build_popcorn_spheres_file_from_voids(voids, delta, filename):
+
+    radius = voids.extra_.radius
+    centers = voids.centers
+    id = np.arange(1, len(voids) + 1, 1)
+    delta = np.ones(len(voids))*delta
+    sphfile_elements = np.column_stack((id, radius, centers, delta))
+    np.savetxt(
+        filename,
+        sphfile_elements,
+        fmt=["%6d", "%20.15e", "%20.15e", "%20.15e", "%20.15e", "%20.15e"],
+        delimiter="    "
+        )
+
+
+
+
+
 
 
 def get_properties(filename):
