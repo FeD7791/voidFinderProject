@@ -103,13 +103,13 @@ class GlobalPropertiesPlotter(accabc.AccessorABC):
         ax = plt.gca() if ax is None else ax
         pcm = self._joint_plotter_interface(ax=ax, cmap=cmap)
         return ax.figure.colorbar(pcm, ax=ax, label=label)
+    
 
 
 @attrs.define(auto_attribs=True, slots=False)
-class Cbar1DPlotter(accabc.AccessorABC):
+class PanelProfiles(accabc.AccessorABC):
     _profileplotter: object = attrs.field()
-    _cbar_parameter:list = attrs.field()
-    _default_kind = "cbar_1d_plotter"
+    _default_kind = "panel_1d_plotter"
     _profile:object = attrs.field(init=False)
 
     def __repr__(self):
@@ -118,6 +118,94 @@ class Cbar1DPlotter(accabc.AccessorABC):
     def __attrs_post_init__(self):
         self._profile = self._profileplotter._profile
 
+    def _panel_plot(
+            self,
+            profile:list,
+            shape:tuple,
+            profile_index:list,
+            **plt_kws
+            ):
+        if shape[0]*shape[1]!=len(profile):
+            raise ValueError("Not apropiated shape")
+        fig, axes = plt.subplots(
+            shape[0],
+            shape[1],
+            figsize=(5*shape[1], 5*shape[0]),
+            sharex=True,
+            sharey=True,
+            constrained_layout=True
+            )
+
+        for ax, prof in zip(axes.ravel(), [profile[idx] for idx in profile_index]):
+            ax.plot(
+                self._profile._bins_scheeme.mids_radial_bins,
+                prof,
+                **plt_kws
+                )
+        return axes
+
+    def _preamble_interface(
+        self, profile, shape, profile_index=None, ax=None , **plot_kws):
+
+        if profile_index is None:
+            profile_index = np.arange(len(profile))
+
+        ax = self._panel_plot(
+            profile=profile,
+            shape=shape,
+            profile_index=profile_index,
+            **plot_kws
+            )
+        return ax
+    
+    def integrated_density(self, ax=None, **plot_kws):
+        profile = self._profile._integrated_density
+        return self._preamble_interface(profile=profile, ax=ax, **plot_kws)
+    
+    def diff_density(self, ax=None, **plot_kws):
+        profile = self._profile._diff_density
+        return self._preamble_interface(profile=profile, ax=ax, **plot_kws)
+
+    def obs_frame_radial_velocity(self, ax=None, **plot_kws):
+        profile = self._profile._obs_frame_radial_velocity
+        return self._preamble_interface(profile=profile, ax=ax, **plot_kws)
+
+    def void_frame_radial_velocity(self, ax=None, **plot_kws):
+        profile = self._profile._void_frame_radial_velocity
+        return self._preamble_interface(profile=profile, ax=ax, **plot_kws)
+    
+    def void_frame_velocity_z_dispersion(self, ax=None, **plot_kws):
+        profile = self._profile._void_frame_velocity_z_dispersion
+        return self._preamble_interface(profile=profile, ax=ax, **plot_kws)
+
+    def obs_frame_velocity_z_dispersion(self, ax=None, **plot_kws):
+        profile = self._profile._obs_frame_velocity_z_dispersion
+        return self._preamble_interface(profile=profile, ax=ax, **plot_kws)
+    
+    def monopole_moment(self, ax=None, **plot_kws):
+        profile = self._profile._monopole_moment
+        return self._preamble_interface(profile=profile, ax=ax, **plot_kws)
+    
+    def dipole_moment(self, ax=None, **plot_kws):
+        profile = self._profile._dipole_moment
+        return self._preamble_interface(profile=profile, ax=ax, **plot_kws)
+
+    def quadrupole_moment(self, ax=None, **plot_kws):
+        profile = self._profile._quadrupole_moment
+        return self._preamble_interface(profile=profile, ax=ax, **plot_kws)
+
+
+@attrs.define(auto_attribs=True, slots=False)
+class Cbar1DPlotter(accabc.AccessorABC):
+    _profileplotter: object = attrs.field()
+    _default_kind = "cbar_1d_plotter"
+    _profile:object = attrs.field(init=False)
+
+    def __repr__(self):
+        return format_outputs.repr(self_class=self)
+
+    def __attrs_post_init__(self):
+        self._profile = self._profileplotter._profile
 
 
     def _colorbar_plot(
@@ -164,7 +252,7 @@ class Cbar1DPlotter(accabc.AccessorABC):
         return ax
     
     def _preamble_interface(
-            self, profile, ax=None , **plot_kws):
+            self, profile, cbar_param, ax=None , **plot_kws):
 
         plot_kws.setdefault('cmap', 'RdBu_r')
         plot_kws.setdefault('colorbar_label', 'grid parameter')
@@ -175,7 +263,7 @@ class Cbar1DPlotter(accabc.AccessorABC):
 
         ax = self._colorbar_plot(
             profile=profile,
-            color_parameter=self._cbar_parameter,
+            color_parameter=cbar_param,
             ax=ax,
             cmap=cmap_kwargs['cmap'],
             colorbar_label=cmap_kwargs['colorbar_label'],
@@ -227,6 +315,16 @@ class ProfilePlotter(accabc.AccessorABC):
     _default_kind = "void_profile_plotter"
 
 
+    _panel: "PanelProfiles" = attrs.field(
+        init=False,
+        default=attrs.Factory(
+            lambda self: PanelProfiles(
+                self,
+                ),
+            takes_self=True),
+    )
+
+
     _globalp: "GlobalPropertiesPlotter" = attrs.field(
         init=False,
         default=attrs.Factory(
@@ -237,27 +335,15 @@ class ProfilePlotter(accabc.AccessorABC):
     )
 
 
+
     # Ploter for radial grid parameters
-    _radial: "Cbar1DPlotter" = attrs.field(
+    _cbar: "Cbar1DPlotter" = attrs.field(
     init=False,
     default=attrs.Factory(
-        lambda self: Cbar1DPlotter(
-            self,
-            self._profile._bins_scheeme.grid_radius_mids
-            ),
+        lambda self: Cbar1DPlotter(self),
         takes_self=True),
     )
 
-    # Ploter for environment grid parameters
-    _environ: "Cbar1DPlotter" = attrs.field(
-    init=False,
-    default=attrs.Factory(
-        lambda self: Cbar1DPlotter(
-            self,
-            self._profile._bins_scheeme.grid_mean_dens_mids
-            ),
-        takes_self=True),
-    )
 
 
     _corr_map: "CorrelationMaps" = attrs.field(
@@ -269,70 +355,22 @@ class ProfilePlotter(accabc.AccessorABC):
     )
 
     @property
-    def radial(self):
-        return self._radial
-    @property
-    def environ(self):
-        return self._environ
+    def cbar(self):
+        return self._cbar
     @property
     def corr_map(self):
         return self._corr_map
     @property
     def globalp(self):
         return self._globalp
+    @property
+    def panel(self):
+        return self._panel
     
 
     def __repr__(self):
         return format_outputs.repr(self_class=self)
-    
-    def _single_profile_plotter(self, profile, ax, **plot_kws):
-        """Generic Profile Plotter."""
-        ax = plt.gca() if ax is None else ax
-        ax.plot(
-            self._profile._bins_scheeme.mids_radial_bins,
-            y=profile, **plot_kws)
-        return ax
 
-    
-    def _preamble_interface(self, profile, ax=None , **plot_kws):
-        ax = self._single_profile_plotter(profile=profile, ax=ax, **plot_kws)
-        return ax
-    
-    def integrated_density(self, ax=None, **plot_kws):
-        profile = self._profile._integrated_density
-        return self._preamble_interface(profile=profile, ax=ax, **plot_kws)
-    
-    def diff_density(self, ax=None, **plot_kws):
-        profile = self._profile._diff_density
-        return self._preamble_interface(profile=profile, ax=ax, **plot_kws)
-
-    def obs_frame_radial_velocity(self, ax=None, **plot_kws):
-        profile = self._profile._obs_frame_radial_velocity
-        return self._preamble_interface(profile=profile, ax=ax, **plot_kws)
-
-    def void_frame_radial_velocity(self, ax=None, **plot_kws):
-        profile = self._profile._void_frame_radial_velocity
-        return self._preamble_interface(profile=profile, ax=ax, **plot_kws)
-    
-    def void_frame_velocity_z_dispersion(self, ax=None, **plot_kws):
-        profile = self._profile._void_frame_velocity_z_dispersion
-        return self._preamble_interface(profile=profile, ax=ax, **plot_kws)
-
-    def obs_frame_velocity_z_dispersion(self, ax=None, **plot_kws):
-        profile = self._profile._obs_frame_velocity_z_dispersion
-        return self._preamble_interface(profile=profile, ax=ax, **plot_kws)
-    
-    def monopole_moment(self, ax=None, **plot_kws):
-        profile = self._profile._monopole_moment
-        return self._preamble_interface(profile=profile, ax=ax, **plot_kws)
-    
-    def dipole_moment(self, ax=None, **plot_kws):
-        profile = self._profile._dipole_moment
-        return self._preamble_interface(profile=profile, ax=ax, **plot_kws)
-
-    def quadrupole_moment(self, ax=None, **plot_kws):
-        profile = self._profile._quadrupole_moment
-        return self._preamble_interface(profile=profile, ax=ax, **plot_kws)
 
 
 
