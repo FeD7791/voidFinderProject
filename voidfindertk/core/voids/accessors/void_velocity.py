@@ -149,7 +149,8 @@ class VoidVelocity:
             obs_v_xyz=obs_v_xyz,
             obs_rad_v=obs_rad_v,
             vf_v_xyz=vf_v_xyz,
-            vf_rad_v=vf_rad_v
+            vf_rad_v=vf_rad_v,
+            v_mean=v_mean
         )
 
     
