@@ -196,14 +196,13 @@ class VoidPlotter(accabc.AccessorABC):
                 label=f"shot noise rad:{out.shot_noise_rad:.2f}",
             )
 
-        ax.set_xlabel(rf"$\log_{{10}}(R[{unit}\,h^{{-1}}])$")
+        ax.set_xlabel(rf"$R[{unit}\,h^{{-1}}]$")
         ax.set_ylabel(r"$\frac{1}{V} \frac{dN_v}{dlnR_v}$")
 
         ax.set_title("Void Size Function\n")
 
         ax.grid(True)
         ax.legend()
-
         return ax
 
     vsf = void_size_function
