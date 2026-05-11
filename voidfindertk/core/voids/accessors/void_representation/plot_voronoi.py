@@ -53,7 +53,7 @@ class VoronoiPlotter(accabc.AccessorABC):
                 vr.single_shadow_voronoi(n_neighbors=n_neighbors, index=idx)
                 )
             
-        for vertices, flag in zip(vertices_2d, vr._flag[index]):
+        for vertices, flag in zip(vertices_2d, vr.flag(index=index)):
             plot_wrapper(
                 section_2d_points=vertices,
                 periodicity_flag=flag,
@@ -86,7 +86,7 @@ class VoronoiPlotter(accabc.AccessorABC):
             )
 
 
-        for vertices, flag in zip(vertices_2d, vr._flag[index]):
+        for vertices, flag in zip(vertices_2d, vr.flag(index=index)):
             plot_wrapper(
                 section_2d_points=vertices,
                 periodicity_flag=flag,
