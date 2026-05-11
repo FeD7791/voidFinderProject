@@ -126,8 +126,15 @@ def popcorn_svf_input_data_builder(*, box, file_path):
     xyz = box.xyz_
 
 
-    xyz_m = np.column_stack((xyz, np.zeros(len(box))))
+    xyz_m = np.column_stack((xyz, np.ones(len(box))))
 
     xyz_m = np.hstack((xyz_m[:, -1][:, None], xyz_m[:, :-1]))
 
-    np.savetxt(file_path, xyz_m)
+    xyz_m = np.column_stack((xyz_m, np.zeros((len(xyz_m), 3))))
+
+    np.savetxt(
+        file_path,
+        xyz_m,
+        fmt=[
+    "%20.5f", "%20.5f", "%20.5f", "%20.5f", "%20.5f", "%20.5f", "%20.5f"],
+        )
