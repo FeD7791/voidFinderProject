@@ -346,5 +346,6 @@ def build_tracers_file(box, path):
     if len(v_xyz) > 0:
         data = np.column_stack((xyz, v_xyz))
     else:
-        data= xyz
-    np.savetxt(path, data, delimiter="\t")
+        data= np.column_stack((xyz, np.zeros((len(xyz), 3))))
+    np.savetxt(path, data, delimiter="\t", fmt=[
+    "%20.5f", "%20.5f", "%20.5f", "%20.5f", "%20.5f", "%20.5f"])
