@@ -141,7 +141,7 @@ class BoxSparkling(FileBasedVoidFinderABC):
 
     # Global Params
     _omp_cores = attr.field()
-    _boxsize = attr.field()
+    _boxsize = attr.field(init=False)
     _maxradiussearch = attr.field()
     _deltathreshold = attr.field()
     _env = attr.field(default=None, alias="environment")
@@ -372,6 +372,7 @@ class BoxSparkling(FileBasedVoidFinderABC):
 
     def preprocess(self, box):
         """Preprocess a Box before void finding (identity by default)."""
+        self._boxsize = box.size
         return box
 
     def model_find(self, procesed_box):
@@ -477,9 +478,9 @@ class BoxSparkling(FileBasedVoidFinderABC):
         centers = output_df[["x", "y", "z"]].to_numpy()
         radius = output_df.radius.to_numpy()
 
-        counts, _ = postprocess.find_tracers_in_voids(
-            box, centers=centers, radius=radius
-        )
+        # counts, _ = postprocess.find_tracers_in_voids(
+        #     box, centers=centers, radius=radius
+        # )
 
         if self._writeprofiles == 1:
             profiles = postprocess.build_profiles(
@@ -500,7 +501,7 @@ class BoxSparkling(FileBasedVoidFinderABC):
                 "volume": postprocess.volume(radius=radius),
                 "properties": output_df,
             }
-        return tuple(counts.index), centers, extra
+        return [], centers, extra
 
     def _recover_files(self):
         """Recover void parameters from files."""
