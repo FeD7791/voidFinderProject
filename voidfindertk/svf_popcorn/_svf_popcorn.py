@@ -133,7 +133,7 @@ class SVFPopCorn(FileBasedVoidFinderABC):
 
     _auxfiles = attr.field(default="true", alias="auxfiles")
     # INPUT PARAMETERS
-    _boxsize = attr.field(default=1000.0, alias="boxsize")
+    _boxsize = attr.field(init=False, alias="boxsize")
     _densth = attr.field(default=-0.9, alias="densth")
     _minradius = attr.field(default=5, alias="minradius")
     _maxradius = attr.field(default=100, alias="maxradius")
@@ -158,6 +158,7 @@ class SVFPopCorn(FileBasedVoidFinderABC):
             validators.environment_validator(self._env)
 
         # Use postinit of abc to set workdir
+
         super().__attrs_post_init__()
 
     def __del__(self):
@@ -227,6 +228,8 @@ class SVFPopCorn(FileBasedVoidFinderABC):
         Object
             The processed box object.
         """
+        self._boxsize = box.size
+
         validators.input_params_validator(
             params=list(box.to_dict().keys()), required_params=["x", "y", "z"]
         )
