@@ -1,0 +1,488 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+# Copyright (c) 2023 - 2025, Bustillos Federico, Gualpa Sebastian, Cabral Juan,
+#                            Paz Dante, Ruiz Andres, Correa Carlos, Alvaro Roy
+#                            Schachner
+# License: MIT
+# Full Text: https://github.com/FeD7791/voidFinderProject/blob/dev/LICENSE.txt
+# All rights reserved.
+
+# =============================================================================
+# DOCS
+# =============================================================================
+
+"""Catalogue Module."""
+
+# =============================================================================
+# IMPORTS
+# =============================================================================
+from abc import ABC, abstractmethod
+import pickle
+import warnings
+
+
+import attrs
+
+from astropy import units as u
+from astropy.cosmology import FLRW
+
+import numpy as np
+
+import pandas as pd
+
+
+from ...utils import format_outputs, validators
+
+# =============================================================================
+# CATALOGUE
+# =============================================================================
+
+
+@attrs.define(repr=False)
+class Cosmology(ABC):
+
+    """
+    Abstract base class for cosmological models used in redshift-space
+    distortion (RSD) calculations.
+
+    This class defines a minimal interface to compute cosmology-dependent
+    quantities such as the expansion factor, Hubble parameter, and density
+    parameters. It is designed to be compatible with external cosmology
+    backends (e.g., Astropy cosmology objects) while providing convenient
+    helpers for RSD applications.
+
+    Parameters
+    ----------
+    _cosmo : object
+        Underlying cosmology object (e.g., an Astropy cosmology instance).
+        This object is used internally by subclasses to implement the
+        cosmological functions.
+    _redshift : float or ndarray
+        Redshift(s) at which cosmological quantities are evaluated.
+
+    Attributes
+    ----------
+    a : float or ndarray
+        Scale factor corresponding to the input redshift(s), defined as
+        ``a = 1 / (1 + z)``.
+    Om0 : float
+        Matter density parameter at z = 0.
+    Omrad : float
+        Radiation density parameter at z = 0.
+    Oml : float
+        Dark energy density parameter at z = 0.
+    h : float
+        Dimensionless Hubble parameter defined as ``h = H0 / 100``.
+
+    Methods
+    -------
+    omega_matter()
+        Return the matter density parameter at z = 0.
+    omega_rad()
+        Return the radiation density parameter at z = 0.
+    omega_lambda()
+        Return the dark energy density parameter at z = 0.
+    big_h(z)
+        Return the Hubble parameter H(z) in units of km/s/Mpc.
+    H(z)
+        Alias for ``big_h(z)``.
+    little_h()
+        Return the dimensionless Hubble parameter ``h = H0 / 100``.
+    rsd_factor()
+        Compute the conversion factor for redshift-space distortions:
+        ``1 / (a * H(z))``. This converts line-of-sight peculiar velocities
+        (in km/s) into comoving distance shifts (in Mpc).
+    rsd_factor_mpc_h()
+        Same as ``rsd_factor`` but expressed in units of Mpc/h by multiplying
+        by ``h``.
+
+    Notes
+    -----
+    - The class assumes a homogeneous and isotropic cosmology.
+    - The Hubble parameter is expected in units of km/s/Mpc.
+    - The RSD factor is typically used in the transformation:
+      ``s = r + v_los / (a * H(z))``.
+    - Subclasses must implement the cosmological model by defining the
+      abstract methods.
+
+    Examples
+    --------
+    >>> cosmo = MyCosmologySubclass(cosmo_obj, redshift=0.5)
+    >>> cosmo.a
+    0.6666666666666666
+    >>> cosmo.H(0.5)
+    97.0  # example value in km/s/Mpc
+    >>> cosmo.rsd_factor()
+    0.015  # example value in Mpc / (km/s)
+
+    """
+    _cosmo:object = attrs.field()
+    _redshift:float = attrs.field()
+
+
+    @property
+    def a(self):
+        return 1 / (1 + self._redshift)
+    
+    @property
+    def Om0(self):
+        return self.omega_matter()
+    
+    @property
+    def Omrad(self):
+        return self.omega_rad()
+    
+    @property
+    def Oml(self):
+        return self.omega_lambda()
+    
+    @property
+    def h(self):
+        return self.little_h()
+
+
+    @abstractmethod
+    def omega_matter(self):
+        pass
+
+
+    @abstractmethod
+    def omega_rad(self):
+        pass
+
+    @abstractmethod
+    def omega_lambda(self):
+        pass
+
+    @abstractmethod
+    def big_h(self, z):
+        pass
+
+    H = big_h
+
+    def little_h(self):
+        return self.big_h(z=0) / 100.0
+
+    def rsd_factor(self):
+        return 1.0 / (self.a * self.big_h(z = self._redshift))
+    
+    def rsd_factor_mpc_h(self):
+        return self.h * self.rsd_factor()
+    
+
+    def __repr__(self):
+        return format_outputs.repr(self_class=self)
+
+
+# =============================================================================
+# ASTROPY COSMO
+# =============================================================================
+
+
+@attrs.define(repr=False)
+class AstropyCosmology(Cosmology):
+
+    """
+    Wrapper around an Astropy cosmology object.
+
+    Parameters
+    ----------
+    _cosmo : astropy.cosmology.FLRW
+        Astropy cosmology instance.
+    _redshift : float or ndarray
+        Redshift(s).
+    """
+
+    _cosmo: FLRW = attrs.field()
+    _redshift: float | np.ndarray = attrs.field(default=0.0)
+
+    @_cosmo.validator
+    def _validate_cosmo(self, attribute, value):
+        if not isinstance(value, FLRW):
+            raise TypeError(
+                "_cosmo must be an astropy.cosmology.FLRW instance"
+            )
+
+    def omega_matter(self):
+        """
+        Matter density parameter at z=0.
+        """
+        return self._cosmo.Om0
+
+    def omega_rad(self):
+        """
+        Radiation density parameter at z=0.
+        """
+
+        # Some cosmologies may not define Ogamma0
+        if hasattr(self._cosmo, "Ogamma0"):
+            return self._cosmo.Ogamma0
+
+        return 0.0
+
+    def omega_lambda(self):
+        """
+        Dark energy density parameter at z=0.
+        """
+
+        # Flat cosmology
+        if hasattr(self._cosmo, "Ode0"):
+            return self._cosmo.Ode0
+
+        return 1.0 - self.omega_matter() - self.omega_rad()
+
+    def big_h(self, z):
+        """
+        Hubble parameter H(z) in km/s/Mpc.
+        """
+
+        return self._cosmo.H(z).to(
+            u.km / u.s / u.Mpc
+        ).value
+
+    H = big_h
+
+
+# =============================================================================
+# CATALOGUE
+# =============================================================================
+
+
+
+@attrs.define
+class Catalogue(ABC):
+    _data:pd.DataFrame = attrs.field()
+    _n_tracers:int = attrs.field(init=False)
+
+
+    @property
+    def data(self):
+        return self._data
+    @property
+    def n_tracers(self):
+        return self._n_tracers
+
+    def __attrs_post_init__(self):
+        self._n_tracers = self._data.shape[0]
+
+    def __repr__(self):
+        return format_outputs.repr(self_class=self)
+
+    def to_box(
+        self,
+        size:float|str,
+        xyz:list=None,
+        xyz_unit=u.Mpc,
+        v_xyz:list=None,
+        v_xyz_unit=u.km/u.s,
+        mass:list=None,
+        mass_unit=u.Msun,
+        redshift=0.,
+        **extra_kwargs
+        ):
+
+        if isinstance(size, str):
+            if size!="infer":
+                raise ValueError("Not valid size attribute")
+
+
+        
+        return Box(
+            size=size,
+            x=self._data[xyz].to_numpy()[:,0] * xyz_unit,
+            y=self._data[xyz].to_numpy()[:,1] * xyz_unit,
+            z=self._data[xyz].to_numpy()[:,2] * xyz_unit,
+
+            vx=self._data[v_xyz].to_numpy(
+
+                )[:,0] * v_xyz_unit if v_xyz is not None else None,
+            vy=self._data[v_xyz].to_numpy(
+
+                )[:,1] * v_xyz_unit if v_xyz is not None else None,
+            vz=self._data[v_xyz].to_numpy(
+
+                )[:,2] * v_xyz_unit if v_xyz is not None else None,
+
+            mass=self._data[mass] * mass_unit if mass is not None else None,
+
+            redshift=redshift if isinstance(redshift, float) else 0.,
+
+            extra=extra_kwargs
+        )
+    
+
+
+
+
+
+
+
+@attrs.define
+class Box:
+
+    _size: float | str = attrs.field()
+
+    # mandatory
+    _x: u = attrs.field()
+    _y: u = attrs.field()
+    _z: u = attrs.field()
+
+    # optional standard fields
+    _vx: u = attrs.field()
+    _vy: u = attrs.field()
+    _vz: u = attrs.field()
+
+    _mass: u = attrs.field()
+    _redshift: float = attrs.field()
+
+    # arbitrary extra properties
+    _extra: format_outputs.Namespace = attrs.field(
+        factory=format_outputs.Namespace,
+        )
+    @property
+    def size(self):
+        return self._size if isinstance(self._size, float) else self.max_ - self.min_
+    @property
+    def x(self):
+        return self._x
+    @property
+    def y(self):
+        return self._y
+    @property
+    def z(self):
+        return self._z
+    @property
+    def vx(self):
+        return self._vx
+    @property
+    def vy(self):
+        return self._vy
+    @property
+    def vz(self):
+        return self._vz
+    @property
+    def mass(self):
+        return self._mass
+    @property
+    def redshift(self):
+        return self._redshift
+    @property
+    def extra(self):
+        return self._extra
+
+    
+    def __repr__(self):
+        return format_outputs.repr(self_class=self)
+    
+    def __len__(self):
+        """Length method.
+
+        Returns
+        -------
+            int
+                the number of elements in the box
+        """
+        return len(self.x)
+
+    def __eq__(self, other):
+        """
+        Return True if the two objects are equal, False otherwise.
+
+        Objects are considered equal if their `x`, `y`, `z`, `vx`, `vy`, `vz`,
+        and `m` attributes are all equal.
+
+        Parameters
+        ----------
+        other : object
+            The other object to compare to.
+
+        Returns
+        -------
+        bool
+        True if the two objects are equal, False otherwise.
+        """
+        return all(
+            [
+                np.array_equal(self.x, other.x),
+                np.array_equal(self.y, other.y),
+                np.array_equal(self.z, other.z),
+                np.array_equal(self.vx, other.vx),
+                np.array_equal(self.vy, other.vy),
+                np.array_equal(self.vz, other.vz),
+                np.array_equal(self.m, other.m),
+            ]
+        )
+    
+    @property
+    def arr_(self):
+        """
+        View without units.
+        """
+        return format_outputs.Namespace(
+            x=self.x.value,
+            y=self.y.value,
+            z=self.z.value,
+            vx=None if self._vx is None else self._vx.value,
+            vy=None if self._vy is None else self._vy.value,
+            vz=None if self._vz is None else self._vz.value,
+            mass=None if self._mass is None else self._mass.value,
+        )
+    
+    @property
+    def rho_med_(self):
+        """Mean density."""
+        return self.__len__() / self.size ** 3
+
+    @property
+    def xyz_(self):
+        """Gets (x,y,z) coordinates."""
+        return np.column_stack((self.arr_.x, self.arr_.y, self.arr_.z))
+
+    @property
+    def v_xyz_(self):
+        """Gets (vx,vy,vz) coordinates."""
+        return np.column_stack((self.arr_.vx, self.arr_.vy, self.arr_.vz))
+    
+    @property
+    def min_(self):
+        """
+        Returns the minimun value, in length position of the box.
+
+        This value is the same for the x,y,z coordinates since all tracers are
+        aligned in a box.
+
+        Returns
+        -------
+            int
+                The lenght minimun value of the box.
+        """
+        return np.min(np.floor(self.xyz_))
+
+    @property
+    def max_(self):
+        """
+        Returns the maximun value, in length position of the box.
+
+        This value is the same for the x,y,z coordinates since all tracers are
+        aligned in a box.
+
+        Returns
+        -------
+            int
+                The lenght maximun value of the box.
+        """
+        return np.max(np.ceil(self.xyz_))
+    
+    def to_pickle(self, filename, **kwargs):
+        """Save Void to pickle.
+
+        Parameters
+        ----------
+            filename: pathlike object, str.
+                Directory where the object is saved.
+        Notes
+        -----
+            filename = path/to/dir/void.pkl
+        """
+        with open(filename, "wb") as f:
+            pickle.dump(self, f, **kwargs)
