@@ -24,8 +24,9 @@ import numpy as np
 
 
 from . import _pc_postprocessing, _pc_wrapper
+from ..utils import validators
 from ..core.voids import Voids
-from ..svf_popcorn import FileNames, SVFPopCorn
+from ..svf_popcorn import FileNames, SVFPopCorn, _svf_pc_wrapper
 
 
 # =============================================================================
@@ -197,6 +198,135 @@ class PopCorn(SVFPopCorn):  # TODO : Change names
         tracers, popcorn_centers, extra, _ = self._recover_files(
             box=model_find_parameters["box"])
         return tracers, popcorn_centers, extra
+    
+    def spherical_to_popcorn(self, voids:Voids, to_pickle=True):
+
+        validators.isinstance_of(value=voids, obj=Voids)
+
+
+        _pc_postprocessing.build_tracers_file_from_voids(
+            voids=voids, filename=self._full_run_workdir / FileNames.TRSFILE
+        )
+
+        _pc_postprocessing.build_popcorn_spheres_file_from_voids(
+            voids=voids, filename=self._full_run_workdir / FileNames.SPHFILE,
+            delta=self._densth
+        )
+
+        # Create config file on Workdir
+        _svf_pc_wrapper.config_file_maker(
+            # Files
+            trsfile=str(self._full_run_workdir / FileNames.TRSFILE),
+            filefmt="ASCII",
+            num_file=str(1),
+            sphfile=str(self._full_run_workdir / FileNames.SPHFILE),
+            popfile=str(self._full_run_workdir / FileNames.POPFILE),
+            auxfiles=str(self._auxfiles),
+            rawpopfile=str(self._full_run_workdir / FileNames.RAWPOPFILE),
+            pairsfile=str(self._full_run_workdir / FileNames.PAIRSFILE),
+            # Parameters
+            boxsize=str(voids.box.size),
+            densth=str(self._densth),
+            minradius=str(self._shot_noise_threshold),
+            maxradius=str(self._maxradius),
+            massmin=str(0),
+            eps=str(1e-5),
+            path=str(
+                self._full_run_workdir / FileNames.CONFIG
+            ),  # Workdir path
+        )
+
+        popcorn_params = [
+            f"config={self._full_run_workdir / FileNames.CONFIG}"
+        ]
+
+        # Manage processes
+        processes = ["popcorn"]  # Defaul process
+
+        if self._look_for_superpositions:
+            processes.append("compute_intersecs")
+        if self._clean_duplicates:
+            processes.append("clean_duplicates")
+
+        # Run without mpi
+        if self.omp_threads is None or self.num_procs is None:
+            for proc in processes:
+                self._env.run(
+                    proc,
+                    args=popcorn_params,
+                    working_dir=self._full_run_workdir,
+                )
+        # Run with mpi
+        else:
+            # Remove compute_intersects and clean_duplicates.
+            processes.pop()
+            processes.pop()
+            for proc in processes:
+                self._env.mpirun(
+                    proc,
+                    args=popcorn_params,
+                    num_procs=self._num_procs,
+                    num_cores=self._omp_threads,
+                    working_dir=self._full_run_workdir,
+                )
+            # Must be run without MPI
+            self._env.run(
+                    "compute_intersecs",
+                    args=popcorn_params,
+                    working_dir=self._full_run_workdir,
+                )
+            # Can be run with MPI
+            self._env.mpirun(
+                    "clean_duplicates",
+                    args=popcorn_params,
+                    num_procs=self._num_procs,
+                    num_cores=self._omp_threads,
+                    working_dir=self._full_run_workdir,
+                )
+
+
+        tracers, popcorn_centers, extra, box = self._recover_files(box=voids.box)
+
+        voids = Voids(
+            method=type(self).__name__,
+            box=box,
+            tracers_in_voids_=tracers,
+            centers_=popcorn_centers,
+            extra_=extra,
+        )
+        # Save to pickle file when to_pickle is True
+        if to_pickle:
+            filename = str(type(self).__name__) + ".pkl"
+            voids.to_pickle(self._full_run_workdir / filename)
+
+        return voids
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
     def build_popcorn_from_svf_popcorn(self, box=None, to_pickle=True):
         """
