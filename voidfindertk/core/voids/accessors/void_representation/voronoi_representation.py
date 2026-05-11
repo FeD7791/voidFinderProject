@@ -40,7 +40,6 @@ class VoidVoronoiRepresentation:
     _counts:object = attrs.field()
     _tracers:list = attrs.field()
     _centers:np.ndarray = attrs.field()
-    _flag:np.ndarray = attrs.field(init=False)
 
     plot: plot_voronoi.VoronoiPlotter = attrs.field(
         init=False,
@@ -59,19 +58,24 @@ class VoidVoronoiRepresentation:
     @property
     def centers(self):
         return self._centers
-    @property
-    def flag(self):
-        return self._flag
+
 
     def __attrs_post_init__(self):
         min_n_trac = np.min(list(map(len, self._tracers)))
         if min_n_trac == 0:
             raise ValueError(
                 "VoidVoronoiRepresentation cannot be built if there are voids with zero tracers.")
-        self._flag = _flag_builder(self._tracers, self._box, self._centers)
 
     def __repr__(self):
         return format_outputs.repr(self_class=self)
+    
+    def flag(self, index):
+        tracers=[]
+        centers=[]
+        for idx in index:
+            tracers.append(self._tracers[idx])
+            centers.append(self._centers[idx])
+        return _flag_builder(tracers, self._box, centers)
     
     def filter_voids(self, z_range):
         """Filters voids that are within a z_range"""
