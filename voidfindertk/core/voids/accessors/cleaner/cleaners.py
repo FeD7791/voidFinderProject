@@ -105,157 +105,157 @@ def get_cleaner(*, cleaner_method):
 # =============================================================================
 
 
-# def _overlap_cleaner(center, radius, boxsize, **kwargs):
-#     """Remove overlapping voids based on their centers and radii by \
-#     comparing the distances between void centers and their combined radii.
+def _overlap_cleaner(center, radius, boxsize, **kwargs):
+    """Remove overlapping voids based on their centers and radii by \
+    comparing the distances between void centers and their combined radii.
 
-#     This function identifies pairs of voids that overlap (based on the sum of
-#     their radii) and removes the void with the smaller radius from each
-#     overlapping pair. If there are multiple overlaps, only the largest void is
-#     retained in each pair.
+    This function identifies pairs of voids that overlap (based on the sum of
+    their radii) and removes the void with the smaller radius from each
+    overlapping pair. If there are multiple overlaps, only the largest void is
+    retained in each pair.
 
-#     Parameters
-#     ----------
-#     center : array_like, shape (n, 3)
-#         A 2D array containing the (x, y, z) coordinates of the centers of the
-#         voids. `n` represents the number of void centers.
+    Parameters
+    ----------
+    center : array_like, shape (n, 3)
+        A 2D array containing the (x, y, z) coordinates of the centers of the
+        voids. `n` represents the number of void centers.
 
-#     radius : array_like, shape (n,)
-#         A 1D array containing the radii of the voids. Each entry corresponds
-#         to the radius of the void with the same index in the `center` array.
+    radius : array_like, shape (n,)
+        A 1D array containing the radii of the voids. Each entry corresponds
+        to the radius of the void with the same index in the `center` array.
 
-#     kwargs : keyword arguments, optional
-#         Additional parameters that can be passed for further customization.
-#         These are not currently used within the function, but they allow for
-#         future extensions.
+    kwargs : keyword arguments, optional
+        Additional parameters that can be passed for further customization.
+        These are not currently used within the function, but they allow for
+        future extensions.
 
-#     Returns
-#     -------
-#     v_idx : ndarray
-#         Indexes of the voids that do not overlap with any other voids.
+    Returns
+    -------
+    v_idx : ndarray
+        Indexes of the voids that do not overlap with any other voids.
 
-#     Raises
-#     ------
-#     Warning
-#         If all voids overlap and have the same radius, a warning is raised
-#         stating that all voids overlap and none are retained.
+    Raises
+    ------
+    Warning
+        If all voids overlap and have the same radius, a warning is raised
+        stating that all voids overlap and none are retained.
 
-#     Notes
-#     -----
-#     This function computes a distance matrix between all pairs of void centers
-#     and checks for overlaps by comparing the distance between the centers with
-#     the sum of their radii. Voids with smaller radii in overlapping pairs are
-#     removed from the results.
+    Notes
+    -----
+    This function computes a distance matrix between all pairs of void centers
+    and checks for overlaps by comparing the distance between the centers with
+    the sum of their radii. Voids with smaller radii in overlapping pairs are
+    removed from the results.
 
-#     """
-#     size = len(center)
-
-#     # This matrix has zeros at diagonals
-#     # tree = cKDTree(center, boxsize=boxsize)
-#     # dist, _ = tree.query(center, k=size)
-#     delta = center[:, None, :] - center[None, :, :]
-#     delta -= boxsize * np.round(delta / boxsize)
-#     dist = np.linalg.norm(delta, axis=-1)
-
-#     # Matrix with entrances r[i]+r[j]
-#     matrix0 = np.vstack([radius] * len(center))
-#     # np.eye(size)*2*radius will make diagonal elements zero in mat r[i]+r[j]
-#     matrix_ = matrix0 + matrix0.T - np.eye(size) * (2 * radius) - dist
-#     v_idx = np.unique(
-#         [
-#             np.where(col >= 0)[0][np.argmax(radius[np.where(col >= 0)[0]])]
-#             for col in matrix_
-#         ]
-#     )
-
-#     return v_idx
-
-def _overlap_cleaner(center, radius, boxsize, box_min=0, **kwargs):
-
-    grid = gsp.GriSPy(center, N_cells=64)
-
-    periodic = {
-        0: (box_min, box_min + boxsize),
-        1: (box_min, box_min + boxsize),
-        2: (box_min, box_min + boxsize),
-    }
-    grid.set_periodicity(periodic, inplace=True)
-
-    near_dist, near_ind = grid.nearest_neighbors(center, n=len(center))
-    # First element of near_dist and near_ind refers to the point itself, so we ignore it
-    # Second element is the distance to the nearest neighbor, and the corresponding index in near_ind
-    # it is useful to vstack them so we deal with matrices instead of lists of arrays
-    # In a vstack we ignore first column
-    # Second column then is the data of the nearest neighbor.
-
-    # Get the radius of the nearest neighbor for each point
-    # This matrix has the radius ordered from the closest to the furthest neighbor
-
-    index_matrix = np.vstack(near_ind)
-    distances = np.vstack(near_dist)
-
-
-    radius_ordered = np.vstack([radius[idx] for idx in index_matrix])
-    
-    distances = np.vstack(near_dist)
-
-    examination_matrix = distances - radius_ordered
-    # The critical values are the negativa ones. You can examine each row
-    # to search for all the negative values of this matrix.
-
-    bool_mask = examination_matrix < 0
-
-
-
-
-    argmax_indexes = [np.argmax(radius[bool_mask_]) for radius, bool_mask_ in zip(radius_ordered, bool_mask)]
-    indexes = [list(np.sort(idx[bool_mask_])) for idx, bool_mask_ in zip(index_matrix, bool_mask)]
-
-    index_to_remove = [[v for j, v in enumerate(idx) if j != argmax_idx] for idx, argmax_idx in zip(indexes, argmax_indexes)]
-    # deduplicate
-    unique = {tuple(np.sort(arr)) for arr in indexes}
-
-    # convert once
-    sets = [set(t) for t in unique]
-
-    # sort by size
-    sets.sort(key=len, reverse=True)
-
-    cleaned = []
-    for s in sets:
-        if not any(s.issubset(t) for t in cleaned):
-            cleaned.append(list(s))
-
-    import ipdb; ipdb.set_trace()
-    final_indexes 
+    """
     size = len(center)
 
-    # Periodic distances
+    # This matrix has zeros at diagonals
+    # tree = cKDTree(center, boxsize=boxsize)
+    # dist, _ = tree.query(center, k=size)
     delta = center[:, None, :] - center[None, :, :]
     delta -= boxsize * np.round(delta / boxsize)
     dist = np.linalg.norm(delta, axis=-1)
 
-    # Overlap condition: r_i + r_j - d_ij >= 0
-    overlap = (radius[:, None] + radius[None, :] - dist) >= 0
+    # Matrix with entrances r[i]+r[j]
+    matrix0 = np.vstack([radius] * len(center))
+    # np.eye(size)*2*radius will make diagonal elements zero in mat r[i]+r[j]
+    matrix_ = matrix0 + matrix0.T - np.eye(size) * (2 * radius) - dist
+    v_idx = np.unique(
+        [
+            np.where(col >= 0)[0][np.argmax(radius[np.where(col >= 0)[0]])]
+            for col in matrix_
+        ]
+    )
+
+    return v_idx
+
+# def _overlap_cleaner(center, radius, boxsize, box_min=0, **kwargs):
+
+#     grid = gsp.GriSPy(center, N_cells=64)
+
+#     periodic = {
+#         0: (box_min, box_min + boxsize),
+#         1: (box_min, box_min + boxsize),
+#         2: (box_min, box_min + boxsize),
+#     }
+#     grid.set_periodicity(periodic, inplace=True)
+
+#     near_dist, near_ind = grid.nearest_neighbors(center, n=len(center))
+#     # First element of near_dist and near_ind refers to the point itself, so we ignore it
+#     # Second element is the distance to the nearest neighbor, and the corresponding index in near_ind
+#     # it is useful to vstack them so we deal with matrices instead of lists of arrays
+#     # In a vstack we ignore first column
+#     # Second column then is the data of the nearest neighbor.
+
+#     # Get the radius of the nearest neighbor for each point
+#     # This matrix has the radius ordered from the closest to the furthest neighbor
+
+#     index_matrix = np.vstack(near_ind)
+#     distances = np.vstack(near_dist)
 
 
-    np.fill_diagonal(overlap, True)
+#     radius_ordered = np.vstack([radius[idx] for idx in index_matrix])
+    
+#     distances = np.vstack(near_dist)
 
-    selected = []
+#     examination_matrix = distances - radius_ordered
+#     # The critical values are the negativa ones. You can examine each row
+#     # to search for all the negative values of this matrix.
 
-    for i in range(size):
-        idx = np.where(overlap[i])[0]
+#     bool_mask = examination_matrix < 0
 
-        # Safety (should not happen now, but just in case)
-        if idx.size == 0:
-            selected.append(i)
-            continue
 
-        # Keep the largest radius in the overlapping group
-        j = idx[np.argmax(radius[idx])]
-        selected.append(j)
 
-    return np.unique(selected)
+
+#     argmax_indexes = [np.argmax(radius[bool_mask_]) for radius, bool_mask_ in zip(radius_ordered, bool_mask)]
+#     indexes = [list(np.sort(idx[bool_mask_])) for idx, bool_mask_ in zip(index_matrix, bool_mask)]
+
+#     index_to_remove = [[v for j, v in enumerate(idx) if j != argmax_idx] for idx, argmax_idx in zip(indexes, argmax_indexes)]
+#     # deduplicate
+#     unique = {tuple(np.sort(arr)) for arr in indexes}
+
+#     # convert once
+#     sets = [set(t) for t in unique]
+
+#     # sort by size
+#     sets.sort(key=len, reverse=True)
+
+#     cleaned = []
+#     for s in sets:
+#         if not any(s.issubset(t) for t in cleaned):
+#             cleaned.append(list(s))
+
+#     import ipdb; ipdb.set_trace()
+#     final_indexes 
+#     size = len(center)
+
+#     # Periodic distances
+#     delta = center[:, None, :] - center[None, :, :]
+#     delta -= boxsize * np.round(delta / boxsize)
+#     dist = np.linalg.norm(delta, axis=-1)
+
+#     # Overlap condition: r_i + r_j - d_ij >= 0
+#     overlap = (radius[:, None] + radius[None, :] - dist) >= 0
+
+
+#     np.fill_diagonal(overlap, True)
+
+#     selected = []
+
+#     for i in range(size):
+#         idx = np.where(overlap[i])[0]
+
+#         # Safety (should not happen now, but just in case)
+#         if idx.size == 0:
+#             selected.append(i)
+#             continue
+
+#         # Keep the largest radius in the overlapping group
+#         j = idx[np.argmax(radius[idx])]
+#         selected.append(j)
+
+#     return np.unique(selected)
 
 # =============================================================================
 # CBL CLEANER
