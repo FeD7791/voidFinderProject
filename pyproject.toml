@@ -71,7 +71,10 @@ dependencies = [
     # Apptainer utilities
     "platformdirs",
     "tqdm",
-    "requests"
+    "requests",
+
+    # Tests
+    "gdown"
 
 ]
 

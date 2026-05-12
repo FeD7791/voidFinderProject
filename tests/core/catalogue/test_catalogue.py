@@ -139,7 +139,7 @@ def test_catalogue_search():
             numranstop=50
             ),
         }
-        model = MODELS["revolver_voxel"]
+        model = MODELS["svf"]
         voids = model.find(box=box)
         voids = voids.perform_nn_search(search_type="fixed_scale", max_rad=10)
         rep = voids.void_representation()
