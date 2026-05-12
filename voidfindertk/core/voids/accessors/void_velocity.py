@@ -23,7 +23,6 @@ import attrs
 
 import numpy as np
 
-from ...box import Box
 from ..counters.counter_abc import CountsWrapper
 from ....utils import format_outputs, validators
 
@@ -61,8 +60,7 @@ from ....utils import format_outputs, validators
 
 @attrs.define
 class VoidVelocity:
-    _box:Box = attrs.field(
-        validator=validators.attrs_validator(Box))
+    _box:object = attrs.field()
     _counts:CountsWrapper = attrs.field(
         validator=validators.attrs_validator(CountsWrapper))
     _radius:np.ndarray = attrs.field(
@@ -166,7 +164,6 @@ def _mean_velocity(box, counts, range, radius):
     dist = counts.dist
     index = counts.index
     radius = radius
-
     v_mean = []
     range_ = np.array([[range[0] * rv, range[1] * rv] for rv in radius])
     with np.errstate(invalid='ignore'): 

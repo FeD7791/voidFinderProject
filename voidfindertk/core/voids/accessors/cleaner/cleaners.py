@@ -27,7 +27,6 @@ import pandas as pd
 
 
 
-from .....utils import install_assistant
 
 
 # =============================================================================
@@ -96,8 +95,6 @@ def get_cleaner(*, cleaner_method):
     if cleaner_method == "overlap":
         return _overlap_cleaner
     if cleaner_method == "cbl":
-        # Verify if cbl is installed
-        install_assistant.cbl_installation_assistant()
         return _cbl_cleaner
     else:
         raise ValueError(f"{cleaner_method} in not a valid cleaner method")

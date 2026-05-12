@@ -21,7 +21,6 @@ import numpy as np
 
 import pandas as pd
 
-from ..io import read_table, read_catalogue
 from ..utils import format_outputs
 from ..core.voids.counters.counters import GrispyBubbleCounter
 
@@ -75,37 +74,6 @@ def read_output(path):
     return df
 
 
-def find_tracers_in_voids(box, centers, radius):
-    """Find tracers within voids, and provides various values.
-
-    Parameters
-    ----------
-        box : voidfindertk.box
-            Box object with tracers properties.
-        centers : numpy.ndarray , shape=(m,3)
-            Array of centers of voids.
-        radius : numpy.ndarray , shape (m,)
-            Array of void radius.
-
-    Returns
-    -------
-        counts : object - {xyz, dist, index}
-            xyz : list of arrays , shape (k,3) of positions of tracers \
-            within a void for each void.
-            dist : list of arrays, shape (k,) of distances of tracers \
-            within a void.
-            index : list of tracers indexes.
-        rho_void : list
-            List of rho density values
-    """
-    counter = GrispyBubbleCounter(tracers=box, centers=centers)
-    counts = counter.get_counts(
-        max_rad=radius, min_image_conv=False, radial=False, filter_unique=True
-    )
-    rho_void = _delta(tracers=counts.xyz, radius=radius)
-    return counts, rho_void
-
-
 def _delta(tracers, radius):
     """Compute density in each void.
 
@@ -123,16 +91,6 @@ def _delta(tracers, radius):
 
     return [n / v for n, v in zip(n_, v_)]
 
-
-def read_sparkling_tracers(path):
-    """Read sparkling tracers file."""
-    box = read_table(
-        path_or_buffer=path,
-        names=["x", "y", "z", "vx", "vy", "vz"],
-        sep=r"\s+",
-        usecols=[0, 1, 2, 3, 4, 5],
-    )
-    return box
 
 
 def _read_profile(path):

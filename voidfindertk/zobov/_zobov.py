@@ -30,7 +30,6 @@ from . import _zb_postprocessing
 from . import _zb_wrapper as _wrap
 from ..core import FileBasedVoidFinderABC
 from ..environments import Apptainer
-from ..settings import SETTINGS
 from ..utils import validators
 
 # =============================================================================
@@ -114,8 +113,6 @@ class _Paths:
     CURRENT_FILE_PATH = executable_path = pathlib.Path(
         os.path.abspath(__file__)
     ).parent
-    ZOBOV = pathlib.Path(SETTINGS.zobov_path)
-    SO_PATHS = ZOBOV / "src"
 
 
 @attr.define(frozen=True)
@@ -202,7 +199,7 @@ class ZobovVF(FileBasedVoidFinderABC):
     """
 
     _buffer_size = attr.field(default=0.08, alias="buffer_size")
-    _boxsize = attr.field(default=500, alias="boxsize")
+    _boxsize = attr.field(init=False, alias="boxsize")
     _number_of_divisions = attr.field(default=2, alias="number_of_divisions")
     _density_threshold = attr.field(default=0.2, alias="density_threshold")
     _zobov_path = attr.field(init=False, alias="zobov_path")
@@ -279,6 +276,7 @@ class ZobovVF(FileBasedVoidFinderABC):
         object
             Preprocessed data.
         """
+        self._boxsize=box.size
         return box
 
     def model_find(self, box):

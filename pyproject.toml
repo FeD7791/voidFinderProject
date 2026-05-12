@@ -45,7 +45,6 @@ dependencies = [
 
     # oop lib
     "attrs",
-    "uttrs",
 
     # interaction with CLI
     "sh",

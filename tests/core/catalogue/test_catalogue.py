@@ -17,6 +17,8 @@ import tempfile
 
 import pandas as pd
 
+import numpy as np
+
 from voidfindertk.core.catalogue import Catalogue
 from voidfindertk.sparkling import BoxSparkling
 from voidfindertk.revolver import RevolverVoxelVoidFinder, RevolverZobovVoidFinder
@@ -55,7 +57,8 @@ def test_catalogue_search():
 
     box = catalog.to_box(
         size="infer",
-        xyz=["x","y","z"]
+        xyz=["x","y","z"],
+        v_xyz=["vx","vy","vz"]
     )
 
     with tempfile.TemporaryDirectory() as temp:
@@ -73,6 +76,13 @@ def test_catalogue_search():
             revolver_dir="/home/jorgefederico/revolver/revolver2/Revolver",
             zobov_buffer = 0.1
             ) ,
+        "zobov" : ZobovVF(
+            environment=Host("/home/jorgefederico/updates/vftk_1109/vftk_updated/voidFinderProject/voidfindertk/zobov/src/src"),
+            buffer_size=0.8,
+            density_threshold=0.2,
+            workdir=WORKDIR,
+            run_work_dir=f"ZOBOV",
+            ),
 
         "svf": SVFPopCorn(
             environment=Host(prefix="/home/jorgefederico/updates/vftk_3_0/voidFinderProject/popcornvf/popcorn_void_finder/Source"),
@@ -84,7 +94,18 @@ def test_catalogue_search():
                 workdir=WORKDIR,
                 densth=-0.8,
                 ),
-
+        "pylians" : PyliansVoidFinder(
+            environment=Host(prefix="/home/jorgefederico/miniconda3/envs/pylians_env2/bin"),
+            radius=np.arange(5, 30, 2, dtype=np.float32),
+            grid_voxels=512,
+            mass_assigment_scheme='CIC',
+            threshold=-0.8,
+            threads1=4,
+            threads2=4,
+            void_field=True,
+            workdir=WORKDIR,
+            run_work_dir=f"PYLIANS"
+        ),
 
         "revolver_voxel" : RevolverVoxelVoidFinder(
             min_dens_cut=1.0,
@@ -118,5 +139,9 @@ def test_catalogue_search():
             numranstop=50
             ),
         }
-        model = MODELS["revolver_zobov"]
-        model.find(box=box)
+        model = MODELS["revolver_voxel"]
+        voids = model.find(box=box)
+        voids = voids.perform_nn_search(search_type="fixed_scale", max_rad=10)
+        rep = voids.void_representation()
+        voids = voids.voids_velocity()
+        voids = voids.grid(30, 30)

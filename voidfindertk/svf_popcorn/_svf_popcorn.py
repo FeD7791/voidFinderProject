@@ -31,26 +31,9 @@ import numpy as np
 from . import _svf_pc_postprocessing, _svf_pc_wrapper
 from ..core import FileBasedVoidFinderABC
 from ..environments import Apptainer
-from ..settings import SETTINGS
 from ..utils import validators
 
 
-class Paths:
-    """
-    A class to store paths used in the Popcorn void finder.
-
-    Attributes
-    ----------
-    SVF : pathlib.Path
-        Path to the source folder of the Popcorn void finder.
-    CONFFILE : pathlib.Path
-        Path to the configuration folder within the SVF directory.
-    """
-
-    # Path to the src folder of Popcorn.
-    SVF = pathlib.Path(SETTINGS.popcorn_path)
-    # Path to the configuration File of Popcorn.
-    CONFFILE = SVF / "configuration"
 
 
 class FileNames:

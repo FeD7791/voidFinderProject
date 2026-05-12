@@ -45,11 +45,10 @@ from scipy.spatial.distance import cdist
 import sh
 
 
-from voidfindertk.core.box import Box
+from voidfindertk.core.catalogue.catalogue import Box
 from voidfindertk.core.voids import Voids
 from voidfindertk.datasets import spherical_cloud
 from voidfindertk.io import load_from_pickle, read_table
-from voidfindertk.settings import SETTINGS
 from voidfindertk.sparkling import BoxSparkling
 from voidfindertk.utils import box_to_grid, images_manager
 from voidfindertk.zobov import ZobovVF
@@ -97,13 +96,13 @@ class ZobovElements:
     ZOBOV_LOADER_BIN = "zobov_loader.so"
     TRACERS_IN_ZONES_BIN = "tracers_in_zones.so"
     ZONES_IN_VOIDS_BIN = "zones_in_void.so"
-    ZOBOV = pathlib.Path(SETTINGS.zobov_path)
+    ZOBOV = ""
     CURRENT_FILE_PATH = _Paths.CURRENT_FILE_PATH
 
 
 @attr.define
 class SVFPopcornElements:
-    SVF = pathlib.Path(SETTINGS.popcorn_path)
+    SVF = pathlib.Path("")
     CONFFILE = SVF / "configuration"
     CONFIG = "vars.conf"
     TRSFILE = "trsfile.dat"

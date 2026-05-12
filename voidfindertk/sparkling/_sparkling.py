@@ -478,9 +478,6 @@ class BoxSparkling(FileBasedVoidFinderABC):
         centers = output_df[["x", "y", "z"]].to_numpy()
         radius = output_df.radius.to_numpy()
 
-        # counts, _ = postprocess.find_tracers_in_voids(
-        #     box, centers=centers, radius=radius
-        # )
 
         if self._writeprofiles == 1:
             profiles = postprocess.build_profiles(
@@ -503,9 +500,8 @@ class BoxSparkling(FileBasedVoidFinderABC):
             }
         return [], centers, extra
 
-    def _recover_files(self):
+    def _recover_files(self, box):
         """Recover void parameters from files."""
-        box = postprocess.read_sparkling_tracers(path=self._filetracers)
         self.boxsize = box.size
         tracers_in_voids, centers, extra = self.build_voids(
             model_find_parameters={"box": box}

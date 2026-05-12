@@ -13,7 +13,6 @@
 # =============================================================================
 # IMPORTS
 # =============================================================================
-from .box import Box, BoxPlotter
 from .finders import FileBasedVoidFinderABC, VoidFinderABC
 from .voids import VoidPlotter, Voids
 from .voids.accessors.radius_finder import spherical_density_mapping
@@ -22,8 +21,6 @@ from .voids.accessors.radius_finder import spherical_density_mapping
 # ALL
 # =============================================================================
 __all__ = [
-    "Box",
-    "BoxPlotter",
     "FileBasedVoidFinderABC",
     "VoidFinderABC",
     "Voids",

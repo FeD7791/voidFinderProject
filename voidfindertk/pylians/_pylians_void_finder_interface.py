@@ -28,7 +28,6 @@ from . import _pylians_vf_wrapper as wrapper
 from . import _pylians_vf_postprocess as postprocess
 
 
-from ..core.box import Box
 from ..core.catalogue import catalogue
 from ..core.finders import FileBasedVoidFinderABC
 from ..environments import Apptainer
@@ -217,7 +216,7 @@ class PyliansVoidFinder(FileBasedVoidFinderABC):
     def _recover_files(self, box=None):
 
         if box is not None:
-            validators.isinstance_of(value=box, obj=Box|catalogue.Box, name=box)
+            validators.isinstance_of(value=box, obj=catalogue.Box, name=box)
         else:
             box = read_table(
                 self._full_run_workdir / Filenames.box, sep=r"\s+",

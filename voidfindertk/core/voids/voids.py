@@ -34,7 +34,6 @@ from .accessors import vsf
 from .accessors.cleaner import cleaners
 from .accessors import environment_analyzer, void_stacking, void_velocity, void_representation
 from .counters import counter_tools, counters
-from ..box import Box
 from ...utils import (
     Bunch,
     format_outputs,
@@ -90,7 +89,7 @@ class Voids:
 
     # came from finde and data
     method: str = attrs.field(converter=str)
-    box: Box = attrs.field()
+    box: object = attrs.field()
 
     # if end with "_" is calculated
     tracers_in_voids_: tuple = attrs.field(converter=tuple)
@@ -155,33 +154,6 @@ class Voids:
 
     # utilities ===============================================================
 
-    def mean_velocity(self, range=[0.8, 1.2]):
-        """
-        Calculate mean velocity of tracers within a specified radial range.
-
-        Parameters
-        ----------
-        range : list, default=[0, 1]
-            Radial range as fractions of void radius.
-
-        Returns
-        -------
-        numpy.ndarray
-            Array of mean velocity vectors for each void.
-        """
-        v_xyz = self.box.v_xyz_
-        index = self.counts_.index
-        dist = self.counts_.dist
-        radius = self.extra_.radius
-
-        range_ = np.array([[range[0] * rv, range[1] * rv] for rv in radius])
-        v_mean = [
-            np.mean(
-                v_xyz[idx][np.where((d_ > ran[0]) & (d_ <= ran[1]))[0]], axis=0
-            )
-            for d_, ran, idx in zip(dist, range_, index)
-        ]
-        return np.array(v_mean)
 
     def filter_by(self, parameter, **kwargs):
         """Filter for Void Properties.
@@ -798,6 +770,8 @@ class Voids:
         void_radius_range : list, default=[0.8, 1.2]
             Radial range as fractions of void radius for velocity calculation.
         """
+        if len(self.box.v_xyz_)==0:
+            raise ValueError("Velocity Property not available!")
         velocity =  void_velocity.VoidVelocity(
             box=self.box,
             counts=self.counts_,

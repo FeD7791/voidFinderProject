@@ -422,10 +422,10 @@ class Box:
             x=self.x.value,
             y=self.y.value,
             z=self.z.value,
-            vx=None if self._vx is None else self._vx.value,
-            vy=None if self._vy is None else self._vy.value,
-            vz=None if self._vz is None else self._vz.value,
-            mass=None if self._mass is None else self._mass.value,
+            vx=[] if self._vx is None else self._vx.value,
+            vy=[] if self._vy is None else self._vy.value,
+            vz=[] if self._vz is None else self._vz.value,
+            mass=[] if self._mass is None else self._mass.value,
         )
     
     @property
@@ -486,3 +486,85 @@ class Box:
         """
         with open(filename, "wb") as f:
             pickle.dump(self, f, **kwargs)
+
+    def to_dict(self):
+        """Transform the class Box to a dictionary.
+
+        Returns
+        -------
+            dict
+        """
+        # Get initialized props
+        props = attrs.asdict(self, filter=lambda a, _: a.init)
+        return {k.lstrip("_"): v for k, v in props.items()}
+    
+    def copy(self, **kwargs):
+        """Perform a deep copy of the class Box.
+
+        Parameters
+        ----------
+        **kwargs : dict
+            Keyword arguments to update the Box parameters.
+
+        Retruns
+        -------
+            Box object with a copy of Box Parameters.
+        """
+        cls = type(self)
+
+        data = self.to_dict()
+        data.update(kwargs)
+
+        return cls(**data)
+    
+    def get_slice(self, axis: str, axis_range: tuple, square_range: tuple):
+        """Get a (x,y,z) slice of the box.
+
+        Parameters
+        ----------
+            axis : str
+                Axis to slice {"x","y","z"}
+            axis_range : tuple
+                Range of the axis to slice (min,max)
+            square_range : tuple.
+                Range of the other two axis to slice (min,max) to
+                use the full box range.
+
+        Returns
+        -------
+            Box
+                New Box object with the slice.
+        """
+        if square_range == "max":
+            square_range = (self.min_, self.max_)
+
+        axis_values = ["x", "y", "z"]
+        axis_ = [val for val in axis_values if val != axis]
+
+        dict_box = self.to_dict()
+
+        x1 = dict_box[axis].value
+        x2 = dict_box[axis_[0]].value
+        x3 = dict_box[axis_[1]].value
+
+        x1_mask = (x1 >= axis_range[0]) & (x1 < axis_range[1])
+        x2_mask = (x2 >= square_range[0]) & (x2 < square_range[1])
+        x3_mask = (x3 >= square_range[0]) & (x3 < square_range[1])
+        arr_mask = x1_mask & x2_mask & x3_mask
+
+        x1_ = x1[arr_mask]
+        x2_ = x2[arr_mask]
+        x3_ = x3[arr_mask]
+
+        params = dict(zip([axis] + axis_, [x1_, x2_, x3_]))
+
+        if len(self.m) != 0:
+            m = dict_box["m"][arr_mask]
+            params.update({"m": m})
+        if len(self.vx) != 0 and len(self.vy) != 0 and len(self.vz) != 0:
+            vx = dict_box["vx"][arr_mask]
+            vy = dict_box["vy"][arr_mask]
+            vz = dict_box["vz"][arr_mask]
+            params.update({"vx": vx, "vy": vy, "vz": vz})
+
+        return self.copy(**params)

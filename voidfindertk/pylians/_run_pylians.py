@@ -133,7 +133,8 @@ def run_pylians_void_finder(input_files_dir):
     )
 
     if void_field==True:
-        with open(file=FILENAMES["pylians_voids"], mode="wb") as file:
+        with open(
+            file=input_files_dir / FILENAMES["pylians_voids"], mode="wb") as file:
             pickle.dump(obj=voids, file=file)
 
 

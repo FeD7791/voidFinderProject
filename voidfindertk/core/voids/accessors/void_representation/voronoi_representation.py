@@ -61,10 +61,16 @@ class VoidVoronoiRepresentation:
 
 
     def __attrs_post_init__(self):
-        min_n_trac = np.min(list(map(len, self._tracers)))
-        if min_n_trac == 0:
-            raise ValueError(
-                "VoidVoronoiRepresentation cannot be built if there are voids with zero tracers.")
+        if len(self._tracers)==0:
+            warnings.warn(
+                "There are no void tracers! Voronoi methods wont work without\
+                    void tracers!")
+        if len(self._tracers)>0:
+            min_n_trac = np.min(list(map(len, self._tracers)))
+            if min_n_trac == 0:
+                warnings.warn(
+                "There are no void tracers! Voronoi methods wont work without\
+                    void tracers!")
 
     def __repr__(self):
         return format_outputs.repr(self_class=self)
