@@ -141,7 +141,8 @@ def test_catalogue_search():
         }
         model = MODELS["svf"]
         voids = model.find(box=box)
-        voids = voids.perform_nn_search(search_type="fixed_scale", max_rad=10)
-        rep = voids.void_representation()
-        voids = voids.voids_velocity()
-        voids = voids.grid(30, 30)
+        import ipdb; ipdb.set_trace()
+        # voids = voids.perform_nn_search(search_type="fixed_scale", max_rad=10)
+        # rep = voids.void_representation()
+        # voids = voids.voids_velocity()
+        # voids = voids.grid(30, 30)

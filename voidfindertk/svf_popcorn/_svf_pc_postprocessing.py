@@ -108,9 +108,9 @@ def get_tracers_in_voids(*, box, popcorn_output_file_path):
     grid = gsp.GriSPy(xyz)
     # Set periodicity
     periodic = {
-        0: (box.min_, box.max_),
-        1: (box.min_, box.max_),
-        2: (box.min_, box.max_),
+        0: (box.min_, box.min_ + box.size),
+        1: (box.min_, box.min_ + box.size),
+        2: (box.min_, box.min_ + box.size),
     }
 
     grid.set_periodicity(periodic, inplace=True)
