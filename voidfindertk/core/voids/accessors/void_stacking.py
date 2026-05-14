@@ -1380,7 +1380,6 @@ class VoidStacking:
 
 def _vsf_vef(hist_counts, volume_catalog, radial_bins):
     vsf = hist_counts / (volume_catalog * (np.log10(radial_bins[1:]) - np.log10(radial_bins[:-1])))
-    import ipdb; ipdb.set_trace()
     return np.where(vsf > 0.0, vsf, np.nan)
 
 def _vsf_vef_hist2d(hist2d_counts, volume_catalog, radial_bins, dens_bins):
