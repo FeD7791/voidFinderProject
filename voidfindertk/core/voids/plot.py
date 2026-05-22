@@ -31,7 +31,6 @@ import pandas as pd
 import seaborn as sns
 
 from .counters.counter_tools import min_image_convention
-from .accessors.void_representation.voronoi_representation import VoidVoronoiRepresentation
 from ...utils import (
     accabc,
     format_outputs,

@@ -158,9 +158,6 @@ class RadiusDensityGrid:
     @property
     def void_mean_density(self):
         return self._void_mean_density
-    @property
-    def catalog_volume(self):
-        return self._catalog_volume
 
 
 

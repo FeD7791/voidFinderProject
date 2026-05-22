@@ -1,0 +1,71 @@
+@startuml
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+
+class StackedProfiles {
+
+  == Density Profiles ==
+
+  - integrated_density
+  - diff_density
+
+  == Velocity Profiles ==
+
+  - obs_frame_radial_velocity
+  - void_frame_radial_velocity
+
+  - obs_frame_velocity_x_dispersion
+  - obs_frame_velocity_y_dispersion
+  - obs_frame_velocity_z_dispersion
+
+  - void_frame_velocity_x_dispersion
+  - void_frame_velocity_y_dispersion
+  - void_frame_velocity_z_dispersion
+
+  == Correlation Statistics ==
+
+  - monopole_moment
+  - dipole_moment
+  - quadrupole_moment
+
+  - xi_mu_s_map
+  - xi_sigma_pi_map
+
+  == Global Statistics ==
+
+  - vsf
+  - vef
+  - vsf_vef_dist
+
+  == Configuration ==
+
+  - bins_scheeme
+  - grid_parameter
+
+  - plot : ProfilePlotter
+
+  == Main Methods ==
+
+  + to_pickle(filename, **kwargs)
+  + __repr__()
+
+}
+
+class ProfilePlotter
+class BinsScheeme
+
+StackedProfiles --> ProfilePlotter : plot
+StackedProfiles --> BinsScheeme : uses
+
+note right of StackedProfiles
+  Stores computed stacked
+  void statistics:
+
+  * Density profiles
+  * Velocity profiles
+  * Multipole moments
+  * xi(mu,s) / xi(sigma,pi)
+  * VSF / VEF distributions
+end note
+
+@enduml

@@ -1,0 +1,70 @@
+@startuml
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+
+class VoidStacking {
+
+  == Configuration ==
+
+  - bins_scheeme : BinsScheeme
+  - init_indexes : int
+
+  == Internal State ==
+
+  - update_stacked_properties : list of UpdateProperties
+  - update_global_properties : UpdateGlobalProperties
+  - update_catalog_properties : UpdateCatalogProperties
+
+  == Properties ==
+
+  - void_properties : VoidProperties
+  - catalog_properties : CatalogProperties
+  - void_global_properties : VoidGlobalProperties
+
+  == Main Methods ==
+
+  + compute_and_update(voids, props, voids_indexes=None)
+  + compute_profiles() : StackedProfiles
+  + flush(props)
+  + to_pickle(path, **kwargs)
+
+}
+
+class BinsScheeme
+class UpdateProperties
+class UpdateGlobalProperties
+class UpdateCatalogProperties
+
+class VoidProperties
+class CatalogProperties
+class VoidGlobalProperties
+
+class StackedProfiles
+
+VoidStacking --> BinsScheeme : uses
+
+VoidStacking --> UpdateProperties : stacked state
+VoidStacking --> UpdateGlobalProperties : global state
+VoidStacking --> UpdateCatalogProperties : catalog state
+
+VoidStacking --> VoidProperties
+VoidStacking --> CatalogProperties
+VoidStacking --> VoidGlobalProperties
+
+VoidStacking --> StackedProfiles : returns
+
+note right of VoidStacking
+  Main responsibilities:
+
+  * Gather void/catalog properties
+  * Update stacking statistics
+  * Compute profiles:
+      - density
+      - velocity
+      - multipoles
+      - xi(mu,s)
+      - xi(sigma,pi)
+      - VSF / VEF
+end note
+
+@enduml

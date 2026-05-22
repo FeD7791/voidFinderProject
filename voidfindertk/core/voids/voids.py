@@ -245,7 +245,10 @@ class Voids:
         # 1) Find radius by method radius_method
         rad_method = radius_finder.get_radius_searcher(method=radius_method)
         radius = rad_method(
-            centers=self.centers_, box=self.box, extra=self.properties_, **kwargs
+            centers=self.centers_,
+            box=self.box,
+            extra=self.extra_,
+            properties=self.properties_, **kwargs
         )
 
         # Append to properties:

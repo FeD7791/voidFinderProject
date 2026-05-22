@@ -1,0 +1,38 @@
+@startuml
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+
+class RadiusDensityGrid {
+
+  == Core Data ==
+
+  - void_radius : ndarray
+  - void_mean_density : ndarray
+  - void_radius_bins : ndarray
+  - mean_density_bins : ndarray
+
+  == Index Properties ==
+  - void_radius_index : ndarray
+  - mean_density_index : ndarray
+
+  == Main Methods ==
+
+  + env_map() : Namespace
+  + get_index(radius_bins, delta_bins, n_min_elements=20) : list
+
+}
+
+class Namespace
+class RadiusDensityGridPlotter
+
+RadiusDensityGrid --> Namespace : returns
+RadiusDensityGrid --> RadiusDensityGridPlotter : plot
+
+note right of RadiusDensityGrid
+  Main responsibilities:
+  * Build environment maps
+  * Query void indexes
+    in radius-density regions
+end note
+
+@enduml
