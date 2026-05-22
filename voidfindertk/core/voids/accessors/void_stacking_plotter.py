@@ -75,27 +75,39 @@ class GlobalPropertiesPlotter(accabc.AccessorABC):
 
         return pcm
 
-    def _plotter_interface(self, profile, bins, ax, **plot_kws):
+    def _plotter_interface(self, profile, bins, ax, error, **plot_kws):
         """Generic Profile Plotter."""
         ax = plt.gca() if ax is None else ax
-        ax.plot(
+
+        line, = ax.plot(
             bins,
-            profile, **plot_kws)
+            profile,
+            **plot_kws
+        )
+        ax.fill_between(
+            bins,
+            profile+error[0],
+            profile-error[1],
+            alpha=0.3,
+            color=line.get_color(),
+        )
         return ax
 
     def vsf(self, ax=None, **plot_kws):
         profile = self._profile.vsf
         return self._plotter_interface(
-            profile=profile,
-            bins=self._profile._bins_scheeme.vsf_mids,
+            profile=profile.vsf,
+            bins=self._profile._bins_scheeme.vsf_mids[profile.mask],
+            error=(profile.err_pos, profile.err_neg),
             ax=ax,
             **plot_kws)
     
     def vef(self, ax=None, **plot_kws):
         profile = self._profile.vef
         return self._plotter_interface(
-            profile=profile,
-            bins=self._profile._bins_scheeme.vef_mids,
+            profile=profile.vef,
+            bins=self._profile._bins_scheeme.vef_mids[profile.mask],
+            error=(profile.err_pos, profile.err_neg),
             ax=ax,
             **plot_kws)
     

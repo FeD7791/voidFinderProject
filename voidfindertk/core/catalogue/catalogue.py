@@ -24,7 +24,7 @@ import warnings
 import attrs
 
 from astropy import units as u
-from astropy.cosmology import FLRW
+from astropy.cosmology import FLRW, FlatLambdaCDM
 
 import numpy as np
 
@@ -238,9 +238,12 @@ class AstropyCosmology(Cosmology):
 
         return self._cosmo.H(z).to(
             u.km / u.s / u.Mpc
-        ).value
+        )
 
     H = big_h
+
+    def little_h(self):
+        return self._cosmo.h
 
 
 # =============================================================================
@@ -272,11 +275,8 @@ class Catalogue(ABC):
         self,
         size:float|str,
         xyz:list=None,
-        xyz_unit=u.Mpc,
         v_xyz:list=None,
-        v_xyz_unit=u.km/u.s,
         mass:list=None,
-        mass_unit=u.Msun,
         redshift=0.,
         **extra_kwargs
         ):
@@ -289,21 +289,21 @@ class Catalogue(ABC):
         
         return Box(
             size=size,
-            x=self._data[xyz].to_numpy()[:,0] * xyz_unit,
-            y=self._data[xyz].to_numpy()[:,1] * xyz_unit,
-            z=self._data[xyz].to_numpy()[:,2] * xyz_unit,
+            x=self._data[xyz].to_numpy()[:,0],
+            y=self._data[xyz].to_numpy()[:,1],
+            z=self._data[xyz].to_numpy()[:,2],
 
             vx=self._data[v_xyz].to_numpy(
 
-                )[:,0] * v_xyz_unit if v_xyz is not None else None,
+                )[:,0] if v_xyz is not None else None,
             vy=self._data[v_xyz].to_numpy(
 
-                )[:,1] * v_xyz_unit if v_xyz is not None else None,
+                )[:,1] if v_xyz is not None else None,
             vz=self._data[v_xyz].to_numpy(
 
-                )[:,2] * v_xyz_unit if v_xyz is not None else None,
+                )[:,2] if v_xyz is not None else None,
 
-            mass=self._data[mass] * mass_unit if mass is not None else None,
+            mass=self._data[mass] if mass is not None else None,
 
             redshift=redshift if isinstance(redshift, float) else 0.,
 
@@ -313,7 +313,21 @@ class Catalogue(ABC):
 
 
 
-
+def _array_with_unit(unit):
+    def converter(value):
+        if isinstance(value, u.Quantity):
+            return value
+        elif value is None:
+            return None
+        elif isinstance(value, list):
+            arr = np.asarray(value)
+            return arr * unit
+        elif isinstance(value, np.ndarray):
+            return value * unit
+        else:
+            raise TypeError(
+            f"Value must be a list or an astropy Quantity, got {type(value)}")
+    return converter
 
 
 
@@ -323,17 +337,32 @@ class Box:
     _size: float | str = attrs.field()
 
     # mandatory
-    _x: u = attrs.field()
-    _y: u = attrs.field()
-    _z: u = attrs.field()
+    _x: u = attrs.field(converter=_array_with_unit(u.Mpc))
+    _y: u = attrs.field(converter=_array_with_unit(u.Mpc))
+    _z: u = attrs.field(converter=_array_with_unit(u.Mpc))
 
     # optional standard fields
-    _vx: u = attrs.field()
-    _vy: u = attrs.field()
-    _vz: u = attrs.field()
+    _vx: u = attrs.field(converter=_array_with_unit(u.km/u.s))
+    _vy: u = attrs.field(converter=_array_with_unit(u.km/u.s))
+    _vz: u = attrs.field(converter=_array_with_unit(u.km/u.s))
 
-    _mass: u = attrs.field()
+    _mass: u = attrs.field(converter=_array_with_unit(u.Msun))
     _redshift: float = attrs.field()
+
+    # Cosmology
+    _signature_cosmo = attrs.field(
+        factory=lambda: FlatLambdaCDM(H0=70, Om0=0.3)
+    )
+    _cosmo: AstropyCosmology = attrs.field(
+        init=False,
+        default=attrs.Factory(
+            lambda self: AstropyCosmology(
+                redshift=self._redshift,
+                cosmo=self._signature_cosmo
+                ),
+                takes_self=True
+                )
+            )
 
     # arbitrary extra properties
     _extra: format_outputs.Namespace = attrs.field(
@@ -369,6 +398,9 @@ class Box:
     @property
     def extra(self):
         return self._extra
+    @property
+    def cosmo(self):
+        return self._cosmo
 
     
     def __repr__(self):

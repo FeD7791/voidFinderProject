@@ -22,11 +22,26 @@ import numpy as np
 import pandas as pd
 
 from ..utils import format_outputs
-from ..core.voids.counters.counters import GrispyBubbleCounter
+from ..core.catalogue import Box
 
 # =============================================================================
 # FUNCTIONS
 # =============================================================================
+
+def tracers_to_box(path):
+    data = np.loadtxt(path, delimiter="\t")
+
+    return Box(
+        x=data[:, 0],
+        y=data[:, 1],
+        z=data[:, 2],
+        vx=data[:, 3],
+        vy=data[:, 4],
+        vz=data[:, 5],
+        mass=None,
+        size="infer",
+        redshift=0.
+    )
 
 
 def read_output(path):

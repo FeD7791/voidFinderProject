@@ -17,9 +17,10 @@
 # =============================================================================
 
 from . import spherical_cloud
+from .datasets import sparkling_voids, get_dataset
 
 # =============================================================================
 # ALL
 # =============================================================================
 
-__all__ = ["spherical_cloud"]
+__all__ = ["spherical_cloud", "sparkling_voids", "get_dataset"]

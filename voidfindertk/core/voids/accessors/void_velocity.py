@@ -58,8 +58,55 @@ from ....utils import format_outputs, validators
 # METHODS
 # =============================================================================
 
+
+
 @attrs.define
 class VoidVelocity:
+    """
+    Compute tracer velocities in both the observer and void reference frames.
+
+    This class provides utilities to evaluate mean void velocities and
+    decompose tracer velocities into Cartesian and radial components
+    relative to void centers.
+
+    Parameters
+    ----------
+    _box : object
+        Simulation or catalogue object containing tracer velocity data.
+        The object must provide a ``v_xyz_`` attribute with shape
+        ``(n_tracers, 3)``.
+
+    _counts : CountsWrapper
+        Wrapper containing tracer selections associated with each void.
+        The object must provide at least:
+
+        - ``index`` : sequence of tracer indices for each void.
+        - ``xyz`` : tracer positions in void-centric coordinates.
+
+    _radius : ndarray of shape (n_voids,)
+        Radius associated with each void.
+
+    Attributes
+    ----------
+    box : object
+        Input simulation or catalogue object.
+
+    counts : CountsWrapper
+        Tracer-count wrapper associated with the void catalogue.
+
+    radius : ndarray
+        Void radii.
+
+    obs_frame_velocity : list of ndarray
+        Cartesian tracer velocities in the observer frame.
+        Each element corresponds to a single void and has shape
+        ``(n_tracers_void, 3)``.
+
+    obs_frame_radial_velocity : list of ndarray
+        Radial tracer velocities in the observer frame.
+        Each element contains the radial velocity component for the
+        tracers belonging to a given void.
+    """
     _box:object = attrs.field()
     _counts:CountsWrapper = attrs.field(
         validator=validators.attrs_validator(CountsWrapper))
@@ -96,6 +143,26 @@ class VoidVelocity:
         return np.split(arr, np.cumsum(n_lenght_arr)[:-1])
 
     def velocity_mean(self, void_radius_range):
+        """
+        Compute the mean velocity of voids within a radius range.
+
+        Parameters
+        ----------
+        void_radius_range : tuple of float
+            Minimum and maximum void radius used to compute the
+            mean velocity.
+
+        Returns
+        -------
+        ndarray of shape (n_voids, 3)
+            Mean Cartesian velocity vector for each void.
+
+        Warns
+        -----
+        UserWarning
+            If one or more mean velocities contain only NaN values.
+
+        """
         vmean = _mean_velocity(
             box=self._box,
             counts=self._counts,
@@ -111,11 +178,29 @@ class VoidVelocity:
     
     @property
     def obs_frame_velocity(self):
+        """
+        Cartesian tracer velocities in the observer frame.
+
+        Returns
+        -------
+        list of ndarray
+            List containing velocity arrays for each void.
+            Each array has shape ``(n_tracers_void, 3)``.
+        """
         v_xyz = self._box.v_xyz_[self._void_tracers_cnt_index]
         return self._split_vector(v_xyz)
     
     @property
     def obs_frame_radial_velocity(self):
+        """
+        Radial tracer velocities in the observer frame.
+
+        Returns
+        -------
+        list of ndarray
+            Radial velocity components for tracers associated with
+            each void.
+        """
         v_xyz = np.vstack(self.obs_frame_velocity)
         xyz = np.vstack(self._counts.xyz) # Void centric positions
         unit_vector = xyz / np.linalg.norm(xyz, axis=1)[:, None]
@@ -124,12 +209,45 @@ class VoidVelocity:
     
     
     def void_frame_velocity(self, v_mean:np.ndarray):
+        """
+        Compute tracer velocities in the void reference frame.
+
+        Parameters
+        ----------
+        v_mean : ndarray of shape (n_voids, 3)
+            Mean velocity vector associated with each void.
+
+        Returns
+        -------
+        list of ndarray
+            Cartesian tracer velocities relative to the corresponding
+            void mean velocity.
+
+        Raises
+        ------
+        ValueError
+            If ``v_mean`` does not contain one velocity vector per void.
+        """
         if len(v_mean) != len(self._counts.index):
             raise ValueError("v_mean should have same size as n_voids")
         v_xyz = self._box.v_xyz_[self._void_tracers_cnt_index] - v_mean[self._void_tracers_rep_index]
         return self._split_vector(v_xyz)
     
     def void_frame_radial_velocity(self, vf_v_xyz:list):
+        """
+        Compute radial tracer velocities in the void frame.
+
+        Parameters
+        ----------
+        vf_v_xyz : list of ndarray
+            Cartesian tracer velocities in the void frame.
+
+        Returns
+        -------
+        list of ndarray
+            Radial velocity components in the void frame for the
+            tracers associated with each void.
+        """
         v_xyz = np.vstack(vf_v_xyz)
         xyz = np.vstack(self._counts.xyz) # Void centric positions
         unit_vector = xyz / np.linalg.norm(xyz, axis=1)[:, None]
@@ -137,6 +255,48 @@ class VoidVelocity:
         return self._split_vector(v_rad)
     
     def pipeline(self, void_radius_range:tuple):
+        """
+        Execute the complete void-velocity analysis pipeline.
+
+        The pipeline computes:
+
+        - Mean void velocities.
+        - Cartesian tracer velocities in the void frame.
+        - Radial tracer velocities in the void frame.
+        - Cartesian tracer velocities in the observer frame.
+        - Radial tracer velocities in the observer frame.
+
+        Parameters
+        ----------
+        void_radius_range : tuple of float
+            Minimum and maximum void radius used for the mean
+            velocity computation.
+
+        Returns
+        -------
+        Namespace
+            Namespace containing:
+
+            ``obs_v_xyz``
+                Observer-frame Cartesian velocities.
+
+            ``obs_rad_v``
+                Observer-frame radial velocities.
+
+            ``vf_v_xyz``
+                Void-frame Cartesian velocities.
+
+            ``vf_rad_v``
+                Void-frame radial velocities.
+
+            ``v_mean``
+                Mean velocity vector for each void.
+
+        Notes
+        -----
+        Invalid floating-point operations are temporarily ignored
+        using ``numpy.errstate``.
+        """
         with np.errstate(invalid='ignore'): 
             v_mean = self.velocity_mean(void_radius_range=void_radius_range)
             vf_v_xyz=self.void_frame_velocity(v_mean=v_mean)

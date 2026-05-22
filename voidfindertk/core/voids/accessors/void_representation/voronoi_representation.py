@@ -35,7 +35,7 @@ from .....utils import format_outputs, accabc
 # Voronoi representation
 # =============================================================================
 @attrs.define(auto_attribs=True, slots=False)
-class VoidVoronoiRepresentation:
+class VoidRepresentation:
     _box:object = attrs.field()
     _counts:object = attrs.field()
     _tracers:list = attrs.field()
@@ -262,7 +262,7 @@ class VoidVoronoiRepresentation:
 # =============================================================================
 
 def interface(box, counts, tracers, centers):
-    return VoidVoronoiRepresentation(
+    return VoidRepresentation(
         box=box,
         counts=counts,
         tracers=tracers,

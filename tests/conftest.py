@@ -640,7 +640,6 @@ def _file_kwargs(file_id):
         # sparkling: voids.dat
         FileIDs.voids_sparkling_s: {
         "omp_cores":4,
-        "boxsize":250,
         "maxradiussearch":200,
         "deltathreshold":-0.8,
         "workdir":None,
@@ -688,6 +687,7 @@ def _sparkling_voids(
         
         _google_download(output_filepath=tracers_catalog, file_id=dataset_id)
         _google_download(output_filepath=voids_catalog, file_id=void_id)
+
         return sparkling.build_from_existing_files(to_pickle=False)
 
 

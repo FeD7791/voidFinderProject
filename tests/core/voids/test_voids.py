@@ -40,21 +40,26 @@ def test_voids_register_pattern_on_extra(sparkling_voids):
     1. Appendin new properties: velocity , grid
     2. Filtering by index ensuring non iterable elements are kept
     """
-    counts = sparkling_voids.perform_nn_search(
-        max_rad=10, search_type="fixed_scale"
+    sparkling_voids = sparkling_voids.perform_nn_search(
+        max_rad=10, search_type="fixed_scale", r_min=0, r_max=10
     )
-    sparkling_voids = sparkling_voids.copy(counts_=counts)
 
-    sparkling_voids = sparkling_voids.voids_velocity()
+    sparkling_voids.voids_velocity()
 
-    sparkling_voids = sparkling_voids.grid(
-        void_radius_bins=np.linspace(0, 60, 20),
-        mean_density_bins=np.linspace(-1,1, 20),
-    )
+    sparkling_voids.vdp()
+
+    sparkling_voids.grid()
+    import ipdb;ipdb.set_trace()
 
     sparkling_voids = sparkling_voids.filter_by_index(index=[0, 1, 2])
 
+
+
+    sparkling_voids.vdp()
+    sparkling_voids = sparkling_voids.copy(volume=np.arange(len(sparkling_voids)))
+
     assert len(sparkling_voids)==3
+
     assert list(sparkling_voids.extra_.to_dict().keys())==['radius', 'volume', 'properties']
 
 

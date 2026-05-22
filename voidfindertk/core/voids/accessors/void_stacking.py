@@ -448,7 +448,7 @@ class VoidGlobalProperties:
         return format_outputs.repr(self_class=self)
 
     def gather(self, voids):
-        grid=voids.extra_.grid
+        grid=voids.properties_.grid
         self._n_voids=len(voids)
         self._void_radius=grid.void_radius
         self._void_mean_dens=grid.void_mean_density
@@ -630,7 +630,7 @@ class VoidProperties:
     
 
     def gather(self, voids):
-        velocities=voids.extra_.velocity
+        velocities=voids.properties_.velocity
         counts=voids.counts_
 
 
@@ -1320,16 +1320,16 @@ class VoidStacking:
 
         # VSF VEF Requires: global + catalog properties
 
-        vsf = _vsf_vef(
+        vsf = _vsf(
             hist_counts=self._update_global_properties._vsf_counts,
             volume_catalog=self._update_catalog_properties._catalog_volume,
             radial_bins=self._bins_scheeme.vsf_bins
         )
             
-        vef = _vsf_vef(
+        vef = _vef(
             hist_counts=self._update_global_properties._vef_counts,
             volume_catalog=self._update_catalog_properties._catalog_volume,
-            radial_bins=self._bins_scheeme.vef_bins
+            dens_bins=self._bins_scheeme.vef_bins
         )
 
         vsf_vef_hist2d =  _vsf_vef_hist2d(
@@ -1338,6 +1338,7 @@ class VoidStacking:
             radial_bins=self._bins_scheeme.vsf_bins,
             dens_bins=self._bins_scheeme.vef_bins
             )
+        
 
         return StackedProfiles(
             integrated_density=integrated_density,
@@ -1358,7 +1359,7 @@ class VoidStacking:
             vsf=vsf,
             vef=vef,
             vsf_vef_dist=vsf_vef_hist2d,
-            bins_scheeme=self._bins_scheeme
+            bins_scheeme=self._bins_scheeme,
         )
 
 
@@ -1378,16 +1379,58 @@ class VoidStacking:
 # UTILS
 # =============================================================================
 
-def _vsf_vef(hist_counts, volume_catalog, radial_bins):
+
+
+def _vef(hist_counts, volume_catalog, dens_bins):
+    vef = hist_counts / (volume_catalog * np.diff(dens_bins))
+    error = vef / np.sqrt(hist_counts)
+    error_pos = np.log10(vef + error) - np.log10(vef)
+    error_neg = np.log10(vef) - np.log10(vef - error)
+    mask = (
+    (vef > 0.0) &
+    (error_pos > 0.0) &
+    (error_neg > 0.0) &
+    np.isfinite(vef) &
+    np.isfinite(error_pos) &
+    np.isfinite(error_neg)
+)
+
+    return format_outputs.Namespace(
+        vef=np.log10(vef[mask]),
+        err_pos=error_pos[mask],
+        err_neg=error_neg[mask],
+        mask=mask
+    )
+
+
+def _vsf(hist_counts, volume_catalog, radial_bins):
     vsf = hist_counts / (volume_catalog * (np.log10(radial_bins[1:]) - np.log10(radial_bins[:-1])))
-    return np.where(vsf > 0.0, vsf, np.nan)
+    error = vsf / np.sqrt(hist_counts)
+    error_neg = np.log10(vsf) - np.log10(vsf - error)
+    error_pos = np.log10(vsf + error) - np.log10(vsf)
+    mask = (
+    (vsf > 0.0) &
+    (error_pos > 0.0) &
+    (error_neg > 0.0) &
+    np.isfinite(vsf) &
+    np.isfinite(error_pos) &
+    np.isfinite(error_neg)
+    )
+
+    return format_outputs.Namespace(
+        vsf=np.log10(vsf[mask]),
+        err_pos=error_pos[mask],
+        err_neg=error_neg[mask],
+        mask=mask
+    )
 
 def _vsf_vef_hist2d(hist2d_counts, volume_catalog, radial_bins, dens_bins):
 
-    volume_bins = np.outer(np.diff(radial_bins), np.log10(np.diff(dens_bins)))
+    radial_bins_diff = (np.log10(radial_bins[1:]) - np.log10(radial_bins[:-1]))
+    volume_bins = np.outer(radial_bins_diff, np.diff(dens_bins))
     vsf_vef = hist2d_counts / (volume_catalog * volume_bins)
 
-    return np.where(vsf_vef > 0.0, vsf_vef, np.nan)
+    return np.where(vsf_vef > 0.0, np.log10(vsf_vef), np.nan)
 
 
 
@@ -1479,6 +1522,7 @@ class StackedProfiles:
     _grid_parameter = attrs.field(default=None)
 
 
+
     @property
     def integrated_density(self):
         return self._integrated_density
@@ -1548,6 +1592,7 @@ class StackedProfiles:
     @property
     def bins_scheeme(self):
         return self._bins_scheeme
+
 
     # Plot accessor
     plot: "ProfilePlotter" = attrs.field(

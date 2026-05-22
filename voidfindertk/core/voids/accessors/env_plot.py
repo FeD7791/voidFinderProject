@@ -41,58 +41,11 @@ import seaborn as sns
 class RadiusDensityGridPlotter:
     _rdg: object
     _default_kind:str = "radius_density_grid"
-
-    def grid_joint_plot(
-            self,
-            density_percentile=None,
-            radius_percentile=None,
-            sigma=0.6,
-            ):
-        
-        out = self._rdg.env_map(sigma=sigma)
-        z = out.env_map,
-        x = out.dens_bins,
-        y = out.rad_bins
-
-        g = sns.JointGrid(height=6, space=0)
-
-        m = g.ax_joint.pcolormesh(
-            x,
-            y,
-            z,
-            cmap="RdBu_r",
-            shading="auto"
-        )
-
-        g.ax_marg_x.plot(0.5 * (x[1:] + x[:-1]), z.mean(axis=0))
-        g.ax_marg_y.plot(z.mean(axis=1), 0.5 * (y[1:] + y[:-1]))
-
-
-        g.ax_joint.hist2d(
-            self._rdg._mean_density_bins,
-            self._rdg._void_radius_bins,
-            bins=(
-                self._rdg._mean_density_bins,
-                self._rdg._void_radius_bins
-            ),
-            cmap="RdBu_r"
-        )
-
-
-        if density_percentile is not None:
-            for val in density_percentile:
-                g.ax_joint.axvline(x=val, color="blue", linestyle="--", linewidth=2)
-        elif radius_percentile is not None:
-            for val in radius_percentile:
-                g.ax_joint.axhline(y=val, color="blue", linestyle="--", linewidth=2)
-
-        g.set_axis_labels(self._rdg._mean_density_bins, self._rdg._void_radius_bins)
-        return g
     
 
-    def env_map(self, sigma=0.6, ax=None, norm=None, percentile=None):
+    def env_map(self, ax=None, norm=None, percentile=None):
 
-        out = self._rdg.env_map(sigma=sigma)
+        out = self._rdg.env_map()
 
         ax = plt.gca() if ax is None else ax
 
@@ -104,9 +57,8 @@ class RadiusDensityGridPlotter:
             void_mean_density=self._rdg._void_mean_density,
             norm=norm
             )
+        return ax.figure.colorbar(pcm, ax=ax)
 
-        return pcm
-    
 
 # KEEP
 def _env_map(
@@ -125,13 +77,13 @@ def _env_map(
     cmap.set_bad(color='white')
 
     norm = Normalize(
-        vmin=np.min(env_map), vmax=np.max(env_map)) if norm is None else norm
+        vmin=np.nanmin(env_map), vmax=np.nanmax(env_map)) if norm is None else norm
 
     pcm = ax.pcolormesh(
     dens_bins,
     rad_bins,
     # We mask env_map values to zero so we can have wite background
-    np.ma.masked_where(env_map <= 0.005, env_map),
+    np.ma.masked_invalid(env_map),
     shading="auto",
     cmap=cmap,
     norm=norm

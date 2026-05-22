@@ -44,6 +44,7 @@ def grid_interface(
     void_radius_bins,
     mean_density_bins,
     # Grid builder
+    catalog_volume,
     vdp,
     void_radius,
     mean_dens_void_radius_range=[2,3],
@@ -64,7 +65,7 @@ def grid_interface(
 
     return grid_builder.get_analysis_grid(
             void_radius_bins=void_radius_bins,
-            mean_density_bins=mean_density_bins)
+            mean_density_bins=mean_density_bins, catalog_volume=catalog_volume)
 
 # =============================================================================
 # ENVIRONMENT ANALYZER
@@ -123,6 +124,7 @@ class RadiusDensityGrid:
     _mean_density_bins:np.ndarray = attrs.define()
     _void_radius:np.ndarray = attrs.define()
     _void_mean_density:np.ndarray = attrs.define()
+    _catalog_volume:float = attrs.define()
 
     plot: "env_plot.RadiusDensityGridPlotter" = attrs.field(
         init=False,
@@ -156,6 +158,9 @@ class RadiusDensityGrid:
     @property
     def void_mean_density(self):
         return self._void_mean_density
+    @property
+    def catalog_volume(self):
+        return self._catalog_volume
 
 
 
@@ -187,7 +192,7 @@ class RadiusDensityGrid:
         return [indexes[i] for i in item_index]
         
 
-    def env_map(self, sigma=0.6):
+    def env_map(self):
         """
         Compute a smoothed 2D environment map in radius-density space.
 
@@ -215,18 +220,23 @@ class RadiusDensityGrid:
             dens_bins : ndarray
                 Density bin edges.
         """
-        void_radius_bins = self._void_radius_bins
-        mean_density_bins = self._mean_density_bins
 
-        h, xedges, yedges = np.histogram2d(
+
+        radial_bins_diff = (np.log10(self._void_radius_bins[1:]) - np.log10(self._void_radius_bins[:-1]))
+        volume_bins = np.outer(radial_bins_diff, np.diff(self._mean_density_bins))
+
+        hist2d, _, _ = np.histogram2d(
             self._void_radius,
             self._void_mean_density,
-            bins=[void_radius_bins, mean_density_bins], density=True)
-        
-        h_smooth = gaussian_filter(h, sigma=sigma)
-        
+            bins=[self._void_radius_bins, self._mean_density_bins])
+
+        env_map=hist2d / (self._catalog_volume * volume_bins)
+        env_map = np.where(env_map > 0.0, np.log10(env_map), np.nan)
+
         return format_outputs.Namespace(
-            env_map=h_smooth, rad_bins=xedges, dens_bins=yedges
+            env_map=env_map,
+            rad_bins=self._void_radius_bins,
+            dens_bins=self._mean_density_bins
         )
 
 
@@ -254,8 +264,13 @@ class GridSetter:
     @property
     def void_mean_density(self):
         return self._void_mean_density
+    
+    def __repr__(self) -> str:
+        return format_outputs.repr(self_class=self)
 
-    def get_analysis_grid(self, void_radius_bins, mean_density_bins):
+    def get_analysis_grid(
+            self, void_radius_bins, mean_density_bins, catalog_volume
+            ):
         """
         Construct a RadiusDensityGrid from user-defined binning schemes.
 
@@ -317,7 +332,8 @@ class GridSetter:
             void_radius_bins=void_radius_bins,
             mean_density_bins=mean_density_bins,
             void_radius=self._void_radius,
-            void_mean_density=self._void_mean_density
+            void_mean_density=self._void_mean_density,
+            catalog_volume=catalog_volume
         )
 
 
