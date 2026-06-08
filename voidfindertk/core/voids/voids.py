@@ -520,11 +520,11 @@ class Voids:
     def void_representation(self):
         print(
             "Void Representation registered to properties under name 'void_repr' ")
-        self.properties_.void_repr=void_representation.voronoi_representation.VoidVoronoiRepresentation(
+        self.properties_.void_repr=void_representation.voronoi_representation.VoidRepresentation(
             box=self.box,
             counts=self.counts_,
-            tracers=self.tracers,
-            centers=self.centers
+            tracers=self.tracers_in_voids_,
+            centers=self.centers_
         )
 
 
