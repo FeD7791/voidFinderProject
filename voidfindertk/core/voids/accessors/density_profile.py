@@ -22,6 +22,8 @@ import attr
 
 import numpy as np
 
+from scipy.stats import entropy
+
 from . import density_plot
 from ..counters import counter_tools
 from ....utils import format_outputs, validators
@@ -104,7 +106,7 @@ class DensityProfile:
 
 
 
-    def integrated(self, bins, rv=False, index=None):
+    def integrated(self, bins, rv=False, index=None, clean_n=5):
         """
         Compute the cumulative density profile.
 
@@ -122,7 +124,7 @@ class DensityProfile:
             Object containing `radius` (bin midpoints) and `profile`
             (cumulative delta rho / rho_mean).
         """
-        validators.isinstance_of(value=bins, obj=Iterable, name="bins")
+        # validators.isinstance_of(value=bins, obj=Iterable, name="bins")
 
 
         if rv:
@@ -130,7 +132,6 @@ class DensityProfile:
         else:
             dist = self._dist
         void_radius = self._void_radius
-
 
 
         n_tracers_matrix = []
@@ -146,18 +147,29 @@ class DensityProfile:
             volumes = np.cumsum(volumes)
 
         n_tracers_matrix = np.array(n_tracers_matrix)
+        
+        sum_n_tracers_matrix = np.cumsum(n_tracers_matrix, axis=1)
+
+        mask = sum_n_tracers_matrix < clean_n
+
+        single_profiles = sum_n_tracers_matrix / volumes
 
 
-        single_profiles = np.cumsum(
-            n_tracers_matrix, axis=1
-            ) / volumes
-        single_profiles = single_profiles[self._index_handler(index)]
+        single = single_profiles / self._box_mean_density - 1
+
+        single[mask] = -1
+
+        single = single[self._index_handler(index)]
         stacked_profile = np.mean(single_profiles , axis=0)
+
+
+
         return format_outputs.Namespace(
             radius=_mids(bins=bins_),
             stacked=stacked_profile / self._box_mean_density - 1,
-            single=single_profiles / self._box_mean_density - 1
+            single=single
         )
+    
     
     def differential(self, bins, rv=False, index=None):
         """
@@ -206,64 +218,11 @@ class DensityProfile:
             single=single_profiles / self._box_mean_density -1
         )
     
-    def set_mean_density(
-            self,
-            n_examination_bins=10,
-            rv_range=[2,3],
-            profile_type="integrated" # or "differential"
-            ):
-        """Set mean density between range property for voids.
-
-        Parameters
-        ----------
-            range : iterable, len = 2
-                Range of values to calculate the profile in r void.
-        Returns
-        -------
-            rho : numpy.ndarray, shape = (n_voids,)
-                Mean integrated density values between rv_range for each void.
-        """
-
-        validators.is_iterable(rv_range)
-        
-        bins = np.linspace(rv_range[0], rv_range[1], n_examination_bins)
-        if profile_type == "integrated":
-            out = self.integrated(bins=bins, rv=True, index=None)
-        elif profile_type == "differential":
-            out = self.differential(bins=bins, rv=True, index=None)
-        else:
-            raise ValueError(
-                "profile_type must be either 'integrated' or 'differential'"
-                )
-        rho = np.array([np.mean(val) for val in out.single])
-
-        return rho
-    
-
-    def grid_interface(self, grid, bins, rv, profile_type, **kwargs):
-        if profile_type=="integrated":
-            profile = self.integrated(bins=bins, rv=rv, index=None)
-
-            return GridVoidDensityProfiles(
-                profile=profile.single,
-                bins=bins,
-                grid=grid,
-                distance_unit=self._distance_unit
-            )
-        else:
-            raise ValueError("Not available profile_type")
 
 
 # =============================================================================
 # UTILS
 # =============================================================================
-@attr.define
-class GridVoidDensityProfiles(GridProfile):
-    _distance_unit:str = attr.field()
-
-
-
-
 
 
 
