@@ -57,8 +57,6 @@ class Cosmology(ABC):
         Underlying cosmology object (e.g., an Astropy cosmology instance).
         This object is used internally by subclasses to implement the
         cosmological functions.
-    _redshift : float or ndarray
-        Redshift(s) at which cosmological quantities are evaluated.
 
     Attributes
     ----------
@@ -117,12 +115,8 @@ class Cosmology(ABC):
 
     """
     _cosmo:object = attrs.field()
-    _redshift:float = attrs.field()
 
 
-    @property
-    def a(self):
-        return 1 / (1 + self._redshift)
     
     @property
     def Om0(self):
@@ -155,20 +149,22 @@ class Cosmology(ABC):
         pass
 
     @abstractmethod
-    def big_h(self, z):
+    def big_h(self, redshift):
         pass
 
     H = big_h
 
     def little_h(self):
-        return self.big_h(z=0) / 100.0
+        return self.big_h(redshift=0) / 100.0
 
-    def rsd_factor(self):
-        return 1.0 / (self.a * self.big_h(z = self._redshift))
+    def rsd_factor(self, redshift):
+        return 1.0 / (self.a(redshift) * self.big_h(redshift = redshift))
     
-    def rsd_factor_mpc_h(self):
-        return self.h * self.rsd_factor()
+    def rsd_factor_mpc_h(self, redshift):
+        return self.h * self.rsd_factor(redshift=redshift)
     
+    def a(self, redshift):
+        return 1 / (1 + redshift)
 
     def __repr__(self):
         return format_outputs.repr(self_class=self)
@@ -189,12 +185,9 @@ class AstropyCosmology(Cosmology):
     ----------
     _cosmo : astropy.cosmology.FLRW
         Astropy cosmology instance.
-    _redshift : float or ndarray
-        Redshift(s).
     """
 
     _cosmo: FLRW = attrs.field()
-    _redshift: float | np.ndarray = attrs.field(default=0.0)
 
     @_cosmo.validator
     def _validate_cosmo(self, attribute, value):
@@ -231,12 +224,12 @@ class AstropyCosmology(Cosmology):
 
         return 1.0 - self.omega_matter() - self.omega_rad()
 
-    def big_h(self, z):
+    def big_h(self, redshift):
         """
         Hubble parameter H(z) in km/s/Mpc.
         """
 
-        return self._cosmo.H(z).to(
+        return self._cosmo.H(redshift).to(
             u.km / u.s / u.Mpc
         )
 
@@ -257,6 +250,22 @@ class Catalogue(ABC):
     _data:pd.DataFrame = attrs.field()
     _n_tracers:int = attrs.field(init=False)
 
+    # Cosmology
+    _signature_cosmo = attrs.field()
+
+    _name:str = attrs.field()
+    
+    _cosmo: AstropyCosmology = attrs.field(
+        init=False,
+        default=attrs.Factory(
+            lambda self: AstropyCosmology(
+                cosmo=self._signature_cosmo
+                ),
+                takes_self=True
+                )
+            )
+
+
 
     @property
     def data(self):
@@ -264,6 +273,12 @@ class Catalogue(ABC):
     @property
     def n_tracers(self):
         return self._n_tracers
+    @property
+    def cosmo(self):
+        return self._cosmo
+    @property
+    def name(self):
+        return self._name
 
     def __attrs_post_init__(self):
         self._n_tracers = self._data.shape[0]
@@ -277,7 +292,6 @@ class Catalogue(ABC):
         xyz:list=None,
         v_xyz:list=None,
         mass:list=None,
-        redshift=0.,
         **extra_kwargs
         ):
 
@@ -305,7 +319,9 @@ class Catalogue(ABC):
 
             mass=self._data[mass] if mass is not None else None,
 
-            redshift=redshift if isinstance(redshift, float) else 0.,
+            cosmo=self._cosmo,
+
+            name=self._name,
 
             extra=extra_kwargs
         )
@@ -324,6 +340,8 @@ def _array_with_unit(unit):
             return arr * unit
         elif isinstance(value, np.ndarray):
             return value * unit
+        elif isinstance(value, pd.core.series.Series):
+            return value.to_numpy() * unit
         else:
             raise TypeError(
             f"Value must be a list or an astropy Quantity, got {type(value)}")
@@ -347,27 +365,17 @@ class Box:
     _vz: u = attrs.field(converter=_array_with_unit(u.km/u.s))
 
     _mass: u = attrs.field(converter=_array_with_unit(u.Msun))
-    _redshift: float = attrs.field()
 
-    # Cosmology
-    _signature_cosmo = attrs.field(
-        factory=lambda: FlatLambdaCDM(H0=70, Om0=0.3)
-    )
-    _cosmo: AstropyCosmology = attrs.field(
-        init=False,
-        default=attrs.Factory(
-            lambda self: AstropyCosmology(
-                redshift=self._redshift,
-                cosmo=self._signature_cosmo
-                ),
-                takes_self=True
-                )
-            )
+    _cosmo: AstropyCosmology | None = attrs.field(default=None)
+
+    _name: str = attrs.field(default="default")
 
     # arbitrary extra properties
     _extra: format_outputs.Namespace = attrs.field(
         factory=format_outputs.Namespace,
         )
+
+
     @property
     def size(self):
         return self._size if isinstance(self._size, float) else self.max_ - self.min_
@@ -393,14 +401,14 @@ class Box:
     def mass(self):
         return self._mass
     @property
-    def redshift(self):
-        return self._redshift
-    @property
     def extra(self):
         return self._extra
     @property
     def cosmo(self):
         return self._cosmo
+    @property
+    def name(self):
+        return self._name
 
     
     def __repr__(self):
@@ -441,7 +449,7 @@ class Box:
                 np.array_equal(self.vx, other.vx),
                 np.array_equal(self.vy, other.vy),
                 np.array_equal(self.vz, other.vz),
-                np.array_equal(self.m, other.m),
+                np.array_equal(self.mass, other.mass),
             ]
         )
     
@@ -600,3 +608,37 @@ class Box:
             params.update({"vx": vx, "vy": vy, "vz": vz})
 
         return self.copy(**params)
+    
+
+    def rsd(self, redshift, mpc_h=True):
+
+        if mpc_h==True:
+            z_ = self.arr_.z+ self.cosmo.rsd_factor_mpc_h(
+                redshift=redshift).value*self.arr_.vz
+        else:
+            z_ = self.arr_.z+ self.cosmo.rsd_factor(
+                redshift=redshift).value*self.arr_.vz
+
+        z_ = _add_z_shifted_periodicity(
+            z_shifted=z_, min_=self.min_, max_=self.max_, boxsize=self.size)
+        
+        return self.copy(z=z_, name="box_rsd")
+
+
+# =============================================================================
+# UTILS
+# =============================================================================
+
+
+def _add_z_shifted_periodicity(z_shifted, min_, max_, boxsize):
+
+    # Add periodicity
+    z_shifted_p = np.where(
+        z_shifted >= min_,
+        z_shifted,
+        z_shifted + boxsize,
+    )
+    z_shifted_p = np.where(
+        z_shifted_p <= max_, z_shifted_p, z_shifted_p - boxsize
+    )
+    return z_shifted_p
