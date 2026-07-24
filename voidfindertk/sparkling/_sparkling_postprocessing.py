@@ -40,7 +40,6 @@ def tracers_to_box(path):
         vz=data[:, 5],
         mass=None,
         size="infer",
-        redshift=0.
     )
 
 
