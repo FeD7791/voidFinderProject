@@ -21,7 +21,7 @@ import os
 import pickle
 import warnings
 
-from astropy import units as u
+from astropy.cosmology import FlatLambdaCDM
 
 import pandas as pd
 
@@ -71,15 +71,27 @@ def load_from_pickle(filename):
 
 
 def read_table(
-        path_or_buffer, **kwargs):
+        path_or_buffer,
+        name,
+        signature_cosmo=FlatLambdaCDM(H0=70, Om0=0.3),
+        **kwargs):
 
     kwargs.setdefault("sep", r"\s+")
+
 
     # handle DataFrame input
     if isinstance(path_or_buffer, pd.DataFrame):
         data = path_or_buffer.copy()
-        return catalogue.Catalogue(data=data)
+        return catalogue.Catalogue(
+            data=data,
+            signature_cosmo=signature_cosmo,
+            name=name
+            )
 
     else:
-        data = pd.read_csv(path_or_buffer, **kwargs, header=None)
-        return catalogue.Catalogue(data=data)
+        data = pd.read_table(path_or_buffer, **kwargs, header=None)
+        return catalogue.Catalogue(
+            data=data,
+            signature_cosmo=signature_cosmo,
+            name=name
+            )
