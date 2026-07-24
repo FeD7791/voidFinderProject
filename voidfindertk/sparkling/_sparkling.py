@@ -141,7 +141,7 @@ class BoxSparkling(FileBasedVoidFinderABC):
 
     # Global Params
     _omp_cores = attr.field()
-    _boxsize = attr.field(init=False)
+    _boxsize = attr.field(init=False, default=None)
     _maxradiussearch = attr.field()
     _deltathreshold = attr.field()
     _env = attr.field(default=None, alias="environment")
