@@ -97,7 +97,18 @@ class Voids:
 
 
     # utilities ===============================================================
-
+    @property
+    def _get_radius(self):
+        props = vars(self.properties_)
+        if "radius" in props.keys():
+            return self.properties_.radius
+        elif "radius" not in props.keys() and "radius" in self.extra_.to_dict().keys():
+            print("radius not available in properties_ falling back to radius in extra_")
+            return self.extra_.radius
+        else:
+            raise ValueError(
+                "radius should be available either in properties_ or extra_"
+            )
 
     def filter_by(self, parameter, **kwargs):
         """Filter for Void Properties.
@@ -118,12 +129,19 @@ class Voids:
         """Filter Voids based on Index."""
         index = np.array(index)
 
+        if self.tracers_in_voids_ is None:
+            tracers = None
+        elif len(self.tracers_in_voids_) == 0:
+            tracers = None
+        elif len(self.tracers_in_voids_) > 0:
+            tracers = np.array(self.tracers_in_voids_, dtype=object)[index]
+        else:
+            raise ValueError("Wrong Tracers in void property!")
+
         parameters = {
             "method": self.method,
             "box": self.box,
-            "tracers_in_voids_": tuple(
-                np.array(self.tracers_in_voids_, dtype=object)[index]
-            ) if len(self.tracers_in_voids_)>0  else [],
+            "tracers_in_voids_": tracers,
             "centers_": self.centers_[index],
             "counts_": (
                 self.counts_.filter_by_index(index=index)
@@ -166,10 +184,9 @@ class Voids:
         ValueError
             If radius parameter is missing from extra data.
         """
-        if "radius" not in self.extra_.keys():
-            raise ValueError("Missing radius parameter for this void catalgue")
+
         rad, v_size_f = vsf.simple_vsf(
-            radius=self.extra_.radius, boxsize=self.box.size, bins=bins
+            radius=self._get_radius, boxsize=self.box.size, bins=bins
         )
 
         if shot_noise_radius and isinstance(shot_noise_radius, bool):
@@ -304,7 +321,7 @@ class Voids:
         return density_profile.interface(
             counts=self.counts_.copy(),
             box=self.box,
-            radius=self.extra_.radius,
+            radius=self._get_radius
 
         )
     vdp = void_density_profile
@@ -336,7 +353,7 @@ class Voids:
             counts=self.counts_.copy(),
             box=self.box,
             range=vel_range,
-            radius=self.extra_.radius,
+            radius=self._get_radius
         )
     vvp = void_velocity_profile
 
@@ -376,8 +393,8 @@ class Voids:
         
         if search_type=="scaled_radius":
 
-            r_min = r_min*self.extra_.radius
-            r_max = r_max*self.extra_.radius
+            r_min = r_min*self._get_radius
+            r_max = r_max*self._get_radius
 
 
 
@@ -509,7 +526,7 @@ class Voids:
         velocity =  void_velocity.VoidVelocity(
             box=self.box,
             counts=self.counts_,
-            radius=np.array(self.extra_.radius)
+            radius=np.array(self._get_radius)
         )
         vel = velocity.pipeline(void_radius_range=void_radius_range)
         self.properties_.velocity=vel
