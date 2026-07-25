@@ -281,7 +281,7 @@ class RevolverVoxelVoidFinder(FileBasedVoidFinderABC):
     _tracer_file_type = attrs.field(default=3) # 3 ASCII
     _tracer_posn_cols =attrs.field(default=[0, 1, 2])
     _is_box =attrs.field(default=True) # Dealing with Box data
-    _box_length =attrs.field(init=False) # CONFLICT - handled
+    _box_length =attrs.field(init=False, default=None) # CONFLICT - handled
     # All ignored for is_box==True.
     _z_low_cut =attrs.field(default=0.4)
     _z_high_cut =attrs.field(default=0.73)
@@ -566,33 +566,33 @@ class RevolverVoxelVoidFinder(FileBasedVoidFinderABC):
         centers = properties[["x","y","z"]].to_numpy()
         barycentres = properties_barycenters[["x","y","z"]].to_numpy()
 
-        tracers_index = postprocess.find_tracers(
-            radius=radius,
-            centers=centers,
-            box=box,
-        )
+        # tracers_index = postprocess.find_tracers(
+        #     radius=radius,
+        #     centers=centers,
+        #     box=box,
+        # )
         # Compute density for each void
-        density = postprocess.compute_density(
-            tracers_idx=tracers_index, radius=radius
-        )
+        # density = postprocess.compute_density(
+        #     tracers_idx=tracers_index, radius=radius
+        # )
 
         extra = {
-            "density":density,
+            # "density":density,
             "radius":radius,
             "properties":properties,
             "properties_barc":properties_barycenters,
             "barycentres":barycentres
         }
-        return tracers_index, centers, extra, box
+        return centers, extra, box
 
 
     def build_voids(self, model_find_parameters):
 
-        tracers_index, centers, extra, _ = self._recover_files(
+        centers, extra, _ = self._recover_files(
             box=model_find_parameters["box"]
             )
 
-        return tracers_index, centers, extra
+        return None, centers, extra
 
 
 @attrs.define
@@ -622,20 +622,20 @@ class RevolverZobovVoidFinder(RevolverVoxelVoidFinder):
         centers = properties[["x","y","z"]].to_numpy()
         barycentres = properties_barycenters[["x","y","z"]].to_numpy()
 
-        tracers_index = postprocess.find_tracers(
-            radius=radius,
-            centers=centers,
-            box=box,
-        )
-        # Compute density for each void
-        density = postprocess.compute_density(
-            tracers_idx=tracers_index, radius=radius
-        )
+        # tracers_index = postprocess.find_tracers(
+        #     radius=radius,
+        #     centers=centers,
+        #     box=box,
+        # )
+        # # Compute density for each void
+        # density = postprocess.compute_density(
+        #     tracers_idx=tracers_index, radius=radius
+        # )
 
         extra = {
-            "density":density,
+            # "density":density,
             "radius":radius,
             "properties":properties,
             "barycentres":barycentres
         }
-        return tracers_index, centers, extra, box
+        return centers, extra, box
