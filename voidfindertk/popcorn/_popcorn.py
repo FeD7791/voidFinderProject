@@ -17,21 +17,34 @@ void finder."""
 # IMPORTS
 # =============================================================================
 
+import pathlib
+import tempfile
+
 
 import attr
 
 import numpy as np
 
+import matplotlib.pyplot as plt
+
+import pandas as pd
+
 
 from . import _pc_postprocessing, _pc_wrapper
-from ..utils import validators
 from ..core.voids import Voids
+from ..environments import Apptainer
 from ..svf_popcorn import FileNames, SVFPopCorn, _svf_pc_wrapper
+from ..utils import validators
+
 
 
 # =============================================================================
 # VFINDER
 # =============================================================================
+
+@attr.define(frozen=True)
+class _DefaultContainer:
+    APP_PREFIX = "/app/popcorn_void_finder"
 
 
 @attr.define
@@ -449,3 +462,212 @@ class PopCorn(SVFPopCorn):  # TODO : Change names
         popcorn_centers = np.array(class0_spheres[["x", "y", "z"]])
 
         return tracers, popcorn_centers, extra, box
+
+
+
+
+
+def spherical_to_popcorn(
+        voids:Voids,
+        workdir=None,
+        integrated_density=-0.8,
+        shot_noise_threshold="infer",
+        look_for_superpositions=True,
+        clean_duplicates=True,
+        host=None
+        ):
+
+    validators.isinstance_of(value=voids, obj=Voids)
+
+
+    if shot_noise_threshold == "infer":
+
+        sh_n_rad = 10**(
+            voids.vsf(bins=30, shot_noise_radius=True)).shot_noise_rad
+        
+        if workdir is not None:
+            voids.plot.vsf(bins=30, shot_noise_radius=True)
+            plt.savefig(workdir / "vsf.jpg")
+            plt.close()
+
+    elif isinstance(shot_noise_threshold, (int, float)):
+        sh_n_rad = float(shot_noise_threshold)
+    else:
+        raise ValueError(
+            "shot_noise_threshold must be either 'infer', an int, or a float."
+        )
+
+    if host is None:
+        host = Apptainer.vft_current_release(
+                app_prefix=_DefaultContainer.APP_PREFIX,
+            )
+
+    if workdir is None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            workdir = pathlib.Path(temp_dir)
+            voids = _spherical_to_popcorn_core(
+                voids=voids,
+                workdir=workdir,
+                integrated_density=integrated_density,
+                shot_noise_threshold=sh_n_rad,
+                look_for_superpositions=look_for_superpositions,
+                clean_duplicates=clean_duplicates,
+                host=host
+            )
+    elif isinstance(workdir, str | pathlib.Path):
+
+        workdir = pathlib.Path(workdir)
+        workdir.mkdir(parents=True, exist_ok=True)
+
+        voids = _spherical_to_popcorn_core(
+                voids=voids,
+                workdir=workdir,
+                integrated_density=integrated_density,
+                shot_noise_threshold=sh_n_rad,
+                look_for_superpositions=look_for_superpositions,
+                clean_duplicates=clean_duplicates,
+                host=host
+            )
+        
+        filename = "popcorn.pkl"
+        voids.to_pickle(workdir / filename)
+
+    else: 
+        raise ValueError(
+            "workdir must be either None, a string, or a pathlib.Path object."
+        )
+
+    return voids
+
+
+
+def _spherical_to_popcorn_core(
+        *,
+        voids,
+        workdir,
+        integrated_density,
+        shot_noise_threshold,
+        look_for_superpositions,
+        clean_duplicates,
+        host
+        ):
+
+
+
+    if not (workdir / FileNames.TRSFILE).is_file():
+        _pc_postprocessing.build_tracers_file_from_voids(
+        voids=voids, filename=workdir / FileNames.TRSFILE
+        )
+
+
+    if not (workdir / FileNames.SPHFILE).is_file():
+
+        # If file does not exists create it
+
+        if (workdir / FileNames.SPHERICALVOIDSTABLE).is_file():
+
+            df = pd.read_csv(workdir / FileNames.SPHERICALVOIDSTABLE)
+
+            _pc_postprocessing.build_popcorn_spheres_file_from_voids(
+                voids=voids, filename=workdir / FileNames.SPHFILE,
+                delta=df.density_contrast.to_numpy()
+            )
+
+        else:
+            _pc_postprocessing.build_popcorn_spheres_file_from_voids(
+                voids=voids, filename=workdir / FileNames.SPHFILE,
+                delta=voids.extra_.delta
+            )
+
+
+    # Create config file on Workdir
+    if (workdir / FileNames.CONFIG).is_file():
+        _pc_wrapper.read_and_modify_config(
+            config_file_path=workdir / FileNames.CONFIG,
+            section="INPUT_PARAMS",
+            parameter="MINRADIUS",
+            new_value=str(shot_noise_threshold),
+        )
+    else:
+        print("Not config file found, creating...")
+        _svf_pc_wrapper.config_file_maker(
+            # Files
+            trsfile=str(workdir / FileNames.TRSFILE),
+            filefmt="ASCII",
+            num_file=str(1),
+            sphfile=str(workdir / FileNames.SPHFILE),
+            popfile=str(workdir / FileNames.POPFILE),
+            auxfiles=str("true"),
+            rawpopfile=str(workdir / FileNames.RAWPOPFILE),
+            pairsfile=str(workdir / FileNames.PAIRSFILE),
+            # Parameters
+            boxsize=str(voids.box.size),
+            densth=str(integrated_density),
+            minradius=str(shot_noise_threshold),
+            maxradius=str(200),
+            massmin=str(0),
+            eps=str(1e-5),
+            path=str(workdir / FileNames.CONFIG)
+        )
+
+    popcorn_params = [
+        f"config={workdir / FileNames.CONFIG}"
+    ]
+
+    # Manage processes
+    processes = ["popcorn"]  # Defaul process
+
+    if look_for_superpositions:
+        processes.append("compute_intersecs")
+    if clean_duplicates:
+        processes.append("clean_duplicates")
+
+    # Run without mpi
+
+    for proc in processes:
+        host.run(
+            proc,
+            args=popcorn_params,
+            working_dir=workdir,
+        )
+
+
+    popcorn_centers, extra = _build_popcorn(workdir=workdir)
+
+    extra.update({"shot_noise_threshold": shot_noise_threshold})
+
+    voids = Voids(
+        method="PopCorn",
+        box=voids.box,
+        tracers_in_voids_=None,
+        centers_=popcorn_centers,
+        extra_=extra,
+    )
+
+    return voids
+
+
+
+def _build_popcorn(workdir):
+
+    # Get popvoids
+    voids, spheres = _pc_postprocessing.get_properties(
+        filename=workdir / FileNames.POPFILE
+    )
+
+    # Sort voids and spheres ascending in index
+    voids.sort_values(by=["id"], inplace=True)
+    spheres.sort_values(by=["id"], inplace=True)
+    voids.to_csv(workdir / FileNames.POPTABLE, index=False)
+    spheres.to_csv(workdir / FileNames.POPSPHERESTABLE, index=False)
+
+    # Get centers of the first sphere
+    class0_spheres = spheres[spheres["level"] == 0.0]
+    extra = {
+        "volume": voids.volume,
+        "voids": voids,
+        "spheres": spheres,
+    }
+    popcorn_centers = np.array(class0_spheres[["x", "y", "z"]])
+
+    return popcorn_centers, extra
