@@ -35,7 +35,7 @@ def build_tracers_file_from_voids(voids, filename):
 def build_popcorn_spheres_file_from_voids(voids, delta, filename):
 
     radius = voids.extra_.radius
-    centers = voids.centers
+    centers = voids.centers_
     id = np.arange(1, len(voids) + 1, 1)
     delta = np.ones(len(voids))*delta
     sphfile_elements = np.column_stack((id, radius, centers, delta))
