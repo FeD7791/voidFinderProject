@@ -472,10 +472,12 @@ def _extra_effective_radius(extra, **kwargs):
     return extra.radius
 
 
-def _volume_effective_radius(properties, **kwargs):
-    if "volume" in list((properties.to_dict).keys()):
-        volume = np.array(properties.volume)
+def _volume_effective_radius(**kwargs):
+    
+    if "volume" in vars(kwargs["properties"]).keys():
+        volume = np.array(kwargs["properties"].volume)
+
     else:
-        ValueError("No volume Found in extra, provide it first.")
+        ValueError("No volume Found in properties_, provide it first.")
     radius = ((volume / np.pi) * 0.75) ** (1 / 3)
     return radius
