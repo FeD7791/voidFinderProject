@@ -19,6 +19,8 @@ import pandas as pd
 
 import numpy as np
 
+from astropy.cosmology import FlatLambdaCDM
+
 from voidfindertk.core.catalogue import Catalogue
 from voidfindertk.sparkling import BoxSparkling
 from voidfindertk.revolver import RevolverVoxelVoidFinder, RevolverZobovVoidFinder
@@ -28,6 +30,7 @@ from voidfindertk.pylians import PyliansVoidFinder
 from voidfindertk.zobov import ZobovVF
 from voidfindertk.popcorn import PopCorn
 from voidfindertk.environments import Host
+from voidfindertk.io import read_table
 
 # =============================================================================
 # TEST
@@ -40,6 +43,12 @@ PATH = pathlib.Path(
 def test_catalogue_creation():
     df = pd.read_csv(PATH)
 
+    import ipdb;ipdb.set_trace()
+    catalog = read_table(path_or_buffer=df)
+    catalog =  read_table(
+        df,
+        redshift=0.,
+        signature_cosmo=FlatLambdaCDM(H0=70, Om0=0.3))
     catalog = Catalogue(data=df)
 
     box = catalog.to_box(

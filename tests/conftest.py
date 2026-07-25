@@ -627,7 +627,8 @@ def _file_kwargs(file_id):
         "skiprows": 1,
         "usecols": [1, 2, 3, 4, 5, 6],
         "sep": ",",
-        "names": ["x", "y", "z", "vx", "vy", "vz"],},
+        "names": ["x", "y", "z", "vx", "vy", "vz"],
+        },
 
         # sparkling: tracers.dat
         FileIDs.tracers_sparkling_s: {
