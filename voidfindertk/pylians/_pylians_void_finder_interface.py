@@ -227,18 +227,17 @@ class PyliansVoidFinder(FileBasedVoidFinderABC):
         radius = postprocess.load_radius(
             input_file_name=self._full_run_workdir / Filenames.void_output_radius)
 
-        tracers_index = postprocess.find_tracers(
-            radius=radius,
-            centers=centers,
-            box=box
-        )
+        # tracers_index = postprocess.find_tracers(
+        #     radius=radius,
+        #     centers=centers,
+        #     box=box
+        # )
         # Compute density for each void
-        density = postprocess.compute_density(
-            tracers_idx=tracers_index, radius=radius
-        )
+        # density = postprocess.compute_density(
+        #     tracers_idx=tracers_index, radius=radius
+        # )
 
         extra = {
-            "density":density,
             "radius":radius
         }
-        return tracers_index, centers, extra, box
+        return None, centers, extra, box
