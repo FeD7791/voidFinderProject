@@ -116,7 +116,7 @@ class SVFPopCorn(FileBasedVoidFinderABC):
 
     _auxfiles = attr.field(default="true", alias="auxfiles")
     # INPUT PARAMETERS
-    _boxsize = attr.field(init=False, alias="boxsize")
+    _boxsize = attr.field(init=False, default=None)
     _densth = attr.field(default=-0.9, alias="densth")
     _minradius = attr.field(default=5, alias="minradius")
     _maxradius = attr.field(default=100, alias="maxradius")
@@ -332,23 +332,18 @@ class SVFPopCorn(FileBasedVoidFinderABC):
             self._full_run_workdir / FileNames.SPHERICALVOIDSTABLE, index=False)
 
 
-        # Get tracers in void
-        tracers_in_voids = _svf_pc_postprocessing.get_tracers_in_voids(
-            box=box,
-            popcorn_output_file_path=str(
-                self._full_run_workdir / FileNames.SPHFILE
-            ),
-        )
-        # Get centers coordinates
         centers = np.array(properties[["x", "y", "z"]])
+
+        delta = properties.density_contrast.to_numpy()
 
         # Build extra
         extra = {
             "radius": np.array(properties["r"]),
             "volume": (4 / 3) * np.pi * np.array(properties["r"]) ** 3,
             "properties": properties,
+            "delta":delta,
         }
-        return tuple(tracers_in_voids), centers, extra
+        return None, centers, extra
 
     def _recover_files(self, **params):
         box = _svf_pc_postprocessing.get_box_from_tracers_file(
