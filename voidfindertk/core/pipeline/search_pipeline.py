@@ -28,14 +28,14 @@ class VoidFindersParameters:
         default=format_outputs.Namespace(**{
             "nthreads":128,
             "min_dens_cut":1.0,
-            "environment":Host(prefix="/home/jorgefederico/miniconda3/envs/revolver2/bin"),
-            "revolver_dir":"/home/jorgefederico/revolver/revolver2/Revolver",
+            "environment":None,
+            "revolver_dir":"",
             "zobov_buffer":0.1,
             "zobov_box_div":4
         }))
 
     _svf:format_outputs.Namespace = attrs.field(default=format_outputs.Namespace(**{
-            "environment":Host(prefix="/home/jorgefederico/updates/vftk_3_0/voidFinderProject/popcornvf/popcorn_void_finder/Source"),
+            "environment":None,
             "minradius":5,
             "maxradius":100,
             "num_procs":None,
@@ -47,13 +47,13 @@ class VoidFindersParameters:
     _revolver_voxel:format_outputs.Namespace = attrs.field(default=format_outputs.Namespace(** {
         "nthreads":128,
         "min_dens_cut":1.0,
-        "environment":Host(prefix="/home/jorgefederico/miniconda3/envs/revolver2/bin"),
-        "revolver_dir":"/home/jorgefederico/revolver/revolver2/Revolver"
+        "environment":None,
+        "revolver_dir":""
     }))
 
     _popcorn:format_outputs.Namespace = attrs.field(default=format_outputs.Namespace(** {
         "minradius":5,
-        "environment":Host(prefix="/home/jorgefederico/updates/vftk_3_0/voidFinderProject/popcornvf/popcorn_void_finder/Source"),
+        "environment":None,
         "shot_noise_threshold":10**1.15,  # Best fit
         "maxradius":100,
         "num_procs":None,
@@ -62,7 +62,7 @@ class VoidFindersParameters:
     }))
 
     _sparkling:format_outputs.Namespace = attrs.field(default=format_outputs.Namespace(** {
-        "environment":Host("/home/jorgefederico/updates/vftk_3_0/voidFinderProject/sparklingvf/Sparkling/build"),
+        "environment":None,
         "omp_cores":8,
         "maxradiussearch":100,
         "deltathreshold":-0.8,
@@ -72,7 +72,7 @@ class VoidFindersParameters:
     }))
 
     _pylians:format_outputs.Namespace = attrs.field(default=format_outputs.Namespace(** {
-        "environment":Host(prefix="/home/jorgefederico/miniconda3/envs/pylians_env2/bin"),
+        "environment":None,
         "radius":np.arange(5, 60, 2, dtype=np.float32),
         "grid_voxels":512,
         "mass_assigment_scheme":'CIC',
