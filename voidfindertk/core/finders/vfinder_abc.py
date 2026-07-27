@@ -31,6 +31,7 @@ import attr
 
 
 from ..voids import Voids
+from ...utils.timers import timer
 
 
 @attr.define
@@ -389,6 +390,7 @@ class FileBasedVoidFinderABC(VoidFinderABC):
 
         return voids
 
+    @timer("_full_run_workdir")
     def find(self, box, box_copy=False, to_pickle=True):
         """
         Find voids in the provided box.
