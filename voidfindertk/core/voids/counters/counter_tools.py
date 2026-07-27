@@ -30,7 +30,7 @@ import copy
 import numpy as np
 
 
-from ....utils import format_outputs, validators, coordinates
+from ....utils import format_outputs, validators
 
 # =============================================================================
 # METHODS
