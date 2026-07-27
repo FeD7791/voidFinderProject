@@ -20,7 +20,7 @@ import scipy
 
 
 from . import vgcf_plot
-from ....utils import coordinates, format_outputs, validators
+from ....utils import format_outputs, validators
 from .environment_analyzer import GridProfile, apply_smoothing
 
 
@@ -34,10 +34,6 @@ def interface(counts, box, void_radius):
         mu_s=counts.mu_s(void_radius=void_radius),
         sigma_pi=counts.sigma_pi(void_radius=void_radius),
 
-        # mu_s=coordinates.MuS(
-        #     xyz=counts.xyz, rv=void_radius),
-        # sigma_pi=coordinates.SigmaPi(
-        #     xyz=counts.xyz, rv=void_radius),
 
         box_mean_density=box.rho_med_,
         void_radius=void_radius,
@@ -105,7 +101,7 @@ class VoidGalaxyCrossCorrFunc:
         void_radius = self._void_radius
 
 
-        dd, mu_bins_, s_bins_ = coordinates.stacked_histogram_2d(
+        dd, mu_bins_, s_bins_ = stacked_histogram_2d(
             alpha=mu,
             beta=s,
             alpha_bins=mu_bins,
@@ -164,7 +160,7 @@ class VoidGalaxyCrossCorrFunc:
 
 
 
-        dd, sigma_bins_, pi_bins_ = coordinates.stacked_histogram_2d(
+        dd, sigma_bins_, pi_bins_ = stacked_histogram_2d(
             alpha=sigma,
             beta=pi,
             alpha_bins=sigma_bins,
@@ -360,6 +356,127 @@ def _xi_s_multipoles(xi, mu_bin, s_bin, n):
 
     return xi_l_s, s_mids
 
+def stacked_histogram_2d(alpha, beta, alpha_bins, beta_bins, a_range, b_range):
+    
+    if a_range is None and b_range is None:
+        range_ = None
+    else:
+        range_ = [(a_range[0], a_range[1]), (b_range[0], b_range[1])]
+
+    hist2d = []
+    abins = []
+    bbins = []
+
+    for a, b in zip(alpha, beta):
+        h, abin, bbin = np.histogram2d(
+            x=a,
+            y=b,
+            bins=[alpha_bins, beta_bins],
+            range=range_,
+        )
+        hist2d.append(h)
+        abins.append(abin)
+        bbins.append(bbin)
+
+    return hist2d, np.array(abins), np.array(bbins)
+
+
+def histogram2d(alpha, beta, alpha_bins, beta_bins, a_range, b_range, rad):
+    # each xy_alpha_beta_counts has a list of (N,2) arrays (alpha, beta):
+    # (mu,s) or (sigma, pi)
+    # Here N = number of voids
+    """Calculates histogram2d for a given void
+    Parameters
+    ----------
+        xy_alpha_beta_counts : list
+            List of (alpha, beta) coordinates for each void. The list has
+            length of N, where N is the number of voids
+    Returns
+    -------
+        hist2d, abin, bbin : tuple
+        hist2d : List of 2d histograms for each of the N voids.
+        abin : np.ndarray of alpha coordinates bins
+        bbin : np.ndarray of beta coordinates bins
+    """
+    a_range = np.array(a_range)
+    b_range = np.array(b_range)
+    a_range = np.array([a_range * r for r in rad])
+    b_range = np.array([b_range * r for r in rad])
+
+    hist2d = []
+    abins = []
+    bbins = []
+    for a, b, ar, br in zip(alpha, beta, a_range, b_range):
+        h, abin, bbin = np.histogram2d(
+            x=a,
+            y=b,
+            bins=[alpha_bins, beta_bins],
+            # range=[(np.min(a), np.max(a)), (np.min(b), np.max(b))],
+            range=[(ar[0], ar[1]), (br[0], br[1])],
+        )
+        hist2d.append(h)
+        abins.append(abin)
+        bbins.append(bbin)
+
+    return hist2d, np.array(abins), np.array(bbins)
+
+
+def volume_per_bins(map_, factor, alpha_bins, beta_bins):
+    """Calculates DR, based on bins.
+
+    Parameters
+    ----------
+        map_: str , [mu_s, sigma_pi]
+            Mapping selection
+        n_box : int
+            Number of tracers in the box (len(box))
+        box_volume : float
+            Volume of the box (box.size**3)
+        n_voids : int
+            Number of voids
+        alpha_bins : numpy.ndarray
+        beta_bins : numpy.ndarray
+    Returns
+    -------
+        dr : numpy.ndarray
+    """
+
+    if map_ == "mu_s":
+        mu = alpha_bins[1:] - alpha_bins[:-1]
+        rad3 = (beta_bins**3)[1:] - (beta_bins**3)[:-1]
+        dr = 2 * 2 * np.pi * (1 / 3) * np.outer(mu, rad3)
+
+    if map_ == "sigma_pi":
+        sigma = (alpha_bins**2)[1:] - (alpha_bins**2)[:-1]
+        pi = beta_bins[1:] - beta_bins[:-1]
+        dr = 2 * np.pi * np.outer(sigma, pi)
+
+    return factor * dr
+
+
+def dot_product_2d(arr1, arr2):
+    """Performs dot product to a list of 2D numpy.ndarray rowwise.
+    Parameters
+    ----------
+        arr1 : list
+            List of arrays of shape (n,3).
+
+        arr2 : list
+            List of arrays of shape (n,3).
+    Returns
+    -------
+        dot_product : list
+            List of arrays of shape (n,).
+    """
+
+    dot_product = [single_2d_dot_product(a1, a2) for a1, a2 in zip(arr1, arr2)]
+
+    return dot_product
+
+
+def single_2d_dot_product(arr1, arr2):
+    """Perform dot product to two 2D numpy.ndarray rowwise."""
+    return np.einsum("ij,ij->i", arr1, arr2)
 
 
 
