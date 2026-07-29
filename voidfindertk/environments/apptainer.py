@@ -24,6 +24,7 @@ import warnings
 
 from .environment_abc import EnvironmentABC
 from ..utils import images_manager
+from .environment_utils import process_log
 
 # =============================================================================
 # APPTAINER IMPLEMENTATION
@@ -82,7 +83,7 @@ class Apptainer(EnvironmentABC):
         )
 
         return Apptainer(release_path, app_prefix)
-
+    @process_log
     def run(self, exe, *, args=None, env=None, working_dir=None):
         """
         Run a single process inside the Apptainer container.
@@ -118,6 +119,7 @@ class Apptainer(EnvironmentABC):
             check=True
         )
 
+    @process_log
     def mpirun(
         self,
         exe,
@@ -174,4 +176,5 @@ class Apptainer(EnvironmentABC):
             ],
             env=subenv,
             cwd=working_dir,
+            check=True
         )

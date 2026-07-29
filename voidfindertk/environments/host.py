@@ -22,6 +22,7 @@ import subprocess
 from pathlib import Path
 
 from .environment_abc import EnvironmentABC
+from .environment_utils import process_log
 
 # =============================================================================
 # HOST IMPLEMENTATION
@@ -53,6 +54,7 @@ class Host(EnvironmentABC):
 
         self._base = base
 
+    @process_log
     def run(self, exe, *, args=None, env=None, working_dir=None):
         """
         Run a single process on the host system.
@@ -75,8 +77,10 @@ class Host(EnvironmentABC):
         exe_realpath = str(self._base / exe) if self._base else exe
         args = args if args else []
 
-        subprocess.run([exe_realpath, *args], env=env, cwd=working_dir)
+        subprocess.run([
+            exe_realpath, *args], env=env, cwd=working_dir, check=True)
 
+    @process_log
     def mpirun(
         self,
         exe,
@@ -124,4 +128,5 @@ class Host(EnvironmentABC):
             ["mpirun", "-np", str(num_procs), exe_realpath, *args],
             env=subenv,
             cwd=working_dir,
+            check=True
         )
