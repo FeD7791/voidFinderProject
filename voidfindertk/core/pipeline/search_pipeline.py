@@ -1,4 +1,5 @@
 from concurrent.futures import ProcessPoolExecutor, as_completed
+import gc
 import os
 import pathlib
 
@@ -8,6 +9,8 @@ import attrs
 import numpy as np
 
 import pandas as pd
+
+from tqdm import tqdm
 
 from ...io import read_table
 from ...utils import format_outputs
@@ -151,7 +154,7 @@ class SearchPipeline:
     _models:list = attrs.field()
 
     # Output workdir to conduct the search
-    _workdir:pathlib.Path | str = attrs.field()
+    _workdir:pathlib.Path | str = attrs.field(default=None)
 
     # list of path or buffer to load the catalogue
     _catalogue_load_buffer:list = attrs.field(default=None)
@@ -160,7 +163,7 @@ class SearchPipeline:
     _catalogue_load_kwargs:dict = attrs.field(default={"sep": r"\s+"})
 
     # kwargs to transform the catalogue to box
-    _to_box_kwargs:dict = attrs.field(default=None)
+    _to_box_kwargs:dict | list = attrs.field(default=None)
 
     # Default kwargs for models
     _models_parameters:VoidFindersParameters = attrs.field(
@@ -177,6 +180,7 @@ class SearchPipeline:
         },
         init=False
     )
+
 
     @property
     def models(self):
@@ -212,17 +216,24 @@ class SearchPipeline:
         return format_outputs.repr(self_class=self)
 
 
-    def _load_catalogue(self, buffer, **kwargs):
+    def _load_catalogue(self, buffer, name):
 
         if isinstance(buffer, pd.DataFrame):
 
-            catalogue = read_table(path_or_buffer=buffer)
+            catalogue = read_table(
+                path_or_buffer=buffer,
+                name=name if name is not None else "default"
+                )
         
         elif isinstance(buffer, str | pathlib.Path):
+            if name is None:
+                kwargs_ = self._catalogue_load_kwargs
+                if "name" not in kwargs_.keys():
+                    kwargs_.update({"name": pathlib.Path(buffer).name})
 
             catalogue = read_table(
                 path_or_buffer=buffer,
-                **kwargs
+                **self._catalogue_load_kwargs
             )
 
         else:
@@ -230,12 +241,46 @@ class SearchPipeline:
         
         return catalogue
     
-    def _to_box(self, catalogue):
-        return catalogue.to_box(**self._to_box_kwargs)
+    def _to_box(self, catalogue, **kwargs):
+        return catalogue.to_box(**kwargs)
 
-    
+    def _get_box(self):
+        if isinstance(self._to_box_kwargs, list):
+            for buffer, to_box_kwrgs in zip(
+                self._catalogue_load_buffer, self._to_box_kwargs):
 
-    def perform_box_search(self, workers, box):
+                catalogue = self._load_catalogue(buffer=buffer, name=None)
+                box = self._to_box(catalogue=catalogue, **to_box_kwrgs)
+                yield box
+        elif isinstance(self._to_box_kwargs, dict):
+            for buffer in self._catalogue_load_buffer:
+                catalogue = self._load_catalogue(buffer=buffer, name=None)
+                box = self._to_box(
+                    catalogue=catalogue, **self._to_box_kwargs)
+                yield box
+
+    def box_series_search(self):
+
+        for model in tqdm(
+            self._models,
+            desc="Processing a new model ..."
+            ):
+            print(model.__name__)
+            for box in tqdm(
+                self._get_box(),
+                desc="Processing a new catalogue..."
+                ):
+                print(str(box.name))
+                model_ = self.get_model(
+                    model=model, catalog_name=box.name
+                )
+                model_.find(box=box)
+
+                del box
+                del model_
+                gc.collect()
+
+    def box_paralell_search(self, workers, box):
 
         print(
             f"Main process PID={os.getpid()}"
