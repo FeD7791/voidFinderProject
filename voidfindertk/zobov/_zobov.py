@@ -279,6 +279,8 @@ class ZobovVF(FileBasedVoidFinderABC):
         self._boxsize=box.size
         return box
 
+
+
     def model_find(self, box):
         """
         Execute the ZOBOV Void Finder algorithm on a given Box object.
@@ -389,19 +391,7 @@ class ZobovVF(FileBasedVoidFinderABC):
         )
 
         # JOZOV ===============================================================
-        jozov_params = [
-            f"adj{Names.OUTPUT_VOZINIT}.dat",
-            f"vol{Names.OUTPUT_VOZINIT}.dat",
-            f"{Names.PARTICLES_IN_ZONES}.dat",
-            f"{Names.ZONES_IN_VOID}.dat",
-            f"{Names.OUTPUT_JOZOV_VOIDS}.dat",
-            f"{self._density_threshold}",
-        ]
-        self._env.run(
-            "jozov",
-            args=jozov_params,
-            working_dir=self._full_run_workdir,
-        )
+        self.run_jozov()
 
         return {
             "run_work_dir": self._full_run_workdir,
@@ -532,3 +522,19 @@ class ZobovVF(FileBasedVoidFinderABC):
             model_find_parameters=dict(params)
         )
         return tracers_in_voids, centers, extra, box
+
+
+    def run_jozov(self):
+        jozov_params = [
+            f"adj{Names.OUTPUT_VOZINIT}.dat",
+            f"vol{Names.OUTPUT_VOZINIT}.dat",
+            f"{Names.PARTICLES_IN_ZONES}.dat",
+            f"{Names.ZONES_IN_VOID}.dat",
+            f"{Names.OUTPUT_JOZOV_VOIDS}.dat",
+            f"{self._density_threshold}",
+        ]
+        self._env.run(
+            "jozov",
+            args=jozov_params,
+            working_dir=self._full_run_workdir,
+        )
