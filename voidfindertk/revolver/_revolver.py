@@ -18,7 +18,8 @@
 # =============================================================================
 
 import warnings
-
+import shutil
+import pathlib
 
 import attrs
 
@@ -541,6 +542,7 @@ class RevolverVoxelVoidFinder(FileBasedVoidFinderABC):
             # Directory where you run the command
             working_dir=self._revolver_dir
         )
+
         return {"box":box}
     
 
@@ -566,18 +568,9 @@ class RevolverVoxelVoidFinder(FileBasedVoidFinderABC):
         centers = properties[["x","y","z"]].to_numpy()
         barycentres = properties_barycenters[["x","y","z"]].to_numpy()
 
-        # tracers_index = postprocess.find_tracers(
-        #     radius=radius,
-        #     centers=centers,
-        #     box=box,
-        # )
-        # Compute density for each void
-        # density = postprocess.compute_density(
-        #     tracers_idx=tracers_index, radius=radius
-        # )
+
 
         extra = {
-            # "density":density,
             "radius":radius,
             "properties":properties,
             "properties_barc":properties_barycenters,
