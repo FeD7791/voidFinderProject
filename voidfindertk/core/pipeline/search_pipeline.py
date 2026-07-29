@@ -157,7 +157,7 @@ class SearchPipeline:
     _workdir:pathlib.Path | str = attrs.field(default=None)
 
     # list of path or buffer to load the catalogue
-    _catalogue_load_buffer:list = attrs.field(default=None)
+    _catalogue_load_buffer:dict = attrs.field(default=None)
 
     # Load kwargs in case of path provided
     _catalogue_load_kwargs:dict = attrs.field(default={"sep": r"\s+"})
@@ -204,9 +204,6 @@ class SearchPipeline:
     def models_parameters(self):
         return self._models_parameters
     
-    # @models_default_kwargs.setter
-    # def models_default_kwargs(self, value):
-    #     self._models_default_kwargs.update(value)
 
     def __attrs_post_init__(self):
         workdir = pathlib.Path(self._workdir)
@@ -222,18 +219,18 @@ class SearchPipeline:
 
             catalogue = read_table(
                 path_or_buffer=buffer,
-                name=name if name is not None else "default"
+                name=name
                 )
         
         elif isinstance(buffer, str | pathlib.Path):
-            if name is None:
-                kwargs_ = self._catalogue_load_kwargs
-                if "name" not in kwargs_.keys():
-                    kwargs_.update({"name": pathlib.Path(buffer).name})
+
+            kwargs_ = self._catalogue_load_kwargs
+            
+            kwargs_.update({"name": name})
 
             catalogue = read_table(
                 path_or_buffer=buffer,
-                **self._catalogue_load_kwargs
+                **kwargs_
             )
 
         else:
@@ -246,15 +243,15 @@ class SearchPipeline:
 
     def _get_box(self):
         if isinstance(self._to_box_kwargs, list):
-            for buffer, to_box_kwrgs in zip(
-                self._catalogue_load_buffer, self._to_box_kwargs):
+            for (name, buffer), to_box_kwrgs in zip(
+                self._catalogue_load_buffer.items(), self._to_box_kwargs):
 
-                catalogue = self._load_catalogue(buffer=buffer, name=None)
+                catalogue = self._load_catalogue(buffer=buffer, name=name)
                 box = self._to_box(catalogue=catalogue, **to_box_kwrgs)
                 yield box
         elif isinstance(self._to_box_kwargs, dict):
-            for buffer in self._catalogue_load_buffer:
-                catalogue = self._load_catalogue(buffer=buffer, name=None)
+            for name, buffer in self._catalogue_load_buffer.items():
+                catalogue = self._load_catalogue(buffer=buffer, name=name)
                 box = self._to_box(
                     catalogue=catalogue, **self._to_box_kwargs)
                 yield box
