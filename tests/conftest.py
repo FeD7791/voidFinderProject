@@ -620,7 +620,6 @@ class FileIDs:
     voids_sparkling_s = "1TQv_hwDH6Hi5Qi3a4tCMGEvBzyEC6jdT"
 
 def _file_kwargs(file_id):
-
     files_kwargs = {
         # fiducial_tracers.csv
         FileIDs.fiducial_tracers_r : {
@@ -628,6 +627,7 @@ def _file_kwargs(file_id):
         "usecols": [1, 2, 3, 4, 5, 6],
         "sep": ",",
         "names": ["x", "y", "z", "vx", "vy", "vz"],
+        "name": "fiducial_tracers"
         },
 
         # sparkling: tracers.dat
@@ -648,6 +648,7 @@ def _file_kwargs(file_id):
         "run_work_dir":f"sparkling_s"
         }
     }
+
     return files_kwargs[file_id]
 
 # Download from URL
@@ -660,8 +661,17 @@ def _google_download(output_filepath, file_id):
 def _get_dataset_from_drive(file_id):
     with tempfile.TemporaryDirectory() as tempdir:
         output = pathlib.Path(tempdir) / "tracers.csv"
+
         _google_download(output_filepath=output, file_id=file_id)
         return read_table(output, **_file_kwargs(file_id))
+
+@pytest.fixture(scope="session")
+def get_catalogue():
+
+    def _get_catalogue():
+        return _get_dataset_from_drive(file_id=FileIDs.fiducial_tracers_r)
+    return _get_catalogue
+
 
 @pytest.fixture(scope="session")
 def sparkling_voids():
