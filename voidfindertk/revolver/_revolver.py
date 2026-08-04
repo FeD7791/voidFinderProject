@@ -16,8 +16,7 @@
 # =============================================================================
 # IMPORTS
 # =============================================================================
-
-import warnings
+import os
 import shutil
 import pathlib
 
@@ -42,6 +41,8 @@ from ..core.catalogue import catalogue
 @attrs.define(frozen=True)
 class _DefaultContainer:
     APP_PREFIX = "/app/revolver"
+
+
 
 
 @attrs.define(frozen=True)
@@ -532,15 +533,33 @@ class RevolverVoxelVoidFinder(FileBasedVoidFinderABC):
         wrapper.write_revolver_config(
             cfg=self, filename=self._full_run_workdir / Filenames.params_filename
         )
+
+
+        # About Symbolic links:
+        # Revolver asumes it is being run from the revolver dir
+        # At some point we will be required this directories to bie in
+        # self._full_run_workdir, because they are not, we create a link instead
+        # to the revolver dir.
+
+        bin_link = self._full_run_workdir / "bin"
+        parameters_link = self._full_run_workdir / "parameters"
+
+        if not bin_link.exists():
+            os.symlink(pathlib.Path(self._revolver_dir) / "bin", bin_link)
+        
+        if not parameters_link.exists():
+            os.symlink(
+                pathlib.Path(self._revolver_dir) / "parameters", parameters_link)
+
         self._env.run(
             "python", # Command to be run
             args=[
-                "revolver.py", # The current script
+                pathlib.Path(self._revolver_dir) / "revolver.py", # The current script
                 "--par", # Refers to the input variable of the script
                 self._full_run_workdir / str(Filenames.params_filename)
             ],
             # Directory where you run the command
-            working_dir=self._revolver_dir
+            working_dir=self._full_run_workdir
         )
 
         return {"box":box}
