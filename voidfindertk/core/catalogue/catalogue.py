@@ -19,6 +19,7 @@
 from abc import ABC, abstractmethod
 import pickle
 import warnings
+import pathlib
 
 
 import attrs
@@ -244,6 +245,110 @@ class AstropyCosmology(Cosmology):
 # =============================================================================
 
 
+# @attrs.define
+# class Catalogue(ABC):
+
+#     _data: str | pathlib.Path | pd.DataFrame = attrs.field()
+
+#     _signature_cosmo: object =attrs.field(default=FlatLambdaCDM(H0=70, Om0=0.3))
+#     _cosmo: AstropyCosmology = attrs.field(
+#         init=False,
+#         default=attrs.Factory(
+#             lambda self: AstropyCosmology(
+#                 cosmo=self._signature_cosmo
+#                 ),
+#                 takes_self=True
+#                 )
+#             )
+#     _name:str = attrs.field()
+#     _column_mapping:dict = attrs.field()
+
+#     def __repr__(self):
+#         return format_outputs.repr(self_class=self)
+
+#     def __attrs_post_init__(self):
+#         for value in ["x","y","z"]:
+#             if value not in list(self._column_mapping.values()):
+#                 raise AttributeError(f"Missing mandatory value {value}")
+
+
+#     def _read_catalogue(self, **kwargs):
+#         if isinstance(self._data, pd.DataFrame):
+#             return self._data.copy()
+#         elif isinstance(self._data, str | pathlib.Path):
+#             return pd.read_table(self._data, **kwargs, header=None)
+#         else:
+#             raise AttributeError(
+#                 "Invalid data attribute"
+#             )
+
+
+
+
+#     def to_txt(
+#         self,
+#         chunksize,
+#         output_path,
+#         **read_kwargs):
+
+
+#         with open(output_path, "w") as f:
+#             for chunk in self._read_catalogue(chunksize=chunksize, **read_kwargs):
+#                 chunk_ = chunk[list(self._column_mapping.keys())]
+#                 chunk_.columns = list(self._column_mapping.values())
+
+#                 chunk_.to_csv(f, sep=" ", index=False, header=False)
+
+
+
+
+
+
+
+#     def to_box(
+#         self,
+#         size:float|str,
+#         xyz:list=None,
+#         v_xyz:list=None,
+#         mass:list=None,
+#         extra:list=None,
+#         **read_kwargs
+#         ):
+
+#         if isinstance(size, str):
+#             if size!="infer":
+#                 raise ValueError("Not valid size attribute")
+
+#         data = self._read_catalogue(**read_kwargs)
+#         data
+
+
+#         return Box(
+#             size=size,
+#             x=data[xyz].to_numpy()[:,0],
+#             y=data[xyz].to_numpy()[:,1],
+#             z=data[xyz].to_numpy()[:,2],
+
+#             vx=data[v_xyz].to_numpy(
+
+#                 )[:,0] if v_xyz is not None else None,
+#             vy=data[v_xyz].to_numpy(
+
+#                 )[:,1] if v_xyz is not None else None,
+#             vz=data[v_xyz].to_numpy(
+
+#                 )[:,2] if v_xyz is not None else None,
+
+#             mass=data[mass] if mass is not None else None,
+
+#             cosmo=self._cosmo,
+
+#             name=self._name,
+
+#             extra=data[extra] if extra is not None else None
+#         )
+
+
 
 @attrs.define
 class Catalogue(ABC):
@@ -264,6 +369,9 @@ class Catalogue(ABC):
                 takes_self=True
                 )
             )
+
+    def __repr__(self):
+        return format_outputs.repr(self_class=self)
 
 
 
