@@ -576,7 +576,7 @@ def _spherical_to_popcorn_core(
         else:
             _pc_postprocessing.build_popcorn_spheres_file_from_voids(
                 voids=voids, filename=workdir / FileNames.SPHFILE,
-                delta=voids.extra_.delta
+                delta=integrated_density
             )
 
 
