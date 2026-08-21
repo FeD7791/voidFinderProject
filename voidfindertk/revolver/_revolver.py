@@ -16,8 +16,7 @@
 # =============================================================================
 # IMPORTS
 # =============================================================================
-import os
-import shutil
+import subprocess
 import pathlib
 
 import attrs
@@ -40,7 +39,7 @@ from ..core.catalogue import catalogue
 
 @attrs.define(frozen=True)
 class _DefaultContainer:
-    APP_PREFIX = "/app/revolver"
+    APP_PREFIX = "/opt/Revolver"
 
 
 
@@ -336,7 +335,7 @@ class RevolverVoxelVoidFinder(FileBasedVoidFinderABC):
 
     # Void Finder Toolkit FileBasedVoids options:
     _env = attrs.field(default=None, alias="environment")
-    _revolver_dir = attrs.field()
+    _python_env_dir = attrs.field(default=None)
 
     @property
     def verbose(self):
@@ -492,9 +491,6 @@ class RevolverVoxelVoidFinder(FileBasedVoidFinderABC):
     def env(self):
         return self._env
     @property
-    def revolver_dir(self):
-        return self._revolver_dir
-    @property
     def max_dens_cut(self):
         return self._max_dens_cut
     @property
@@ -503,13 +499,23 @@ class RevolverVoxelVoidFinder(FileBasedVoidFinderABC):
     @property
     def cluster_prefix(self):
         return self._cluster_prefix
+    
+    # TODO: SEND THIS TO HOST
+    @property
+    def python_env_dir(self):
+        return self._python_env_dir
 
     def __attrs_post_init__(self):
         """Post init Method."""
         if self._env is None:
-            self._env = Apptainer.vft_current_release(
-                app_prefix=_DefaultContainer.APP_PREFIX,
+            # self._env = Apptainer.vft_current_release(
+            #     app_prefix=_DefaultContainer.APP_PREFIX,
+            # )
+            self._env = Apptainer(
+                container_path="/u/jobus/.cache/voidfindertk/revolver.sif",
+                app_prefix=_DefaultContainer.APP_PREFIX
             )
+
         else:
             validators.environment_validator(self._env)
 
@@ -533,32 +539,26 @@ class RevolverVoxelVoidFinder(FileBasedVoidFinderABC):
         wrapper.write_revolver_config(
             cfg=self, filename=self._full_run_workdir / Filenames.params_filename
         )
-
-
         # About Symbolic links:
         # Revolver asumes it is being run from the revolver dir
         # At some point we will be required this directories to bie in
         # self._full_run_workdir, because they are not, we create a link instead
         # to the revolver dir.
 
-        bin_link = self._full_run_workdir / "bin"
-        parameters_link = self._full_run_workdir / "parameters"
+        if self._env.__class__.__name__=="Host":
 
-        if not bin_link.exists():
-            os.symlink(pathlib.Path(self._revolver_dir) / "bin", bin_link)
-        
-        if not parameters_link.exists():
-            os.symlink(
-                pathlib.Path(self._revolver_dir) / "parameters", parameters_link)
+            setup_revolver_links(
+                workdir=self._full_run_workdir,
+                revolver_dir=self._env._base
+                )
 
-        self._env.run(
-            "python", # Command to be run
+
+
+        self._env.python(
+            python_env_dir=self._python_env_dir, exe="revolver.py",
             args=[
-                pathlib.Path(self._revolver_dir) / "revolver.py", # The current script
-                "--par", # Refers to the input variable of the script
-                self._full_run_workdir / str(Filenames.params_filename)
+                "--par", self._full_run_workdir / str(Filenames.params_filename)
             ],
-            # Directory where you run the command
             working_dir=self._full_run_workdir
         )
 
@@ -566,7 +566,6 @@ class RevolverVoxelVoidFinder(FileBasedVoidFinderABC):
     
 
     def _recover_files(self, box=None):
-
         if box is not None:
             validators.isinstance_of(value=box, obj=catalogue.Box, name=box)
         else:
@@ -596,6 +595,7 @@ class RevolverVoxelVoidFinder(FileBasedVoidFinderABC):
             "barycentres":barycentres
         }
         return centers, extra, box
+
 
 
     def build_voids(self, model_find_parameters):
@@ -634,15 +634,6 @@ class RevolverZobovVoidFinder(RevolverVoxelVoidFinder):
         centers = properties[["x","y","z"]].to_numpy()
         barycentres = properties_barycenters[["x","y","z"]].to_numpy()
 
-        # tracers_index = postprocess.find_tracers(
-        #     radius=radius,
-        #     centers=centers,
-        #     box=box,
-        # )
-        # # Compute density for each void
-        # density = postprocess.compute_density(
-        #     tracers_idx=tracers_index, radius=radius
-        # )
 
         extra = {
             # "density":density,
@@ -651,3 +642,51 @@ class RevolverZobovVoidFinder(RevolverVoxelVoidFinder):
             "barycentres":barycentres
         }
         return centers, extra, box
+    
+
+
+
+
+
+def setup_revolver_links(workdir, revolver_dir):
+    """
+    Create the symlinks required by Revolver.
+
+    Parameters
+    ----------
+    workdir : pathlike
+        Host-side working directory used by Revolver.
+    revolver_dir : str
+        Path of Revolver inside the Apptainer container,
+        e.g. '/opt/Revolver'.
+    """
+    workdir = pathlib.Path(workdir)
+    revolver_dir = pathlib.PurePosixPath(revolver_dir)
+
+    workdir.mkdir(parents=True, exist_ok=True)
+
+    links = {
+        workdir / "bin": revolver_dir / "bin",
+        workdir / "parameters": revolver_dir / "parameters",
+    }
+
+    for link, target in links.items():
+
+        # Nothing to do: correct symlink already exists
+        if link.is_symlink():
+            if link.readlink() == target:
+                continue
+
+            # Wrong symlink: remove it
+            link.unlink()
+
+        # Existing real file/directory: don't overwrite it
+        elif link.exists():
+            raise FileExistsError(
+                f"{link} already exists and is not a symlink"
+            )
+
+        # Create the symlink
+        link.symlink_to(target)
+
+    return links
