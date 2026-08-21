@@ -130,3 +130,19 @@ class Host(EnvironmentABC):
             cwd=working_dir,
             check=True
         )
+
+
+    @process_log
+    def python(
+        self,
+        exe,
+        *,
+        python_env_dir,
+        args=None, env=None, working_dir=None
+    ):
+        python_env_dir = Path(python_env_dir)
+        exe_realpath = str(self._base / exe) if self._base else exe
+        args = args if args else []
+        subprocess.run([
+            python_env_dir/"python", exe_realpath, *args
+            ], env=env, cwd=working_dir, check=True)

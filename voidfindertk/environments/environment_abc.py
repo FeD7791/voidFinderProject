@@ -83,3 +83,13 @@ class EnvironmentABC(ABC):
             Working directory to run the process.
         """
         raise NotImplementedError()
+
+    @abstractmethod
+    def python(
+        self,
+        exe,
+        *,
+        python_env_dir,
+        args=None, env=None, working_dir=None
+    ):
+        raise NotImplementedError()

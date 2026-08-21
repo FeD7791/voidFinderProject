@@ -21,6 +21,7 @@ import os
 import shutil
 import subprocess
 import warnings
+import pathlib
 
 from .environment_abc import EnvironmentABC
 from ..utils import images_manager
@@ -60,8 +61,8 @@ class Apptainer(EnvironmentABC):
                 "program execution might not work"
             )
 
-        self._container_base = container_path
-        self._app_base = app_prefix
+        self._container_base = pathlib.Path(container_path)
+        self._app_base = pathlib.Path(app_prefix) if app_prefix is not None else None
 
     @staticmethod
     def vft_current_release(app_prefix=None, *, sig_check=True):
@@ -105,7 +106,6 @@ class Apptainer(EnvironmentABC):
         """
         exe_realpath = f"{self._app_base}/{exe}" if self._app_base else exe
         args = args if args else []
-
         subprocess.run(
             [
                 Apptainer._APPTAINER_EXE,
@@ -178,3 +178,21 @@ class Apptainer(EnvironmentABC):
             cwd=working_dir,
             check=True
         )
+
+    @process_log
+    def python(
+        self,
+        exe,
+        *,
+        python_env_dir,
+        args=None, env=None, working_dir=None
+    ):
+        python_env_dir = pathlib.Path(python_env_dir)
+        exe_realpath = str(self._app_base / exe) if self._app_base else exe
+        args = args if args else []
+
+        subprocess.run([
+            Apptainer._APPTAINER_EXE, "run", str(self._container_base),
+            python_env_dir / "python", exe_realpath, *args
+            ], env=env, cwd=working_dir, check=True)
+    
