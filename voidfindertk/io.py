@@ -21,7 +21,7 @@ import os
 import pickle
 import warnings
 
-from astropy.cosmology import FlatLambdaCDM
+from astropy.cosmology import FlatLambdaCDM, FLRW
 
 import pandas as pd
 
@@ -77,14 +77,22 @@ def read_table(
         **kwargs):
 
     kwargs.setdefault("sep", r"\s+")
-
+    
+    if isinstance(signature_cosmo, FLRW):
+        cosmo = catalogue.AstropyCosmology(
+            cosmo=signature_cosmo
+        )
+    elif isinstance(signature_cosmo, catalogue.Cosmology):
+        cosmo = cosmo
+    else:
+        raise NotImplementedError("Not an implemented cosmology")
 
     # handle DataFrame input
     if isinstance(path_or_buffer, pd.DataFrame):
         data = path_or_buffer.copy()
         return catalogue.Catalogue(
             data=data,
-            signature_cosmo=signature_cosmo,
+            cosmo=cosmo,
             name=name
             )
 
@@ -92,6 +100,6 @@ def read_table(
         data = pd.read_table(path_or_buffer, **kwargs, header=None)
         return catalogue.Catalogue(
             data=data,
-            signature_cosmo=signature_cosmo,
+            cosmo=cosmo,
             name=name
             )
