@@ -15,9 +15,14 @@
 # IMPORTS
 # =============================================================================
 
+import shutil
+
+
 import attrs
 
 import gdown
+
+from astropy.cosmology import Planck15
 
 
 
@@ -32,15 +37,26 @@ class FileIDs:
     voids_sparkling_s = "1TQv_hwDH6Hi5Qi3a4tCMGEvBzyEC6jdT"
 
 
-def file_kwargs(file_id):
+def _filenames(file_id):
+    filenames = {
+        FileIDs.fiducial_tracers_r:"tracers.csv",
+        FileIDs.tracers_sparkling_s:"tracers.dat",
+        FileIDs.voids_sparkling_s:"voids.dat"
+    }
+    return filenames[file_id]
 
+
+def file_kwargs(file_id):
     files_kwargs = {
         # fiducial_tracers.csv
         FileIDs.fiducial_tracers_r : {
         "skiprows": 1,
         "usecols": [1, 2, 3, 4, 5, 6],
         "sep": ",",
-        "names": ["x", "y", "z", "vx", "vy", "vz"],},
+        "names": ["x", "y", "z", "vx", "vy", "vz"],
+        "name": "fiducial_tracers",
+        "signature_cosmo": Planck15
+        },
 
         # sparkling: tracers.dat
         FileIDs.tracers_sparkling_s: {
@@ -60,15 +76,27 @@ def file_kwargs(file_id):
         "run_work_dir":f"sparkling_s"
         }
     }
+
     return files_kwargs[file_id]
 
 
 
 def google_download(output_filepath, file_id):
-    """Downloads File to output_filepath"""
+    """Downloads File to output_filepath
+    
+    output_filepath : pathlib.Path
+        Directory to save the file
+    """
     output_filepath = str(output_filepath)
     gdown.download(
-        id=file_id, output=output_filepath, quiet=False)
+        id=file_id, output=str(output_filepath / _filenames(
+            file_id=file_id)
+    ), quiet=False)
 
 
-
+def extract(input_filepath, output_filepath):
+    """Extracts compressed data.
+    """
+    shutil.unpack_archive(
+        str(input_filepath), str(output_filepath)
+    )

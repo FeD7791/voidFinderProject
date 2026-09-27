@@ -19,10 +19,10 @@
 import pathlib
 import tempfile
 
-from ._get_datasets import google_download, FileIDs, file_kwargs
 
-from voidfindertk.io import read_table
-from voidfindertk.sparkling import BoxSparkling
+from ._get_datasets import google_download, FileIDs, file_kwargs
+from ..io import read_table
+from ..sparkling import BoxSparkling
 
 def sparkling_voids(
         dataset_id=FileIDs.tracers_sparkling_s,
@@ -37,9 +37,9 @@ def sparkling_voids(
         void_catalog_kwargs["workdir"] = tempdir
 
         tracers_catalog = pathlib.Path(tempdir) / void_catalog_kwargs[
-            "run_work_dir"] / "tracers.dat"
+            "run_work_dir"]
         voids_catalog = pathlib.Path(tempdir) / void_catalog_kwargs[
-            "run_work_dir"] / "voids.dat"
+            "run_work_dir"]
 
         sparkling = BoxSparkling(**void_catalog_kwargs)
         
@@ -49,8 +49,8 @@ def sparkling_voids(
         return sparkling.build_from_existing_files(to_pickle=False)
     
 
-def get_dataset(file_id=FileIDs.fiducial_tracers_r):
+def get_dataset(file_id=FileIDs.fiducial_tracers_r, extract=False):
     with tempfile.TemporaryDirectory() as tempdir:
-        output = pathlib.Path(tempdir) / "tracers.csv"
+        output = pathlib.Path(tempdir)
         google_download(output_filepath=output, file_id=file_id)
-        return read_table(output, **file_kwargs(file_id)).data
+        return read_table(output, **file_kwargs(file_id))
