@@ -25,13 +25,15 @@ import pathlib
 import attrs
 
 from astropy import units as u
-from astropy.cosmology import FLRW, FlatLambdaCDM
+from astropy.cosmology import FLRW
 
 import numpy as np
 
+from scipy.interpolate import interp1d
+
 import pandas as pd
 
-
+from .plots import CataloguePlotter, BoxPlotter
 from ...utils import format_outputs, validators
 
 # =============================================================================
@@ -155,6 +157,10 @@ class Cosmology(ABC):
 
     H = big_h
 
+    @abstractmethod
+    def comoving_distance(self, redshift):
+        pass
+
     def little_h(self):
         return self.big_h(redshift=0) / 100.0
 
@@ -188,13 +194,13 @@ class AstropyCosmology(Cosmology):
         Astropy cosmology instance.
     """
 
-    _cosmo: FLRW = attrs.field()
+    _cosmo: FLRW | dict = attrs.field()
 
     @_cosmo.validator
     def _validate_cosmo(self, attribute, value):
         if not isinstance(value, FLRW):
             raise TypeError(
-                "_cosmo must be an astropy.cosmology.FLRW instance"
+                "_cosmo must be an astropy.cosmology.FLRW instance or dict"
             )
 
     def omega_matter(self):
@@ -238,6 +244,12 @@ class AstropyCosmology(Cosmology):
 
     def little_h(self):
         return self._cosmo.h
+    
+    def comoving_distance(self, redshift):
+        return self._cosmo.comoving_distance(redshift).value * self.h
+
+
+
 
 
 # =============================================================================
@@ -353,34 +365,36 @@ class AstropyCosmology(Cosmology):
 @attrs.define
 class Catalogue(ABC):
     _data:pd.DataFrame = attrs.field()
-    _n_tracers:int = attrs.field(init=False)
-
-    # Cosmology
-    _signature_cosmo = attrs.field()
 
     _name:str = attrs.field()
     
-    _cosmo: AstropyCosmology = attrs.field(
+    _cosmo: Cosmology = attrs.field()
+    
+    plot:CataloguePlotter = attrs.field(
         init=False,
-        default=attrs.Factory(
-            lambda self: AstropyCosmology(
-                cosmo=self._signature_cosmo
-                ),
-                takes_self=True
-                )
-            )
+        default=attrs.Factory(CataloguePlotter, takes_self=True)
+    )
+    
+    
 
     def __repr__(self):
         return format_outputs.repr(self_class=self)
+    
+    def __len__(self):
+        """Length method.
+
+        Returns
+        -------
+            int
+                the number of elements in the box
+        """
+        return len(self._data)
 
 
 
     @property
     def data(self):
-        return self._data
-    @property
-    def n_tracers(self):
-        return self._n_tracers
+        return self._data.copy()
     @property
     def cosmo(self):
         return self._cosmo
@@ -388,11 +402,69 @@ class Catalogue(ABC):
     def name(self):
         return self._name
 
-    def __attrs_post_init__(self):
-        self._n_tracers = self._data.shape[0]
-
     def __repr__(self):
         return format_outputs.repr(self_class=self)
+    
+    def copy(self, **kwargs):
+        
+        class_dict = attrs.asdict(self, recurse=False)
+        class_dict = {key.strip("_"):value for key,value in class_dict.items()}
+        
+        class_dict.update(**kwargs)
+        
+        cls = type(self)
+
+        return cls(**class_dict)
+
+    @property
+    def xyz_(self):
+
+        variables = ["ra", "dec", "redshift"]
+        conversion_variables = ["x", "y", "z"]
+
+        
+        if not set(conversion_variables) <= set(self._data.columns):
+            if not set(variables) <= set(self._data.columns):
+                raise ValueError(
+                    "Missing ra, dec or redshift variables in input data"
+                )
+            data_ = _get_xyz_from_ra_dec(
+                    ra=self._data.ra.to_numpy(dtype=np.float64),
+                    dec=self._data.dec.to_numpy(dtype=np.float64),
+                    cosmo=self._cosmo,
+                    redshift=self._data.redshift.to_numpy(dtype=np.float64)
+                    )
+        else:
+            data_ = self._data[conversion_variables].to_numpy()
+            
+        return data_
+
+
+        
+    def ra_dec_redshift_(self, redshift_max=1.0):
+        
+        variables = ["x", "y", "z"]
+        conversion_variables = ["ra", "dec", "redshift"]
+        
+        if not set(conversion_variables) <= set(self._data.columns):
+            if not set(variables) <= set(self._data.columns):
+                raise ValueError(
+                    "Missing ra, dec or redshift variables in input data"
+                )
+            data_ = _get_ra_dec_redshift_from_xyz(
+                    x=self._data.x.to_numpy(),
+                    y=self._data.y.to_numpy(),
+                    z=self._data.z.to_numpy(),
+                    cosmo=self._cosmo,
+                    redshift_max=redshift_max
+                )
+        else:
+            data_ = self._data[conversion_variables].to_numpy()
+            
+        return data_
+
+
+
 
     def to_box(
         self,
@@ -407,8 +479,16 @@ class Catalogue(ABC):
             if size!="infer":
                 raise ValueError("Not valid size attribute")
 
+        extra_ = {}
+        for key in extra_kwargs:
+            if key in self._data.columns:
+                extra_[key] = self._data[key].to_numpy()
+            else:
+                raise ValueError(
+                    f"{key} not available as input parameter!"
+                )
 
-        
+
         return Box(
             size=size,
             x=self._data[xyz].to_numpy()[:,0],
@@ -431,7 +511,7 @@ class Catalogue(ABC):
 
             name=self._name,
 
-            extra=extra_kwargs
+            extra=(format_outputs.Namespace(**extra_) if extra_ else None)
         )
     
 
@@ -474,14 +554,17 @@ class Box:
 
     _mass: u = attrs.field(converter=_array_with_unit(u.Msun))
 
-    _cosmo: AstropyCosmology | None = attrs.field(default=None)
+    _cosmo: AstropyCosmology = attrs.field(default=None)
 
     _name: str = attrs.field(default="default")
 
     # arbitrary extra properties
-    _extra: format_outputs.Namespace = attrs.field(
-        factory=format_outputs.Namespace,
-        )
+    _extra: format_outputs.Namespace | None = attrs.field(default=None)
+    
+    plot:BoxPlotter = attrs.field(
+        init=False,
+        default=attrs.Factory(BoxPlotter, takes_self=True)
+    )
 
 
     @property
@@ -643,7 +726,7 @@ class Box:
             dict
         """
         # Get initialized props
-        props = attrs.asdict(self, filter=lambda a, _: a.init)
+        props = attrs.asdict(self, filter=lambda a, _: a.init, recurse=False)
         return {k.lstrip("_"): v for k, v in props.items()}
     
     def copy(self, **kwargs):
@@ -662,7 +745,6 @@ class Box:
 
         data = self.to_dict()
         data.update(kwargs)
-
         return cls(**data)
     
     def get_slice(self, axis: str, axis_range: tuple, square_range: tuple):
@@ -750,3 +832,80 @@ def _add_z_shifted_periodicity(z_shifted, min_, max_, boxsize):
         z_shifted_p <= max_, z_shifted_p, z_shifted_p - boxsize
     )
     return z_shifted_p
+
+
+
+def _get_xyz_from_ra_dec(ra, dec, cosmo, redshift):
+
+
+    ra = np.deg2rad(ra)
+    dec = np.deg2rad(dec)
+
+    chi = cosmo.comoving_distance(redshift) * cosmo.h
+
+    x = chi * np.cos(dec) * np.cos(ra)
+    y = chi * np.cos(dec) * np.sin(ra)
+    z = chi * np.sin(dec)
+
+    return np.column_stack((x,y,z))
+
+
+def _get_ra_dec_redshift_from_xyz(*, x, y ,z, cosmo, redshift_max=1.0):
+
+
+    # ------------------------------------------------------------
+    # 1. Comoving distance chi [Mpc/h]
+    # ------------------------------------------------------------
+    xyz = np.column_stack((x, y, z))
+    chi = np.linalg.norm(xyz, axis=1)
+
+    # ------------------------------------------------------------
+    # 2. RA
+    # ------------------------------------------------------------
+
+    ra = np.arctan2(xyz[:, 1], xyz[:, 0])
+
+    # Convert [-pi, pi] -> [0, 2pi]
+    ra = ra % (2.0 * np.pi)
+
+    # radians -> degrees
+    ra = np.rad2deg(ra)
+
+    # ------------------------------------------------------------
+    # 3. DEC
+    # ------------------------------------------------------------
+
+    dec = np.arcsin(
+        np.clip(xyz[:, 2] / chi, -1.0, 1.0)
+    )
+
+    dec = np.rad2deg(dec)
+
+    # ------------------------------------------------------------
+    # 4. chi -> redshift
+    # ------------------------------------------------------------
+
+    # Redshift range sufficiently large
+    z_grid = np.linspace(0.0, redshift_max, 10000)
+
+
+    # Astropy gives Mpc, multiply by h -> Mpc/h
+    chi_grid = cosmo.comoving_distance(z_grid) * cosmo.h
+
+    try:
+        chi_to_z = interp1d(
+            chi_grid,
+            z_grid,
+            kind="cubic",
+            bounds_error=True,
+        )
+    except ValueError as e:
+        raise ValueError(
+            "Could not construct the chi-to-z interpolation. "
+            "Please increase redshift_max"
+        ) from e
+        
+
+    redshift = chi_to_z(chi)
+
+    return np.column_stack((ra, dec, redshift))

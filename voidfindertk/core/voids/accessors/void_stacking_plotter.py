@@ -253,6 +253,7 @@ class PanelProfiles(accabc.AccessorABC):
 
     def _panel_plot(
             self,
+            bins:list,
             profile:list,
             shape:tuple,
             profile_index:list,
@@ -266,24 +267,38 @@ class PanelProfiles(accabc.AccessorABC):
             figsize=(5*shape[1], 5*shape[0]),
             sharex=True,
             sharey=True,
-            constrained_layout=True
+            constrained_layout=True,
+            squeeze=False
             )
 
-        for ax, prof in zip(axes.ravel(), [profile[idx] for idx in profile_index]):
+        for ax, prof in zip(
+            axes.ravel() if isinstance(axes, np.ndarray) else ax,
+            [profile[idx] for idx in profile_index]):
             ax.plot(
-                self._profile._bins_scheeme.mids_radial_bins,
+                bins,
                 prof,
                 **plt_kws
                 )
         return axes
 
     def _preamble_interface(
-        self, profile, shape, profile_index=None, ax=None , **plot_kws):
+        self,
+        profile,
+        shape,
+        bins=None,
+        profile_index=None, ax=None , **plot_kws
+        ):
 
         if profile_index is None:
             profile_index = np.arange(len(profile))
 
+        bins =(
+        self._profile._bins_scheeme.radial_bins.mids if bins is None else bins
+        )
+
+
         ax = self._panel_plot(
+            bins=bins,
             profile=profile,
             shape=shape,
             profile_index=profile_index,
@@ -317,15 +332,24 @@ class PanelProfiles(accabc.AccessorABC):
     
     def monopole_moment(self, ax=None, **plot_kws):
         profile = self._profile._monopole_moment
-        return self._preamble_interface(profile=profile, ax=ax, **plot_kws)
+        return self._preamble_interface(
+            profile=profile,
+            bins=self._profile._bins_scheeme.mu_s_bins[1].mids,
+            ax=ax, **plot_kws)
     
     def dipole_moment(self, ax=None, **plot_kws):
         profile = self._profile._dipole_moment
-        return self._preamble_interface(profile=profile, ax=ax, **plot_kws)
+        return self._preamble_interface(
+            profile=profile,
+            bins=self._profile._bins_scheeme.mu_s_bins[1].mids,
+            ax=ax, **plot_kws)
 
     def quadrupole_moment(self, ax=None, **plot_kws):
         profile = self._profile._quadrupole_moment
-        return self._preamble_interface(profile=profile, ax=ax, **plot_kws)
+        return self._preamble_interface(
+            profile=profile,
+            bins=self._profile._bins_scheeme.mu_s_bins[1].mids,
+            ax=ax, **plot_kws)
 
 
 @attrs.define(auto_attribs=True, slots=False)
@@ -446,7 +470,7 @@ class Cbar1DPlotter(accabc.AccessorABC):
         profile = self._profile._integrated_density
         return self._preamble_interface(
             profile=profile,
-            mids=self._profile._bins_scheeme.mids_radial_bins,
+            mids=self._profile._bins_scheeme.radial_bins.mids,
             index=self._index_selector(index),
             ax=ax,
             **plot_kws)
@@ -455,7 +479,7 @@ class Cbar1DPlotter(accabc.AccessorABC):
         profile = self._profile._diff_density
         return self._preamble_interface(
             profile=profile,
-            mids=self._profile._bins_scheeme.mids_radial_bins,
+            mids=self._profile._bins_scheeme.radial_bins.mids,
             index=self._index_selector(index),
             ax=ax,
             **plot_kws)
@@ -464,14 +488,14 @@ class Cbar1DPlotter(accabc.AccessorABC):
         profile = self._profile._obs_frame_radial_velocity
         return self._preamble_interface(
             profile=profile,
-            mids=self._profile._bins_scheeme.mids_radial_bins,
+            mids=self._profile._bins_scheeme.radial_bins.mids,
             index=self._index_selector(index),
             ax=ax, **plot_kws)
 
     def void_frame_radial_velocity(self, index="all", ax=None, **plot_kws):
         profile = self._profile._void_frame_radial_velocity
         return self._preamble_interface(profile=profile,
-            mids=self._profile._bins_scheeme.mids_radial_bins,
+            mids=self._profile._bins_scheeme.radial_bins.mids,
             index=self._index_selector(index),
             ax=ax, **plot_kws)
     
@@ -479,7 +503,7 @@ class Cbar1DPlotter(accabc.AccessorABC):
         profile = self._profile._void_frame_velocity_z_dispersion
         return self._preamble_interface(
             profile=profile,
-            mids=self._profile._bins_scheeme.mids_radial_bins,
+            mids=self._profile._bins_scheeme.radial_bins.mids,
             index=self._index_selector(index),
             ax=ax, **plot_kws)
 
@@ -487,7 +511,7 @@ class Cbar1DPlotter(accabc.AccessorABC):
         profile = self._profile._obs_frame_velocity_z_dispersion
         return self._preamble_interface(
             profile=profile,
-            mids=self._profile._bins_scheeme.mids_radial_bins,
+            mids=self._profile._bins_scheeme.radial_bins.mids,
             index=self._index_selector(index),
             ax=ax, **plot_kws)
     

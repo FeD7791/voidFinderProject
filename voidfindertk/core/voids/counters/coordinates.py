@@ -90,6 +90,42 @@ class MuS(mapping_abc.Mapping):
         return "<MuS>"
 
 
+@attrs.define
+class SurveyMuS(MuS):
+    
+    _los = attrs.field()
+    
+    def __attrs_post_init__(self):
+        if isinstance(self._los, np.ndarray):
+            if self._los.shape[1]!=3:
+                raise ValueError(
+                    " 'los' parameter should be shape (n_voids, 3) or (1, 3)"
+                    )
+            elif self._los.shape==(1, 3):
+                self._los = np.repeat(self._los[None, :], len(self._xyz), axis=0)
+            
+    
+    def __repr__(self):
+        return super().__repr__()
+    
+    @property
+    def _pi(self):
+        """Tipically los can be the unitary vector pointing towards the void
+        centre
+        """
+
+        pi = [
+            np.sum(xyz*los_, axis=1) for xyz, los_ in zip(self._xyz, self._los)
+            ]
+        return pi
+
+    @property
+    def mu(self):
+        pi = self._pi
+        mu = [pi_/s_ for pi_,s_ in zip(pi, self.s)]
+        return mu
+
+
 @attrs.define(repr=False)
 class SigmaPi(mapping_abc.Mapping):
     """

@@ -53,6 +53,35 @@ from ....utils import format_outputs, statistics, validators
 # UTILS
 # =============================================================================
 
+import os
+import psutil
+
+
+def memory_profile(func):
+    @wraps(func)
+    def wrapper(*args, **kwargs):
+
+        process = psutil.Process(os.getpid())
+
+        mem_before = process.memory_info().rss / 1024**3
+
+        result = func(*args, **kwargs)
+
+        mem_after = process.memory_info().rss / 1024**3
+
+        print(
+            f"[MEM] {func.__name__}: "
+            f"{mem_before:.2f} GB -> "
+            f"{mem_after:.2f} GB "
+            f"(Δ {mem_after - mem_before:+.2f} GB)"
+        )
+
+        return result
+
+    return wrapper
+
+
+
 def timing(func):
     @wraps(func)
     def wrapper(*args, **kwargs):
@@ -66,17 +95,82 @@ def timing(func):
     return wrapper
 
 
+def _none_arguments_helper(elements):
+    args_ = []
+    for arg in elements:
+        if isinstance(arg, BinArray):
+            args_.append(arg.values)
+        else:
+            args_.append(arg)
+    return args_
+
+def none_cheking(func):
+    @wraps(func)
+    def wrapper(*args, **kwargs):
+        if any(x is None for x in _none_arguments_helper(elements=args)):
+            return None
+        if any(
+            x is None for x in _none_arguments_helper(elements=kwargs.values())):
+            return None
+        else:
+            return func(*args, **kwargs)
+    return wrapper
+
+
 # =============================================================================
 # BINS
 # =============================================================================
 
 @attrs.define
 class BinArray:
-    values: np.ndarray
+    values: Iterable | None = attrs.field(default=None)
 
     @property
     def mids(self):
         return 0.5 * (self.values[1:] + self.values[:-1])
+    
+    @property
+    def mids2d(self):
+        validators.is_iterable(obj=self.values, length=2)
+        return np.outer(self.values[0].mids, self.values[1].mids)
+    
+    @property
+    def linear_volume(self):
+        if self.values is not None:
+            bins = self.values
+            dr = bins[1:] ** 3 - bins[:-1] ** 3
+            volumes = (4 / 3) * np.pi * dr
+            return volumes
+        else:
+            return None
+    
+    @property
+    def cylindrical_volume(self):
+        validators.is_iterable(obj=self.values, length=2)
+        if self.values is not None:
+            sigma_bins = self.values[0].values
+            pi_bins = self.values[1].values
+
+            sigma = (sigma_bins**2)[1:] - (sigma_bins**2)[:-1]
+            pi = pi_bins[1:] - pi_bins[:-1]
+            vol =  2 * np.pi * np.outer(sigma, pi)
+            return vol
+        else:
+            return None
+        
+    @property
+    def spherical_volume(self):
+        validators.is_iterable(obj=self.values, length=2)
+        if self.values is not None:
+            mu_bins = self.values[0].values
+            s_bins = self.values[1].values
+            mu = mu_bins[1:] - mu_bins[:-1]
+            rad3 = (s_bins**3)[1:] - (s_bins**3)[:-1]
+            vol = 2 * np.pi * (1 / 3) * np.outer(mu, rad3)
+            return vol
+        else:
+            return None
+        
 
     def __array__(self, dtype=None):
         return np.asarray(self.values, dtype=dtype)
@@ -85,7 +179,7 @@ class BinArray:
         return self.values[item]
 
     def __len__(self):
-        return len(self.values)
+        return len(self.values) if self.values is not None else 0
 
     def __repr__(self):
         return repr(self.values)
@@ -168,168 +262,59 @@ class BinsScheeme:
       rows correspond to angular/transverse bins and columns to radial/line-\
       of-sight bins.
     """
-    _radial_bins:np.ndarray = attrs.field(default=None)
-    _mu_s_bins:tuple = attrs.field(default=None)
-    _sigma_pi_bins:tuple = attrs.field(default=None)
-    _vsf_bins:np.ndarray = attrs.field(default=None)
-    _vef_bins:np.ndarray = attrs.field(default=None)
-    _grid_radius_bins:np.ndarray = attrs.field(default=None)
-    _grid_mean_dens_bins:np.ndarray = attrs.field(default=None)
-    _grid_get_index_radius_bins:np.ndarray = attrs.field(default=None)
-    _grid_get_index_mean_dens_bins:np.ndarray = attrs.field(default=None)
+    _radial_bins:np.ndarray = attrs.field(default=None, converter=BinArray)
+    _mu_s_bins:tuple | list | None = attrs.field(default=None)
+    _sigma_pi_bins:tuple | list | None = attrs.field(default=None)
+    _vsf_bins:np.ndarray = attrs.field(default=None, converter=BinArray)
+    _vef_bins:np.ndarray = attrs.field(default=None, converter=BinArray)
+    _grid_radius_bins:np.ndarray = attrs.field(default=None, converter=BinArray)
+    _grid_mean_dens_bins:np.ndarray = attrs.field(default=None, converter=BinArray)
+    _grid_get_index_radius_bins:np.ndarray = attrs.field(default=None, converter=BinArray)
+    _grid_get_index_mean_dens_bins:np.ndarray = attrs.field(default=None, converter=BinArray)
 
     @property
     def radial_bins(self):
-        if self._radial_bins is not None:
-            return BinArray(self._radial_bins)
-        return None
+        return self._radial_bins
     @property
     def mu_s_bins(self):
-        if self._mu_s_bins is not None:
-            return (
-                BinArray(self._mu_s_bins[0]),
-                BinArray(self._mu_s_bins[1])
-                )
-        return None
+        return self._mu_s_bins
     @property
     def sigma_pi_bins(self):
-        if self._sigma_pi_bins is not None:
-            return (
-                BinArray(self._sigma_pi_bins[0]),
-                BinArray(self._sigma_pi_bins[1])
-                )
-        return None
+        return self._sigma_pi_bins
     @property
     def vsf_bins(self):
-        if self._vsf_bins is not None:
-            return BinArray(self._vsf_bins)
-        return None
+        return self._vsf_bins
     @property
     def vef_bins(self):
-        if self._vef_bins is not None:
-            return BinArray(self._vef_bins)
-        return None
+        return self._vef_bins
     @property
     def grid_radius_bins(self):
-        if self._grid_radius_bins is not None:
-            return BinArray(self._grid_radius_bins)
-        return None
+        return self._grid_radius_bins
     @property
     def grid_mean_dens_bins(self):
-        if self._grid_mean_dens_bins is not None:
-            return BinArray(self._grid_mean_dens_bins)
-        return None
+        return self._grid_mean_dens_bins
     @property
     def grid_get_index_radius_bins(self):
-        if self._grid_get_index_radius_bins is not None:
-            return BinArray(self._grid_get_index_radius_bins)
-        return None
+        return self._grid_get_index_radius_bins
     @property
     def grid_get_index_mean_dens_bins(self):
-        if self._grid_get_index_mean_dens_bins is not None:
-            return BinArray(self._grid_get_index_mean_dens_bins)
-        return None
+        return self._grid_get_index_mean_dens_bins
+
+
+    def __attrs_post_init__(self):
+
+        mu = BinArray(self._mu_s_bins[0])
+        s = BinArray(self._mu_s_bins[1])
+        self._mu_s_bins = BinArray((mu, s))
+
+        sigma = BinArray(self._sigma_pi_bins[0])
+        pi = BinArray(self._sigma_pi_bins[1])
+        self._sigma_pi_bins = BinArray((sigma, pi))
+
+
     
     def __repr__(self):
         return format_outputs.repr(self_class=self)
-
-    @property
-    def volume_bins_vsf(self):
-        if self._vsf_bins is not None:
-            bins = self._vsf_bins
-            dr = bins[1:] ** 3 - bins[:-1] ** 3
-            volumes = (4 / 3) * np.pi * dr
-            return volumes
-        else:
-            return None
-    
-    @property
-    def volume_bins_vef(self):
-        if self._vef_bins is not None:
-            bins = self._vef_bins
-            dr = bins[1:] ** 3 - bins[:-1] ** 3
-            volumes = (4 / 3) * np.pi * dr
-            return volumes
-        else:
-            return None
-
-    @property
-    def volume_bins_mu_s(self):
-        if self._mu_s_bins is not None:
-            mu_bins = self._mu_s_bins[0]
-            s_bins = self._mu_s_bins[1]
-
-            mu = mu_bins[1:] - mu_bins[:-1]
-            rad3 = (s_bins**3)[1:] - (s_bins**3)[:-1]
-            vol = 2 * np.pi * (1 / 3) * np.outer(mu, rad3)
-            return vol
-        else:
-            return None
-    
-    @property
-    def volume_bins_sigma_pi(self):
-        if self._sigma_pi_bins is not None:
-            sigma_bins = self._sigma_pi_bins[0]
-            pi_bins = self._sigma_pi_bins[1]
-
-            sigma = (sigma_bins**2)[1:] - (sigma_bins**2)[:-1]
-            pi = pi_bins[1:] - pi_bins[:-1]
-            vol =  2 * np.pi * np.outer(sigma, pi)
-            return vol
-        else:
-            return None
-    
-    @property
-    def volume_radial_bins(self):
-        if self._radial_bins is not None:
-            bins = self._radial_bins
-            dr = bins[1:] ** 3 - bins[:-1] ** 3
-            volumes = (4 / 3) * np.pi * dr
-            return volumes
-        else:
-            return None
-    
-    @property
-    def mids_radial_bins(self):
-        if self._radial_bins is not None:
-            bins = self._radial_bins
-            return (bins[1:] + bins[:-1]) / 2
-        else:
-            return None
-    
-    @property
-    def grid_radius_mids(self):
-        if self._grid_radius_bins is not None:
-            return (
-                self._grid_radius_bins[1:] + self._grid_radius_bins[:-1]) / 2
-        else:
-            return None
-        
-    @property
-    def grid_mean_dens_mids(self):
-        if self._grid_mean_dens_bins is not None:
-            return (
-                self._grid_mean_dens_bins[1:] + self._grid_mean_dens_bins[:-1]
-                ) / 2
-        else:
-            return None
-        
-    @property
-    def vef_mids(self):
-        if self._vef_bins is not None:
-            return (self._vef_bins[1:] + self._vef_bins[:-1]) / 2
-        else:
-            return None
-    
-    @property
-    def vsf_mids(self):
-        if self._vsf_bins is not None:
-            return (self._vsf_bins[1:] + self._vsf_bins[:-1]) / 2
-        else:
-            return None
-        
-    def get_mids(self, bins):
-        return 0.5*(bins[1:] + bins[:-1])
 
 
 
@@ -374,8 +359,8 @@ class UpdateCatalogProperties:
 @attrs.define(repr=False)
 class UpdateGlobalProperties:
     # Init parameters
-    _vsf_init = attrs.field()
-    _vef_init = attrs.field()
+    _vsf_init = attrs.field(default=None)
+    _vef_init = attrs.field(default=None)
     # Distributions
     _vsf_counts = attrs.field(init=False, default=None)
     _vef_counts = attrs.field(init=False, default=None)
@@ -600,63 +585,55 @@ class UpdateProperties:
 
 
     def _update_n_tracers(self, n_tracers:np.ndarray):
-        if self._n_tracers is not None:
+        if n_tracers is not None:
             self._n_tracers = self._n_tracers + n_tracers
 
     def _update_n_voids(self, n_voids:np.ndarray):
-        if self._n_voids is not None:
+        if n_voids is not None:
             self._n_voids = self._n_voids + n_voids
 
     def _update_n_tracers_sigma_pi(self, n_tracers_sigma_pi:np.ndarray):
         """Asume 2d array"""
-        if self._n_tracers_sigma_pi is not None:
+        if n_tracers_sigma_pi is not None:
             self._n_tracers_sigma_pi = self._n_tracers_sigma_pi + n_tracers_sigma_pi
 
     def _update_n_tracers_mu_s(self, n_tracers_mu_s:np.ndarray):
         """Asume 2d array"""
-        if self._n_tracers_mu_s is not None:
+        if n_tracers_mu_s is not None:
             self._n_tracers_mu_s = self._n_tracers_mu_s + n_tracers_mu_s
 
 
     def _update_obs_sum_vk(self, sum_vk:np.ndarray):
-        if self._obs_sum_vx is not None:
+        if sum_vk is not None:
             self._obs_sum_vx = self._obs_sum_vx + sum_vk.sum_vx
-        if self._obs_sum_vy is not None:
             self._obs_sum_vy = self._obs_sum_vy + sum_vk.sum_vy
-        if self._obs_sum_vz is not None:
             self._obs_sum_vz = self._obs_sum_vz + sum_vk.sum_vz
 
     def _update_obs_sum_vk_2(self, sum_vk_2:np.ndarray):
-        if self._obs_sum_vx_2 is not None:
+        if sum_vk_2 is not None:
             self._obs_sum_vx_2 = self._obs_sum_vx_2 + sum_vk_2.sum_vx_2
-        if self._obs_sum_vy_2 is not None:
             self._obs_sum_vy_2 = self._obs_sum_vy_2 + sum_vk_2.sum_vy_2
-        if self._obs_sum_vz_2 is not None:
             self._obs_sum_vz_2 = self._obs_sum_vz_2 + sum_vk_2.sum_vz_2
 
     def _update_obs_rad_v(self, sum_rad_v:np.ndarray):
-        if self._obs_sum_rad_v is not None:
+        if sum_rad_v is not None:
             self._obs_sum_rad_v = self._obs_sum_rad_v + sum_rad_v
 
 
     def _update_vf_sum_vk(self, sum_vk:np.ndarray):
-        if self._vf_sum_vx is not None:
+        if sum_vk is not None:
             self._vf_sum_vx = self._vf_sum_vx + sum_vk.sum_vx
-        if self._vf_sum_vy is not None:
             self._vf_sum_vy = self._vf_sum_vy + sum_vk.sum_vy
-        if self._vf_sum_vz is not None:
             self._vf_sum_vz = self._vf_sum_vz + sum_vk.sum_vz
 
     def _update_vf_sum_vk_2(self, sum_vk_2:np.ndarray):
-        if self._vf_sum_vx_2 is not None:
+        if sum_vk_2 is not None:
             self._vf_sum_vx_2 = self._vf_sum_vx_2 + sum_vk_2.sum_vx_2
-        if self._vf_sum_vy_2 is not None:
             self._vf_sum_vy_2 = self._vf_sum_vy_2 + sum_vk_2.sum_vy_2
-        if self._vf_sum_vz_2 is not None:
             self._vf_sum_vz_2 = self._vf_sum_vz_2 + sum_vk_2.sum_vz_2
 
     def _update_vf_rad_v(self, sum_rad_v:np.ndarray):
-        if self._vf_sum_rad_v is not None:
+        if sum_rad_v is not None:
             self._vf_sum_rad_v = self._vf_sum_rad_v + sum_rad_v
 
 
@@ -719,10 +696,12 @@ class VoidGlobalProperties:
         return format_outputs.repr(self_class=self)
 
     def gather(self, voids):
-        grid=voids.properties_.grid
+        props_ = voids.properties_
+        prop_keys = props_.to_dict.keys()
+
         self._n_voids=len(voids)
-        self._void_radius=grid.void_radius
-        self._void_mean_dens=grid.void_mean_density
+        self._void_radius=None if "radius" not in prop_keys else props_.radius
+        self._void_mean_dens=None if "denv" not in prop_keys else props_.denv
         
 
 
@@ -733,20 +712,21 @@ class VoidGlobalProperties:
         """
         vsf_bins = bins_scheeme.vsf_bins
         vef_bins = bins_scheeme.vef_bins
-
         counts_vsf = self._compute_void_radius(
-            bins=vsf_bins)
+            bins=vsf_bins) if vsf_bins.values is not None else None
 
 
         counts_vef = self._compute_void_mean_dens(
-            bins=vef_bins)
+            bins=vef_bins) if vef_bins.values is not None else None
 
 
 
         counts_hist2d = self._compute_vsf_vef_hist2d(
             bins_rad=vsf_bins,
             bins_dens=vef_bins
-            )
+            ) if (
+                vef_bins.values is not None
+                ) and (vef_bins.values is not None) else None
 
 
 
@@ -855,6 +835,7 @@ class VoidProperties:
     def rep_index(self):
         return self._rep_index
 
+    @memory_profile
     def _refactor(self):
         """To perform void stacking we work on concatenated properties
         just masking them so we pass from list of lists pattern to single
@@ -901,16 +882,21 @@ class VoidProperties:
     
 
     def gather(self, voids):
-        velocities=voids.properties_.velocity
+
+
+        if "velocity" in voids.properties_.to_dict.keys():
+            velocities=voids.properties_.velocity
+            obs_v_xyz=velocities.obs_v_xyz
+            vf_v_xyz =velocities.vf_v_xyz
+            obs_rad_v=velocities.obs_rad_v
+            vf_rad_v =velocities.vf_rad_v
+        else: 
+            obs_v_xyz=None
+            vf_v_xyz=None
+            obs_rad_v=None
+            vf_rad_v=None
+
         counts=voids.counts_
-
-
-        obs_v_xyz=velocities.obs_v_xyz
-        vf_v_xyz =velocities.vf_v_xyz
-        obs_rad_v=velocities.obs_rad_v
-        vf_rad_v =velocities.vf_rad_v
-
-    
 
 
         self._dist=counts.dist
@@ -939,7 +925,8 @@ class VoidProperties:
         sigma_pi_bins = bins_scheeme.sigma_pi_bins
 
         dist_properties = self._compute_dist_properties(
-            bins=bins, voids_indexes=voids_indexes)
+            bins=bins, voids_indexes=voids_indexes
+            ) if bins.values is not None else None
         
 
 
@@ -947,7 +934,9 @@ class VoidProperties:
             mu_s_bins=mu_s_bins,
             sigma_pi_bins=sigma_pi_bins,
             voids_indexes=voids_indexes
-            )
+            ) if (
+                mu_s_bins.values is not None
+                ) and (sigma_pi_bins is not None) else None
 
         return format_outputs.Namespace(
             n_tracers=dist_properties.n_tracers,
@@ -1103,10 +1092,10 @@ class VoidStacking:
 
     # Binning
     _bins_scheeme:BinsScheeme = attrs.field(
-        validator=validators.attrs_validator(BinsScheeme))
+        validator=validators.attrs_validator())
 
 
-    
+    # Number of index batches
     _init_indexes:int = attrs.field()
 
 
@@ -1172,7 +1161,7 @@ class VoidStacking:
                 UpdateProperties(
                 length_init_parameter=len(
                     self._bins_scheeme.radial_bins
-                    )-1 if self._bins_scheeme.radial_bins is not None else None,
+                    )-1 if self._bins_scheeme.radial_bins.values is not None else None,
 
 
 
@@ -1181,7 +1170,7 @@ class VoidStacking:
                     len(
                         self._bins_scheeme.mu_s_bins[1]
                         )-1
-                        ) if self._bins_scheeme.mu_s_bins is not None else None,
+                        ) if self._bins_scheeme.mu_s_bins.values is not None else None,
 
 
 
@@ -1190,14 +1179,14 @@ class VoidStacking:
                     len(
                         self._bins_scheeme.sigma_pi_bins[1]
                         )-1
-                        ) if self._bins_scheeme.sigma_pi_bins is not None else None,
+                        ) if self._bins_scheeme.sigma_pi_bins.values is not None else None,
                         )
             )
         self._update_stacked_properties = update
 
         self._update_global_properties = UpdateGlobalProperties(
-        vsf_init=len(self._bins_scheeme.vsf_bins)-1 if self._bins_scheeme.vsf_bins is not None else None,
-        vef_init=len(self._bins_scheeme.vef_bins)-1 if self._bins_scheeme.vef_bins is not None else None
+        vsf_init=len(self._bins_scheeme.vsf_bins)-1 if self._bins_scheeme.vsf_bins.values is not None else None,
+        vef_init=len(self._bins_scheeme.vef_bins)-1 if self._bins_scheeme.vef_bins.values is not None else None
         )
 
         self._update_catalog_properties = UpdateCatalogProperties()
@@ -1207,18 +1196,18 @@ class VoidStacking:
     def __repr__(self):
         return format_outputs.repr(self_class=self)
     
-    def flush(self, props):
-        if isinstance(props, VoidProperties):
-            self._void_properties = VoidProperties()
-        elif isinstance(props, VoidGlobalProperties):
-            self._void_global_properties = VoidGlobalProperties()
-        elif isinstance(props, CatalogProperties):
-            self._catalog_properties = CatalogProperties()
-    
+    def flush(self):
+
+        self._void_properties = VoidProperties()
+        self._void_global_properties = VoidGlobalProperties()
+        self._catalog_properties = CatalogProperties()
 
     @timing
     def compute_and_update(self, voids, props, voids_indexes=None):
         props.gather(voids)
+
+        voids_indexes=[np.arange(
+            len(voids))] if voids_indexes is None else voids_indexes
 
 
         if isinstance(props, VoidProperties):
@@ -1245,6 +1234,17 @@ class VoidStacking:
 
         else:
             raise ValueError("Not computable property.")
+        
+    @timing
+    def pipeline(self, voids, voids_indexes=None):
+        for prop in [
+            self.void_properties,
+            self.void_global_properties,
+            self.catalog_properties
+            ]:
+            self.compute_and_update(
+                voids=voids, props=prop, voids_indexes=voids_indexes)
+
 
     def to_pickle(self, path, **kwargs):
 
@@ -1283,16 +1283,20 @@ class VoidStacking:
             integrated_density.append(
                 _integrated_density_profile(
                     n_tracers=properties._n_tracers,
-                    volume_radial_bins=self._bins_scheeme.volume_radial_bins,
-                    catalog_mean_dens=self._update_catalog_properties.catalog_mean_density,
+                    volume_radial_bins=(
+                        self._bins_scheeme._radial_bins.linear_volume),
+                    catalog_mean_dens=(
+                        self._update_catalog_properties.catalog_mean_density),
                     n_voids=properties.n_voids
                 )
             )
             differential_density.append(
                 _differential_density_profile(
                     n_tracers=properties._n_tracers,
-                    volume_radial_bins=self._bins_scheeme.volume_radial_bins,
-                    catalog_mean_dens=self._update_catalog_properties.catalog_mean_density,
+                    volume_radial_bins=(
+                        self._bins_scheeme._radial_bins.linear_volume),
+                    catalog_mean_dens=(
+                        self._update_catalog_properties.catalog_mean_density),
                     n_voids=properties.n_voids
                 )
             )
@@ -1339,15 +1343,18 @@ class VoidStacking:
             xi_mu_s = _xi_mu_s(
                 n_voids=properties._n_voids,
                 n_tracers=properties._n_tracers_mu_s,
-                volume_bins_mu_s=self._bins_scheeme.volume_bins_mu_s,
-                catalog_mean_dens=self._update_catalog_properties.catalog_mean_density
+                volume_bins_mu_s=self._bins_scheeme.mu_s_bins.spherical_volume,
+                catalog_mean_dens=(
+                    self._update_catalog_properties.catalog_mean_density)
                 )
             
             xi_sigma_pi = _xi_sigma_pi(
                 n_voids=properties._n_voids,
                 n_tracers=properties._n_tracers_sigma_pi,
-                volume_bins_sigma_pi=self._bins_scheeme.volume_bins_sigma_pi,
-                catalog_mean_dens=self._update_catalog_properties.catalog_mean_density
+                volume_bins_sigma_pi=(
+                    self._bins_scheeme.sigma_pi_bins.cylindrical_volume),
+                catalog_mean_dens=(
+                    self._update_catalog_properties.catalog_mean_density)
             )
 
             xi_mu_s_map.append(xi_mu_s)
@@ -1359,7 +1366,9 @@ class VoidStacking:
                     xi=xi_mu_s,
                     mu_bins=self._bins_scheeme.mu_s_bins[0],
                     s_bins=self._bins_scheeme.mu_s_bins[1]
-                    ))
+                    )
+                )
+
             dipole_moment.append(
                 _xi_multipoles(
                     n=1,
@@ -1368,6 +1377,7 @@ class VoidStacking:
                     s_bins=self._bins_scheeme.mu_s_bins[1]
                     )
             )
+
             quadrupole_moment.append(
                 _xi_multipoles(
                     n=2,
@@ -1439,7 +1449,7 @@ class VoidStacking:
 # =============================================================================
 
 
-
+@none_cheking
 def _vef(hist_counts, volume_catalog, dens_bins):
     vef = hist_counts / (volume_catalog * np.diff(dens_bins))
     error = vef / np.sqrt(hist_counts)
@@ -1461,9 +1471,11 @@ def _vef(hist_counts, volume_catalog, dens_bins):
         mask=mask
     )
 
-
+@none_cheking
 def _vsf(hist_counts, volume_catalog, radial_bins):
-    vsf = hist_counts / (volume_catalog * (np.log10(radial_bins[1:]) - np.log10(radial_bins[:-1])))
+    vsf = hist_counts / (
+        volume_catalog * (
+            np.log10(radial_bins[1:]) - np.log10(radial_bins[:-1])))
     error = vsf / np.sqrt(hist_counts)
     error_neg = np.log10(vsf) - np.log10(vsf - error)
     error_pos = np.log10(vsf + error) - np.log10(vsf)
@@ -1483,6 +1495,8 @@ def _vsf(hist_counts, volume_catalog, radial_bins):
         mask=mask
     )
 
+
+@none_cheking
 def _vsf_vef_hist2d(hist2d_counts, volume_catalog, radial_bins, dens_bins):
 
     radial_bins_diff = (np.log10(radial_bins[1:]) - np.log10(radial_bins[:-1]))
@@ -1492,7 +1506,7 @@ def _vsf_vef_hist2d(hist2d_counts, volume_catalog, radial_bins, dens_bins):
     return np.where(vsf_vef > 0.0, np.log10(vsf_vef), np.nan)
 
 
-
+@none_cheking
 def _integrated_density_profile(
         n_tracers, volume_radial_bins, catalog_mean_dens, n_voids):
     rho = np.cumsum(n_tracers) / np.cumsum(volume_radial_bins)
@@ -1500,6 +1514,7 @@ def _integrated_density_profile(
     return (rho / n_voids) / rho_med - 1
 
 
+@none_cheking
 def _differential_density_profile(
         n_tracers, volume_radial_bins, catalog_mean_dens, n_voids):
     rho = n_tracers / volume_radial_bins
@@ -1507,11 +1522,11 @@ def _differential_density_profile(
     return (rho / n_voids) / rho_med - 1
 
 
-
+@none_cheking
 def _radial_velocity_profile(n_tracers, sum_radial_v):
     return np.array(sum_radial_v) / n_tracers
 
-
+@none_cheking
 def _velocity_dispersion_profile(
     n_tracers, sum_vx, sum_vy, sum_vz, sum_vx_2, sum_vy_2, sum_vz_2):
 
@@ -1522,18 +1537,18 @@ def _velocity_dispersion_profile(
     return dispersion_x, dispersion_y, dispersion_z
 
 
-
+@none_cheking
 def _xi_mu_s(n_voids, n_tracers, volume_bins_mu_s, catalog_mean_dens):
     dr = n_voids*volume_bins_mu_s*catalog_mean_dens
     return n_tracers / dr - 1
 
-
+@none_cheking
 def _xi_sigma_pi(n_voids, n_tracers, volume_bins_sigma_pi, catalog_mean_dens):
     dr = n_voids*volume_bins_sigma_pi*catalog_mean_dens
     return n_tracers / dr - 1
 
 
-
+@none_cheking
 def _xi_multipoles(n, xi, mu_bins, s_bins):
     return _xi_s_multipoles(xi=xi, mu_bin=mu_bins, s_bin=s_bins, n=n)[0]
 
@@ -1715,7 +1730,7 @@ def _fast_concat(index:list):
 
 
 
-
+@none_cheking
 def _xi_s_multipoles(xi, mu_bin, s_bin, n):
 
     mu_mids = 0.5 * (mu_bin[1:] + mu_bin[:-1])

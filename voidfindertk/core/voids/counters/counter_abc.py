@@ -195,3 +195,59 @@ class CountsWrapper:
     def __repr__(self) -> str:
         return format_outputs.repr(self_class=self)
     
+    def to_survey(self, los):
+        if not isinstance(los, np.ndarray):
+            raise ValueError(" 'los' should be np.ndarray instance")
+        elif los.shape[1]!=3:
+            raise ValueError(
+                " 'los' should be a vector or vectors with 3 components"
+                )
+        if type(self).__name__=="CountsWrapper":
+            return SurveyCountsWrapper(
+                los=los,
+                xyz=self._xyz,
+                dist=self._dist,
+                index=self._index,
+            )
+        
+
+
+@attrs.define
+class SurveyCountsWrapper(CountsWrapper):
+
+    _los = attrs.field()
+    
+    
+    def __attrs_post_init__(self):
+        super().__attrs_post_init__()
+        self._mu_s_ = coordinates.SurveyMuS(xyz=self._xyz, los=self._los)
+        
+        
+    def filter_by_index(self, index):
+
+        xyz_ = [self._xyz[i] for i in index]
+        dist_ = [self._dist[i] for i in index]
+        index_ = [self._index[i] for i in index]
+        los_ = [
+            self._los[i] for i in index
+        ] if self._los.shape[0] == len(self._xyz) else self._los
+
+        return self.copy(**{
+                "xyz":xyz_,
+                "dist":dist_,
+                "index":index_,
+                "los":los_
+            })
+
+    
+    def copy(self, **kwargs):
+        cls = type(self)
+        data = {
+            "xyz":self._xyz,
+            "dist":self._dist,
+            "index":self._index,
+            "los":self._los
+        }
+
+        data.update(kwargs)
+        return cls(**data)

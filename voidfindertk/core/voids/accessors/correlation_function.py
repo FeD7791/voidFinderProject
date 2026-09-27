@@ -45,8 +45,11 @@ def interface(counts, box, void_radius):
 
 @attrs.define(repr=False)
 class VoidGalaxyCrossCorrFunc:
-    _mu_s:list = attrs.field() # This is coordinates.MuS
-    _sigma_pi:list = attrs.field() # This is coordinates.SigmaPi
+
+    _mu:list = attrs.field()
+    _s:list = attrs.field()
+    _sigma:list = attrs.field()
+    _pi:list = attrs.field()
     _box_mean_density:float = attrs.field()
     _void_radius:np.ndarray = attrs.field()
     _distance_unit:str = attrs.field()
@@ -58,6 +61,28 @@ class VoidGalaxyCrossCorrFunc:
             lambda self: vgcf_plot.VGCFEstimatorPlotter(self), takes_self=True
         ),
     )
+
+    @property
+    def mu(self):
+        return self._mu
+    @property
+    def s(self):
+        return self._s
+    @property
+    def sigma(self):
+        return self._sigma
+    @property
+    def pi(self):
+        return self._pi
+    @property
+    def box_mean_density(self):
+        return self._box_mean_density
+    @property
+    def void_radius(self):
+        return self._void_radius
+    @property
+    def distance_unit(self):
+        return self._distance_unit
 
     def __repr__(self):
         """
@@ -95,9 +120,9 @@ class VoidGalaxyCrossCorrFunc:
         validators.isinstance_of(value=mu_bins, obj=Iterable, name="mu_bins")
         validators.isinstance_of(value=s_bins, obj=Iterable, name="s_bins")
 
+        mu = self._mu
+        s = self._s
 
-        mu = self._mu_s.mu()
-        s = self._mu_s.s(rv=rv)
         void_radius = self._void_radius
 
 
@@ -154,8 +179,9 @@ class VoidGalaxyCrossCorrFunc:
         validators.isinstance_of(value=sigma_bins, obj=Iterable, name="sigma_bins")
         validators.isinstance_of(value=pi_bins, obj=Iterable, name="pi_bins")
 
-        sigma = self._sigma_pi.sigma(rv=rv)
-        pi = self._sigma_pi.pi(rv=rv)
+        sigma = self._sigma
+        pi = self._pi
+
         void_radius = self._void_radius
 
 
@@ -232,67 +258,6 @@ class VoidGalaxyCrossCorrFunc:
             integration_value, sigma=g_sigma_1d
         )
         return format_outputs.Namespace(xi_s=integration_value, s=s_mids)
-    
-    def grid_interface(self, grid, rv, s_bins, mu_bins, multipole_index, **kwargs):
-        return GridXiMultipoles(
-            # Mandatory
-            grid=grid,
-            bins=s_bins,
-            profile=self,
-            # Particular
-            s_bins=s_bins,
-            mu_bins=mu_bins,
-            distance_unit=self._distance_unit,
-            n=multipole_index,
-            gaussian_sigma=0.01,
-            g_sigma_1d=0.01,
-            rv=rv,
-        )
-
-
-@attrs.define
-class GridXiMultipoles(GridProfile):
-    _s_bins:np.ndarray = attrs.field()
-    _mu_bins:np.ndarray = attrs.field()
-    _distance_unit:str = attrs.field()
-    _n:int = attrs.field()
-    _gaussian_sigma:float = attrs.field()
-    _g_sigma_1d:float = attrs.field()
-    _rv:bool = attrs.field()
-
-    def profile(
-        self,
-        mean_density_range,
-        void_radius_range,
-        n_min_elements,
-        sigma=0.6,
-        ):
-
-        params = self._grid.get_index(
-                radius_range=void_radius_range,
-                delta_range=mean_density_range,
-                n_min_elements=n_min_elements
-                )
-
-        multipoles_matrix = []
-        for idx in params.index:
-            profile = self._profile.xi_s_multipoles(
-                n=self._n,
-                s_bins=self._s_bins,
-                mu_bins=self._mu_bins, rv=self._rv,
-                gaussian_sigma=self._gaussian_sigma,
-                g_sigma_1d=self._g_sigma_1d,
-                index=idx
-            )
-            multipoles_matrix.append(profile.xi_s)
-
-
-        return format_outputs.Namespace(
-        profiles=apply_smoothing(matrices=multipoles_matrix, sigma=sigma),
-        radial_bins=self._bins, # TODO This parameter is unused
-        grid_radius_mids=params.radius_mids,
-        grid_mean_dens_mids=params.mean_density_mids
-        )
 
 
 

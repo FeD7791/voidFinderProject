@@ -21,7 +21,7 @@ from joblib import Parallel, delayed, parallel_backend
 
 import numpy as np
 
-from ....utils.box_to_grid import get_grispy_grid_from_box
+from ....core.voids.counters.counters import get_grispy_grid_from_box
 
 # =============================================================================
 # FUNCTIONS

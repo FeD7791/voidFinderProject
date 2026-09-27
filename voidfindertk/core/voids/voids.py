@@ -25,15 +25,15 @@ import numpy as np
 import pandas as pd
 
 from . import plot as void_plotter
-from .accessors import center_finder
 from .accessors import density_profile
 from .accessors import radius_finder
 from .accessors import correlation_function
 from .accessors import velocity_profile
 from .accessors import vsf
 from .accessors.cleaner import cleaners
-from .accessors import environment_analyzer, void_stacking, void_velocity, void_representation
-from .counters import counter_tools, counters
+from .accessors import environment_analyzer, void_velocity, void_representation
+from .counters import counters
+from .accessors import survey
 from ...utils import (
     Bunch,
     format_outputs,
@@ -410,7 +410,7 @@ class Voids:
 
         if (search_type == "scaled_radius"
             ) and (
-                self.box.size/4. <= r_max*np.max(self.properties_.radius)):
+                np.any(r_max * self.properties_.radius >= self.box.size / 4)):
             warnings.warn(
             f"WARNING: max_rad value too high for search_type 'scaled_radius'\
             computing search for radius bigger/eq than {self.box.size/4}"
@@ -428,7 +428,6 @@ class Voids:
         counter = nn_search_method_(
             tracers=self.box, centers=self.centers_)
         
-
 
         counts = counter.get_counts(
                 min_image_conv=min_image_conv,
@@ -513,7 +512,7 @@ class Voids:
         print(f"Saved output in properties_ attribute with name 'grid' ")
         self.properties_.grid=grid
 
-    def voids_velocity(self, void_radius_range):
+    def voids_velocity(self, void_radius_range=[0.8, 1.2]):
         """Computes Velocities in all frames.
 
         Parameters
@@ -545,11 +544,207 @@ class Voids:
         )
 
 
+@attrs.define
+class SurveyVoids(Voids):
+
+    box_randoms:object = attrs.field(kw_only=True)
+    displacement_vector:np.ndarray = attrs.field(kw_only=True)
+    catalogue:object = attrs.field(kw_only=True)
+    randoms:object = attrs.field(kw_only=True)
+    counts_ran_:object = attrs.field(kw_only=True, default=None)
+    
+    
+    def filter_by_index(self, index):
+        """Filter Voids based on Index."""
+        index = np.array(index)
+        if self.tracers_in_voids_ is None:
+            tracers = None
+        elif len(self.tracers_in_voids_) == 0:
+            tracers = None
+        elif len(self.tracers_in_voids_) > 0:
+            tracers = np.array(self.tracers_in_voids_, dtype=object)[index]
+        else:
+            raise ValueError("Wrong Tracers in void property!")
+
+        parameters = {
+            "method": self.method,
+            "box": self.box,
+            "tracers_in_voids_": tracers,
+            "centers_": self.centers_[index],
+            "counts_": (
+                self.counts_.filter_by_index(index=index)
+                if self.counts_ is not None
+                else None
+            ),
+            "counts_ran_": (
+                self.counts_ran_.filter_by_index(index=index)
+                if self.counts_ran_ is not None
+                else None
+            ),
+        }
+        
+        parameters["properties_"] = format_outputs.Namespace(**_bunch_filter(
+            bunch_object=self.properties_, index=index
+        ))
+
+        parameters["extra_"] = _bunch_filter(
+            bunch_object=self.extra_, index=index)
+
+        return self.copy(**parameters)
+    
+    
+    def perform_nn_search(
+        self,
+        *,
+        r_min,
+        r_max,
+        data="catalogue",
+        search_type="scaled_radius",
+        nn_search_method="grispy_bubble",
+        **search_method_kwargs
+        ):
+        
+        if data not in ["catalogue", "randoms"]:
+            raise ValueError(
+                "Allowed 'data' values are either 'catalogue' or 'randoms'"
+                )
+        
+        counts = self._perform_nn_search(
+            box=self.box_randoms if data=="randoms" else self.box,
+            r_min=r_min,
+            r_max=r_max,
+            search_type=search_type,
+            nn_search_method=nn_search_method,
+            **search_method_kwargs
+        )
+        return self.copy(
+            counts_ran_=counts
+            ) if data=="randoms" else self.copy(
+                counts_=counts
+            )
+    
+    
+    def _perform_nn_search(
+        self,
+        *,
+        box,
+        r_min,
+        r_max,
+        los="infer",
+        search_type="scaled_radius",
+        min_image_conv=True,
+        filter_unique=True,
+        nn_search_method="grispy_bubble",
+        **search_method_kwargs
+    ):
+
+
+        # VALIDATORS AND WARNINGS
+
+        validators.string_options_validator(
+            str_value=search_type, str_options=["fixed_scale", "scaled_radius"]
+        )
+        validators.string_options_validator(
+            str_value=nn_search_method,
+            str_options=[
+            "grispy_bubble",
+            "grispy_shell",
+            "kdtree_point_bubble",
+            "kdtree_tree_bubble",
+            ]
+        )
+
+        validators.isinstance_of(
+            value=r_min, obj=(int, float))
+        validators.isinstance_of(
+            value=r_max, obj=(int, float))
+        
+        if search_type=="scaled_radius":
+
+            r_min = r_min*self._get_radius
+            r_max = r_max*self._get_radius
+
+
+
+        # This warning is important cause kdtree_tree_bubble does not work with
+        # r values (max_rad) that are not float.
+        if (
+            search_type=="scaled_radius") and (
+                nn_search_method=="kdtree_tree_bubble"):
+            raise ValueError(
+                "'kdtree_tree_bubble' not available with search_type: \
+                'scaled radius' use 'kdtree_point_bubble' or 'grispy_bubble'\
+                instead")
+
+        if (search_type == "scaled_radius"
+            ) and (
+                np.any(r_max * self.properties_.radius >= self.box.size / 4)):
+            warnings.warn(
+            f"WARNING: max_rad value too high for search_type 'scaled_radius'\
+            computing search for radius bigger/eq than {self.box.size/4}"
+            )
+
+        # --------------------------------------------------------------------
+        if nn_search_method=="grispy_shell":
+            search_method_kwargs["r_min"] = r_min
+            search_method_kwargs["r_max"] = r_max
+        else:
+            search_method_kwargs["max_rad"] = r_max
+
+        nn_search_method_ = counters.select_counter(
+            name=nn_search_method)
+        
+        # Add periodicity buffer for the boxes
+        
+        counter = nn_search_method_(
+            tracers=box.copy(size=self.box.size + 2.*r_max),
+            centers=self.centers_
+        )
+
+        counts = counter.get_counts(
+                min_image_conv=min_image_conv,
+                radial=True, # Always compute void centric xyz coordinates
+                filter_unique=filter_unique,
+                **search_method_kwargs
+            )
+        
+        # Handle LOS
+        
+        # Transform to survey counts:
+        # Since we have displaced the centers, the norm of the center positions
+        # will not be the same as the norm of the centers + disp
+        old_center_positions = self.centers_ - self.displacement_vector
+
+        survey_counts = counts.to_survey(
+            los=(
+                old_center_positions / np.linalg.norm(
+                    old_center_positions, axis=1)[:, None]
+                ) if los=="infer" else los
+        )
+
+        return survey_counts
+    
+    
+    
+    def vgcf(self, mu_bins, s_bins):
+        return survey.vgcf_interface(
+            dd_mu=self.counts_.mu,
+            dd_s=self.counts_.s,
+            dr_mu=self.counts_ran_.mu,
+            dr_s=self.counts_ran_.s,
+            mu_bins=mu_bins,
+            s_bins=s_bins,
+            n_data=len(self.box),
+            n_ran=len(self.box_randoms)
+        )
 
 
 # =============================================================================
 # UTILITIES
 # =============================================================================
+
+
+
 
 def _bunch_filter(bunch_object, index):
 

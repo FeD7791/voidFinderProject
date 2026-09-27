@@ -11,3 +11,7 @@
 # This module contains all accessor tools for analyzing void catalogs
 # Accessors are registered on the Voids class and provide additional
 # functionality like cleaning, profiling, estimators, etc.
+
+from .void_stacking import VoidStacking, BinsScheeme
+
+__all__ = ["VoidStacking", "BinsScheeme"]

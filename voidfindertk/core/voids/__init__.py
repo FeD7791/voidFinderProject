@@ -9,6 +9,6 @@
 """Voids module: Container for void data and analysis tools."""
 
 from .plot import VoidPlotter
-from .voids import Voids
+from .voids import Voids, SurveyVoids
 
-__all__ = ["Voids", "VoidPlotter"]
+__all__ = ["Voids", "VoidPlotter", "SurveyVoids"]

@@ -19,13 +19,14 @@
 
 import attrs
 
+import grispy as gsp
+
 import numpy as np
 
 from scipy.spatial import cKDTree
 
 from . import counter_abc
 from .counter_tools import min_image_convention
-from ....utils import box_to_grid
 
 
 
@@ -111,7 +112,7 @@ def _grispy_shell_counter_interface(
 
 
 def _grispy_shell_counter(*, box, r_min, r_max, centers, **grispy_kwargs):
-    grid = box_to_grid.get_grispy_grid_from_box(box=box, **grispy_kwargs)
+    grid = get_grispy_grid_from_box(box=box, **grispy_kwargs)
     dist, index = grid.shell_neighbors(
         centres=centers, distance_lower_bound=r_min, distance_upper_bound=r_max
     )
@@ -367,7 +368,7 @@ def _grispy_bubble_counter(box, centers, max_rad, **grispy_kwargs):
             - dist: distances from tracer to a particular center
             - index: indexes of the tracers that lie close to the center
     """
-    grid = box_to_grid.get_grispy_grid_from_box(box=box, **grispy_kwargs)
+    grid = get_grispy_grid_from_box(box=box, **grispy_kwargs)
     dist, index = grid.bubble_neighbors(
         centres=centers, distance_upper_bound=max_rad, sorted=True
     )
@@ -384,7 +385,28 @@ def _grispy_bubble_counter(box, centers, max_rad, **grispy_kwargs):
 # UTILS
 # =============================================================================
 
+def get_grispy_grid_from_box(box, **grispy_kwargs):
+    """Gets a periodical grispy grid from box."""
+    grispy_kwargs.setdefault("N_cells", 64)
+    grispy_kwargs.setdefault("copy_data", False)
 
+    # Build a grispy grid using the box
+    x = box.arr_.x
+    y = box.arr_.y
+    z = box.arr_.z
+    xyz = np.column_stack((x, y, z))
+    grid = gsp.GriSPy(
+        xyz,
+        copy_data=grispy_kwargs["copy_data"],
+        N_cells=grispy_kwargs["N_cells"],
+    )
+    periodic = {
+        0: (box.min_, box.min_ + box.size),
+        1: (box.min_, box.min_ + box.size),
+        2: (box.min_, box.min_ + box.size),
+    }
+    grid.set_periodicity(periodic, inplace=True)
+    return grid
 
 
 

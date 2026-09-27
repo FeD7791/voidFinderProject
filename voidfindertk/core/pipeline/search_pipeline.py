@@ -32,7 +32,6 @@ class VoidFindersParameters:
             "nthreads":128,
             "min_dens_cut":1.0,
             "environment":None,
-            "revolver_dir":"",
             "zobov_buffer":0.1,
             "zobov_box_div":4
         }))
@@ -51,7 +50,6 @@ class VoidFindersParameters:
         "nthreads":128,
         "min_dens_cut":1.0,
         "environment":None,
-        "revolver_dir":""
     }))
 
     _popcorn:format_outputs.Namespace = attrs.field(default=format_outputs.Namespace(** {
@@ -76,7 +74,7 @@ class VoidFindersParameters:
 
     _pylians:format_outputs.Namespace = attrs.field(default=format_outputs.Namespace(** {
         "environment":None,
-        "radius":np.arange(5, 60, 2, dtype=np.float32),
+        "radius":np.arange(5, 60, 1, dtype=np.float32),
         "grid_voxels":512,
         "mass_assigment_scheme":'CIC',
         "threshold":-0.8,
@@ -277,6 +275,8 @@ class SearchPipeline:
                 del model_
                 gc.collect()
 
+
+
     def box_paralell_search(self, workers, box):
 
         print(
@@ -302,7 +302,8 @@ class SearchPipeline:
 
             futures = {
             pool.submit(
-            _run_model_with_pid, func, box): func.__self__.__class__.__name__
+            # _run_model_with_pid,
+            func, box): func.__self__.__class__.__name__
                 for func in funcs
             }
 

@@ -166,7 +166,7 @@ class VoidPlotter(accabc.AccessorABC):
         unit = self._voids.box.x.unit
 
         plot_kws = format_outputs.kwargs_filter(
-            kwargs=kwargs, filter_values=["label"]
+            kwargs=kwargs, filter_values=["label","c"]
         )
         plot_kws.setdefault("label", "Void Size Function")
         vsf_kws = format_outputs.kwargs_filter(

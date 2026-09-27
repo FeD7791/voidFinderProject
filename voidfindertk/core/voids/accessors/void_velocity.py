@@ -109,9 +109,9 @@ class VoidVelocity:
     """
     _box:object = attrs.field()
     _counts:CountsWrapper = attrs.field(
-        validator=validators.attrs_validator(CountsWrapper))
+        validator=validators.attrs_validator())
     _radius:np.ndarray = attrs.field(
-        validator=validators.attrs_validator(np.ndarray))
+        validator=validators.attrs_validator())
 
     _void_tracers_rep_index = attrs.field(init=False)
     _void_tracers_cnt_index = attrs.field(init=False)

@@ -17,7 +17,9 @@
 # IMPORTS
 # =============================================================================
 
+import copy
 import datetime
+from functools import wraps
 import os
 import pathlib
 import random
@@ -29,9 +31,41 @@ from abc import ABC, abstractmethod
 
 import attr
 
+import numpy as np
 
-from ..voids import Voids
+from ..catalogue import Catalogue, Box
+from ..voids import Voids, SurveyVoids
 from ...utils.timers import timer
+
+# =============================================================================
+# DECORATORS UTILS
+# =============================================================================
+
+def deepcopy_args(func):
+    """Performs a deepcopy of the input arguments of func
+
+    Args:
+        func:This is meant to be the preprocess method of void finder class.
+
+    Returns:
+        Will return but with its arguments replaced by a deepcopy.
+    """
+    @wraps(func)
+    def wrapper(*args, **kwargs):
+        # we do not copy self
+        args = (args[0],) + copy.deepcopy(args[1:])
+        kwargs = copy.deepcopy(kwargs)
+        return func(*args, **kwargs)
+
+    wrapper.__isabstractmethod__ = getattr(
+        func, "__isabstractmethod__", False
+    )
+
+    return wrapper
+
+# =============================================================================
+# IMPORTS
+# =============================================================================
 
 
 @attr.define
@@ -52,6 +86,68 @@ class VoidFinderABC(ABC):
     --------
     FileBasedVoidFinderABC : Base class for void finders that work with files
     """
+    
+    def __init_subclass__(cls, **kwargs):
+        """Automatically decorate subclass implementations of ``preprocess``.
+
+    This method is called automatically by Python when a new subclass of
+    :class:`VoidFinderABC` is created. If the subclass defines its own
+    ``preprocess`` method, that method is automatically wrapped with the
+    :func:`deepcopy_args` decorator.
+
+    The method only checks the attributes defined directly in the subclass
+    through ``cls.__dict__``. Therefore, an inherited ``preprocess`` method is
+    not wrapped again. This prevents the same method from being decorated
+    multiple times along the inheritance hierarchy.
+
+    Parameters
+    ----------
+    cls : type
+        The subclass being created. This is the class object itself, not an
+        instance of the class.
+    **kwargs
+        Additional keyword arguments passed during subclass creation. These
+        arguments are forwarded to the parent implementation of
+        ``__init_subclass__``.
+
+    Notes
+    -----
+    The automatic decoration is equivalent to explicitly writing
+
+    ``@deepcopy_args``
+
+    above the ``preprocess`` implementation in every subclass.
+
+    For example, the following subclass:
+
+    >>> class MyVoidFinder(VoidFinderABC):
+    ...     def preprocess(self, box):
+    ...         return box
+
+    is automatically transformed so that its ``preprocess`` method behaves
+    as if it had been defined as:
+
+    >>> class MyVoidFinder(VoidFinderABC):
+    ...     @deepcopy_args
+    ...     def preprocess(self, box):
+    ...         return box
+
+    Only methods defined directly by the subclass are considered. If a
+    subclass does not override ``preprocess``, the inherited implementation
+    is left unchanged.
+
+    See Also
+    --------
+    deepcopy_args : Decorator that deep-copies positional and keyword
+        arguments before calling the wrapped function.
+    """
+        super().__init_subclass__(**kwargs)
+
+        for name in ("preprocess",):
+            method = cls.__dict__.get(name)
+
+            if method is not None:
+                setattr(cls, name, deepcopy_args(method))
 
     def find(self, box, box_copy=False):
         """
@@ -88,6 +184,7 @@ class VoidFinderABC(ABC):
 
         return voids
 
+    @deepcopy_args
     @abstractmethod
     def preprocess(self, box):
         """
@@ -390,7 +487,7 @@ class FileBasedVoidFinderABC(VoidFinderABC):
 
         return voids
 
-    @timer("_full_run_workdir")
+    # @timer("_full_run_workdir")
     def find(self, box, box_copy=False, to_pickle=True):
         """
         Find voids in the provided box.
@@ -416,6 +513,11 @@ class FileBasedVoidFinderABC(VoidFinderABC):
             including tracers in voids, their centers, and any extra
             information.
         """
+        if not isinstance(box, Box):
+            raise ValueError(
+                f"Input box should be type Box, found {type(box)}"
+                )
+
         procesed_box = self.preprocess(box)
         model_find_parameters = self.model_find(procesed_box)
         tracers_in_voids, centers, extra = self.build_voids(
@@ -436,3 +538,99 @@ class FileBasedVoidFinderABC(VoidFinderABC):
 
         self.__del__()
         return voids
+
+
+
+@attr.define
+class SurveyVoidFinder(FileBasedVoidFinderABC):
+
+    def find(self, catalogue, randoms, to_pickle=True):
+
+        if not (
+            isinstance(catalogue, Catalogue) and isinstance(randoms, Catalogue)
+            ):
+            raise ValueError(
+                f"catalogue and randoms should be class Catalogue found:\
+                {type(catalogue)} and {type(randoms)}"
+            )
+
+        catalogue_, randoms_ = self.preprocess(catalogue, randoms)
+        m_find_outputs = self.model_find(catalogue_, randoms_)
+        tracers, centers, extra = self.build_voids(**m_find_outputs)
+
+        cat_xyz = catalogue_.xyz_
+        ran_xyz = randoms_.xyz_
+
+
+        disp = _displacement_vector(
+            cat_xyz=cat_xyz, ran_xyz=ran_xyz, voids_xyz=centers)
+        
+        boxsize = _find_boxsize(
+            cat_xyz=cat_xyz, ran_xyz=ran_xyz, voids_xyz=centers
+        )
+
+        catalogue_._data[["x","y","z"]] = cat_xyz + disp
+        randoms_._data[["x","y","z"]] = ran_xyz + disp
+        centers = centers + disp
+
+        box = catalogue_.to_box(
+            size=boxsize, xyz=["x","y","z"]
+        )
+        box_randoms = randoms_.to_box(
+            size=boxsize, xyz=["x","y","z"]
+        )
+
+
+        voids = SurveyVoids(
+            catalogue=catalogue_,
+            randoms=randoms_,
+            method=type(self).__name__,
+            box=box,
+            box_randoms=box_randoms,
+            tracers_in_voids_=tracers,
+            centers_=centers,
+            extra_=extra,
+            displacement_vector=disp
+        )
+        # Save to pickle file when to_pickle is True
+        if to_pickle:
+            filename = str(type(self).__name__) + ".pkl"
+            voids.to_pickle(self._full_run_workdir / filename)
+
+        self.__del__()
+        return voids
+
+
+# =============================================================================
+# UTILS
+# =============================================================================
+def _displacement_vector(cat_xyz, ran_xyz, voids_xyz):
+
+    """Displace catalogue values to positive values [0, boxsize].
+    If all values are positive this method does nothing.
+
+    Note:
+    Displacement is necessary since paircounting assumes [0, boxsize]
+    """
+
+    xyz = np.vstack((cat_xyz, ran_xyz, voids_xyz))
+
+    min_xyz = np.floor(np.min(xyz, axis=0))
+
+    # Find displacement vector
+    disp = np.where(min_xyz < 0, np.abs(min_xyz), 0)
+
+    return disp
+
+def _find_boxsize(cat_xyz, ran_xyz, voids_xyz):
+
+    """Find boxsize that contains all data.
+    """
+
+    xyz = np.vstack((cat_xyz, ran_xyz, voids_xyz))
+
+    min_ = np.floor(np.min(xyz))
+    max_ = np.ceil(np.max(xyz))
+    boxsize = max_ - min_
+
+    return boxsize
