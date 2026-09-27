@@ -27,7 +27,7 @@ import numpy as np
 from . import _revolver_wrapper as wrapper
 from . import _revolver_postprocess as postprocess
 from ..core.finders import FileBasedVoidFinderABC
-from ..environments import Apptainer
+from ..environments import Apptainer, FileImages
 from ..utils import validators
 from ..io import read_table
 from ..core.catalogue import catalogue
@@ -35,12 +35,6 @@ from ..core.catalogue import catalogue
 # =============================================================================
 # REVOLVER WRAPPER
 # =============================================================================
-
-
-@attrs.define(frozen=True)
-class _DefaultContainer:
-    APP_PREFIX = "/opt/Revolver"
-
 
 
 
@@ -334,8 +328,10 @@ class RevolverVoxelVoidFinder(FileBasedVoidFinderABC):
     _cluster_prefix = attrs.field(default='Clusters')
 
     # Void Finder Toolkit FileBasedVoids options:
-    _env = attrs.field(default=None, alias="environment")
-    _python_env_dir = attrs.field(default=None)
+    _env = attrs.field(
+        default=None,
+        alias="environment",
+    )
 
     @property
     def verbose(self):
@@ -499,26 +495,18 @@ class RevolverVoxelVoidFinder(FileBasedVoidFinderABC):
     @property
     def cluster_prefix(self):
         return self._cluster_prefix
-    
-    # TODO: SEND THIS TO HOST
-    @property
-    def python_env_dir(self):
-        return self._python_env_dir
+
 
     def __attrs_post_init__(self):
         """Post init Method."""
         if self._env is None:
-            # self._env = Apptainer.vft_current_release(
-            #     app_prefix=_DefaultContainer.APP_PREFIX,
-            # )
             self._env = Apptainer(
-                container_path="/u/jobus/.cache/voidfindertk/revolver.sif",
-                app_prefix=_DefaultContainer.APP_PREFIX
+                image=FileImages.revolver_001
             )
-
+            self._env.image.get_image()
         else:
             validators.environment_validator(self._env)
-
+        
         # Use postinit of abc to set workdir
         super().__attrs_post_init__()
 
@@ -555,7 +543,7 @@ class RevolverVoxelVoidFinder(FileBasedVoidFinderABC):
 
 
         self._env.python(
-            python_env_dir=self._python_env_dir, exe="revolver.py",
+            exe="revolver.py",
             args=[
                 "--par", self._full_run_workdir / str(Filenames.params_filename)
             ],
