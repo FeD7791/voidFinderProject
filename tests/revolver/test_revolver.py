@@ -43,10 +43,13 @@ def test_revolver_run(get_catalogue):
         #         run_work_dir="working_dir"
         # )
         model = RevolverVoxelVoidFinder(
-            environment=Host(prefix="/u/jobus/vftk/finders/Revolver"),
+            environment=Host(
+                prefix="/u/jobus/vftk/finders/Revolver",
+                python_env="/u/jobus/conda-envs/revolver_env/bin"
+                ),
             workdir=temp_dir,
             run_work_dir="working_dir",
-            python_env_dir="/u/jobus/conda-envs/revolver_env/bin"
+
         )
         model.find(box=box)
         files_ = list(map(
@@ -79,9 +82,11 @@ def test_revolver_run_apptainer(get_catalogue):
                 environment=None,
                 workdir=temp_dir,
                 run_work_dir="working_dir",
-                python_env_dir="/usr/bin/"
             )
-        model.find(box=box)
+        try:
+            model.find(box=box)
+        except FileNotFoundError:
+            import ipdb; ipdb.set_trace()
         files_ = list(map(
             lambda a: a.name,
             (pathlib.Path(temp_dir) / "working_dir").iterdir()
