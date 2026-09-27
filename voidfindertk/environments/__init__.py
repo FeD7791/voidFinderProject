@@ -20,9 +20,10 @@
 from .apptainer import Apptainer
 from .environment_abc import EnvironmentABC
 from .host import Host
+from .images import FileImages
 
 # =============================================================================
 # ALL
 # =============================================================================
 
-__all__ = ["Apptainer", "Host", "EnvironmentABC"]
+__all__ = ["Apptainer", "Host", "EnvironmentABC", "FileImages"]

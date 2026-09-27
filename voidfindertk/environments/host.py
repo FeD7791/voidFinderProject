@@ -46,13 +46,16 @@ class Host(EnvironmentABC):
     ValueError if `prefix` is not a valid directory.
     """
 
-    def __init__(self, prefix=None):
+    def __init__(self, prefix=None, python_env=None):
         base = Path(prefix) if prefix else None
+        python_env = Path(python_env) if python_env else None
 
         if base and not base.is_dir():
             raise ValueError(f"'{prefix}' is not a valid directory")
-
+        elif python_env and not python_env.is_dir():
+            raise ValueError(f"'{prefix}' is not a valid directory")
         self._base = base
+        self._python_env = Path(python_env)
 
     @process_log
     def run(self, exe, *, args=None, env=None, working_dir=None):
@@ -132,17 +135,14 @@ class Host(EnvironmentABC):
         )
 
 
-    @process_log
+    # @process_log
     def python(
         self,
         exe,
         *,
-        python_env_dir,
         args=None, env=None, working_dir=None
     ):
-        python_env_dir = Path(python_env_dir)
-        exe_realpath = str(self._base / exe) if self._base else exe
-        args = args if args else []
+        exe_realpath = str(self._base / exe) if self._base is not None else exe
         subprocess.run([
-            python_env_dir/"python", exe_realpath, *args
+            self._python_env / "python", exe_realpath, *args
             ], env=env, cwd=working_dir, check=True)
