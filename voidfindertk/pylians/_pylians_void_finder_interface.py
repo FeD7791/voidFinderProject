@@ -140,6 +140,11 @@ class PyliansVoidFinder(FileBasedVoidFinderABC):
     @property
     def void_field(self):
         return self._void_field
+    @property
+    def env(self):
+        """Execution environment (e.g., Apptainer)."""
+        self._env
+
     
     def __attrs_post_init__(self):
         """Post init Method."""
