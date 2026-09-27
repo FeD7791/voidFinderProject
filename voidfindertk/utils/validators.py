@@ -17,6 +17,7 @@
 # =============================================================================
 from collections.abc import Iterable
 import re
+from typing import get_args, get_origin, Union
 
 import numpy as np
 
@@ -36,16 +37,42 @@ def array_dtype_validator(array, dtype=np.integer, name=False):
     array_ = np.array(array)
     if not np.issubdtype(array_.dtype, dtype) :
         raise ValueError(
-            f"Array {name if name else " "} not of type {str(dtype.__name__)}")
+            f"Array {name if name else ' '} not of type {str(dtype.__name__)}")
 
 
-def attrs_validator(type_object):
+
+
+
+
+
+def attrs_validator():
     def _generic_attrs_validator(instance, attribute, value):
-        if not isinstance(value, type_object):
-            raise TypeError(f"{attribute.name} must be type \
-                            {str(type_object.__name__)} object \
-                                got {type(value).__name__}" )
+
+        type_hint = attribute.type
+
+        origin = get_origin(type_hint)
+
+        if origin is Union:
+            valid_types = get_args(type_hint)
+
+            if not isinstance(value, valid_types):
+                raise TypeError(
+                    f"{attribute.name} must be of type "
+                    f"{type_hint}; "
+                    f"got {type(value).__name__}"
+                )
+
+        elif not isinstance(value, type_hint):
+            raise TypeError(
+                f"{attribute.name} must be of type "
+                f"{type_hint}; "
+                f"got {type(value).__name__}"
+            )
+
     return _generic_attrs_validator
+
+
+
 
 
 
