@@ -26,8 +26,8 @@ import attr
 
 from . import _sparkling_postprocessing as postprocess
 from . import _sparkling_wrapper as wrapper
-from ..core import FileBasedVoidFinderABC
-from ..environments import Apptainer
+from ..core import FileBasedVoidFinderABC, SurveyVoidFinder
+from ..environments import Apptainer, FileImages
 from ..utils import validators
 
 
@@ -41,6 +41,7 @@ class FILENAMES:
     """Default filenames used by Sparkling for I/O."""
 
     tracers_filename = "tracers.dat"
+    randoms_filename = "randoms.dat"
     voids_filename = "voids.dat"
     params_filename = "paramfile.param"
 
@@ -140,10 +141,12 @@ class BoxSparkling(FileBasedVoidFinderABC):
     """
 
     # Global Params
-    _omp_cores = attr.field()
+    _omp_cores = attr.field(default=4)
+    _mpi_tasks = attr.field(default=None)
     _boxsize = attr.field(init=False, default=None)
-    _maxradiussearch = attr.field()
-    _deltathreshold = attr.field()
+    _maxradiussearch = attr.field(default=50.)
+    _minradius = attr.field(default=0.)
+    _deltathreshold = attr.field(default=-0.8)
     _env = attr.field(default=None, alias="environment")
     # Default Attributes
     _proxygridsize = attr.field(default=5.0)
@@ -171,7 +174,7 @@ class BoxSparkling(FileBasedVoidFinderABC):
     _fidomegalambda = attr.field(default=0.8)
     _fidhubble = attr.field(default=0.7)
     # Write Profiles
-    _writeprofiles = attr.field(default=1)
+    _writeprofiles = attr.field(default=0)
     _maxprofiledist = attr.field(default=3.0)
     _numprofilebins = attr.field(default=30.0)
     _pathprofiles = attr.field(init=False)
@@ -183,6 +186,10 @@ class BoxSparkling(FileBasedVoidFinderABC):
     def omp_cores(self):
         """Number of OpenMP threads to use."""
         return self._omp_cores
+    
+    @property
+    def mpi_tasks(self):
+        return self._mpi_tasks
 
     @property
     def boxsize(self):
@@ -352,9 +359,10 @@ class BoxSparkling(FileBasedVoidFinderABC):
     def __attrs_post_init__(self):
         """Initialize file paths and environment after object creation."""
         if self._env is None:
-            self._env = Apptainer.vft_current_release(
-                app_prefix=_DefaultContainer.APP_PREFIX,
+            self._env = Apptainer(
+                image=FileImages.sparkling_001
             )
+            self._env.image.get_image()
         else:
             validators.environment_validator(self._env)
         super().__attrs_post_init__()
@@ -394,6 +402,7 @@ class BoxSparkling(FileBasedVoidFinderABC):
             omp_cores=self._omp_cores,
             boxsize=self._boxsize,
             maxradiussearch=self._maxradiussearch,
+            minradius=self._minradius,
             proxygridsize=self._proxygridsize,
             deltathreshold=self._deltathreshold,
             deltaseed=self._deltaseed,
@@ -445,7 +454,10 @@ class BoxSparkling(FileBasedVoidFinderABC):
             outher_shell_params=outher_shell_params,
         )
         try:
-            self._env.run(
+            func = (
+            self._env.mpirun if self._mpi_tasks is not None else self._env.run
+            )
+            func(
                 "sparkling_box",
                 args=[self._full_run_workdir / FILENAMES.params_filename],
                 working_dir=self._full_run_workdir,
@@ -511,3 +523,174 @@ class BoxSparkling(FileBasedVoidFinderABC):
             model_find_parameters={"box": box}
         )
         return tracers_in_voids, centers, extra, box
+
+
+
+@attr.define
+class SurveySparkling(SurveyVoidFinder):
+
+    _ompcores = attr.field(default=4)
+    _mpi_tasks = attr.field(default=None)
+
+    _maxradiussearch = attr.field(default=100.0)
+    _proxygridsize = attr.field(default=20.0)
+    _deltathreshold = attr.field(default=-0.8)
+    _deltaseed = attr.field(default=0.0)
+    _overlaptol = attr.field(default=0.0)
+
+    _surveyname = attr.field(default="BOSS") # For boss nz is numerical density
+    _filegalaxies = attr.field(init=False)
+    _filerandoms = attr.field(init=False)
+    _filevoids = attr.field(init=False)
+    _maskresolution = attr.field(default=128)
+    _writevoronoi = attr.field(default=0)
+
+    _numranstop = attr.field(default=50)
+    _radincrement = attr.field(default=0.0)
+    _randomseed = attr.field(default=1234)
+
+    _redshiftmin = attr.field(init=False)
+    _redshiftmax = attr.field(init=False)
+    _omegamatter = attr.field(init=False)
+    _omegalambda = attr.field(init=False)
+    _hubble = attr.field(init=False)
+
+    _writeprofiles = attr.field(default=0)
+    _maxprofiledist = attr.field(default=3.0)
+    _numprofilebins = attr.field(default=100)
+    _pathprofiles = attr.field(init=False)
+
+    _innershell = attr.field(default=0.0)
+    _outershell = attr.field(default=1.2)
+
+    _env = attr.field(default=None, alias="environment")
+
+    def __attrs_post_init__(self):
+
+        if self._env is None:
+            self._env = Apptainer(
+                image=FileImages.sparkling_001
+            )
+            self._env.image.get_image()
+        else:
+            validators.environment_validator(self._env)
+        
+        super().__attrs_post_init__()
+
+
+        self._filegalaxies = self._full_run_workdir / FILENAMES.tracers_filename
+        self._filerandoms = self._full_run_workdir / FILENAMES.randoms_filename
+        self._filevoids = self._full_run_workdir / FILENAMES.voids_filename
+
+
+
+        # Always define a profiles_path, even if writeprofiles is 0.
+        profiles_path = pathlib.Path(self._full_run_workdir) / "profiles"
+        profiles_path.mkdir(exist_ok=True)
+        self._pathprofiles = profiles_path
+
+    def __del__(self):
+        """Clean up resources when object is deleted."""
+        return super().__del__()
+    
+
+    def preprocess(self, catalogue, randoms):
+
+
+        catalogue_ = wrapper.check_survey_vars(
+            tracers=catalogue,
+            surveyname=self._surveyname
+            )
+            
+        wrapper.save_survey(
+            survey_df=catalogue_.data,
+            survey_name=self._surveyname,
+            filepath=self._filegalaxies
+            )
+    
+
+        randoms_ = wrapper.check_survey_vars(
+            tracers=randoms,
+            surveyname=self._surveyname
+            )
+
+
+    
+        wrapper.save_survey(
+            survey_df=randoms_.data,
+            survey_name=self._surveyname,
+            filepath=self._filerandoms
+            )
+        
+
+        # Manage redshift
+
+        self._redshiftmin = wrapper.fix_redshift_limits(
+            cat_redshift=catalogue_.data.redshift.to_numpy(),
+            random_redshift=randoms_.data.redshift.to_numpy(),
+            fix="min")
+
+        
+
+        self._redshiftmax = wrapper.fix_redshift_limits(
+            cat_redshift=catalogue_.data.redshift.to_numpy(),
+            random_redshift=randoms_.data.redshift.to_numpy(),
+            fix="max")
+        # Manage Cosmological variables
+        self._omegamatter = catalogue.cosmo.Om0
+        self._omegalambda = catalogue.cosmo.Oml
+        self._hubble = 100.
+        return catalogue_, randoms_
+    
+    def model_find(self, catalogue=None, randoms=None):
+
+        paramfile = self._full_run_workdir / FILENAMES.params_filename
+
+
+        wrapper.build_survey_param_file(
+            input_values={
+                str(key).strip("_"):value for key,value in attr.asdict(
+                    self, recurse=False).items()
+                },
+            filepath=paramfile
+        )
+
+        try:
+            func = (
+            self._env.mpirun if self._mpi_tasks is not None else self._env.run
+            )
+            func(
+                "sparkling_survey",
+                args=[self._full_run_workdir / FILENAMES.params_filename],
+                working_dir=self._full_run_workdir,
+            )
+
+        except subprocess.CalledProcessError as e:
+            print(
+                "The following is a SPARKLING error not VoidFinderToolkit\
+                    error. VoidFinderToolkit continues.")
+            print("Return code:", e.returncode)
+
+            if e.returncode < 0:
+                print("Terminated by signal:", -e.returncode)
+
+            print("STDOUT:\n", e.stdout)
+            print("STDERR:\n", e.stderr)
+        
+        return {"catalogue":catalogue, "randoms":randoms}
+
+    def build_voids(self, **kwargs):
+
+        voids_df = wrapper.read_survey_voids(filepath=self._filevoids)
+
+        centers = voids_df[["X","Y","Z"]].to_numpy()
+        tracers = []
+        extra = {"properties":voids_df, "radius":voids_df["Rad"].to_numpy()}
+
+        # Llevar esto a xyz a un box. 
+        # No olvidarse agregar la cosmologia
+        # Examinar interfacear con colosuss.
+        return tracers, centers, extra
+    
+    def _recover_files(self):
+        raise NotImplementedError

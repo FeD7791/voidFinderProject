@@ -17,11 +17,11 @@
 # IMPORTS
 # =============================================================================
 
-from ._sparkling import BoxSparkling
+from ._sparkling import BoxSparkling, SurveySparkling
 
 
 # =============================================================================
 # ALL
 # =============================================================================
 
-__all__ = ["BoxSparkling"]
+__all__ = ["BoxSparkling", "SurveySparkling"]
