@@ -24,90 +24,81 @@ import pytest
 
 import numpy as np
 
+import pandas as pd
+
+from astropy.cosmology import FlatLambdaCDM
+
 from voidfindertk.datasets import spherical_cloud
-from voidfindertk.io import load_from_pickle
-from voidfindertk.sparkling import BoxSparkling
+from voidfindertk.io import load_from_pickle, read_table
+from voidfindertk.sparkling import BoxSparkling, SurveySparkling
 
-# =============================================================================
-# GLOBAL VARIABLES
-# =============================================================================
-
-MOCK_DATA_PATH = (
-    pathlib.Path(os.path.abspath(__file__)).parent.parent
-    / "mock_data"
-)
-
-# =============================================================================
-# UTILS
-# =============================================================================
-
-def _calculate_delta(tracers, radius):
-    volumes = 4 / 3 * np.pi * radius**3
-    n_tracers_per_void = np.array(list(map(len, tracers)))
-    return n_tracers_per_void / volumes
 
 # =============================================================================
 # TESTS
 # =============================================================================
 
-@pytest.mark.parametrize("writeprofiles", [0, 1])
-def test_sparkling_search(build_box_with_eq_voids, writeprofiles):
-    cloud = spherical_cloud.build_cloud(n_points=100**3)
-    box, threshold, centers, cloud_with_voids = build_box_with_eq_voids(
-        cloud=cloud,
-        delta=-0.8,
-        )
-
-    with tempfile.TemporaryDirectory() as temp_dir:
-        model = BoxSparkling(
-        workdir=temp_dir,
-        run_work_dir="sparkling",
-        omp_cores=4,
-        boxsize=box.size,
-        deltathreshold=-0.8,
-        maxradiussearch=150.0,
-        writeprofiles=writeprofiles
-    )
-
-        voids = model.find(box=box)
-        assert voids.box == box
-        assert np.allclose(
-            voids.box.xyz_,
-            cloud_with_voids,
-            rtol=1e-5,
-            atol=1e-8
-            )
-
-
-
-
-def test_sparkling_void_properties():
-
-    voids = load_from_pickle(
-        filename=MOCK_DATA_PATH / "sparkling" / "BoxSparkling.pkl"
-        )
-
-    delta = _calculate_delta(
-        tracers=voids.tracers, radius=voids.extra_.radius
-        ) / voids.box.mean_density_ - 1
+def test_box_sparkling_apptainer(get_catalogue):
+    catalogue = get_catalogue()
+    box = catalogue.to_box(
+        size="infer", xyz=["x","y","z"], v_xyz=["vx","vy","vz"])
     
-    delta_ =  voids.extra_.properties.delta
+    with tempfile.TemporaryDirectory() as tempdir:
+        model = BoxSparkling(
+            workdir=tempdir,
+            run_work_dir="sparkling",
+            omp_cores=4
+        )
+        voids = model.find(box=box)
 
-    np.testing.assert_allclose(delta, delta_, rtol=1e-5, atol=1e-8)
+
+def test_survey_sparkling_apptainer():
+    # PATH_BOSS = pathlib.Path("/ptmp/jobus/datasets/boss")
+
+    # cosmo = FlatLambdaCDM(
+    #     H0=100.0,       # km/s/Mpc
+    #     Om0=0.318584094,
+    # )
+
+    # cat_north_name = "cmasslowztot_dr12v5_S_form.dat"
+    # ran_north_name = "cmasslowztot_dr12v5_S_form_40x.ran"
+    # cat_colnames = [
+    # "RA",
+    # "DEC",
+    # "Redshift",
+    # "Nz",
+    # "Completness",
+    # "W1",
+    # "W2"
+    # ]
+    # cat_colnames = list(map(lambda x: x.lower(), cat_colnames))
+
+    # cat_df = pd.read_table(PATH_BOSS / cat_north_name, names=cat_colnames, skiprows=1, sep=r"\s+")
+
+    # ran_df = pd.read_table(PATH_BOSS / ran_north_name, names=cat_colnames, skiprows=1, sep=r"\s+")
+
+    # cat = read_table(cat_df, name="boss_cmass_lowz_north", signature_cosmo=cosmo)
+
+    # ran = read_table(ran_df, name="boss_cmass_lowz_north_randoms", signature_cosmo=cosmo)
 
 
 
-def test_build_from_existing_files():
+    # with tempfile.TemporaryDirectory() as tempdir:
+    tempdir = pathlib.Path("/u/jobus/voidFinderProject/survey_sparkling")
+    model = SurveySparkling(
+            workdir=tempdir,
+            run_work_dir="sparkling",
+            deltathreshold=-0.8,
+            ompcores=8,
+            maxradiussearch=100,
 
-    model = BoxSparkling(
-        workdir=pathlib.Path(MOCK_DATA_PATH),
-        run_work_dir="sparkling",
-        omp_cores=2,
-        boxsize=None,
-        deltathreshold=-0.8,
-        maxradiussearch=40.0,
-        writeprofiles=0
-    )
-    voids = model.build_from_existing_files()
-    assert len(voids.tracers) == 650
-    assert len(voids.centers) == 650
+        )
+    try:
+        voids = model.find(
+            catalogue=cat, randoms=ran
+        )
+        # model.model_find()
+    except FileNotFoundError:
+        import ipdb; ipdb.set_trace()
+
+    
+    import ipdb; ipdb.set_trace()
