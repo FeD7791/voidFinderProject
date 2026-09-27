@@ -50,7 +50,7 @@ from voidfindertk.core.voids import Voids
 from voidfindertk.datasets import spherical_cloud
 from voidfindertk.io import load_from_pickle, read_table
 from voidfindertk.sparkling import BoxSparkling
-from voidfindertk.utils import box_to_grid, images_manager
+from voidfindertk.environments import images_manager
 from voidfindertk.zobov import ZobovVF
 from voidfindertk.zobov._zobov import _Paths
 
