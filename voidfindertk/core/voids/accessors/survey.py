@@ -13,6 +13,8 @@ from scipy.integrate import quad
 
 import seaborn as sns
 
+from ....utils import validators
+
 # =============================================================================
 # CORRFUNC
 # =============================================================================
@@ -78,31 +80,23 @@ class SurveyCorrFunc:
 
 @attrs.define
 class LosHandler:
-    _box_xyz:np.ndarray = attrs.define()
     _disp_vector:np.ndarray = attrs.define()
-    _counts_index:list = attrs.define()
     _voids_centers:np.ndarray = attrs.define()
     _counts_xyz:list = attrs.define()
 
 
     @property
-    def box_xyz(self):
-        return self._box_xyz
-    @property
     def disp_vector(self):
         return self._disp_vector
-    @property
-    def counts_index(self):
-        return self._counts_index
     @property
     def voids_centers(self):
         return self._voids_centers
     @property
     def counts_xyz(self):
         return self._counts_xyz
-    
+
     @property
-    def _los_void_center(self):
+    def los_void_center(self):
         """Returns void centre positions as LOS"""
         old_center_positions = self.voids_centers - self.disp_vector
         
@@ -112,23 +106,33 @@ class LosHandler:
                     )[:, None]
         )
         return los
+
     
     @property
-    def _midpoint(self):
-        """Returns midpoint between tracers and void centre as LOS"""
+    def midpoint(self):
+        """Returns midpoint LOS between tracer and void centre."""
+
+        void_centers = self.voids_centers - self.disp_vector
         
-        los = [
-            0.5*xyz - center for xyz, center in zip(
-                self._counts_xyz, self._voids_centers
-                )
-            ]
-        return los
+        los_ = []
+        for center, xyz in zip(void_centers, self._counts_xyz):
+            los = center + 0.5 * xyz
+            los_.append(los / np.linalg.norm(los, axis=1)[:, None])
+
+        return los_
     
-    def los(self, method):
-        if method=="void_center":
-            return self._los_void_center
-        elif method=="midpoint":
-            return self._midpoint
+    def los(self, kind):
+        validators.string_options_validator(
+            str_value=kind,
+            str_options=["midpoint", "void_centers"]
+            )
+
+        if kind=="midpoint":
+            return self.midpoint
+        
+        if kind=="void_centers":
+            return self.los_void_center
+
 
 
 
@@ -164,7 +168,7 @@ def vgcf_interface(
         n_data=n_data,
         n_ran=n_ran
         )
-    
+
     mu_mids = (mu_bins[1:] + mu_bins[:-1]) / 2
 
     s_mids = (s_bins[1:] + s_bins[:-1]) / 2
@@ -211,8 +215,23 @@ def _xi_s_multipoles(xi, mu, s, n):
 
 
 def mu_s_correlation_func(dd_counts, dr_counts, n_data, n_ran):
+    
+    """Calculates correlation function as DD/DR -1. The method casts
+    nan elements to zero for interpolation safety in posterior steps.
 
-    xi = (dd_counts * n_ran) / (dr_counts * n_data) - 1
+    """
+    
+    dd = (dd_counts * n_ran)
+    dr = (dr_counts * n_data)
+    
+    xi = np.divide(
+        dd,
+        dr,
+        out=np.full_like(dd_counts, 0., dtype=float),
+        where=dr != 0,
+    )
+
+    xi = xi - 1
 
     return xi
 
