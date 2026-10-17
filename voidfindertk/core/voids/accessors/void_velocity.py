@@ -142,7 +142,7 @@ class VoidVelocity:
         n_lenght_arr = self._n_tracers_voids
         return np.split(arr, np.cumsum(n_lenght_arr)[:-1])
 
-    def velocity_mean(self, void_radius_range):
+    def velocity_mean(self, void_radius_range, rv):
         """
         Compute the mean velocity of voids within a radius range.
 
@@ -167,7 +167,8 @@ class VoidVelocity:
             box=self._box,
             counts=self._counts,
             range=void_radius_range,
-            radius=self._radius
+            radius=self._radius,
+            rv=rv
         )
         nan_values = np.where(np.all(np.isnan(vmean), axis=1))[0]
         if len(nan_values) > 0:
@@ -254,7 +255,7 @@ class VoidVelocity:
         v_rad = np.einsum("ij,ij->i", v_xyz, unit_vector)
         return self._split_vector(v_rad)
     
-    def pipeline(self, void_radius_range:tuple):
+    def pipeline(self, void_radius_range:tuple, rv:bool):
         """
         Execute the complete void-velocity analysis pipeline.
 
@@ -298,7 +299,7 @@ class VoidVelocity:
         using ``numpy.errstate``.
         """
         with np.errstate(invalid='ignore'): 
-            v_mean = self.velocity_mean(void_radius_range=void_radius_range)
+            v_mean = self.velocity_mean(void_radius_range=void_radius_range, rv=rv)
             vf_v_xyz=self.void_frame_velocity(v_mean=v_mean)
             vf_rad_v=self.void_frame_radial_velocity(vf_v_xyz=vf_v_xyz)
             obs_v_xyz=self.obs_frame_velocity
@@ -318,14 +319,16 @@ class VoidVelocity:
 # =============================================================================
 
 
-def _mean_velocity(box, counts, range, radius):
+def _mean_velocity(box, counts, range, radius, rv):
 
     v_xyz = box.v_xyz_
     dist = counts.dist
     index = counts.index
-    radius = radius
     v_mean = []
-    range_ = np.array([[range[0] * rv, range[1] * rv] for rv in radius])
+    range_ = np.array([
+        [range[0] * rv_, range[1] * rv_] if rv==False else [range[0], range[1]]
+        for rv_ in radius]
+        )
     with np.errstate(invalid='ignore'): 
         # Returns nan on empty slices, this is spected depending on rad interval
         for d_, ran, idx in zip(dist, range_, index):
