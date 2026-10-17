@@ -103,6 +103,7 @@ class SurveyMuS(MuS):
                     )
             elif self._los.shape==(1, 3):
                 self._los = np.repeat(self._los[None, :], len(self._xyz), axis=0)
+
             
     
     def __repr__(self):
@@ -113,7 +114,6 @@ class SurveyMuS(MuS):
         """Tipically los can be the unitary vector pointing towards the void
         centre
         """
-
         pi = [
             np.sum(xyz*los_, axis=1) for xyz, los_ in zip(self._xyz, self._los)
             ]
