@@ -28,6 +28,13 @@ from ..environments import environment_abc
 # VALIDATORS
 # =============================================================================
 
+
+def string_options_validator(str_value, str_options:list | tuple):
+    if str_value not in str_options:
+        raise ValueError(
+            f"Unexpected input variable, allowed values are: {str_options}"
+        )
+
 def input_params_validator(params:list, required_params:list):
     for param in required_params:
         if param not in params:
@@ -76,14 +83,14 @@ def attrs_validator():
 
 
 
-def string_options_validator(str_value, str_options, regex=r'^.+$'):
-    if not isinstance(str_value, str):
-        raise ValueError(f"{str_value} is not str type.")
+# def string_options_validator(str_value, str_options, regex=r'^.+$'):
+#     if not isinstance(str_value, str):
+#         raise ValueError(f"{str_value} is not str type.")
 
-    if str_value not in str_options:
-        # Only reached if both checks above passed
-        if not re.fullmatch(regex, str_value):
-            raise ValueError("Incorrect input pattern!")
+#     if str_value not in str_options:
+#         # Only reached if both checks above passed
+#         if not re.fullmatch(regex, str_value):
+#             raise ValueError("Incorrect input pattern!")
 
 
 
