@@ -512,7 +512,7 @@ class Voids:
         print(f"Saved output in properties_ attribute with name 'grid' ")
         self.properties_.grid=grid
 
-    def voids_velocity(self, void_radius_range=[0.8, 1.2]):
+    def voids_velocity(self, void_radius_range=[0.8, 1.2], rv=False):
         """Computes Velocities in all frames.
 
         Parameters
@@ -527,7 +527,7 @@ class Voids:
             counts=self.counts_,
             radius=np.array(self._get_radius)
         )
-        vel = velocity.pipeline(void_radius_range=void_radius_range)
+        vel = velocity.pipeline(void_radius_range=void_radius_range, rv=rv)
         self.properties_.velocity=vel
 
 
@@ -630,7 +630,6 @@ class SurveyVoids(Voids):
         box,
         r_min,
         r_max,
-        los="infer",
         search_type="scaled_radius",
         min_image_conv=True,
         filter_unique=True,
@@ -708,30 +707,35 @@ class SurveyVoids(Voids):
                 **search_method_kwargs
             )
         
-        # Handle LOS
+        return counts
+    
+    
+    
+    def vgcf(self, mu_bins, s_bins, los="void_centers"):
+
         
-        # Transform to survey counts:
-        # Since we have displaced the centers, the norm of the center positions
-        # will not be the same as the norm of the centers + disp
-        old_center_positions = self.centers_ - self.displacement_vector
-
-        survey_counts = counts.to_survey(
-            los=(
-                old_center_positions / np.linalg.norm(
-                    old_center_positions, axis=1)[:, None]
-                ) if los=="infer" else los
+        los_handler = survey.LosHandler(
+            disp_vector=self.displacement_vector,
+            voids_centers=self.centers_,
+            counts_xyz=self.counts_.xyz
         )
+        
+        mus = self.counts_.survey_mu_s(los=los_handler.los(kind=los))
+        
+        
+        los_handler_ran = survey.LosHandler(
+            disp_vector=self.displacement_vector,
+            voids_centers=self.centers_,
+            counts_xyz=self.counts_ran_.xyz
+        )
+        
+        mus_ran= self.counts_ran_.survey_mu_s(los=los_handler_ran.los(kind=los))
 
-        return survey_counts
-    
-    
-    
-    def vgcf(self, mu_bins, s_bins):
         return survey.vgcf_interface(
-            dd_mu=self.counts_.mu,
-            dd_s=self.counts_.s,
-            dr_mu=self.counts_ran_.mu,
-            dr_s=self.counts_ran_.s,
+            dd_mu=mus.mu,
+            dd_s=mus.s,
+            dr_mu=mus_ran.mu,
+            dr_s=mus_ran.s,
             mu_bins=mu_bins,
             s_bins=s_bins,
             n_data=len(self.box),
