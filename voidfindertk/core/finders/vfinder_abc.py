@@ -36,6 +36,8 @@ import numpy as np
 from ..catalogue import Catalogue, Box
 from ..voids import Voids, SurveyVoids
 from ...utils.timers import timer
+from ...environments import Apptainer, Host, FileImages
+from ...utils import validators
 
 # =============================================================================
 # DECORATORS UTILS
@@ -63,6 +65,18 @@ def deepcopy_args(func):
 
     return wrapper
 
+VOID_FINDER_MODELS = {
+    "BoxSparkling":FileImages.sparkling_001,
+    "RevolverVoxelVoidFinder":FileImages.revolver_001,
+    # "EpaillasVF",
+    # "PyliansVoidFinder",
+    # "SVFPopCorn",
+    # "PopCorn",
+    # "ZobovVF",
+    # "RevolverZobovVoidFinder",
+    "SurveySparkling":FileImages.sparkling_001
+}
+
 # =============================================================================
 # IMPORTS
 # =============================================================================
@@ -86,6 +100,15 @@ class VoidFinderABC(ABC):
     --------
     FileBasedVoidFinderABC : Base class for void finders that work with files
     """
+        # Environment
+    _env:Apptainer | Host | None = attr.field(
+        default=None,
+        alias="environment",
+        validator=validators.attrs_validator())
+    
+    @property
+    def env(self):
+        return self._env
     
     def __init_subclass__(cls, **kwargs):
         """Automatically decorate subclass implementations of ``preprocess``.
@@ -148,6 +171,16 @@ class VoidFinderABC(ABC):
 
             if method is not None:
                 setattr(cls, name, deepcopy_args(method))
+
+    def __attrs_post_init__(self):
+
+        if self._env is None:
+            class_name = type(self).__name__
+            if class_name in VOID_FINDER_MODELS:
+                self._env = Apptainer(image=VOID_FINDER_MODELS[class_name])
+                self._env.image.get_image()
+            else:
+                raise NotImplementedError()
 
     def find(self, box, box_copy=False):
         """
@@ -292,6 +325,7 @@ class FileBasedVoidFinderABC(VoidFinderABC):
 
     def __attrs_post_init__(self):
         """Post init Method."""
+        super().__attrs_post_init__()
         # Create a workdir
         self._workdir = pathlib.Path(
             tempfile.mkdtemp(prefix=f"vftk_{type(self).__name__}_")
@@ -328,6 +362,7 @@ class FileBasedVoidFinderABC(VoidFinderABC):
     def full_run_workdir(self):
         """Returns the working directory path."""
         return self._full_run_workdir
+
 
     @abstractmethod
     def _recover_files(self):
@@ -634,3 +669,5 @@ def _find_boxsize(cat_xyz, ran_xyz, voids_xyz):
     boxsize = max_ - min_
 
     return boxsize
+
+

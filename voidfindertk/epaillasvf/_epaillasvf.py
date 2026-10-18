@@ -157,11 +157,7 @@ class EpaillasVF(FileBasedVoidFinderABC):
 
     _ngrid:int | None = attrs.field(
         validator=validators.attrs_validator(), default=None)
-    
-    _env:Apptainer | Host | None = attrs.field(
-        default=None,
-        alias="environment",
-        validator=validators.attrs_validator())
+
 
 
     @property
@@ -203,26 +199,12 @@ class EpaillasVF(FileBasedVoidFinderABC):
     @property
     def ngrid(self):
         return self._ngrid
-    @property
-    def env(self):
-        """Execution environment (e.g., Apptainer)."""
-        self._env
-    
 
     def __attrs_post_init__(self):
-        super().__attrs_post_init__()
 
         """Post init Method."""
         if self._env is None:
-            # self._env = Apptainer.vft_current_release(
-            #     app_prefix=_DefaultContainer.APP_PREFIX,
-            # )
-            self._env = Apptainer(
-                container_path="/u/jobus/.cache/voidfindertk/revolver.sif",
-                app_prefix=_DefaultContainer.APP_PREFIX
-            )
-        else:
-            validators.environment_validator(self._env)
+            raise NotImplementedError()
 
         # Use postinit of abc to set workdir
         super().__attrs_post_init__()

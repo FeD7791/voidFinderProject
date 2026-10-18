@@ -149,11 +149,8 @@ class PyliansVoidFinder(FileBasedVoidFinderABC):
     def __attrs_post_init__(self):
         """Post init Method."""
         if self._env is None:
-            self._env = Apptainer.vft_current_release(
-                app_prefix=_DefaultContainer.APP_PREFIX,
-            )
-        else:
-            validators.environment_validator(self._env)
+            raise NotImplementedError()
+
 
         # Use postinit of abc to set workdir
         super().__attrs_post_init__()

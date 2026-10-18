@@ -327,11 +327,6 @@ class RevolverVoxelVoidFinder(FileBasedVoidFinderABC):
     _find_clusters = attrs.field(default=False)
     _cluster_prefix = attrs.field(default='Clusters')
 
-    # Void Finder Toolkit FileBasedVoids options:
-    _env = attrs.field(
-        default=None,
-        alias="environment",
-    )
 
     @property
     def verbose(self):
@@ -484,9 +479,6 @@ class RevolverVoxelVoidFinder(FileBasedVoidFinderABC):
     def cluster_min_num(self):
         return self._cluster_min_num
     @property
-    def env(self):
-        return self._env
-    @property
     def max_dens_cut(self):
         return self._max_dens_cut
     @property
@@ -504,8 +496,6 @@ class RevolverVoxelVoidFinder(FileBasedVoidFinderABC):
                 image=FileImages.revolver_001
             )
             self._env.image.get_image()
-        else:
-            validators.environment_validator(self._env)
         
         # Use postinit of abc to set workdir
         super().__attrs_post_init__()

@@ -127,18 +127,11 @@ class SVFPopCorn(FileBasedVoidFinderABC):
     # mpi flags:
     _omp_threads = attr.field(default=None, alias="omp_threads")
     _num_procs = attr.field(default=None, alias="num_procs")
-    _env = attr.field(default=None, alias="environment")
 
-    # Set path to extra files
-    # TODO: Todo lo referido a environment enviarlo a vf_abc ya es generico
     def __attrs_post_init__(self):
         """Post init Method."""
         if self._env is None:
-            self._env = Apptainer.vft_current_release(
-                app_prefix=_DefaultContainer.APP_PREFIX,
-            )
-        else:
-            validators.environment_validator(self._env)
+            raise NotImplementedError()
 
         # Use postinit of abc to set workdir
 
@@ -163,11 +156,6 @@ class SVFPopCorn(FileBasedVoidFinderABC):
     def densth(self):
         """Returns the density threshold."""
         return self._densth
-
-    @property
-    def env(self):
-        """Returns enviroment."""
-        return self._env
 
     @property
     def minradius(self):

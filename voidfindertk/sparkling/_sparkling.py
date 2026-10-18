@@ -147,7 +147,6 @@ class BoxSparkling(FileBasedVoidFinderABC):
     _maxradiussearch = attr.field(default=50.)
     _minradius = attr.field(default=0.)
     _deltathreshold = attr.field(default=-0.8)
-    _env = attr.field(default=None, alias="environment")
     # Default Attributes
     _proxygridsize = attr.field(default=5.0)
     _deltaseed = attr.field(default=0.0)
@@ -346,11 +345,6 @@ class BoxSparkling(FileBasedVoidFinderABC):
         """Outer radius (in R_void units) for velocity/mass estimation."""
         return self._outershell
 
-    # TODO : MOVE THIS TO ABC
-    @property
-    def env(self):
-        """Execution environment (e.g., Apptainer)."""
-        self._env
 
     @boxsize.setter
     def boxsize(self, value):
@@ -363,8 +357,7 @@ class BoxSparkling(FileBasedVoidFinderABC):
                 image=FileImages.sparkling_001
             )
             self._env.image.get_image()
-        else:
-            validators.environment_validator(self._env)
+
         super().__attrs_post_init__()
         self._filetracers = self._full_run_workdir / FILENAMES.tracers_filename
         self._filevoids = self._full_run_workdir / FILENAMES.voids_filename
