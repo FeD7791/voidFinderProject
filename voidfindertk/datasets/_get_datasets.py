@@ -87,7 +87,6 @@ def google_download(output_filepath, file_id):
     output_filepath : pathlib.Path
         Directory to save the file
     """
-    output_filepath = str(output_filepath)
     gdown.download(
         id=file_id, output=str(output_filepath / _filenames(
             file_id=file_id)
