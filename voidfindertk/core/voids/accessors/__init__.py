@@ -12,6 +12,6 @@
 # Accessors are registered on the Voids class and provide additional
 # functionality like cleaning, profiling, estimators, etc.
 
-from .void_stacking import VoidStacking, BinsScheeme
+from .void_stacking import VoidStacking, BinsScheeme, BinArray
 
-__all__ = ["VoidStacking", "BinsScheeme"]
+__all__ = ["VoidStacking", "BinsScheeme", "BinArray"]
