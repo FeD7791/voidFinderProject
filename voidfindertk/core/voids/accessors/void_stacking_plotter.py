@@ -218,7 +218,7 @@ class GlobalPropertiesPlotter(accabc.AccessorABC):
         profile = self._profile.vsf
         return self._plotter_interface(
             profile=profile.vsf,
-            bins=self._profile._bins_scheeme.vsf_mids[profile.mask],
+            bins=self._profile._bins_scheeme.vsf_bins.mids[profile.mask],
             error=(profile.err_pos, profile.err_neg),
             ax=ax,
             **plot_kws)
@@ -227,7 +227,7 @@ class GlobalPropertiesPlotter(accabc.AccessorABC):
         profile = self._profile.vef
         return self._plotter_interface(
             profile=profile.vef,
-            bins=self._profile._bins_scheeme.vef_mids[profile.mask],
+            bins=self._profile._bins_scheeme.vef_bins.mids[profile.mask],
             error=(profile.err_pos, profile.err_neg),
             ax=ax,
             **plot_kws)
@@ -439,9 +439,9 @@ class Cbar1DPlotter(accabc.AccessorABC):
 
 
         if cbar_param=="environ":
-            cbar_param_ = cbar_param = self._profile.bins_scheeme.grid_mean_dens_mids
+            cbar_param_ = cbar_param = self._profile.bins_scheeme.grid_mean_dens_bins.mids
         elif cbar_param=="radius":
-            cbar_param_ = self._profile.bins_scheeme.grid_radius_mids
+            cbar_param_ = self._profile.bins_scheeme.grid_radius_bins.mids
         else:
             raise ValueError("Valid cbar_param are: environ ; radius")
 
