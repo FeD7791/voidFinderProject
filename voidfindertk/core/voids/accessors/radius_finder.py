@@ -221,6 +221,7 @@ def _sigle_void_eradius(idx, n_neighbors, crit_density, distance, nn):
         (error_code, effective_radius, void_tracers, void_density).
 
     """
+    import ipdb; ipdb.set_trace()
     # Find density values for n_nat particles at radius d
     n_nat = np.arange(1, n_neighbors + 1, dtype=np.float32)
     density_n_nat_d = (3 * n_nat) / (4 * np.pi * distance**3)
