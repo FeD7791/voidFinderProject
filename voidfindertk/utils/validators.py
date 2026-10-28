@@ -15,7 +15,7 @@
 # =============================================================================
 # IMPORTS
 # =============================================================================
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 import re
 from typing import get_args, get_origin, Union
 
@@ -118,6 +118,15 @@ def is_iterable(obj, length=2):
         and len(obj) == length
     ):
         raise ValueError(f"The input is not an iterable of len {length}")
+    
+def is_sequence(obj, length: int):
+    """Checks if the object is sequence of some specific length."""
+    if not (
+        isinstance(obj, Iterable)
+        and not isinstance(obj, (str, bytes))
+        and len(obj) == length
+    ):
+        raise ValueError(f"The input is not an sequence of len {length}")
 
 
 
