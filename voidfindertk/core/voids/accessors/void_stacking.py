@@ -135,6 +135,10 @@ class BinArray:
     def mids2d(self):
         validators.is_iterable(obj=self.values, length=2)
         return np.outer(self.values[0].mids, self.values[1].mids)
+
+    @property
+    def diff(self):
+        return np.diff(self.values)
     
     @property
     def linear_volume(self):
