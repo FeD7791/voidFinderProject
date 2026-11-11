@@ -39,6 +39,7 @@ from ...utils import (
     format_outputs,
     validators,
 )
+from .properties import GlobalProperties
 
 
 # =============================================================================
@@ -70,9 +71,10 @@ class Voids:
     centers_: np.ndarray = attrs.field(converter=_centers_converter)
     extra_: Bunch = attrs.field(converter=lambda e: Bunch("extra", e))
 
-    properties_: format_outputs.Namespace = attrs.field(
-        factory=format_outputs.Namespace
-    )
+    framework=str = attrs.field(default="No Framework")
+
+    properties_:GlobalProperties = attrs.field(factory=GlobalProperties)
+
     tracers_in_voids_: tuple = attrs.field(default=[])
     counts_ = attrs.field(default=None)
 
@@ -150,9 +152,11 @@ class Voids:
             ),
         }
         
-        parameters["properties_"] = format_outputs.Namespace(**_bunch_filter(
-            bunch_object=self.properties_, index=index
-        ))
+        # parameters["properties_"] = format_outputs.Namespace(**_bunch_filter(
+        #     bunch_object=self.properties_, index=index
+        # ))
+        parameters["properties_"] = self.properties_.filter_by_index(
+            index=index)
 
         parameters["extra_"] = _bunch_filter(
             bunch_object=self.extra_, index=index)
@@ -387,9 +391,13 @@ class Voids:
         )
 
         validators.isinstance_of(
-            value=r_min, obj=(int, float))
+            value=r_min, obj=(
+                float, int, np.int64, np.float64, np.int32, np.float32
+                ))
         validators.isinstance_of(
-            value=r_max, obj=(int, float))
+            value=r_max, obj=(
+                float, int, np.int64, np.float64, np.int32, np.float32
+                ))
         
         if search_type=="scaled_radius":
 
