@@ -25,7 +25,6 @@ import pathlib
 import attrs
 
 from astropy import units as u
-from astropy.cosmology import FLRW
 
 import numpy as np
 
@@ -33,332 +32,14 @@ from scipy.interpolate import interp1d
 
 import pandas as pd
 
+from .cosmology import VFTKCosmology
 from .plots import CataloguePlotter, BoxPlotter
-from ...utils import format_outputs, validators
+from ...utils import format_outputs
 
 # =============================================================================
 # CATALOGUE
 # =============================================================================
 
-
-@attrs.define(repr=False)
-class Cosmology(ABC):
-
-    """
-    Abstract base class for cosmological models used in redshift-space
-    distortion (RSD) calculations.
-
-    This class defines a minimal interface to compute cosmology-dependent
-    quantities such as the expansion factor, Hubble parameter, and density
-    parameters. It is designed to be compatible with external cosmology
-    backends (e.g., Astropy cosmology objects) while providing convenient
-    helpers for RSD applications.
-
-    Parameters
-    ----------
-    _cosmo : object
-        Underlying cosmology object (e.g., an Astropy cosmology instance).
-        This object is used internally by subclasses to implement the
-        cosmological functions.
-
-    Attributes
-    ----------
-    a : float or ndarray
-        Scale factor corresponding to the input redshift(s), defined as
-        ``a = 1 / (1 + z)``.
-    Om0 : float
-        Matter density parameter at z = 0.
-    Omrad : float
-        Radiation density parameter at z = 0.
-    Oml : float
-        Dark energy density parameter at z = 0.
-    h : float
-        Dimensionless Hubble parameter defined as ``h = H0 / 100``.
-
-    Methods
-    -------
-    omega_matter()
-        Return the matter density parameter at z = 0.
-    omega_rad()
-        Return the radiation density parameter at z = 0.
-    omega_lambda()
-        Return the dark energy density parameter at z = 0.
-    big_h(z)
-        Return the Hubble parameter H(z) in units of km/s/Mpc.
-    H(z)
-        Alias for ``big_h(z)``.
-    little_h()
-        Return the dimensionless Hubble parameter ``h = H0 / 100``.
-    rsd_factor()
-        Compute the conversion factor for redshift-space distortions:
-        ``1 / (a * H(z))``. This converts line-of-sight peculiar velocities
-        (in km/s) into comoving distance shifts (in Mpc).
-    rsd_factor_mpc_h()
-        Same as ``rsd_factor`` but expressed in units of Mpc/h by multiplying
-        by ``h``.
-
-    Notes
-    -----
-    - The class assumes a homogeneous and isotropic cosmology.
-    - The Hubble parameter is expected in units of km/s/Mpc.
-    - The RSD factor is typically used in the transformation:
-      ``s = r + v_los / (a * H(z))``.
-    - Subclasses must implement the cosmological model by defining the
-      abstract methods.
-
-    Examples
-    --------
-    >>> cosmo = MyCosmologySubclass(cosmo_obj, redshift=0.5)
-    >>> cosmo.a
-    0.6666666666666666
-    >>> cosmo.H(0.5)
-    97.0  # example value in km/s/Mpc
-    >>> cosmo.rsd_factor()
-    0.015  # example value in Mpc / (km/s)
-
-    """
-    _cosmo:object = attrs.field()
-
-
-    
-    @property
-    def Om0(self):
-        return self.omega_matter()
-    
-    @property
-    def Omrad(self):
-        return self.omega_rad()
-    
-    @property
-    def Oml(self):
-        return self.omega_lambda()
-    
-    @property
-    def h(self):
-        return self.little_h()
-
-
-    @abstractmethod
-    def omega_matter(self):
-        pass
-
-
-    @abstractmethod
-    def omega_rad(self):
-        pass
-
-    @abstractmethod
-    def omega_lambda(self):
-        pass
-
-    @abstractmethod
-    def big_h(self, redshift):
-        pass
-
-    H = big_h
-
-    @abstractmethod
-    def comoving_distance(self, redshift):
-        pass
-
-    def little_h(self):
-        return self.big_h(redshift=0) / 100.0
-
-    def rsd_factor(self, redshift):
-        return 1.0 / (self.a(redshift) * self.big_h(redshift = redshift))
-    
-    def rsd_factor_mpc_h(self, redshift):
-        return self.h * self.rsd_factor(redshift=redshift)
-    
-    def a(self, redshift):
-        return 1 / (1 + redshift)
-
-    def __repr__(self):
-        return format_outputs.repr(self_class=self)
-
-
-# =============================================================================
-# ASTROPY COSMO
-# =============================================================================
-
-
-@attrs.define(repr=False)
-class AstropyCosmology(Cosmology):
-
-    """
-    Wrapper around an Astropy cosmology object.
-
-    Parameters
-    ----------
-    _cosmo : astropy.cosmology.FLRW
-        Astropy cosmology instance.
-    """
-
-    _cosmo: FLRW | dict = attrs.field()
-
-    @_cosmo.validator
-    def _validate_cosmo(self, attribute, value):
-        if not isinstance(value, FLRW):
-            raise TypeError(
-                "_cosmo must be an astropy.cosmology.FLRW instance or dict"
-            )
-
-    def omega_matter(self):
-        """
-        Matter density parameter at z=0.
-        """
-        return self._cosmo.Om0
-
-    def omega_rad(self):
-        """
-        Radiation density parameter at z=0.
-        """
-
-        # Some cosmologies may not define Ogamma0
-        if hasattr(self._cosmo, "Ogamma0"):
-            return self._cosmo.Ogamma0
-
-        return 0.0
-
-    def omega_lambda(self):
-        """
-        Dark energy density parameter at z=0.
-        """
-
-        # Flat cosmology
-        if hasattr(self._cosmo, "Ode0"):
-            return self._cosmo.Ode0
-
-        return 1.0 - self.omega_matter() - self.omega_rad()
-
-    def big_h(self, redshift):
-        """
-        Hubble parameter H(z) in km/s/Mpc.
-        """
-
-        return self._cosmo.H(redshift).to(
-            u.km / u.s / u.Mpc
-        )
-
-    H = big_h
-
-    def little_h(self):
-        return self._cosmo.h
-    
-    def comoving_distance(self, redshift):
-        return self._cosmo.comoving_distance(redshift).value * self.h
-
-
-
-
-
-# =============================================================================
-# CATALOGUE
-# =============================================================================
-
-
-# @attrs.define
-# class Catalogue(ABC):
-
-#     _data: str | pathlib.Path | pd.DataFrame = attrs.field()
-
-#     _signature_cosmo: object =attrs.field(default=FlatLambdaCDM(H0=70, Om0=0.3))
-#     _cosmo: AstropyCosmology = attrs.field(
-#         init=False,
-#         default=attrs.Factory(
-#             lambda self: AstropyCosmology(
-#                 cosmo=self._signature_cosmo
-#                 ),
-#                 takes_self=True
-#                 )
-#             )
-#     _name:str = attrs.field()
-#     _column_mapping:dict = attrs.field()
-
-#     def __repr__(self):
-#         return format_outputs.repr(self_class=self)
-
-#     def __attrs_post_init__(self):
-#         for value in ["x","y","z"]:
-#             if value not in list(self._column_mapping.values()):
-#                 raise AttributeError(f"Missing mandatory value {value}")
-
-
-#     def _read_catalogue(self, **kwargs):
-#         if isinstance(self._data, pd.DataFrame):
-#             return self._data.copy()
-#         elif isinstance(self._data, str | pathlib.Path):
-#             return pd.read_table(self._data, **kwargs, header=None)
-#         else:
-#             raise AttributeError(
-#                 "Invalid data attribute"
-#             )
-
-
-
-
-#     def to_txt(
-#         self,
-#         chunksize,
-#         output_path,
-#         **read_kwargs):
-
-
-#         with open(output_path, "w") as f:
-#             for chunk in self._read_catalogue(chunksize=chunksize, **read_kwargs):
-#                 chunk_ = chunk[list(self._column_mapping.keys())]
-#                 chunk_.columns = list(self._column_mapping.values())
-
-#                 chunk_.to_csv(f, sep=" ", index=False, header=False)
-
-
-
-
-
-
-
-#     def to_box(
-#         self,
-#         size:float|str,
-#         xyz:list=None,
-#         v_xyz:list=None,
-#         mass:list=None,
-#         extra:list=None,
-#         **read_kwargs
-#         ):
-
-#         if isinstance(size, str):
-#             if size!="infer":
-#                 raise ValueError("Not valid size attribute")
-
-#         data = self._read_catalogue(**read_kwargs)
-#         data
-
-
-#         return Box(
-#             size=size,
-#             x=data[xyz].to_numpy()[:,0],
-#             y=data[xyz].to_numpy()[:,1],
-#             z=data[xyz].to_numpy()[:,2],
-
-#             vx=data[v_xyz].to_numpy(
-
-#                 )[:,0] if v_xyz is not None else None,
-#             vy=data[v_xyz].to_numpy(
-
-#                 )[:,1] if v_xyz is not None else None,
-#             vz=data[v_xyz].to_numpy(
-
-#                 )[:,2] if v_xyz is not None else None,
-
-#             mass=data[mass] if mass is not None else None,
-
-#             cosmo=self._cosmo,
-
-#             name=self._name,
-
-#             extra=data[extra] if extra is not None else None
-#         )
 
 
 
@@ -368,7 +49,7 @@ class Catalogue(ABC):
 
     _name:str = attrs.field()
     
-    _cosmo: Cosmology = attrs.field()
+    _cosmo: VFTKCosmology = attrs.field()
     
     plot:CataloguePlotter = attrs.field(
         init=False,
@@ -554,7 +235,7 @@ class Box:
 
     _mass: u = attrs.field(converter=_array_with_unit(u.Msun))
 
-    _cosmo: AstropyCosmology = attrs.field(default=None)
+    _cosmo: VFTKCosmology = attrs.field(default=None)
 
     _name: str = attrs.field(default="default")
 
