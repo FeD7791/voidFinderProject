@@ -84,7 +84,7 @@ class RadiusPlotter:
         )
 
         # get the vsf
-        out = self._radius.distribution(
+        out = self._radius.analysis_distribution(
                 bins=bins, shot_noise_radius=shot_noise_radius, **vsf_kws
         )
 
