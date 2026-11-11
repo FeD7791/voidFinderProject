@@ -104,7 +104,7 @@ class VoidFinderABC(ABC):
     _env:Apptainer | Host | None = attr.field(
         default=None,
         alias="environment",
-        validator=validators.attrs_validator())
+        validator=validators.attrs_validator)
     
     @property
     def env(self):
