@@ -16,6 +16,8 @@
 # =============================================================================
 # IMPORTS
 # =============================================================================
+import warnings
+
 
 
 from types import SimpleNamespace
@@ -41,6 +43,10 @@ from .....utils.format_outputs import Namespace, repr
 # =============================================================================
 # METHODS
 # =============================================================================
+class RadiusNaNWarning(UserWarning):
+    """Warning for NaN values found in threshold radii."""
+
+
 
 @attrs.define
 class EntropyAnalysis:
@@ -57,6 +63,9 @@ class EntropyAnalysis:
     plot:DeltaEnvPlotter = attrs.field(
         default=attrs.Factory(DeltaEnvPlotter, takes_self=True), init=False
     )
+
+    def __repr__(self) -> str:
+        return repr(self_class=self)
 
 
 
@@ -87,14 +96,33 @@ class DeltaEnvCalculator:
             )
     
 
-    def normalized_delta_profiles(self, threshold_radius:np.ndarray) -> list:
-        """This function normalizes the delta profiles by the threshold radius."""
+    def normalized_delta_profiles(self, threshold_radius: np.ndarray) -> list:
+        """Normalize integrated density profiles by their threshold radii."""
+
+        threshold_radius = np.asarray(threshold_radius)
+
+        valid = ~np.isnan(threshold_radius)
+
+        if not np.all(valid):
+            warnings.warn(
+                f"Found {np.sum(~valid)} NaN values at radius parameter. "
+                "Calculations will proceed only for valid non NaN values.",
+                RadiusNaNWarning,
+                stacklevel=2
+            )
+
+        threshold_radius = threshold_radius[valid]
+        integrated_delta = self._integrated_delta[valid]
+
         profiles = [
             CubicSpline(
-                self._dist / radius , prof, extrapolate=(-1, 0)
-                ) for prof, radius in zip(
-                    self._integrated_delta, threshold_radius)
-            ]
+                self._dist / radius,
+                prof,
+                extrapolate=(-1, 0)
+            )
+            for prof, radius in zip(integrated_delta, threshold_radius)
+        ]
+
         return profiles
     
 
