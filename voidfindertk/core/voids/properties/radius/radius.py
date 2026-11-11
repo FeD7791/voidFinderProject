@@ -26,8 +26,8 @@ import numpy as np
 
 from .plot import RadiusPlotter
 from .vsf import simple_vsf, find_shot_noise_radius
-from ..properties_abc import PropertiesABC
-from ...accessors import void_stacking
+from ..properties_abc import NumericPropertiesABC
+from ....binning import BinArray, BinsScheeme
 from .....utils import format_outputs
 
 
@@ -38,7 +38,7 @@ from .....utils import format_outputs
 
 @attrs.define
 class VoidSizeFunction:
-    _distribution:void_stacking.StackedProfiles = attrs.field(alias="vsf")
+    _distribution:np.ndarray = attrs.field(alias="vsf")
 
     def __repr__(self) -> str:
         return format_outputs.repr(self_class=self)
@@ -53,7 +53,7 @@ class VoidSizeFunction:
 
 
 @attrs.define
-class Radius(PropertiesABC):
+class Radius(NumericPropertiesABC):
 
     _property:np.ndarray = attrs.field(alias="radius", converter=np.array)
     _catalogue_volume:float = attrs.field()
@@ -88,24 +88,49 @@ class Radius(PropertiesABC):
             out = format_outputs.Namespace(radius=rad, vsf=v_size_f)
         return out
     
-    def distribution(self, bins:void_stacking.BinArray):
-        bins_s = void_stacking.BinsScheeme(
+    def distribution(self, bins:BinArray):
+        bins_s = BinsScheeme(
             vsf_bins=bins
         )
 
         counts, _ = np.histogram(self.radius, bins=bins)
 
-        vsf = void_stacking._vsf(
+        vsf = _vsf(
             hist_counts=counts, volume_catalog=self._catalogue_volume, radial_bins=bins
         )
 
-        distribution = void_stacking.StackedProfiles(
-            bins_scheeme=bins_s,
-            vsf=vsf
-        )
 
-        return VoidSizeFunction(vsf=distribution)
+        return VoidSizeFunction(vsf=vsf)
 
+
+
+# =============================================================================
+# UTILS
+# =============================================================================
+
+
+def _vsf(hist_counts, volume_catalog, radial_bins):
+    vsf = hist_counts / (
+        volume_catalog * (
+            np.log10(radial_bins[1:]) - np.log10(radial_bins[:-1])))
+    error = vsf / np.sqrt(hist_counts)
+    error_neg = np.log10(vsf) - np.log10(vsf - error)
+    error_pos = np.log10(vsf + error) - np.log10(vsf)
+    mask = (
+    (vsf > 0.0) &
+    (error_pos > 0.0) &
+    (error_neg > 0.0) &
+    np.isfinite(vsf) &
+    np.isfinite(error_pos) &
+    np.isfinite(error_neg)
+    )
+
+    return format_outputs.Namespace(
+        vsf=np.log10(vsf[mask]),
+        err_pos=error_pos[mask],
+        err_neg=error_neg[mask],
+        mask=mask
+    )
 
 
 
