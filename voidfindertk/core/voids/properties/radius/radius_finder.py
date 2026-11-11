@@ -20,7 +20,6 @@
 import numpy as np
 
 from .....utils import validators
-from .radius import Radius
 
 
 # =============================================================================
@@ -29,6 +28,7 @@ from .radius import Radius
 
 
 def integrated_delta_radius(distances, delta_threshold, mean_dens):
+    # distances : counts.dist
 
     validators.isinstance_of(value=distances, obj=list, name="distances")
     validators.isinstance_of(
