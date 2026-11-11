@@ -18,15 +18,17 @@
 # =============================================================================
 
 from abc import ABC
+from collections.abc import Iterable
 
 
 import attrs
 
 import numpy as np
 
+import pandas as pd
 
 
-from ..accessors.void_stacking import BinArray
+
 from ....utils import validators, format_outputs
 
 
@@ -37,78 +39,227 @@ from ....utils import validators, format_outputs
 
 @attrs.define
 class PropertiesABC(ABC):
-    """Abstract Base Class for properties accessors."""
+    """Simbolizes a Void Property.
 
-    _property: np.ndarray = attrs.field(converter=np.array)
+    Any void property has one rule: it is an Iterable of values, that accounts
+    for a particular feature of a particular void in the catalogue.
+
+    We restrict ourselves either way to any kind of object available in _SENTINEL
+    which we are able to handle filtering by index.
+    """
+    _property: Iterable = attrs.field()
 
     @property
     def property(self):
-        """Get the property."""
         return self._property
-    
-    def __getitem__(self, index):
-        return self._property[index]
-    
+
     def __len__(self):
-        """Property lenght"""
         return len(self._property)
-    
+
+    def __getitem__(self, index):
+        result = _index_value(value=self._property, index=index)
+        return result if result is not _SENTINEL else self._property[index]
+
     def __repr__(self) -> str:
         return format_outputs.repr(self_class=self)
 
-
-
     def _filtered_copy(self, filtered_property):
-        # busca el alias que tiene el field "_property" en la subclase
         field = next(
             f for f in attrs.fields(type(self)) if f.name == "_property"
         )
-
         return attrs.evolve(self, **{field.alias: filtered_property})
-    
 
-    def filter_by_index(self, index: list | tuple | np.ndarray | BinArray):
-        """Filter the property by index and return a filtered copy.
-
-        Parameters
-        ----------
-        index : int | list | np.ndarray
-            Index or indices to select.
-
-        Returns
-        -------
-        PropertiesABC
-            A new instance of the same class with the filtered property.
+    def filter_by_index(self, index):
+        """This is the main requisite for this property: you must be able
+        to filter the elements. Here index basically is a list of indices.
         """
-        return self._filtered_copy(self._property[index])
-
-
+        result = _index_value(value=self._property, index=index)
+        if result is _SENTINEL:
+            raise TypeError(
+                f"Tipo {type(self._property).__name__!r} no soportado."
+                f"Tipos válidos: {[t.__name__ for t in _TYPE_INDEXERS]}"
+            )
+        return self._filtered_copy(filtered_property=result)
     
-    def filter_by_bins(self, bins) -> list:
-
-        validators.isinstance_of(
-            value=bins, obj=list | tuple | np.ndarray | BinArray)
-
-
-        index = np.arange(len(self._property))
-
-        digits = np.digitize(self._property, bins) - 1
-
-        indexes = [index[digits==i] for i in bins]
-
-        return indexes
     
-    def filter_by_range(self, frange):
-
-        validators.isinstance_of(
-            frange, obj=list | tuple | np.ndarray | BinArray
+    def update(self, new_property):
+        validators.isinstance_of(value=new_property, obj=type(self))
+        self._property = _update(
+            property1=self._property,
+            property2=new_property._property
             )
 
-        return _arr_filter(arr=self._property, min_=frange[0], max_=frange[1])
 
 
 
 
-def _arr_filter(arr, min_, max_):
-    index = np.where((arr >= min_) & (arr <= max_))[0]
-    return index
+@attrs.define
+class NumericPropertiesABC(PropertiesABC):
+    """This class simbolizes properties that have numeric values, such as radius
+    of a void. Because stacking puposes we include methods for filtering by
+    range and by bins, which are common operations in void stacking.
+
+    An aditional goal is that this kind of classes behave like numpy arrays,
+    so we implement the protocols for that.
+    """
+
+    def __attrs_post_init__(self):
+        object.__setattr__(self, '_property', np.asarray(self._property))
+
+    def filter_by_range(
+        self,
+        frange: Iterable,
+    ) -> np.ndarray:
+        """Índices de los elementos que caen en [frange[0], frange[1]]."""
+        validators.isinstance_of(frange, obj=Iterable)
+        return np.where(
+            (self._property >= frange[0]) & (self._property <= frange[1])
+        )[0]
+
+    def filter_by_bins(
+        self,
+        bins: Iterable,
+    ) -> list:
+        """Lista de arrays de índices, uno por bin. (n aristas → n-1 bins)"""
+        validators.isinstance_of(value=bins, obj=Iterable)
+        bins    = np.asarray(bins)
+        all_idx = np.arange(len(self._property))
+        bucket  = np.digitize(self._property, bins)
+        return [all_idx[bucket == i] for i in range(1, len(bins))]
+    
+    def __repr__(self) -> np.ndarray:
+        return repr(self._property)
+    
+# =============================================================================
+# PROTOCOL for Numpy Behaviour
+# =============================================================================
+
+    # ── Protocolo 1: delegación de métodos y atributos ──────────────────────
+    def __getattr__(self, name: str):
+        """
+        Delega a _property cualquier atributo/método no definido en la clase.
+        Cubre: .min(), .max(), .mean(), .std(), .shape, .dtype, .sum(), ...
+        """
+        try:
+            prop = object.__getattribute__(self, '_property')
+            return getattr(prop, name)
+        except AttributeError:
+            raise AttributeError(
+                f"'{type(self).__name__}' no tiene atributo '{name}'"
+            )
+
+    # ── Protocolo 2: conversión a array ─────────────────────────────────────
+    def __array__(self, dtype=None) -> np.ndarray:
+        """np.array(prop), np.asarray(prop), np.concatenate([prop, ...])"""
+        if dtype is not None:
+            return self._property.astype(dtype)
+        return self._property
+
+    # ── Protocolo 3: ufuncs de numpy ─────────────────────────────────────────
+    def __array_ufunc__(self, ufunc, method, *inputs, **kwargs):
+        """
+        np.sqrt(prop), np.log(prop), prop + 1, prop * 2, prop > 0, ...
+        """
+        inputs = tuple(
+            x._property if isinstance(x, NumericPropertiesABC) else x
+            for x in inputs
+        )
+        return getattr(ufunc, method)(*inputs, **kwargs)
+
+
+
+class GlobalProperties(format_outputs.Namespace):
+
+    """Void properties register. It works by just:
+
+    props = GlobalProperties()
+    props.a_particular_property = SomePropertyClass(...)
+
+    Since filtering should be applied to all properties, we implement a
+    filter_by_index method
+    """
+
+    def __setattr__(self, name, value):
+        validators.isinstance_of(value=value, obj=NumericPropertiesABC)
+        validators.isinstance_of(value=name, obj=str)
+
+        existing = self.to_dict
+        if existing and len(next(iter(existing.values()))) != len(value):
+            raise ValueError(
+                "The input array must be same length as the other registered properties."
+            )
+        super().__setattr__(name, value)
+
+    def __len__(self):
+        values = list(vars(self).values())
+        return len(values[0]) if values else 0
+
+    def filter_by_index(self, index):
+        validators.isinstance_of(value=index, obj=(np.ndarray, list, tuple))
+
+        new = GlobalProperties()
+
+        for key, value in vars(self).items():
+            object.__setattr__(new, key, value.filter_by_index(index=index))
+        return new
+
+    def update(self, voids):
+
+        update_props = voids.properties_.to_dict
+        self_keys  = set(self.to_dict.keys())
+        voids_keys = set(update_props.keys())
+
+        if self_keys and self_keys != voids_keys:
+            raise ValueError(
+                f"El catálogo tiene propiedades distintas. "
+                f"Solo en self: {self_keys - voids_keys}. "
+                f"Solo en voids: {voids_keys - self_keys}."
+            )
+        
+        for key, value in update_props.items():
+            if hasattr(self, key):
+                getattr(self, key).update(value)
+            else:
+                setattr(self, key, value)
+# =============================================================================
+# UTILS
+# =============================================================================
+
+
+# UTILS — reemplaza la función _update actual
+_TYPE_UPDATERS = {
+    pd.DataFrame: lambda p1, p2: pd.concat([p1, p2], ignore_index=True),
+    pd.Series:    lambda p1, p2: pd.concat([p1, p2], ignore_index=True),
+    np.ndarray:   lambda p1, p2: np.concatenate([p1, p2]),
+    list:         lambda p1, p2: p1 + p2,
+    tuple:        lambda p1, p2: p1 + p2,
+}
+
+def _update(property1, property2):
+    for type_, fn in _TYPE_UPDATERS.items():
+        if isinstance(property1, type_):
+            return fn(property1, property2)
+    raise TypeError(
+        f"Tipo {type(property1).__name__!r} no soportado. "
+        f"Tipos válidos: {[t.__name__ for t in _TYPE_UPDATERS]}"
+    )
+
+
+_SENTINEL = object()  # marcador único para "tipo no reconocido, ignorar"
+
+_TYPE_INDEXERS = {
+    pd.DataFrame: lambda v, idx: v.iloc[idx].reset_index(drop=True),
+    pd.Series:    lambda v, idx: v.to_numpy()[idx],
+    np.ndarray:   lambda v, idx: v[idx],
+    list:         lambda v, idx: [v[i] for i in idx],
+    tuple:        lambda v, idx: tuple(v[i] for i in idx),  # devuelve tuple si entró tuple
+}
+
+def _index_value(value, index):
+    """Indexa *value* según su tipo. Devuelve _SENTINEL si el tipo no es manejable."""
+    for type_, fn in _TYPE_INDEXERS.items():
+        if isinstance(value, type_):
+            return fn(value, index)
+    return _SENTINEL
+
+
