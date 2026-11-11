@@ -109,9 +109,9 @@ class VoidVelocity:
     """
     _box:object = attrs.field()
     _counts:CountsWrapper = attrs.field(
-        validator=validators.attrs_validator())
+        validator=validators.attrs_validator)
     _radius:np.ndarray = attrs.field(
-        validator=validators.attrs_validator())
+        validator=validators.attrs_validator)
 
     _void_tracers_rep_index = attrs.field(init=False)
     _void_tracers_cnt_index = attrs.field(init=False)
@@ -298,7 +298,7 @@ class VoidVelocity:
         Invalid floating-point operations are temporarily ignored
         using ``numpy.errstate``.
         """
-        with np.errstate(invalid='ignore'): 
+        with np.errstate(invalid='ignore'):
             v_mean = self.velocity_mean(void_radius_range=void_radius_range, rv=rv)
             vf_v_xyz=self.void_frame_velocity(v_mean=v_mean)
             vf_rad_v=self.void_frame_radial_velocity(vf_v_xyz=vf_v_xyz)
