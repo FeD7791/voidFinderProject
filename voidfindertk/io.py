@@ -19,14 +19,13 @@
 # =============================================================================
 import os
 import pickle
-import warnings
-
-from astropy.cosmology import FlatLambdaCDM, FLRW
+import pathlib
 
 import pandas as pd
 
 
 from .core import catalogue
+from .utils import validators
 
 # =============================================================================
 # FUNCTIONS
@@ -71,21 +70,28 @@ def load_from_pickle(filename):
 
 
 def read_table(
-        path_or_buffer,
-        name,
-        signature_cosmo=FlatLambdaCDM(H0=70, Om0=0.3),
+        path_or_buffer:pathlib.Path | str | pd.DataFrame,
+        name:str,
+        cosmo:catalogue.cosmology.VFTKCosmology,
         **kwargs):
 
     kwargs.setdefault("sep", r"\s+")
-    
-    if isinstance(signature_cosmo, FLRW):
-        cosmo = catalogue.AstropyCosmology(
-            cosmo=signature_cosmo
-        )
-    elif isinstance(signature_cosmo, catalogue.Cosmology):
-        cosmo = cosmo
-    else:
-        raise NotImplementedError("Not an implemented cosmology")
+    validators.isinstance_of(
+        value=path_or_buffer,
+        obj=pathlib.Path | str | pd.DataFrame,
+        name="path_or_buffer"
+    )
+    validators.isinstance_of(
+        value=name,
+        obj=str,
+        name="name"
+    )
+    validators.isinstance_of(
+        value=cosmo,
+        obj=catalogue.cosmology.VFTKCosmology,
+        name="cosmo"
+    )
+
 
     # handle DataFrame input
     if isinstance(path_or_buffer, pd.DataFrame):
