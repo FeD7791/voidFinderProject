@@ -52,31 +52,51 @@ def array_dtype_validator(array, dtype=np.integer, name=False):
 
 
 
-def attrs_validator():
-    def _generic_attrs_validator(instance, attribute, value):
+# def attrs_validator():
+#     def _generic_attrs_validator(instance, attribute, value):
 
-        type_hint = attribute.type
+#         type_hint = attribute.type
 
-        origin = get_origin(type_hint)
+#         origin = get_origin(type_hint)
 
-        if origin is Union:
-            valid_types = get_args(type_hint)
+#         if origin is Union:
+#             valid_types = get_args(type_hint)
 
-            if not isinstance(value, valid_types):
-                raise TypeError(
-                    f"{attribute.name} must be of type "
-                    f"{type_hint}; "
-                    f"got {type(value).__name__}"
-                )
+#             if not isinstance(value, valid_types):
+#                 raise TypeError(
+#                     f"{attribute.name} must be of type "
+#                     f"{type_hint}; "
+#                     f"got {type(value).__name__}"
+#                 )
 
-        elif not isinstance(value, type_hint):
+#         elif not isinstance(value, type_hint):
+#             raise TypeError(
+#                 f"{attribute.name} must be of type "
+#                 f"{type_hint}; "
+#                 f"got {type(value).__name__}"
+#             )
+
+#     return _generic_attrs_validator
+    
+
+
+# Después: directamente la función con la firma correcta
+def attrs_validator(instance, attribute, value):
+    type_hint = attribute.type
+    origin = get_origin(type_hint)
+
+    if origin is Union:
+        valid_types = get_args(type_hint)
+        if not isinstance(value, valid_types):
             raise TypeError(
-                f"{attribute.name} must be of type "
-                f"{type_hint}; "
+                f"{attribute.name} must be of type {type_hint}; "
                 f"got {type(value).__name__}"
             )
-
-    return _generic_attrs_validator
+    elif not isinstance(value, type_hint):
+        raise TypeError(
+            f"{attribute.name} must be of type {type_hint}; "
+            f"got {type(value).__name__}"
+        )
 
 
 
@@ -105,9 +125,9 @@ def is_numpy_array_of_shape(obj, shape):
 def isinstance_of(value, obj, name=False):
     if not isinstance(value, obj):
         if name:
-            raise ValueError(f"Input variable {name} must be {obj.__name__}.")
+            raise ValueError(f"Wrong input variable for {name}")
         else:
-            raise ValueError(f"Some variable must be {obj.__name__}.")
+            raise ValueError(f"Wrong input variable")
 
 
 def is_iterable(obj, length=2):
