@@ -26,8 +26,9 @@ import numpy as np
 
 from .....utils import format_outputs
 from .....utils.validators import isinstance_of
-from ..properties_abc import PropertiesABC
-from ...accessors import void_stacking
+from ..properties_abc import NumericPropertiesABC
+from ....binning import BinArray, BinsScheeme
+
 
 # =============================================================================
 # METHOD
@@ -35,7 +36,7 @@ from ...accessors import void_stacking
 
 @attrs.define
 class VoidEnvironmentFunction:
-    _distribution:void_stacking.StackedProfiles = attrs.field(alias="vef")
+    _distribution:np.ndarray = attrs.field(alias="vef")
 
     def __repr__(self) -> str:
         return format_outputs.repr(self_class=self)
@@ -51,7 +52,7 @@ class VoidEnvironmentFunction:
 
 
 @attrs.define
-class DeltaEnv(PropertiesABC):
+class DeltaEnv(NumericPropertiesABC):
     _property:np.ndarray = attrs.field(alias="denv")
     _catalogue_volume:float = attrs.field()
 
@@ -60,28 +61,48 @@ class DeltaEnv(PropertiesABC):
         return self._property
     
     def __repr__(self) -> str:
-        return repr(self_class=self)
+        return super().__repr__()
     
 
-    def distribution(self, bins:void_stacking.BinArray):
-        bins_s = void_stacking.BinsScheeme(
+    def distribution(self, bins:BinArray):
+        bins_s = BinsScheeme(
             vsf_bins=bins
         )
 
-        counts, _ = np.histogram(self.counts, bins=bins)
+        counts, _ = np.histogram(self.denv, bins=bins)
 
-        vef = void_stacking._vef(
+        vef = _vef(
             hist_counts=counts,
             volume_catalog=self._catalogue_volume,
             dens_bins=bins
         )
 
-        distribution = void_stacking.StackedProfiles(
-            bins_scheeme=bins_s,
-            vef=vef
-        )
 
-        return VoidEnvironmentFunction(distribution=distribution)
+        return VoidEnvironmentFunction(vef=vef)
 
 
 
+# =============================================================================
+# UTILS
+# =============================================================================
+
+def _vef(hist_counts, volume_catalog, dens_bins):
+    vef = hist_counts / (volume_catalog * np.diff(dens_bins))
+    error = vef / np.sqrt(hist_counts)
+    error_pos = np.log10(vef + error) - np.log10(vef)
+    error_neg = np.log10(vef) - np.log10(vef - error)
+    mask = (
+    (vef > 0.0) &
+    (error_pos > 0.0) &
+    (error_neg > 0.0) &
+    np.isfinite(vef) &
+    np.isfinite(error_pos) &
+    np.isfinite(error_neg)
+)
+
+    return format_outputs.Namespace(
+        vef=np.log10(vef[mask]),
+        err_pos=error_pos[mask],
+        err_neg=error_neg[mask],
+        mask=mask
+    )
