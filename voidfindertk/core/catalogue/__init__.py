@@ -8,7 +8,8 @@
 
 """Box module: Container for tracer data and operations."""
 
-from .catalogue import Catalogue, AstropyCosmology, Box, Cosmology
+from .catalogue import Catalogue, Box
+from .cosmology import VFTKCosmology
 
 
-__all__ = ["Catalogue", "AstropyCosmology", "Box", "Cosmology"]
+__all__ = ["Catalogue", "Box", "VFTKCosmology"]
