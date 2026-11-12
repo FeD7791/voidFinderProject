@@ -29,6 +29,7 @@ import pandas as pd
 
 
 
+from ...binning import BinArray
 from ....utils import validators, format_outputs
 
 
@@ -118,14 +119,14 @@ class NumericPropertiesABC(PropertiesABC):
 
     def filter_by_bins(
         self,
-        bins: Iterable,
+        bins: BinArray,
     ) -> list:
         """Lista de arrays de índices, uno por bin. (n aristas → n-1 bins)"""
-        validators.isinstance_of(value=bins, obj=Iterable)
-        bins    = np.asarray(bins)
+        validators.isinstance_of(value=bins, obj=BinArray)
+        edges   = np.asarray(bins.values)
         all_idx = np.arange(len(self._property))
-        bucket  = np.digitize(self._property, bins)
-        return [all_idx[bucket == i] for i in range(1, len(bins))]
+        bucket  = np.digitize(self._property, edges)
+        return [all_idx[bucket == i] for i in range(1, len(edges))]
     
     def __repr__(self) -> np.ndarray:
         return repr(self._property)
@@ -204,7 +205,32 @@ class GlobalProperties(format_outputs.Namespace):
         return new
 
     def update(self, voids):
+        """Accumulate the properties of a void catalogue into this register.
 
+        On the first call (empty register) a copy of every property of
+        ``voids.properties_`` is stored. On subsequent calls each stored
+        property is extended by concatenating the corresponding property of
+        ``voids``.
+
+        Parameters
+        ----------
+        voids : Voids
+            Catalogue whose ``properties_`` are accumulated. It is never
+            modified.
+
+        Raises
+        ------
+        ValueError
+            If the register is not empty and ``voids.properties_`` does not
+            have exactly the same property names.
+
+        Notes
+        -----
+        Stored properties are copies made with ``attrs.evolve``, so the
+        register never shares property objects with ``voids``. A shallow copy
+        is enough because ``PropertiesABC.update`` reassigns ``_property``
+        with a new concatenated container instead of modifying it in place.
+        """
         update_props = voids.properties_.to_dict
         self_keys  = set(self.to_dict.keys())
         voids_keys = set(update_props.keys())
@@ -215,12 +241,16 @@ class GlobalProperties(format_outputs.Namespace):
                 f"Solo en self: {self_keys - voids_keys}. "
                 f"Solo en voids: {voids_keys - self_keys}."
             )
-        
-        for key, value in update_props.items():
-            if hasattr(self, key):
+
+        if not self_keys:
+            # First update: store copies, never the objects of voids
+            for key, value in update_props.items():
+                setattr(self, key, attrs.evolve(value))
+        else:
+            # Same keys guaranteed: concatenate
+            for key, value in update_props.items():
                 getattr(self, key).update(value)
-            else:
-                setattr(self, key, value)
+
 # =============================================================================
 # UTILS
 # =============================================================================
