@@ -25,6 +25,7 @@ import gdown
 from astropy.cosmology import Planck15
 
 
+from ..core.catalogue.cosmology import VFTKCosmology
 
 # =============================================================================
 # UTILS
@@ -55,7 +56,7 @@ def file_kwargs(file_id):
         "sep": ",",
         "names": ["x", "y", "z", "vx", "vy", "vz"],
         "name": "fiducial_tracers",
-        "signature_cosmo": Planck15
+        "cosmo": VFTKCosmology.from_astropy(Planck15)
         },
 
         # sparkling: tracers.dat
