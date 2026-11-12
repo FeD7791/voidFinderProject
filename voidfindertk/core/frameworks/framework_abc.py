@@ -68,6 +68,7 @@ class FrameworksABC(ABC):
 
     def to_framework(self, voids, **kwargs):
         voids_ = voids.copy(framework=self.__class__.__name__)
+        voids_.properties_.radius = self._radius(**kwargs)
         voids_.properties_.denv = self._denv(**kwargs)
         voids_.properties_.tracers = self._tracers(**kwargs)
         voids_.properties_.velocity = self._velocity(**kwargs)
