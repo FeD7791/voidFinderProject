@@ -530,16 +530,19 @@ def test_full_workflow_with_real_sparkling_catalog(sparkling_voids):
 
     # Bins matching the user's reference workflow
     bins = BinsScheeme(
-        radial_bins=np.arange(0, 200, 1),
-        mu_s_bins=(np.linspace(-1, 1, 20), np.linspace(0, 200, 50)),
+        radial_bins=BinArray(np.arange(0, 200, 1)),
+        mu_s_bins=(
+            BinArray(np.linspace(-1, 1, 20)),
+            BinArray(np.linspace(0, 200, 50)),
+        ),
         sigma_pi_bins=(
-            np.linspace(0, 200, 50),
-            np.linspace(0, 200, 50),
+            BinArray(np.linspace(0, 200, 50)),
+            BinArray(np.linspace(0, 200, 50)),
         ),
     )
     binsp = BinsProperties(
-        radius=np.linspace(0, 100, 3),
-        denv=np.linspace(-1, 1, 20),
+        radius=BinArray(np.linspace(0, 100, 3)),
+        denv=BinArray(np.linspace(-1, 1, 20)),
     )
 
     vol = voids.box.size ** 3
