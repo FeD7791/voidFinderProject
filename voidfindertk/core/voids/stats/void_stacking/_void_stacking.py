@@ -21,7 +21,7 @@ import numpy as np
 
 from ._gather import VoidProperties
 from ._update import UpdateProperties
-from ....utils import validators, format_outputs
+from .....utils import validators, format_outputs
 
 
 
@@ -144,7 +144,7 @@ class VoidStacking:
 
 
                 shape_mu_s_init_parameter=(
-                    len(self._bins_scheeme.mu_s_bins)-1,
+                    len(self._bins_scheeme.mu_s_bins[0])-1,
                     len(
                         self._bins_scheeme.mu_s_bins[1]
                         )-1
@@ -153,7 +153,7 @@ class VoidStacking:
 
 
                 shape_sigma_pi_init_parameter=(
-                    len(self._bins_scheeme.sigma_pi_bins)-1,
+                    len(self._bins_scheeme.sigma_pi_bins[0])-1,
                     len(
                         self._bins_scheeme.sigma_pi_bins[1]
                         )-1
