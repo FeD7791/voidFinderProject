@@ -73,6 +73,9 @@ dependencies = [
     "tqdm",
     "requests",
 
+    # Stats
+    "psutil",
+
     # Tests
     "gdown"
 
