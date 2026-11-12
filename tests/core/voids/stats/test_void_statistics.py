@@ -530,14 +530,14 @@ def test_full_workflow_with_real_sparkling_catalog(sparkling_voids):
 
     # Bins matching the user's reference workflow
     bins = BinsScheeme(
-        radial_bins=BinArray(np.arange(0, 200, 1)),
+        radial_bins=BinArray(np.arange(0, 100, 1)),
         mu_s_bins=(
             BinArray(np.linspace(-1, 1, 20)),
-            BinArray(np.linspace(0, 200, 50)),
+            BinArray(np.linspace(0, 100, 50)),
         ),
         sigma_pi_bins=(
-            BinArray(np.linspace(0, 200, 50)),
-            BinArray(np.linspace(0, 200, 50)),
+            BinArray(np.linspace(0, 100, 50)),
+            BinArray(np.linspace(0, 100, 50)),
         ),
     )
     binsp = BinsProperties(
@@ -556,7 +556,7 @@ def test_full_workflow_with_real_sparkling_catalog(sparkling_voids):
 
     vs = VoidStatistics(bins_scheeme=bins, bins_properties=binsp)
 
-    prefilter = voids.properties_.radius.filter_by_range((24.0, np.inf))
+    prefilter = voids.properties_.radius.filter_by_range((8.0, np.inf))
     vs.update(voids=voids, batches=10, prefilter_index=prefilter)
 
     # Basic sanity on accumulated counters
