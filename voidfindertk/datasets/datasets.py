@@ -36,15 +36,14 @@ def sparkling_voids(
 
         void_catalog_kwargs["workdir"] = tempdir
 
-        tracers_catalog = pathlib.Path(tempdir) / void_catalog_kwargs[
-            "run_work_dir"]
-        voids_catalog = pathlib.Path(tempdir) / void_catalog_kwargs[
-            "run_work_dir"]
+        workdir = pathlib.Path(tempdir) / void_catalog_kwargs["run_work_dir"]
+        workdir.mkdir(parents=True, exist_ok=True)
+
 
         sparkling = BoxSparkling(**void_catalog_kwargs)
         
-        google_download(output_filepath=tracers_catalog, file_id=dataset_id)
-        google_download(output_filepath=voids_catalog, file_id=void_id)
+        google_download(output_filepath=workdir, file_id=dataset_id)
+        google_download(output_filepath=workdir, file_id=void_id)
 
         return sparkling.build_from_existing_files(to_pickle=False)
     
