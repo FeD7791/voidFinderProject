@@ -36,82 +36,34 @@ from ..utils import format_outputs, validators
 # METHODS
 # =============================================================================
 
+def _to_array(value):
+    """Convert to np.ndarray, preserving None."""
+    return None if value is None else np.asarray(value)
+
+
+def _is_1d(instance, attribute, value):
+    if value is not None and value.ndim != 1:
+        raise TypeError(
+            f"{attribute.name!r} must be 1D, got ndim={value.ndim}."
+        )
+
+
 
 @attrs.define
 class BinArray:
-    values: Iterable | None = attrs.field(default=None)
+    values: np.ndarray | None = attrs.field(
+        default=None,
+        converter=_to_array,
+        validator=[validators.attrs_validator, _is_1d],
+    )
 
     @property
     def mids(self):
         return 0.5 * (self.values[1:] + self.values[:-1])
     
     @property
-    def mids2d(self):
-        validators.is_iterable(obj=self.values, length=2)
-        return np.outer(self.values[0].mids, self.values[1].mids)
-
-    @property
     def diff(self):
         return np.diff(self.values)
-    
-    @property
-    def linear_volume(self):
-        if self.values is not None:
-            bins = self.values
-            dr = bins[1:] ** 3 - bins[:-1] ** 3
-            volumes = (4 / 3) * np.pi * dr
-            return volumes
-        else:
-            return None
-    
-    @property
-    def cylindrical_volume(self):
-        validators.is_iterable(obj=self.values, length=2)
-        if self.values is not None:
-            sigma_bins = self.values[0].values
-            pi_bins = self.values[1].values
-
-            sigma = (sigma_bins**2)[1:] - (sigma_bins**2)[:-1]
-            pi = pi_bins[1:] - pi_bins[:-1]
-            vol =  2 * np.pi * np.outer(sigma, pi)
-            return vol
-        else:
-            return None
-        
-    @property
-    def spherical_volume(self):
-        validators.is_iterable(obj=self.values, length=2)
-        if self.values is not None:
-            mu_bins = self.values[0].values
-            s_bins = self.values[1].values
-            mu = mu_bins[1:] - mu_bins[:-1]
-            rad3 = (s_bins**3)[1:] - (s_bins**3)[:-1]
-            vol = 2 * np.pi * (1 / 3) * np.outer(mu, rad3)
-            return vol
-        else:
-            return None
-
-    
-    def rv_linear_volume(self, radius):
-        radius = np.asarray(radius)
-        return np.sum(radius[:, None]**3 * self.linear_volume[None, :], axis=0)
-
-    
-    def rv_spherical_volume(self, radius):
-        """shape: (n_voids, n_mu_bins, n_s_bins)"""
-        radius = np.asarray(radius)
-        return np.sum(
-            radius[:, None, None]**3 * self.spherical_volume[None, :, :],
-            axis=0
-            )
-    
-    def rv_cylindrical_volume(self, radius):
-        """shape: (n_voids, n_sigma_bins, n_pi_bins)"""
-        radius = np.asarray(radius)
-        return np.sum(
-            radius[:, None, None]**3 * self.cylindrical_volume[None, :, :],
-            axis=0
-        )
 
     def __array__(self, dtype=None):
         return np.asarray(self.values, dtype=dtype)
@@ -125,6 +77,12 @@ class BinArray:
     def __repr__(self):
         return repr(self.values)
 
+    def __eq__(self, other):
+        if not isinstance(other, BinArray):
+            return NotImplemented
+        if self.values is None or other.values is None:
+            return self.values is None and other.values is None
+        return np.array_equal(self.values, other.values)
     
     
 def bin_array_converter(value):
@@ -132,109 +90,72 @@ def bin_array_converter(value):
     return None if value is None else BinArray(value)
 
 
-
-class BinsProperties(format_outputs.Namespace):
-
-    def __setattr__(self, name, value):
-        validators.isinstance_of(value=value, obj=BinArray | np.ndarray | list | tuple)
-
-        super().__setattr__(
-            name, value if isinstance(value, BinArray) else BinArray(value)
-        )
-
-    def __len__(self):
-        values = list(vars(self).values())
-        return len(values[0]) if values else 0
+@attrs.define
+class BinsProperties:
+    """Notice that this binning might have different sizes for each property
+    """
+    _radius:BinArray | None = attrs.field(
+        validator=validators.attrs_validator, default=None)
+    _denv:BinArray | None = attrs.field(
+        validator=validators.attrs_validator, default=None)
+    _velocity:BinArray | None = attrs.field(
+        validator=validators.attrs_validator, default=None)
+    _ellipticity:BinArray | None = attrs.field(
+        validator=validators.attrs_validator, default=None)
 
     def __repr__(self):
         return format_outputs.repr(self_class=self)
 
+    @property
+    def to_dict(self):
+        """Initialized bins only, keyed by property name (without '_')."""
+        return {
+            field.alias: getattr(self, field.name)
+            for field in attrs.fields(type(self))
+            if getattr(self, field.name) is not None
+        }
+
+
+    @property
+    def radius(self):
+        return self._radius
+    @property
+    def denv(self):
+        return self._denv
+    @property
+    def velocity(self):
+        return self._velocity
+    @property
+    def ellipticity(self):
+        return self._ellipticity
+
+
+
+_optional_bin_pair = attrs.validators.optional(
+    attrs.validators.deep_iterable(
+        member_validator=attrs.validators.instance_of(BinArray),
+        iterable_validator=attrs.validators.and_(
+            attrs.validators.instance_of((tuple, list)),
+            attrs.validators.min_len(2),
+            attrs.validators.max_len(2),
+        ),
+    )
+)
+
 
 @attrs.define
 class BinsScheeme:
-    """
-    Container for bin definitions used in void statistics and related
-    correlation function computations.
 
-    This class stores different binning schemes (radial, angular, and grid-\
-    based)
-    and provides convenience properties to compute bin volumes and midpoints.
-
-    Parameters
-    ----------
-    radial_bins : numpy.ndarray
-        1D array of radial bin edges (shape: N+1). Used for spherically\
-        averaged statistics.
-    
-    mu_s_bins : tuple of numpy.ndarray
-        Tuple ``(mu_bins, s_bins)`` where:
-        - mu_bins : cosine of the angle bin edges (shape: M+1)
-        - s_bins : radial separation bin edges (shape: K+1)
-    
-    sigma_pi_bins : tuple of numpy.ndarray
-        Tuple ``(sigma_bins, pi_bins)`` where:
-        - sigma_bins : transverse separation bin edges (shape: P+1)
-        - pi_bins : line-of-sight separation bin edges (shape: Q+1)
-    
-    vsf_bins : numpy.ndarray
-        1D array of bin edges for the Void Size Function (VSF).
-    
-    vef_bins : numpy.ndarray
-        1D array of bin edges for the Void Ellipticity Function (VEF).
-    
-    grid_radius_bins : numpy.ndarray
-        1D array of radial bin edges used in grid-based analyses.
-    
-    grid_mean_dens_bins : numpy.ndarray
-        1D array of mean density bin edges used in grid-based analyses.
-
-    Attributes
-    ----------
-    volume_bins_mu_s : numpy.ndarray
-        2D array of bin volumes in (μ, s) space with shape (M, K), computed as:
-        
-        .. math::
-            V_{ij} = \\frac{2\\pi}{3} (\\mu_{i+1} - \\mu_i) (s_{j+1}^3 - s_j^3)
-    
-    volume_bins_sigma_pi : numpy.ndarray
-        2D array of bin volumes in (σ, π) space with shape (P, Q), computed as:
-        
-        .. math::
-            V_{ij} = 2\\pi (\\sigma_{i+1}^2 - \\sigma_i^2)(\\pi_{j+1} - \\pi_j)
-    
-    volume_radial_bins : numpy.ndarray
-        1D array of spherical shell volumes for each radial bin, computed as:
-        
-        .. math::
-            V_i = \\frac{4\\pi}{3} (r_{i+1}^3 - r_i^3)
-    
-    mids_radial_bins : numpy.ndarray
-        1D array of midpoints of the radial bins:
-        
-        .. math::
-            r_i^{\\mathrm{mid}} = \\frac{r_{i+1} + r_i}{2}
-    
-    mids_grid_radius_bins : numpy.ndarray
-        1D array of midpoints of the grid-based radial bins.
-
-    Notes
-    -----
-    - All bin arrays are assumed to be monotonically increasing.
-    - The volume computations assume cylindrical symmetry for (μ, s) and\
-    (σ, π)
-      coordinate systems.
-    - The outer products used in volume calculations produce matrices where
-      rows correspond to angular/transverse bins and columns to radial/line-\
-      of-sight bins.
-    """
-    _radial_bins:np.ndarray = attrs.field(
-        default=None, converter=bin_array_converter)
-    _mu_s_bins:tuple | list | None = attrs.field(default=None)
-    _sigma_pi_bins:tuple | list | None = attrs.field(default=None)
-    _vsf_bins:np.ndarray = attrs.field(
-        default=None, converter=bin_array_converter)
-    _vef_bins:np.ndarray = attrs.field(
-        default=None, converter=bin_array_converter)
+    _radial_bins:BinArray | None = attrs.field(
+        default=None, validator=validators.attrs_validator)
+    _mu_s_bins:tuple | list | None = attrs.field(
+        default=None, validator=_optional_bin_pair)
+    _sigma_pi_bins:tuple | list | None = attrs.field(
+        default=None, validator=_optional_bin_pair)
+    _vsf_bins:BinArray | None = attrs.field(
+        default=None, validator=validators.attrs_validator)
+    _vef_bins:BinArray | None = attrs.field(
+        default=None, validator=validators.attrs_validator)
 
 
     @property
@@ -253,18 +174,58 @@ class BinsScheeme:
     def vef_bins(self):
         return self._vef_bins
 
+    # ── radial: spherical shells ─────────────────────────────────────────────
+    @property
+    def radial_volume(self):
+        """Shell volumes, shape (n_r,): 4/3 pi (r_{i+1}^3 - r_i^3)."""
+        if self._radial_bins is None:
+            return None
+        r = np.asarray(self._radial_bins)
+        return (4 / 3) * np.pi * np.diff(r**3)
 
-    def __attrs_post_init__(self):
+    def rv_radial_volume(self, radius):
+        """Shell volumes scaled by each void radius**3, summed over voids."""
+        if self._radial_bins is None:
+            return None
+        radius = np.asarray(radius)
+        return np.sum(radius[:, None]**3 * self.radial_volume[None, :], axis=0)
 
-        if self._mu_s_bins is not None:
-            mu = BinArray(self._mu_s_bins[0])
-            s = BinArray(self._mu_s_bins[1])
-            self._mu_s_bins = BinArray((mu, s))
+    # ── (mu, s): spherical volume ────────────────────────────────────────────
+    @property
+    def mu_s_volume(self):
+        """Volumes, shape (n_mu, n_s): 2/3 pi dmu (s_{j+1}^3 - s_j^3)."""
+        if self._mu_s_bins is None:
+            return None
+        mu, s = (np.asarray(b) for b in self._mu_s_bins)
+        return (2 / 3) * np.pi * np.outer(np.diff(mu), np.diff(s**3))
 
-        if self._sigma_pi_bins is not None:
-            sigma = BinArray(self._sigma_pi_bins[0])
-            pi = BinArray(self._sigma_pi_bins[1])
-            self._sigma_pi_bins = BinArray((sigma, pi))
+    def rv_mu_s_volume(self, radius):
+        """(mu, s) volumes scaled by each void radius**3, summed over voids."""
+        if self._mu_s_bins is None:
+            return None
+        radius = np.asarray(radius)
+        return np.sum(
+            radius[:, None, None]**3 * self.mu_s_volume[None, :, :], axis=0
+        )
+
+    # ── (sigma, pi): cylindrical volume ──────────────────────────────────────
+    @property
+    def sigma_pi_volume(self):
+        """Volumes, shape (n_sigma, n_pi): 2 pi (sigma_{i+1}^2 - sigma_i^2) dpi."""
+        if self._sigma_pi_bins is None:
+            return None
+        sigma, pi = (np.asarray(b) for b in self._sigma_pi_bins)
+        return 2 * np.pi * np.outer(np.diff(sigma**2), np.diff(pi))
+
+    def rv_sigma_pi_volume(self, radius):
+        """(sigma, pi) volumes scaled by each void radius**3, summed over voids."""
+        if self._sigma_pi_bins is None:
+            return None
+        radius = np.asarray(radius)
+        return np.sum(
+            radius[:, None, None]**3 * self.sigma_pi_volume[None, :, :], axis=0
+        )
+
 
 
     
