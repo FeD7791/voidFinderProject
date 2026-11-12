@@ -350,6 +350,30 @@ class TestVoidStatisticsUpdate:
         )
         assert vs_cut.n_voids <= vs_all.n_voids
 
+    @pytest.mark.parametrize("batches", [0, _N_VOIDS + 1])
+    def test_invalid_batches_raises_and_keeps_state(
+        self, bins, bins_properties, synthetic_voids, batches
+    ):
+        """batches outside [1, n_voids] must raise before any accumulation."""
+        vs = VoidStatistics(bins_scheeme=bins, bins_properties=bins_properties)
+        with pytest.raises(ValueError, match="batches"):
+            vs.update(voids=synthetic_voids, batches=batches)
+        assert vs.n_voids == 0
+        assert vs.volume == 0
+        assert vs.n_tracers == 0
+        assert vs.globalp.to_dict == {}
+
+    def test_prefilter_leaving_fewer_voids_than_batches_raises(
+        self, bins, bins_properties, synthetic_voids
+    ):
+        vs = VoidStatistics(bins_scheeme=bins, bins_properties=bins_properties)
+        prefilter = synthetic_voids.properties_.radius.filter_by_range(
+            (_R_MAX + 1.0, np.inf)
+        )
+        with pytest.raises(ValueError, match="prefilter_index"):
+            vs.update(voids=synthetic_voids, batches=3, prefilter_index=prefilter)
+        assert vs.n_voids == 0
+
     def test_globalp_has_radius_after_update(self, vs_updated):
         assert "radius" in vs_updated.globalp.to_dict
 
