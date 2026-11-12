@@ -122,10 +122,18 @@ class StatisticsModes(ABC):
         **nn_search_kwargs
         ):
 
+        validators.isinstance_of(value=batches, obj=int)
+
         if prefilter_index is not None:
             voids = voids.filter_by_index(index=prefilter_index)
-        else:
-            pass
+
+        # Validate before touching any state, so a failure leaves self intact
+        if batches < 1 or len(voids) < batches:
+            raise ValueError(
+                f"Cannot split {len(voids)} voids into {batches} batches: "
+                "each batch needs at least one void. Use 1 <= batches <= "
+                f"{len(voids)} or relax 'prefilter_index'."
+            )
 
         self._update_catalogue(voids=voids)
         self._globalp.update(voids=voids)
