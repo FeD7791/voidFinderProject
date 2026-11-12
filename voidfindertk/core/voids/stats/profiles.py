@@ -41,29 +41,31 @@ def compute_stacked_profiles(void_stacking:VoidStacking, catalog_mean_dens:float
     xi_sigma_pi_map = []
 
     # Stacked profiles
-
-
+    scheme = void_stacking._bins_scheeme
+    rv_norm = rv if rv is not None else 0.
+    radial_volume = _mean_volume(
+        scheme.radial_volume, scheme.rv_radial_volume, rv_norm)
+    mu_s_volume = _mean_volume(
+        scheme.mu_s_volume, scheme.rv_mu_s_volume, rv_norm)
+    sigma_pi_volume = _mean_volume(
+        scheme.sigma_pi_volume, scheme.rv_sigma_pi_volume, rv_norm)
 
     for vs_u in void_stacking._update_stacked_properties:
         integrated_density.append(
             _integrated_density_profile(
                 n_tracers=vs_u._n_tracers,
-                radial_bins=(
-                    void_stacking._bins_scheeme._radial_bins),
+                volume=radial_volume,
                 catalog_mean_dens=catalog_mean_dens,
                 n_voids=vs_u.n_voids,
-                rv_norm=rv if rv is not None else 0.
             )
         )
 
         differential_density.append(
             _differential_density_profile(
                 n_tracers=vs_u._n_tracers,
-                radial_bins=(
-                    void_stacking._bins_scheeme._radial_bins),
+                volume=radial_volume,
                 catalog_mean_dens=catalog_mean_dens,
                 n_voids=vs_u.n_voids,
-                rv_norm=rv if rv is not None else 0.
             )
         )
 
@@ -111,18 +113,15 @@ def compute_stacked_profiles(void_stacking:VoidStacking, catalog_mean_dens:float
         xi_mu_s = _xi_mu_s(
             n_voids=vs_u._n_voids,
             n_tracers=vs_u._n_tracers_mu_s,
-            mu_s_bins=void_stacking._bins_scheeme.mu_s_bins,
+            volume=mu_s_volume,
             catalog_mean_dens=catalog_mean_dens,
-            rv_norm=rv if rv is not None else 0.
             )
         
         xi_sigma_pi = _xi_sigma_pi(
             n_voids=vs_u._n_voids,
             n_tracers=vs_u._n_tracers_sigma_pi,
-            sigma_pi_bins=(
-                void_stacking._bins_scheeme.sigma_pi_bins),
+            volume=sigma_pi_volume,
             catalog_mean_dens=catalog_mean_dens,
-            rv_norm=rv if rv is not None else 0.
         )
 
 
@@ -199,24 +198,25 @@ def compute_single_profiles(void_stacking: VoidStacking, catalog_mean_dens: floa
     obs_frame_velocity_z_dispersion = []
 
     rv_norm = rv if rv is not None else 0.
+    scheme = void_stacking._bins_scheeme
+    radial_volume = _mean_volume(
+        scheme.radial_volume, scheme.rv_radial_volume, rv_norm)
 
     for vs_u in void_stacking._update_stacked_properties:
         integrated_density.append(
             _integrated_density_profile(
                 n_tracers=vs_u._n_tracers,
-                radial_bins=void_stacking._bins_scheeme._radial_bins,
+                volume=radial_volume,
                 catalog_mean_dens=catalog_mean_dens,
                 n_voids=vs_u.n_voids,
-                rv_norm=rv_norm,
             )
         )
         differential_density.append(
             _differential_density_profile(
                 n_tracers=vs_u._n_tracers,
-                radial_bins=void_stacking._bins_scheeme._radial_bins,
+                volume=radial_volume,
                 catalog_mean_dens=catalog_mean_dens,
                 n_voids=vs_u.n_voids,
-                rv_norm=rv_norm,
             )
         )
         void_frame_radial_velocity.append(
@@ -297,26 +297,31 @@ def none_cheking(func):
 
 
 
+def _mean_volume(volume, rv_volume, rv_norm):
+    """Bin volumes from the BinsScheeme.
+
+    If ``rv_norm`` is a scalar the plain volumes are returned; otherwise the
+    volumes scaled by each void radius**3, averaged over voids. ``None`` if
+    the scheme has no such bins.
+    """
+    if volume is None or isinstance(rv_norm, float | np.float64 | np.float32):
+        return volume
+    return rv_volume(radius=rv_norm) / len(rv_norm)
+
+
 @none_cheking
 def _integrated_density_profile(
-        n_tracers, radial_bins, catalog_mean_dens, n_voids, rv_norm):
-    
-    volume = np.cumsum(radial_bins.linear_volume) if isinstance(
-        rv_norm, float | np.float64 | np.float32
-        ) else np.cumsum(radial_bins.rv_linear_volume(radius=rv_norm)) / len(rv_norm)
+        n_tracers, volume, catalog_mean_dens, n_voids):
 
-    rho = np.cumsum(n_tracers) / volume
+    rho = np.cumsum(n_tracers) / np.cumsum(volume)
     rho_med = catalog_mean_dens
     return (rho / n_voids) / rho_med - 1
 
 
 @none_cheking
 def _differential_density_profile(
-        n_tracers, radial_bins, catalog_mean_dens, n_voids, rv_norm):
-    
-    volume = radial_bins.linear_volume if isinstance(
-        rv_norm, float | np.float64 | np.float32
-        ) else radial_bins.rv_linear_volume(radius=rv_norm) / len(rv_norm)
+        n_tracers, volume, catalog_mean_dens, n_voids):
+
     rho = n_tracers / volume
     rho_med = catalog_mean_dens
     return (rho / n_voids) / rho_med - 1
@@ -338,22 +343,14 @@ def _velocity_dispersion_profile(
 
 
 @none_cheking
-def _xi_mu_s(n_voids, n_tracers, mu_s_bins, catalog_mean_dens, rv_norm):
-    
-    volume = mu_s_bins.spherical_volume if isinstance(
-        rv_norm, float | np.float64 | np.float32
-        ) else mu_s_bins.rv_spherical_volume(radius=rv_norm) / len(rv_norm)
-    
+def _xi_mu_s(n_voids, n_tracers, volume, catalog_mean_dens):
+
     dr = n_voids*volume*catalog_mean_dens
     return n_tracers / dr - 1
 
 @none_cheking
-def _xi_sigma_pi(n_voids, n_tracers, sigma_pi_bins, catalog_mean_dens, rv_norm):
-    
-    volume = sigma_pi_bins.cylindrical_volume if isinstance(
-        rv_norm, float | np.float64 | np.float32
-        ) else sigma_pi_bins.rv_cylindrical_volume(radius=rv_norm) / len(rv_norm)
-    
+def _xi_sigma_pi(n_voids, n_tracers, volume, catalog_mean_dens):
+
     dr = n_voids*volume*catalog_mean_dens
     return n_tracers / dr - 1
 
