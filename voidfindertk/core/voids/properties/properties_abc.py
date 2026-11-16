@@ -181,7 +181,7 @@ class GlobalProperties(format_outputs.Namespace):
     """
 
     def __setattr__(self, name, value):
-        validators.isinstance_of(value=value, obj=NumericPropertiesABC)
+        validators.isinstance_of(value=value, obj=NumericPropertiesABC | PropertiesABC)
         validators.isinstance_of(value=name, obj=str)
 
         existing = self.to_dict
