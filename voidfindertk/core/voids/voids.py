@@ -373,6 +373,12 @@ class Voids:
         nn_search_method="grispy_bubble",
         **search_method_kwargs
     ):
+        """nn_search_method=[
+        grispy_bubble,
+        grispy_shell,
+        kdtree_point_bubble,
+        kdtree_tree_bubble,
+        ]"""
 
 
         # VALIDATORS AND WARNINGS
@@ -401,8 +407,8 @@ class Voids:
         
         if search_type=="scaled_radius":
 
-            r_min = r_min*self._get_radius
-            r_max = r_max*self._get_radius
+            r_min = r_min*self._get_radius.property
+            r_max = r_max*self._get_radius.property
 
 
 
