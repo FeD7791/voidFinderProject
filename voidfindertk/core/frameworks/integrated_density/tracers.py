@@ -15,6 +15,8 @@
 # IMPORTS
 # =============================================================================
 
+import numpy as np
+
 from ...voids import Voids
 
 # =============================================================================
@@ -24,11 +26,19 @@ from ...voids import Voids
 
 def find_tracers(voids:Voids, **kwargs):
 
-    voids = voids.perform_nn_search(
+    idx = np.where(voids.properties_.radius.property > 0)[0]
+    voids_ = voids.filter_by_index(idx)
+
+    voids_ = voids_.perform_nn_search(
         r_min=0,
         r_max=1,
-        search_type="fixed_scale",
+        search_type="scaled_radius",
         nn_search_method="grispy_bubble"
     )
 
-    return voids.counts_.index
+    tracers = [[] for _ in range(len(voids))]
+    for id, counts_idx in zip(idx, voids_.counts_.index):
+        tracers[id] = counts_idx
+
+
+    return tracers
