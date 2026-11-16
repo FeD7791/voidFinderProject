@@ -95,14 +95,25 @@ class DeltaEnvCalculator:
 
     def normalized_delta_profiles(self, threshold_radius:np.ndarray) -> list:
         """This function normalizes the delta profiles by the threshold radius."""
-        profiles = [
-            CubicSpline(
-                self._dist / radius , prof, extrapolate=(-1, 0)
-                ) for prof, radius in zip(
-                    self._integrated_delta, threshold_radius)
-            ]
+
+        profiles = []
+
+        for prof, radius in zip(self._integrated_delta, threshold_radius):
+            dist_norm = np.divide(
+                self._dist,
+                radius,
+                out=np.full_like(self._dist, np.nan, dtype=float),
+                where=np.isfinite(radius)
+            )
+
+            if not np.all(np.isnan(dist_norm)):
+                profiles.append(
+                    CubicSpline(dist_norm, prof, extrapolate=(-1, 0))
+                )
+            else:
+                profiles.append(np.nan)
         return profiles
-    
+
 
     def delta_k(
             self,
@@ -126,11 +137,16 @@ class DeltaEnvCalculator:
             self, delta_k_matrix, discretization_bins=np.arange(-0.8, 1, 0.1)
             ) -> np.ndarray:
         
+        # We calculate entropy with non np.nan rows
+        
+        # Remove np.nan rows
+        mask = ~np.isnan(delta_k_matrix).all(axis=1)
+        
         h = np.array(
             [
                 entropy_(
                     delta_k, bins=discretization_bins
-                    ) for delta_k in delta_k_matrix.T]
+                    ) for delta_k in delta_k_matrix[mask].T]
                     )
         return h
     
@@ -192,7 +208,19 @@ def _single_delta_k(
         ) -> np.ndarray:
     """Profiles must be normalized when using this function."""
 
-    return norm_delta_prof(k_bins)
+    try:
+        if type(norm_delta_prof).__name__=="CubicSpline":
+            return norm_delta_prof(k_bins)
+        else:
+            if isinstance(k_bins, np.ndarray):
+                return np.full(k_bins.shape[0], np.nan)
+            elif isinstance(k_bins, float | np.float32 | np.float64):
+                return np.nan
+            else:
+                raise ValueError("Not k_bins allowed value")
+    except IndexError:
+        import ipdb;ipdb.set_trace()
+
 
 
 def _get_radius(radius, profile, zero):
