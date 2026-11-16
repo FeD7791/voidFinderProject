@@ -18,9 +18,10 @@
 # =============================================================================
 
 from .framework import IntegratedDensityFramework
+from .denv import DeltaEnvCalculator
 
 # =============================================================================
 # ALL
 # =============================================================================
 
-__all__ = ["IntegratedDensityFramework"]
+__all__ = ["IntegratedDensityFramework", "DeltaEnvCalculator"]
