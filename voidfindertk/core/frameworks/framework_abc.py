@@ -20,8 +20,11 @@
 # =============================================================================
 
 from abc import ABC, abstractmethod
+import warnings
 
 import attrs
+
+import numpy as np
 
 
 from ..voids import Voids
@@ -43,36 +46,37 @@ class FrameworksABC(ABC):
     """Abstract Base Class for Frameworks."""
 
     @abstractmethod
-    def _radius(self):
+    def radius(self, voids):
         pass
 
     @abstractmethod
-    def _denv(self):
+    def denv(self, voids):
         pass
 
     @abstractmethod
-    def _tracers(self):
+    def tracers(self, voids):
         pass
 
     @abstractmethod
-    def _velocity(self):
+    def velocity(self, voids):
         pass
 
     @abstractmethod
-    def _ellipticity(self):
+    def ellipticity(self, voids):
         pass
 
     def __repr__(self):
         return format_outputs.repr(self_class=self)
     
 
-    def to_framework(self, voids, **kwargs):
+    def to_framework(self, voids:Voids, **kwargs):
         voids_ = voids.copy(framework=self.__class__.__name__)
-        voids_.properties_.radius = self._radius(**kwargs)
-        voids_.properties_.denv = self._denv(**kwargs)
-        voids_.properties_.tracers = self._tracers(**kwargs)
-        voids_.properties_.velocity = self._velocity(**kwargs)
-        voids_.properties_.ellipticity = self._ellipticity(**kwargs)
+        voids_.properties_.radius = self.radius(voids=voids_, **kwargs)
+        voids_.properties_.denv = self.denv(voids=voids_, **kwargs)
+        voids.properties_.tracers = self.tracers(voids=voids_, **kwargs)
+        # voids.properties_.velocity = self.velocity(voids=voids_, **kwargs)
+        # voids.properties_.ellipticity = self.ellipticity(voids=voids_, **kwargs)
+
         return voids_
 
 
