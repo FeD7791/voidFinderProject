@@ -25,6 +25,7 @@ import attrs
 import numpy as np
 
 from .plot import RadiusPlotter
+from ..plot import GlobalPropertiesPlotter
 from .vsf import simple_vsf, find_shot_noise_radius
 from ..properties_abc import NumericPropertiesABC
 from ....binning import BinArray, BinsScheeme
@@ -38,17 +39,19 @@ from .....utils import format_outputs
 
 @attrs.define
 class VoidSizeFunction:
-    _distribution:np.ndarray = attrs.field(alias="vsf")
+    _profile:np.ndarray = attrs.field(alias="vsf")
+
+    plot:GlobalPropertiesPlotter = attrs.field(
+        default=attrs.Factory(GlobalPropertiesPlotter, takes_self=True), init=False
+    )
 
     def __repr__(self) -> str:
         return format_outputs.repr(self_class=self)
 
     @property
     def vsf(self):
-        return self._distribution.vsf
-    
-    def plot(self, **plt_kws):
-        return self._distribution.plot.globalp.vsf(**plt_kws)
+        return self._profile.vsf
+
 
 
 
@@ -89,18 +92,15 @@ class Radius(NumericPropertiesABC):
         return out
     
     def distribution(self, bins:BinArray):
-        bins_s = BinsScheeme(
-            vsf_bins=bins
-        )
 
         counts, _ = np.histogram(self.radius, bins=bins)
 
-        vsf = _vsf(
+        profile = _vsf(
             hist_counts=counts, volume_catalog=self._catalogue_volume, radial_bins=bins
         )
 
 
-        return VoidSizeFunction(vsf=vsf)
+        return VoidSizeFunction(vsf=profile)
 
 
 
@@ -129,7 +129,8 @@ def _vsf(hist_counts, volume_catalog, radial_bins):
         vsf=np.log10(vsf[mask]),
         err_pos=error_pos[mask],
         err_neg=error_neg[mask],
-        mask=mask
+        mask=mask,
+        bins_scheeme=BinsScheeme(radial_bins=BinArray(radial_bins))
     )
 
 
