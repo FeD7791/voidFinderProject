@@ -27,7 +27,7 @@ import numpy as np
 from .....utils import format_outputs
 from .....utils.validators import isinstance_of
 from ..plot import GlobalPropertiesPlotter
-from ..properties_abc import NumericPropertiesABC
+from ..properties_abc import NumericPropertiesABC, check_volume
 from ....binning import BinArray
 
 
@@ -37,25 +37,56 @@ from ....binning import BinArray
 
 @attrs.define
 class DeltaEnv(NumericPropertiesABC):
+    """Environment density contrast of each void.
+
+    Parameters
+    ----------
+    denv : array_like
+        One value per void.
+    entropy_analysis : EntropyAnalysis, optional
+        How ``denv`` was obtained by the integrated density framework
+        (``frameworks.integrated_density.denv.EntropyAnalysis``): the
+        entropy analysis of the whole sample, including the individual
+        integrated density profiles. Filtering keeps it unchanged (it
+        describes the sample ``denv`` was computed on); concatenating
+        ``denv`` of different samples drops it.
+    """
+
     _property:np.ndarray = attrs.field(alias="denv")
-    _catalogue_volume:float = attrs.field()
+    entropy_analysis: object = attrs.field(default=None)
 
     @property
     def denv(self):
         return self._property
+
+    def update(self, new_property):
+        """Concatenate; the result has no single entropy analysis."""
+        super().update(new_property)
+        self.entropy_analysis = None
     
     def __repr__(self) -> str:
         return super().__repr__()
     
 
-    def distribution(self, bins:BinArray):
+    def distribution(self, bins:BinArray, volume):
+        """Void environment function.
+
+        Parameters
+        ----------
+        bins : BinArray
+            ``denv`` bin edges.
+        volume : float
+            Volume of the sample, e.g. ``voids.volume`` (summed over
+            catalogues for an ensemble).
+        """
         isinstance_of(value=bins, obj=BinArray, name="bins")
+        volume = check_volume(volume)
 
         counts, _ = np.histogram(self.denv, bins=bins)
 
         profile = _vef(
             hist_counts=counts,
-            volume_catalog=self._catalogue_volume,
+            volume_catalog=volume,
             dens_bins=bins
         )
 

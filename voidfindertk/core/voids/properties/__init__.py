@@ -8,7 +8,7 @@
 # All rights reserved.
 
 from .radius import Radius, integrated_delta_radius
-from .delta_env import DeltaEnv, DeltaEnvCalculator
+from .delta_env import DeltaEnv
 # from .grids import RadiusDenvGrid
 from .properties_abc import GlobalProperties
 from .tracers import Tracers
@@ -17,7 +17,6 @@ __all__ = [
     "Radius",
     "integrated_delta_radius",
     "DeltaEnv",
-    "DeltaEnvCalculator",
     # "RadiusDenvGrid",
     "GlobalProperties",
     "Tracers"

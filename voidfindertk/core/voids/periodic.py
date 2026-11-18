@@ -232,8 +232,6 @@ class VoidsSingle(VoidsABC):
         ``properties_`` are taken from ``extra_`` by name, or set to "not
         available" (NaN / empty index arrays).
     properties_ : GlobalProperties, optional
-    framework_analysis_ : Namespace, optional
-        Sample-level results of the framework (e.g. entropy analysis).
     """
 
     method: str = attrs.field(converter=str)
@@ -248,7 +246,6 @@ class VoidsSingle(VoidsABC):
     _properties: GlobalProperties = attrs.field(
         factory=GlobalProperties, alias="properties_"
     )
-    framework_analysis_: Namespace = attrs.field(factory=Namespace)
 
     def __attrs_post_init__(self):
         if not isinstance(self._properties, GlobalProperties):
@@ -304,8 +301,7 @@ class VoidsSingle(VoidsABC):
         """Shallow copy, replacing the given fields (``attrs.evolve``).
 
         Only real fields are accepted (``method``, ``box``, ``centers_``,
-        ``extra_``, ``framework``, ``properties_``,
-        ``framework_analysis_``); an unknown name raises
+        ``extra_``, ``framework``, ``properties_``); an unknown name raises
         ``TypeError`` instead of being silently stored as a property.
         """
         return attrs.evolve(self, **kwargs)
@@ -417,9 +413,8 @@ class VoidsEnsemble(VoidsABC):
     * ``properties_``: per-void properties of the whole ensemble, already
       concatenated in member order. They are the source of truth: they are
       not written back to the members.
-    * ``framework`` / ``framework_analysis_``: the framework that gave those
-      properties and its sample-level results. Members loaded with
-      :meth:`load_member` report the same ``framework``.
+    * ``framework``: the framework that gave those properties. Members
+      loaded with :meth:`load_member` report the same ``framework``.
 
     Boxes are read only in :meth:`load_member` / :meth:`batches`, one member
     at a time.
@@ -445,7 +440,6 @@ class VoidsEnsemble(VoidsABC):
     framework: FrameworkInfo = attrs.field(
         factory=FrameworkInfo, converter=framework_converter
     )
-    framework_analysis_: Namespace = attrs.field(factory=Namespace)
 
     def __attrs_post_init__(self):
         n = len(self.sources)
@@ -480,8 +474,7 @@ class VoidsEnsemble(VoidsABC):
         to avoid repeating this scan.
 
         All members must report the same ``framework``; it becomes the
-        ensemble's. Member ``framework_analysis_`` is not carried over: it
-        describes each member, not the ensemble.
+        ensemble's.
         """
         sources = tuple(sources)
         if not sources:
@@ -592,8 +585,7 @@ class VoidsEnsemble(VoidsABC):
 
         The returned ``VoidsSingle`` keeps only the selected voids and carries
         its slice of the ensemble ``properties_`` and the ensemble
-        ``framework`` (its ``framework_analysis_`` is empty: that analysis
-        belongs to the whole ensemble).
+        ``framework``.
         """
         self._check_properties()
         inf = self.info[i]
@@ -610,7 +602,6 @@ class VoidsEnsemble(VoidsABC):
             member,
             properties_=props,
             framework=self.framework,
-            framework_analysis_=Namespace(),
         )
 
     def __getitem__(self, i):

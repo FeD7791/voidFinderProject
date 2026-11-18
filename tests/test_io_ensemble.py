@@ -31,7 +31,10 @@ import pytest
 from voidfindertk import io
 from voidfindertk.core.catalogue import VFTKCosmology
 from voidfindertk.core.voids.periodic import VoidsEnsemble, VoidsSingle
-from voidfindertk.core.voids.properties import Radius, Tracers
+from voidfindertk.core.frameworks.integrated_density.denv import (
+    EntropyAnalysis,
+)
+from voidfindertk.core.voids.properties import DeltaEnv, Radius, Tracers
 from voidfindertk.core.voids.voids_abc import FrameworkInfo
 
 
@@ -221,7 +224,7 @@ def test_raw_ensemble_errors(raw_files, cosmo):
 def test_save_and_read_roundtrip(ensemble, cosmo, tmp_path):
     radius = np.linspace(5, 10, len(ensemble))
     ensemble.properties_.radius = Radius(
-        radius=radius, catalogue_volume=ensemble.volume
+        radius=radius
     )
     filtered = ensemble.filter_by_index([10, 2, 7, 0])
 
@@ -240,7 +243,6 @@ def test_save_and_read_roundtrip(ensemble, cosmo, tmp_path):
         np.asarray(loaded.properties_.radius),
         np.asarray(filtered.properties_.radius),
     )
-    assert loaded.properties_.radius._catalogue_volume == ensemble.volume
     np.testing.assert_allclose(
         loaded.load_member(2).centers_, filtered.load_member(2).centers_
     )
@@ -331,7 +333,7 @@ def test_read_ensemble_refuses_foreign_property_module(
     ensemble, cosmo, tmp_path
 ):
     ensemble.properties_.radius = Radius(
-        radius=np.ones(len(ensemble)), catalogue_volume=1.0
+        radius=np.ones(len(ensemble))
     )
     directory = io.save_ensemble(ensemble, tmp_path / "ens")
     manifest_path = directory / io.MANIFEST_NAME
@@ -405,3 +407,41 @@ def test_raw_ensemble_with_extra_radius(raw_files, cosmo, centers_with_extra):
     np.testing.assert_allclose(
         np.asarray(ens.properties_.radius), np.tile(table[:, 3], 2)
     )
+
+
+def test_save_and_read_entropy_analysis(ensemble, cosmo, tmp_path):
+    n, n_bins = len(ensemble), 6
+    rng = np.random.default_rng(0)
+    dist = np.linspace(1, 11, n_bins)
+    analysis = EntropyAnalysis(
+        kmax=1.5, entropymax=2.0, entropy=rng.random(4),
+        k_bins=np.linspace(1, 2, 4), discretization_bins=np.linspace(-1, 1, 5),
+        threshold_radius=rng.uniform(4, 6, n),
+        integrated_delta=-1 + np.cumsum(rng.random((n, n_bins)), axis=1) / 3,
+        dist=dist,
+    )
+    ensemble.properties_.denv = DeltaEnv(
+        denv=rng.random(n), entropy_analysis=analysis
+    )
+    io.save_ensemble(ensemble, tmp_path / "ens")
+    loaded = io.read_ensemble(tmp_path / "ens", cosmo=cosmo)
+
+    got = loaded.properties_.denv.entropy_analysis
+    assert isinstance(got, EntropyAnalysis)
+    assert got.kmax == 1.5 and got.entropymax == 2.0
+    for name in (
+        "entropy", "k_bins", "discretization_bins", "threshold_radius",
+        "integrated_delta", "dist",
+    ):
+        np.testing.assert_allclose(getattr(got, name), getattr(analysis, name))
+    # the interpolations are rebuilt from the saved profiles and binning
+    x = dist / got.threshold_radius[0]
+    np.testing.assert_allclose(
+        got.norm_profiles[0](x), analysis.integrated_delta[0]
+    )
+
+
+def test_save_and_read_denv_without_analysis(ensemble, cosmo, tmp_path):
+    io.save_ensemble(ensemble, tmp_path / "ens")
+    loaded = io.read_ensemble(tmp_path / "ens", cosmo=cosmo)
+    assert loaded.properties_.denv.entropy_analysis is None

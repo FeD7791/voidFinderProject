@@ -27,7 +27,7 @@ import numpy as np
 from .plot import RadiusPlotter
 from ..plot import GlobalPropertiesPlotter
 from .vsf import simple_vsf, find_shot_noise_radius
-from ..properties_abc import NumericPropertiesABC
+from ..properties_abc import NumericPropertiesABC, check_volume
 from ....binning import BinArray
 from .....utils import format_outputs, validators
 
@@ -41,7 +41,6 @@ from .....utils import format_outputs, validators
 class Radius(NumericPropertiesABC):
 
     _property:np.ndarray = attrs.field(alias="radius", converter=np.array)
-    _catalogue_volume:float = attrs.field()
 
     plot:RadiusPlotter = attrs.field(
         init=False,
@@ -58,10 +57,16 @@ class Radius(NumericPropertiesABC):
 
 
 
-    def analysis_distribution(self, bins, shot_noise_radius=False, **kwargs):
+    def analysis_distribution(
+        self, bins, volume, shot_noise_radius=False, **kwargs
+    ):
+        """Void size function (legacy helper).
+
+        ``volume`` is the volume of the sample, e.g. ``voids.volume``.
+        """
         rad, v_size_f = simple_vsf(
             radius=self.radius,
-            catalogue_volume=self._catalogue_volume,
+            catalogue_volume=check_volume(volume),
             bins=bins
         )
 
@@ -73,13 +78,24 @@ class Radius(NumericPropertiesABC):
             out = format_outputs.Namespace(radius=rad, vsf=v_size_f)
         return out
     
-    def distribution(self, bins:BinArray):
+    def distribution(self, bins:BinArray, volume):
+        """Void size function.
+
+        Parameters
+        ----------
+        bins : BinArray
+            Radius bin edges.
+        volume : float
+            Volume of the sample the radii come from, e.g. ``voids.volume``
+            (summed over catalogues for an ensemble).
+        """
         validators.isinstance_of(value=bins, obj=BinArray, name="bins")
+        volume = check_volume(volume)
 
         counts, _ = np.histogram(self.radius, bins=bins)
 
         profile = _vsf(
-            hist_counts=counts, volume_catalog=self._catalogue_volume, radial_bins=bins
+            hist_counts=counts, volume_catalog=volume, radial_bins=bins
         )
 
 

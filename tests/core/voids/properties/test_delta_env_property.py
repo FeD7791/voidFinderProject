@@ -48,11 +48,19 @@ class TestDeltaEnv:
 
     @pytest.fixture
     def denv(self):
-        return DeltaEnv(denv=[-0.8, -0.3, 0.1, 0.4, 0.9], catalogue_volume=VOLUME)
+        return DeltaEnv(denv=[-0.8, -0.3, 0.1, 0.4, 0.9])
 
     def test_values(self, denv):
         assert isinstance(denv.denv, np.ndarray)
         assert len(denv) == 5
+        assert denv.entropy_analysis is None
+
+    def test_filter_keeps_analysis_and_update_drops_it(self):
+        denv = DeltaEnv(denv=[0.1, 0.2, 0.3], entropy_analysis="analysis")
+        assert denv.filter_by_index([0]).entropy_analysis == "analysis"
+        denv.update(DeltaEnv(denv=[0.4]))
+        np.testing.assert_array_equal(denv.denv, [0.1, 0.2, 0.3, 0.4])
+        assert denv.entropy_analysis is None
 
     def test_filter_by_range_and_index(self, denv):
         idx = denv.filter_by_range((-0.5, 0.5))
@@ -95,9 +103,9 @@ class TestDeltaEnvDistribution:
 
     def test_returns_void_environment_function(self):
         values = [-0.7] * 4 + [-0.2] * 9 + [0.7] * 16
-        denv = DeltaEnv(denv=values, catalogue_volume=VOLUME)
+        denv = DeltaEnv(denv=values)
         with np.errstate(divide="ignore", invalid="ignore"):
-            out = denv.distribution(bins=BinArray(EDGES))
+            out = denv.distribution(bins=BinArray(EDGES), volume=VOLUME)
 
         assert isinstance(out, VoidEnvironmentFunction)
         np.testing.assert_allclose(out.bins, BinArray(EDGES).mids[[0, 1, 4]])
@@ -105,9 +113,9 @@ class TestDeltaEnvDistribution:
         np.testing.assert_allclose(out.vef, np.log10(vef))
 
     def test_bins_must_be_bin_array(self):
-        denv = DeltaEnv(denv=[0.1] * 9, catalogue_volume=VOLUME)
+        denv = DeltaEnv(denv=[0.1] * 9)
         with pytest.raises(ValueError):
-            denv.distribution(bins=EDGES)
+            denv.distribution(bins=EDGES, volume=VOLUME)
 
 
 # =============================================================================

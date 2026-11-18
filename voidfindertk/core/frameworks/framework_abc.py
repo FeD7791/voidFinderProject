@@ -21,8 +21,7 @@ void sample returns a new sample of the same kind (``VoidsSingle`` or
 
 * ``properties_``: every property of :attr:`FrameworksABC.PROPERTIES`
   (plus any other property the input already had);
-* ``framework``: the framework name and its parameters;
-* ``framework_analysis_``: sample-level results, if the framework has any.
+* ``framework``: the framework name and its parameters.
 
 Usage::
 
@@ -64,8 +63,8 @@ class FrameworksABC(ABC):
     in that order (later properties may use earlier ones, e.g. ``denv``
     uses ``radius``). Each property is a method ``name(voids, batches)``
     that receives the sample with the properties computed so far and
-    returns the property, or a ``(property, analysis)`` tuple when it also
-    produces a sample-level result (stored in ``framework_analysis_``).
+    returns the property. A sample-level result that explains a property
+    travels inside it (e.g. ``DeltaEnv.entropy_analysis``).
 
     The base implementations return "not available" values: NaN for numeric
     properties and an empty index array per void for ``tracers``. A concrete
@@ -126,34 +125,19 @@ class FrameworksABC(ABC):
             setattr(props, name, value)
         current = attrs.evolve(voids, properties_=props)
 
-        analysis = {}
         for name in self.PROPERTIES:
-            result = getattr(self, name)(current, batches=batches)
-            if isinstance(result, tuple):
-                result, analysis[name] = result
-            setattr(props, name, result)
+            setattr(props, name, getattr(self, name)(current, batches=batches))
 
-        return attrs.evolve(
-            voids,
-            properties_=props,
-            framework=self.info(),
-            framework_analysis_=format_outputs.Namespace(**analysis),
-        )
+        return attrs.evolve(voids, properties_=props, framework=self.info())
 
     # ---- properties (defaults: not available) -----------------------------
     def radius(self, voids, batches=1):
         """Radius of each void. Default: NaN."""
-        return Radius(
-            radius=np.full(len(voids), np.nan),
-            catalogue_volume=voids.volume,
-        )
+        return Radius(radius=np.full(len(voids), np.nan))
 
     def denv(self, voids, batches=1):
         """Environment density contrast of each void. Default: NaN."""
-        return DeltaEnv(
-            denv=np.full(len(voids), np.nan),
-            catalogue_volume=voids.volume,
-        )
+        return DeltaEnv(denv=np.full(len(voids), np.nan))
 
     def tracers(self, voids, batches=1):
         """Indices (in its own box) of the tracers of each void.

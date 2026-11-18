@@ -54,7 +54,8 @@ class IntegratedDensityFramework(FrameworksABC):
       radial bins) normalised by the radius; the scale ``kmax`` that
       maximises the entropy of the normalised profiles over the WHOLE
       sample is found, and ``denv`` is each profile at ``kmax``. The entropy
-      analysis is stored in ``framework_analysis_.denv``.
+      analysis (with the individual profiles) is stored in
+      ``DeltaEnv.entropy_analysis``.
     * ``tracers``: tracers within the radius of each void.
 
     Densities are normalised with ``voids.mean_density`` (for an ensemble,
@@ -114,9 +115,7 @@ class IntegratedDensityFramework(FrameworksABC):
                 )
             )
             del batch, counts
-        return Radius(
-            radius=np.concatenate(radius), catalogue_volume=voids.volume
-        )
+        return Radius(radius=np.concatenate(radius))
 
     def denv(self, voids, batches=1):
         radial_bins = self._bins_scheeme.radial_bins
@@ -132,9 +131,8 @@ class IntegratedDensityFramework(FrameworksABC):
             k_bins=self._k_bins,
             discretization_bins=self._discretization_bins,
         )
-        return (
-            DeltaEnv(denv=denv, catalogue_volume=voids.volume),
-            calculator.entropy_analysis,
+        return DeltaEnv(
+            denv=denv, entropy_analysis=calculator.entropy_analysis
         )
 
     def tracers(self, voids, batches=1):

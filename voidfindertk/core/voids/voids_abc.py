@@ -106,10 +106,8 @@ class VoidsABC(ABC):
     (``search_batches``) is built on top of ``batches`` and shared by all
     implementations.
 
-    Every implementation also carries ``framework`` (a :class:`FrameworkInfo`
-    naming the framework that gave the properties, and its settings) and
-    ``framework_analysis_`` (sample-level results of that framework, such as
-    the entropy analysis of the integrated density framework).
+    Every implementation also carries ``framework``: a :class:`FrameworkInfo`
+    naming the framework that gave the properties, and its settings.
     """
 
     # ---- data -----------------------------------------------------------

@@ -67,12 +67,12 @@ def values_from_extra(name, extra, n_voids):
     return arr
 
 
-def make_property(name, values, volume):
+def make_property(name, values):
     """Build property ``name`` from its raw values."""
     if name == "radius":
-        return Radius(radius=values, catalogue_volume=volume)
+        return Radius(radius=values)
     if name == "denv":
-        return DeltaEnv(denv=values, catalogue_volume=volume)
+        return DeltaEnv(denv=values)
     if name == "tracers":
         return Tracers(tracers=list(values))
     raise ValueError(f"Unknown framework property {name!r}")
@@ -93,7 +93,7 @@ def apply_default_framework(voids):
     for name in FrameworksABC.PROPERTIES:
         if name not in props.to_dict:
             values = values_from_extra(name, voids.extra_, len(voids))
-            setattr(props, name, make_property(name, values, voids.volume))
+            setattr(props, name, make_property(name, values))
     object.__setattr__(voids, "_properties", props)
     object.__setattr__(voids, "framework", DefaultFramework().info())
 
@@ -122,7 +122,7 @@ class DefaultFramework(FrameworksABC):
             values = [row for part in parts for row in part]
         else:
             values = np.concatenate(parts)
-        return make_property(name, values, voids.volume)
+        return make_property(name, values)
 
     def radius(self, voids, batches=1):
         return self._from_extra("radius", voids, batches)

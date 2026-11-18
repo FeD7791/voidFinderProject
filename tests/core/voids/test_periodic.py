@@ -63,7 +63,7 @@ def make_single(
     props = GlobalProperties()
     if with_radius:
         props.radius = Radius(
-            radius=rng.uniform(5, 10, n_voids), catalogue_volume=size**3
+            radius=rng.uniform(5, 10, n_voids)
         )
     return VoidsSingle(
         method=method,
@@ -253,7 +253,7 @@ def test_single_rejects_bad_properties():
     with pytest.raises(TypeError):
         attrs.evolve(voids, properties_=Namespace())
     bad = GlobalProperties()
-    bad.radius = Radius(radius=np.ones(3), catalogue_volume=1.0)
+    bad.radius = Radius(radius=np.ones(3))
     with pytest.raises(ValueError):
         attrs.evolve(voids, properties_=bad)
 
@@ -361,7 +361,6 @@ def test_single_nn_search_does_not_store_counts():
 def test_framework_info_defaults_and_conversion():
     voids = make_single()
     assert voids.framework == FrameworkInfo(name="DefaultFramework")
-    assert len(voids.framework_analysis_.to_dict) == 0
     assert FrameworkInfo().name == "No Framework"
     assert attrs.evolve(voids, framework="X").framework == FrameworkInfo("X")
     as_dict = attrs.evolve(
@@ -381,11 +380,9 @@ def test_single_filter_keeps_framework():
     voids = attrs.evolve(
         make_single(),
         framework=FrameworkInfo("X", {"a": 1}),
-        framework_analysis_=Namespace(denv="analysis"),
     )
     out = voids.filter_by_index([0, 1])
     assert out.framework == voids.framework
-    assert out.framework_analysis_.denv == "analysis"
     assert all(b.framework == voids.framework for b in voids.batches(2))
 
 
@@ -399,7 +396,6 @@ def test_ensemble_adopts_member_framework():
     assert ensemble.framework == info
     member = ensemble.load_member(0)
     assert member.framework == info
-    assert len(member.framework_analysis_.to_dict) == 0
     assert ensemble.filter_by_index([0]).framework == info
 
 
@@ -460,7 +456,7 @@ def test_ensemble_from_sources_errors():
         VoidsEnsemble.from_sources([FakeSource("not voids")])
     other = make_single(seed=2)
     other.properties_.ellipticity = Radius(
-        radius=np.ones(len(other)), catalogue_volume=1.0
+        radius=np.ones(len(other))
     )
     with pytest.raises(ValueError):
         VoidsEnsemble.from_sources([
@@ -485,7 +481,7 @@ def test_ensemble_constructor_validation(ensemble):
     with pytest.raises(TypeError):
         VoidsEnsemble(**parts, properties_=Namespace())
     bad = GlobalProperties()
-    bad.radius = Radius(radius=np.ones(2), catalogue_volume=1.0)
+    bad.radius = Radius(radius=np.ones(2))
     with pytest.raises(ValueError):
         VoidsEnsemble(**parts, properties_=bad)
 
@@ -575,7 +571,7 @@ def test_ensemble_property_length_checked_on_assignment():
     ensemble = VoidsEnsemble.from_sources([FakeSource(make_single())])
     with pytest.raises(ValueError):
         ensemble.properties_.denv = Radius(
-            radius=np.ones(3), catalogue_volume=1.0
+            radius=np.ones(3)
         )
 
 

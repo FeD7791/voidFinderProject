@@ -16,7 +16,7 @@
 The workflow covered here is:
 
     tracer distances -> integrated_delta_radius -> Radius
-        -> Radius.distribution(BinArray) -> VoidSizeFunction -> plot
+        -> Radius.distribution(BinArray, volume) -> VoidSizeFunction -> plot
 
 ``Radius.analysis_distribution`` is intentionally not tested: it is going to
 be moved to ``VoidSizeFunction``.
@@ -124,7 +124,7 @@ class TestRadius:
 
     @pytest.fixture
     def radius(self):
-        return Radius(radius=[3.0, 5.0, 7.0, 9.0, 11.0], catalogue_volume=VOLUME)
+        return Radius(radius=[3.0, 5.0, 7.0, 9.0, 11.0])
 
     def test_converts_input_to_array(self, radius):
         assert isinstance(radius.radius, np.ndarray)
@@ -151,12 +151,11 @@ class TestRadius:
         sub = radius.filter_by_index(np.array([0, 4]))
         assert isinstance(sub, Radius)
         np.testing.assert_array_equal(sub.radius, [3, 11])
-        assert sub._catalogue_volume == VOLUME
         # original untouched
         assert len(radius) == 5
 
     def test_update_concatenates(self, radius):
-        radius.update(Radius(radius=[13.0], catalogue_volume=VOLUME))
+        radius.update(Radius(radius=[13.0]))
         np.testing.assert_array_equal(radius.radius, [3, 5, 7, 9, 11, 13])
 
     def test_update_rejects_other_types(self, radius):
@@ -226,17 +225,17 @@ class TestVSFComputation:
 class TestRadiusDistribution:
 
     def test_returns_void_size_function(self):
-        radius = Radius(radius=[1.5] * 4 + [3.0] * 9, catalogue_volume=VOLUME)
-        out = radius.distribution(bins=BinArray(EDGES))
+        radius = Radius(radius=[1.5] * 4 + [3.0] * 9)
+        out = radius.distribution(bins=BinArray(EDGES), volume=VOLUME)
         assert isinstance(out, VoidSizeFunction)
 
     def test_histograms_the_radius(self):
         # 4 voids in [1,2), 9 in [2,4), 16 in [8,16)
         values = [1.5] * 4 + [3.0] * 9 + [10.0] * 16
-        radius = Radius(radius=values, catalogue_volume=VOLUME)
+        radius = Radius(radius=values)
 
         with np.errstate(divide="ignore", invalid="ignore"):
-            out = radius.distribution(bins=BinArray(EDGES))
+            out = radius.distribution(bins=BinArray(EDGES), volume=VOLUME)
 
         mids = BinArray(EDGES).mids
         np.testing.assert_allclose(out.bins, mids[[0, 1, 3]])
@@ -245,20 +244,29 @@ class TestRadiusDistribution:
         )
         np.testing.assert_allclose(out.vsf, np.log10(vsf))
 
-    def test_uses_the_catalogue_volume(self):
+    def test_uses_the_given_volume(self):
         values = [3.0] * 9
-        out_small = Radius(radius=values, catalogue_volume=1.0).distribution(
-            BinArray(EDGES)
+        out_small = Radius(radius=values).distribution(
+            BinArray(EDGES), volume=1.0
         )
-        out_big = Radius(radius=values, catalogue_volume=1000.0).distribution(
-            BinArray(EDGES)
+        out_big = Radius(radius=values).distribution(
+            BinArray(EDGES), volume=1000.0
         )
         np.testing.assert_allclose(out_small.vsf - out_big.vsf, 3.0)
 
     def test_bins_must_be_bin_array(self):
-        radius = Radius(radius=[3.0] * 9, catalogue_volume=VOLUME)
+        radius = Radius(radius=[3.0] * 9)
         with pytest.raises(ValueError):
-            radius.distribution(bins=EDGES)
+            radius.distribution(bins=EDGES, volume=VOLUME)
+
+    @pytest.mark.parametrize(
+        "volume, error",
+        [(0.0, ValueError), (-1.0, ValueError), ("1", TypeError),
+         (True, TypeError)],
+    )
+    def test_volume_is_validated(self, volume, error):
+        with pytest.raises(error):
+            Radius(radius=[3.0] * 9).distribution(BinArray(EDGES), volume)
 
 
 # =============================================================================
@@ -329,7 +337,7 @@ def test_radius_to_vsf_plot_workflow(make_void_distances):
 
     # 2) register it as a property
     props = GlobalProperties()
-    props.radius = Radius(radius=rad, catalogue_volume=VOLUME)
+    props.radius = Radius(radius=rad)
     assert len(props) == 200
 
     # 3) keep only part of the catalogue
@@ -340,7 +348,7 @@ def test_radius_to_vsf_plot_workflow(make_void_distances):
 
     # 4) void size function
     bins = BinArray(np.geomspace(5.0, 40.0, 8))
-    vsf = props.radius.distribution(bins=bins)
+    vsf = props.radius.distribution(bins=bins, volume=VOLUME)
     assert isinstance(vsf, VoidSizeFunction)
     assert len(vsf.bins) > 0
     assert np.all((vsf.bins > 8.0 / 1.5) & (vsf.bins < 40.0))

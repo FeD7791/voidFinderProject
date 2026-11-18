@@ -43,7 +43,7 @@ class RadiusPlotter:
 
 
     def analysis_distribution(
-            self, bins, ax=None, shot_noise_radius=False, **kwargs
+            self, bins, volume, ax=None, shot_noise_radius=False, **kwargs
         ):
         """
         Plot the Void Size Function (VSF).
@@ -53,6 +53,8 @@ class RadiusPlotter:
         bins : array-like
             Bin edges for the void radius, in the same units as the simulation
             box.
+        volume : float
+            Volume of the sample, e.g. ``voids.volume``.
         ax : matplotlib.axes.Axes, optional
             The axis on which to plot. If `None`, uses the current active axis
             (`plt.gca()`).
@@ -85,7 +87,8 @@ class RadiusPlotter:
 
         # get the vsf
         out = self._radius.analysis_distribution(
-                bins=bins, shot_noise_radius=shot_noise_radius, **vsf_kws
+                bins=bins, volume=volume,
+                shot_noise_radius=shot_noise_radius, **vsf_kws
         )
 
         sns.lineplot(x=out.radius, y=out.vsf, ax=ax, marker="o", **plot_kws)

@@ -45,8 +45,8 @@ VOLUME = 1000.0**3
 @pytest.fixture
 def props():
     p = GlobalProperties()
-    p.radius = Radius(radius=[5.0, 10.0, 15.0], catalogue_volume=VOLUME)
-    p.denv = DeltaEnv(denv=[-0.5, 0.0, 0.5], catalogue_volume=VOLUME)
+    p.radius = Radius(radius=[5.0, 10.0, 15.0])
+    p.denv = DeltaEnv(denv=[-0.5, 0.0, 0.5])
     p.tracers = Tracers(tracers=[[0, 1], [2], [3, 4, 5]])
     return p
 
@@ -70,7 +70,7 @@ class TestGlobalProperties:
 
     def test_rejects_different_length(self, props):
         with pytest.raises(ValueError):
-            props.other = Radius(radius=[1.0], catalogue_volume=VOLUME)
+            props.other = Radius(radius=[1.0])
 
     def test_filter_by_index_filters_every_property(self, props):
         sub = props.filter_by_index(np.array([0, 2]))
@@ -105,7 +105,7 @@ class TestGlobalProperties:
         acc.update(SimpleNamespace(properties_=props))
 
         other = GlobalProperties()
-        other.radius = Radius(radius=[1.0], catalogue_volume=VOLUME)
+        other.radius = Radius(radius=[1.0])
         with pytest.raises(ValueError):
             acc.update(SimpleNamespace(properties_=other))
 

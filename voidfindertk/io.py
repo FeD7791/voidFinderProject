@@ -551,28 +551,41 @@ def _as_ragged(value):
 
 
 def _property_to_manifest(name, prop, arrays):
-    cls = type(prop)
-    if not cls.__module__.startswith("voidfindertk."):
+    """Describe a property for the manifest; its arrays go to ``arrays``."""
+    return _object_to_manifest(prop, f"property_{name}", arrays, name)
+
+
+def _object_to_manifest(obj, prefix, arrays, label):
+    """Describe a voidfindertk ``attrs`` object field by field.
+
+    Numeric arrays go to ``arrays`` (keys starting with ``prefix``),
+    scalars to the manifest, lists of numeric arrays (one per void) as
+    values + offsets, and nested voidfindertk ``attrs`` objects (e.g.
+    ``DeltaEnv.entropy_analysis``) recursively.
+    """
+    cls = type(obj)
+    if not cls.__module__.startswith("voidfindertk.") or not attrs.has(cls):
         raise TypeError(
-            f"Property {name!r} ({cls.__name__}) is not a voidfindertk "
-            "class and cannot be saved."
+            f"{label!r} ({cls.__name__}) is not a voidfindertk attrs class "
+            "and cannot be saved."
         )
     meta = {
         "module": cls.__module__,
         "class": cls.__qualname__,
         "arrays": {},
         "ragged": {},
+        "objects": {},
         "scalars": {},
     }
     for field in attrs.fields(cls):
         if not field.init:
             continue
         key = field.alias
-        value = getattr(prop, field.name)
+        value = getattr(obj, field.name)
         if isinstance(value, np.generic):
             value = value.item()
         if isinstance(value, np.ndarray) and value.dtype.kind in "biuf":
-            array_key = f"property_{name}_{key}"
+            array_key = f"{prefix}_{key}"
             arrays[array_key] = value
             meta["arrays"][key] = array_key
         elif _is_json_scalar(value):
@@ -580,8 +593,8 @@ def _property_to_manifest(name, prop, arrays):
         elif (rows := _as_ragged(value)) is not None:
             # One array per void, of variable length (e.g. Tracers):
             # stored as the concatenated values plus row offsets.
-            values_key = f"property_{name}_{key}_values"
-            offsets_key = f"property_{name}_{key}_offsets"
+            values_key = f"{prefix}_{key}_values"
+            offsets_key = f"{prefix}_{key}_offsets"
             arrays[values_key] = (
                 np.concatenate(rows) if rows else np.empty(0, dtype=np.int64)
             )
@@ -591,23 +604,34 @@ def _property_to_manifest(name, prop, arrays):
             meta["ragged"][key] = {
                 "values": values_key, "offsets": offsets_key,
             }
+        elif attrs.has(type(value)):
+            meta["objects"][key] = _object_to_manifest(
+                value, f"{prefix}_{key}", arrays, f"{label}.{key}"
+            )
         else:
             raise TypeError(
-                f"Property {name!r}: field {key!r} of type "
-                f"{type(value).__name__} cannot be saved (only numeric "
-                "arrays, lists of numeric arrays and scalars are supported)."
+                f"{label!r}: field {key!r} of type {type(value).__name__} "
+                "cannot be saved (only numeric arrays, lists of numeric "
+                "arrays, scalars and voidfindertk attrs objects are "
+                "supported)."
             )
     return meta
 
 
 def _property_from_manifest(meta, arrays):
+    return _object_from_manifest(meta, arrays, base=PropertiesABC)
+
+
+def _object_from_manifest(meta, arrays, base=None):
     module = meta["module"]
     if not module.startswith("voidfindertk."):
-        raise ValueError(f"Refusing to import property from {module!r}")
+        raise ValueError(f"Refusing to import from {module!r}")
     cls = importlib.import_module(module)
     for part in meta["class"].split("."):
         cls = getattr(cls, part)
-    if not (isinstance(cls, type) and issubclass(cls, PropertiesABC)):
+    if not (isinstance(cls, type) and attrs.has(cls)):
+        raise TypeError(f"{meta['class']} is not a voidfindertk attrs class")
+    if base is not None and not issubclass(cls, base):
         raise TypeError(f"{meta['class']} is not a void property class")
     kwargs = dict(meta["scalars"])
     kwargs.update({k: arrays[v] for k, v in meta["arrays"].items()})
@@ -616,4 +640,6 @@ def _property_from_manifest(meta, arrays):
         kwargs[key] = [
             values[offsets[i]:offsets[i + 1]] for i in range(len(offsets) - 1)
         ]
+    for key, nested in meta.get("objects", {}).items():
+        kwargs[key] = _object_from_manifest(nested, arrays)
     return cls(**kwargs)

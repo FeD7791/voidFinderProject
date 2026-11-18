@@ -48,19 +48,52 @@ from ....utils.format_outputs import repr
 
 @attrs.define
 class EntropyAnalysis:
+    """Sample-level result of the entropy method that defines ``denv``.
 
-    kmax = attrs.field()
-    entropymax = attrs.field()
-    entropy = attrs.field()
-    k_bins = attrs.field()
-    norm_profiles = attrs.field()
-    dist = attrs.field()
-    discretization_bins = attrs.field()
-    threshold_radius = attrs.field()
+    Everything is stored as numbers, so it can be saved with the sample.
+    The normalised profiles (splines) are rebuilt on demand from the
+    individual integrated density profiles, their radial positions and the
+    threshold radii (:attr:`norm_profiles`).
+
+    Attributes
+    ----------
+    kmax, entropymax : float
+        Scale (in units of the radius) of maximum entropy, and that entropy.
+    entropy : numpy.ndarray, shape (n_k,)
+        Entropy at each scale of ``k_bins``.
+    k_bins : numpy.ndarray, shape (n_k,)
+    discretization_bins : numpy.ndarray
+        Bins used to compute the entropy at each scale.
+    threshold_radius : numpy.ndarray, shape (n_voids,)
+        Radius of each void used to normalise its profile.
+    integrated_delta : numpy.ndarray, shape (n_voids, n_bins)
+        Individual integrated density profiles (not interpolated).
+    dist : numpy.ndarray, shape (n_bins,)
+        Radial positions where ``integrated_delta`` is evaluated (the radial
+        binning; for the integrated density framework, the bin mids).
+    """
+
+    kmax: float = attrs.field(converter=float)
+    entropymax: float = attrs.field(converter=float)
+    entropy: np.ndarray = attrs.field(converter=np.asarray)
+    k_bins: np.ndarray = attrs.field(converter=np.asarray)
+    discretization_bins: np.ndarray = attrs.field(converter=np.asarray)
+    threshold_radius: np.ndarray = attrs.field(converter=np.asarray)
+    integrated_delta: np.ndarray = attrs.field(
+        converter=lambda v: np.asarray(v, dtype=float)
+    )
+    dist: np.ndarray = attrs.field(converter=lambda v: np.asarray(v, float))
 
     plot:DeltaEnvPlotter = attrs.field(
         default=attrs.Factory(DeltaEnvPlotter, takes_self=True), init=False
     )
+
+    @property
+    def norm_profiles(self):
+        """Normalised profiles: one CubicSpline of r / R per void (or NaN)."""
+        return DeltaEnvCalculator(
+            integrated_delta=self.integrated_delta, dist=self.dist
+        ).normalized_delta_profiles(self.threshold_radius)
 
     def __repr__(self) -> str:
         return repr(self_class=self)
@@ -186,7 +219,7 @@ class DeltaEnvCalculator:
             "entropymax": out_2.entropymax,
             "entropy": entropy,
             "k_bins": k_bins,
-            "norm_profiles": norm_profiles,
+            "integrated_delta": self._integrated_delta,
             "dist": self._dist,
             "discretization_bins": discretization_bins,
             "threshold_radius": threshold_radius

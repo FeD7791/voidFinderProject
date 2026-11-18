@@ -105,8 +105,8 @@ def _make_voids(
     centers = rng.uniform(60, _BOX_SIZE - 60, (n_voids, 3))
     props = GlobalProperties()
     vol = _BOX_SIZE ** 3
-    props.radius = Radius(rng.uniform(_R_MIN, _R_MAX, n_voids), catalogue_volume=vol)
-    props.denv = DeltaEnv(rng.uniform(-1.0, 0.0, n_voids), catalogue_volume=vol)
+    props.radius = Radius(rng.uniform(_R_MIN, _R_MAX, n_voids))
+    props.denv = DeltaEnv(rng.uniform(-1.0, 0.0, n_voids))
     return VoidsSingle(
         method="synthetic", box=box, centers_=centers, properties_=props
     )
@@ -427,7 +427,7 @@ class TestProfiles:
         voids = _make_voids(n_voids=10)
         result = VoidStatistics(bins)(voids)
         voids.properties_.ellipticity = Radius(
-            np.linspace(0, 1, 10), catalogue_volume=1.0
+            np.linspace(0, 1, 10)
         )
         out = result.stacked(
             BinsProperties(ellipticity=BinArray([0.0, 0.5, 1.0]))
@@ -607,30 +607,30 @@ class TestRadiusProperty:
 
     def test_radius_construction(self):
         radii = np.linspace(10, 50, 20)
-        r = Radius(radius=radii, catalogue_volume=_BOX_SIZE ** 3)
+        r = Radius(radius=radii)
         assert len(r) == 20
 
     def test_filter_by_range_returns_indices(self):
         radii = np.array([10.0, 25.0, 35.0, 50.0])
-        r = Radius(radius=radii, catalogue_volume=_BOX_SIZE ** 3)
+        r = Radius(radius=radii)
         idx = r.filter_by_range((24.0, np.inf))
         assert set(idx) == {1, 2, 3}
 
     def test_filter_by_range_all_pass(self):
         radii = np.linspace(_R_MIN, _R_MAX, _N_VOIDS)
-        r = Radius(radius=radii, catalogue_volume=_BOX_SIZE ** 3)
+        r = Radius(radius=radii)
         idx = r.filter_by_range((0.0, np.inf))
         assert len(idx) == _N_VOIDS
 
     def test_filter_by_range_none_pass(self):
         radii = np.linspace(_R_MIN, _R_MAX, _N_VOIDS)
-        r = Radius(radius=radii, catalogue_volume=_BOX_SIZE ** 3)
+        r = Radius(radius=radii)
         idx = r.filter_by_range((1000.0, np.inf))
         assert len(idx) == 0
 
     def test_filter_by_bins_returns_list(self):
         radii = np.linspace(_R_MIN, _R_MAX, _N_VOIDS)
-        r = Radius(radius=radii, catalogue_volume=_BOX_SIZE ** 3)
+        r = Radius(radius=radii)
         result = r.filter_by_bins(_RADIUS_PROP_BINS)
         assert isinstance(result, list)
         assert len(result) == len(_RADIUS_PROP_BINS) - 1
@@ -645,18 +645,18 @@ class TestDeltaEnvProperty:
 
     def test_denv_construction(self):
         denv = np.random.default_rng(_SEED).uniform(-1, 0, _N_VOIDS)
-        d = DeltaEnv(denv=denv, catalogue_volume=_BOX_SIZE ** 3)
+        d = DeltaEnv(denv=denv)
         assert len(d) == _N_VOIDS
 
     def test_denv_values_accessible(self):
         denv = np.array([-0.9, -0.5, -0.1])
-        d = DeltaEnv(denv=denv, catalogue_volume=_BOX_SIZE ** 3)
+        d = DeltaEnv(denv=denv)
         np.testing.assert_array_equal(d.denv, denv)
 
     def test_filter_by_bins_partitions_correctly(self):
         # 10 values uniformly distributed in [-1, 0]
         denv = np.linspace(-1.0, 0.0, 10)
-        d = DeltaEnv(denv=denv, catalogue_volume=_BOX_SIZE ** 3)
+        d = DeltaEnv(denv=denv)
         bins_array = BinArray(np.array([-1.0, -0.5, 0.1]))  # 2 bins
         result = d.filter_by_bins(bins_array)
         # All 10 values must appear exactly once across all bins
@@ -696,7 +696,6 @@ class TestGlobalPropertiesIntegration:
         with pytest.raises(ValueError):
             synthetic_voids.properties_.bad_prop = Radius(
                 radius=np.ones(wrong_len),
-                catalogue_volume=_BOX_SIZE ** 3,
             )
 
 
@@ -716,10 +715,9 @@ def test_full_workflow_with_real_sparkling_catalog(sparkling_voids):
     vol = legacy.box.size ** 3
 
     props = GlobalProperties()
-    props.radius = Radius(radius=legacy.extra_.radius, catalogue_volume=vol)
+    props.radius = Radius(radius=legacy.extra_.radius)
     props.denv = DeltaEnv(
         denv=np.random.default_rng(_SEED).uniform(-1, 0, len(legacy)),
-        catalogue_volume=vol,
     )
     voids = VoidsSingle(
         method=legacy.method, box=legacy.box, centers_=legacy.centers_,

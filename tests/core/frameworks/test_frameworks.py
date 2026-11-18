@@ -36,6 +36,9 @@ from voidfindertk.core.frameworks import (
     IntegratedDensityFramework,
 )
 from voidfindertk.core.frameworks.framework_abc import FrameworksABC, _to_json
+from voidfindertk.core.frameworks.integrated_density.denv import (
+    EntropyAnalysis,
+)
 from voidfindertk.core.voids.periodic import VoidsEnsemble, VoidsSingle
 from voidfindertk.core.voids.properties import (
     DeltaEnv,
@@ -95,17 +98,13 @@ class NothingFramework(FrameworksABC):
 
 
 @attrs.define
-class AnalysisFramework(FrameworksABC):
-    """Returns a sample-level analysis with its radius."""
+class ConstantFramework(FrameworksABC):
+    """Constant radius, to check parameters."""
 
     scale: float = 2.0
 
     def radius(self, voids, batches=1):
-        values = np.full(len(voids), self.scale)
-        return (
-            Radius(radius=values, catalogue_volume=voids.volume),
-            {"n_voids": len(voids)},
-        )
+        return Radius(radius=np.full(len(voids), self.scale))
 
 
 # =============================================================================
@@ -160,7 +159,7 @@ class TestFrameworksABC:
         voids, _ = carved
         props = GlobalProperties()
         props.ellipticity = Radius(
-            radius=np.ones(len(voids)), catalogue_volume=1.0
+            radius=np.ones(len(voids))
         )
         voids = attrs.evolve(voids, properties_=props, framework=None)
         out = NothingFramework()(voids)
@@ -169,11 +168,10 @@ class TestFrameworksABC:
         }
         assert set(props.to_dict) == {"ellipticity"}  # caller's registry
 
-    def test_analysis_and_parameters(self, carved):
+    def test_parameters(self, carved):
         voids, _ = carved
-        out = AnalysisFramework(scale=3.0)(voids)
+        out = ConstantFramework(scale=3.0)(voids)
         assert out.framework.parameters == {"scale": 3.0}
-        assert out.framework_analysis_.radius == {"n_voids": len(voids)}
         np.testing.assert_array_equal(
             np.asarray(out.properties_.radius), 3.0
         )
@@ -252,7 +250,7 @@ class TestIntegratedDensityFramework:
         props = GlobalProperties()
         radius = np.full(len(voids), 30.0)  # beyond every carved sphere
         radius[[0, 3]] = [np.nan, -1.0]
-        props.radius = Radius(radius=radius, catalogue_volume=1.0)
+        props.radius = Radius(radius=radius)
         fw = IntegratedDensityFramework(bins_scheeme=_BINS)
         tracers = fw.tracers(attrs.evolve(voids, properties_=props)).tracers
         assert tracers[0].size == 0 and tracers[3].size == 0
@@ -262,12 +260,35 @@ class TestIntegratedDensityFramework:
         denv = np.asarray(processed.properties_.denv)
         assert denv.shape == (len(processed),)
         assert np.isfinite(denv).all()
-        analysis = processed.framework_analysis_.denv
+        analysis = processed.properties_.denv.entropy_analysis
+        assert isinstance(analysis, EntropyAnalysis)
         assert analysis.kmax in framework._k_bins
         assert len(analysis.entropy) == len(framework._k_bins)
         np.testing.assert_array_equal(
             analysis.threshold_radius, np.asarray(processed.properties_.radius)
         )
+        # the individual (not interpolated) profiles and their binning
+        n_bins = len(_BINS.radial_bins) - 1
+        assert analysis.integrated_delta.shape == (len(processed), n_bins)
+        np.testing.assert_allclose(analysis.dist, _BINS.radial_bins.mids)
+
+    def test_norm_profiles_are_rebuilt(self, processed):
+        analysis = processed.properties_.denv.entropy_analysis
+        splines = analysis.norm_profiles
+        assert len(splines) == len(processed)
+        i = 2
+        x = analysis.dist / analysis.threshold_radius[i]
+        np.testing.assert_allclose(splines[i](x), analysis.integrated_delta[i])
+        # denv is each normalised profile at kmax
+        np.testing.assert_allclose(
+            [s(analysis.kmax) for s in splines],
+            np.asarray(processed.properties_.denv),
+        )
+
+    def test_filtering_keeps_the_sample_analysis(self, processed):
+        analysis = processed.properties_.denv.entropy_analysis
+        sub = processed.filter_by_index([0, 1])
+        assert sub.properties_.denv.entropy_analysis is analysis
 
     def test_ensemble_of_one_equals_single(self, carved, framework, processed):
         voids, _ = carved
@@ -290,14 +311,14 @@ class TestIntegratedDensityFramework:
             np.asarray(out.properties_.radius),
             carved_r * _EXPECTED_FACTOR, rtol=0.1,
         )
-        analysis = out.framework_analysis_.denv
+        analysis = out.properties_.denv.entropy_analysis
         assert len(analysis.threshold_radius) == 12  # one kmax for all voids
         member = out.load_member(1)
         np.testing.assert_array_equal(
             np.asarray(member.properties_.denv),
             np.asarray(out.properties_.denv)[6:],
         )
-        assert len(member.framework_analysis_.to_dict) == 0
+        assert member.properties_.denv.entropy_analysis is not None
 
 
 # =============================================================================
@@ -343,7 +364,7 @@ class TestDefaultFramework:
 
     def test_given_properties_are_kept(self):
         props = GlobalProperties()
-        props.radius = Radius(radius=np.full(4, 9.0), catalogue_volume=1.0)
+        props.radius = Radius(radius=np.full(4, 9.0))
         voids = _voids_with_extra({"radius": [1.0] * 4}, properties_=props)
         np.testing.assert_array_equal(np.asarray(voids.properties_.radius), 9)
         assert set(props.to_dict) == {"radius"}  # caller's registry intact

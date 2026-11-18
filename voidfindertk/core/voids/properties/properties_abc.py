@@ -256,6 +256,23 @@ class GlobalProperties(format_outputs.Namespace):
 # =============================================================================
 
 
+def check_volume(volume):
+    """Validate the volume a distribution is normalised by.
+
+    It is the volume of the sample the property comes from, e.g.
+    ``voids.volume`` (summed over catalogues for an ensemble).
+    """
+    if isinstance(volume, bool) or not isinstance(
+        volume, (int, float, np.integer, np.floating)
+    ):
+        raise TypeError(
+            f"volume must be a real number, got {type(volume).__name__}"
+        )
+    if not volume > 0:
+        raise ValueError(f"volume must be > 0, got {volume}")
+    return float(volume)
+
+
 # UTILS — reemplaza la función _update actual
 _TYPE_UPDATERS = {
     pd.DataFrame: lambda p1, p2: pd.concat([p1, p2], ignore_index=True),
