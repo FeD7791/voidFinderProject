@@ -41,10 +41,13 @@ class DeltaEnvPlotter:
 
     def normalized_delta_profiles(
             self,
-            ax=None, profiles_index=np.arange(0, 50, 1), **plt_kws
+            ax=None, profiles_index=None, **plt_kws
             ):
+        """Plot normalised profiles (default: the first 50 voids)."""
         ax = plt.gca() if ax is None else ax
         norm_prof = self._denv.norm_profiles
+        if profiles_index is None:
+            profiles_index = np.arange(min(50, len(norm_prof)))
         
         for idx in profiles_index:
             ax.plot(
