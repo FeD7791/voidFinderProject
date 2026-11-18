@@ -277,12 +277,23 @@ def _update(property1, property2):
 
 _SENTINEL = object()  # marcador único para "tipo no reconocido, ignorar"
 
+def _index_sequence(value, index):
+    """Index a list or tuple with an int, a slice or an iterable of ints.
+
+    An int returns the element itself; a slice or an iterable of indices
+    returns a container of the same type as *value*.
+    """
+    if isinstance(index, (int, np.integer, slice)):
+        return value[index]
+    return type(value)(value[i] for i in index)
+
+
 _TYPE_INDEXERS = {
     pd.DataFrame: lambda v, idx: v.iloc[idx].reset_index(drop=True),
     pd.Series:    lambda v, idx: v.to_numpy()[idx],
     np.ndarray:   lambda v, idx: v[idx],
-    list:         lambda v, idx: [v[i] for i in idx],
-    tuple:        lambda v, idx: tuple(v[i] for i in idx),  # devuelve tuple si entró tuple
+    list:         _index_sequence,
+    tuple:        _index_sequence,  # devuelve tuple si entró tuple
 }
 
 def _index_value(value, index):

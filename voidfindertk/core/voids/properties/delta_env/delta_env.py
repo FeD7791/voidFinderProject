@@ -28,7 +28,7 @@ from .....utils import format_outputs
 from .....utils.validators import isinstance_of
 from ..plot import GlobalPropertiesPlotter
 from ..properties_abc import NumericPropertiesABC
-from ....binning import BinArray, BinsScheeme
+from ....binning import BinArray
 
 
 # =============================================================================
@@ -71,8 +71,7 @@ class VoidEnvironmentFunction:
     _vef = attrs.field()
     _err_pos = attrs.field()
     _err_neg = attrs.field()
-    _mask = attrs.field()
-    _bins_scheeme = attrs.field()
+    _bins = attrs.field()
 
     @property
     def vef(self):
@@ -84,11 +83,9 @@ class VoidEnvironmentFunction:
     def err_neg(self):
         return self._err_neg
     @property
-    def mask(self):
-        return self._mask
-    @property
-    def bins_scheeme(self):
-        return self._bins_scheeme
+    def bins(self):
+        """Centers of the valid (masked) density bins."""
+        return self._bins
 
     def plot(self, ax=None, **plot_kws):
         return GlobalPropertiesPlotter(self).vef(ax=ax, **plot_kws)
@@ -97,8 +94,9 @@ class VoidEnvironmentFunction:
         return format_outputs.repr(self_class=self)
 
 
-def _vef(hist_counts, volume_catalog, dens_bins):
-    vef = hist_counts / (volume_catalog * np.diff(dens_bins))
+def _vef(hist_counts, volume_catalog, dens_bins: BinArray):
+    dens_bins = BinArray(dens_bins)
+    vef = hist_counts / (volume_catalog * dens_bins.diff)
     error = vef / np.sqrt(hist_counts)
     error_pos = np.log10(vef + error) - np.log10(vef)
     error_neg = np.log10(vef) - np.log10(vef - error)
@@ -115,6 +113,5 @@ def _vef(hist_counts, volume_catalog, dens_bins):
         vef=np.log10(vef[mask]),
         err_pos=error_pos[mask],
         err_neg=error_neg[mask],
-        mask=mask,
-        bins_scheeme=BinsScheeme(vef_bins=BinArray(dens_bins))
+        bins=dens_bins.mids[mask],
     )

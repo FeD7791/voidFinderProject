@@ -28,7 +28,7 @@ from .plot import RadiusPlotter
 from ..plot import GlobalPropertiesPlotter
 from .vsf import simple_vsf, find_shot_noise_radius
 from ..properties_abc import NumericPropertiesABC
-from ....binning import BinArray, BinsScheeme
+from ....binning import BinArray
 from .....utils import format_outputs, validators
 
 
@@ -95,8 +95,7 @@ class VoidSizeFunction:
     _vsf = attrs.field()
     _err_pos = attrs.field()
     _err_neg = attrs.field()
-    _mask = attrs.field()
-    _bins_scheeme = attrs.field()
+    _bins = attrs.field()
 
     @property
     def vsf(self):
@@ -108,12 +107,10 @@ class VoidSizeFunction:
     def err_neg(self):
         return self._err_neg
     @property
-    def mask(self):
-        return self._mask
-    @property
-    def bins_scheeme(self):
-        return self._bins_scheeme
-    
+    def bins(self):
+        """Centers of the valid (masked) radial bins."""
+        return self._bins
+
     def plot(self, ax=None, **plot_kws):
         return GlobalPropertiesPlotter(self).vsf(ax=ax, **plot_kws)
 
@@ -121,10 +118,11 @@ class VoidSizeFunction:
         return format_outputs.repr(self_class=self)
 
 
-def _vsf(hist_counts, volume_catalog, radial_bins):
+def _vsf(hist_counts, volume_catalog, radial_bins: BinArray):
+    radial_bins = BinArray(radial_bins)
+    edges = radial_bins.values
     vsf = hist_counts / (
-        volume_catalog * (
-            np.log10(radial_bins[1:]) - np.log10(radial_bins[:-1])))
+        volume_catalog * (np.log10(edges[1:]) - np.log10(edges[:-1])))
     error = vsf / np.sqrt(hist_counts)
     error_neg = np.log10(vsf) - np.log10(vsf - error)
     error_pos = np.log10(vsf + error) - np.log10(vsf)
@@ -141,8 +139,7 @@ def _vsf(hist_counts, volume_catalog, radial_bins):
         vsf=np.log10(vsf[mask]),
         err_pos=error_pos[mask],
         err_neg=error_neg[mask],
-        mask=mask,
-        bins_scheeme=BinsScheeme(vsf_bins=BinArray(radial_bins))
+        bins=radial_bins.mids[mask],
     )
 
 

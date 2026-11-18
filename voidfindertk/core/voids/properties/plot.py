@@ -34,8 +34,8 @@ class GlobalPropertiesPlotter:
 
     It works over any object exposing the attributes required by each method:
 
-    - ``vsf``  : vsf, err_pos, err_neg, mask, bins_scheeme.vsf_bins
-    - ``vef``  : vef, err_pos, err_neg, mask, bins_scheeme.vef_bins
+    - ``vsf``  : vsf, err_pos, err_neg, bins (centers of valid bins)
+    - ``vef``  : vef, err_pos, err_neg, bins (centers of valid bins)
     - ``grid`` : vsf_vef_dist, bins_scheeme.vsf_bins, bins_scheeme.vef_bins
     """
 
@@ -78,7 +78,7 @@ class GlobalPropertiesPlotter:
         p = self._profile
         ax = self._plotter_interface(
             profile=p.vsf,
-            bins=p.bins_scheeme.vsf_bins.mids[p.mask],
+            bins=p.bins,
             error=(p.err_pos, p.err_neg),
             ax=ax,
             **plot_kws,
@@ -93,7 +93,7 @@ class GlobalPropertiesPlotter:
         p = self._profile
         ax = self._plotter_interface(
             profile=p.vef,
-            bins=p.bins_scheeme.vef_bins.mids[p.mask],
+            bins=p.bins,
             error=(p.err_pos, p.err_neg),
             ax=ax,
             **plot_kws,
