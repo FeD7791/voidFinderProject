@@ -199,14 +199,19 @@ def _xi_map(n_voids, n_tracers, volume, catalog_mean_dens):
 
 @none_cheking
 def _xi_multipoles(n, xi, mu_s_bins):
-    """Multipole ``n`` of each (mu, s) map, shape (n_groups, n_s)."""
-    mu_bins, s_bins = (np.asarray(b) for b in mu_s_bins)
-    mu_mids = 0.5 * (mu_bins[1:] + mu_bins[:-1])
-    pol = scipy.special.legendre(n)
-    integrand = xi * pol(mu_mids)[None, :, None]
-    return (2 * n + 1) / 2 * scipy.integrate.simpson(
-        integrand, x=mu_mids, axis=1
-    )
+    """Multipole ``n`` of each (mu, s) map, shape (n_groups, n_s).
+
+    ``xi`` is constant inside each mu bin, so
+
+        xi_n(s) = (2n + 1) / 2 * sum_i xi_i(s) * integral_{bin i} P_n(mu) dmu
+
+    with the integral of the Legendre polynomial P_n computed exactly over
+    each bin. Exact for a binned xi; works for non-uniform mu bins.
+    """
+    mu_edges = np.asarray(mu_s_bins[0], dtype=float)
+    primitive = scipy.special.legendre(n).integ()
+    weights = primitive(mu_edges[1:]) - primitive(mu_edges[:-1])
+    return (2 * n + 1) / 2 * np.einsum("gms,m->gs", xi, weights)
 
 
 # =============================================================================

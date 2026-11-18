@@ -47,6 +47,7 @@ from voidfindertk.core.voids.stats import (
     VoidStatistics,
     VoidStatisticsResult,
 )
+from voidfindertk.core.voids.stats.profiles import _xi_multipoles
 from voidfindertk.core.voids.stats._sums import (
     VoidSums,
     _bin_index,
@@ -433,6 +434,69 @@ class TestProfiles:
             BinsProperties(ellipticity=BinArray([0.0, 0.5, 1.0]))
         )
         assert len(out.ellipticity.integrated_density) == 2
+
+
+# =============================================================================
+# TestMultipoles
+# =============================================================================
+
+
+def _bin_average(func, edges):
+    """Exact average of a polynomial over each bin."""
+    primitive = func.integ()
+    return (primitive(edges[1:]) - primitive(edges[:-1])) / np.diff(edges)
+
+
+class TestMultipoles:
+
+    @pytest.mark.parametrize(
+        "mu_edges",
+        [np.linspace(-1, 1, 11), np.linspace(-1, 1, 21),
+         np.array([-1.0, -0.8, -0.1, 0.0, 0.5, 1.0])],
+    )
+    def test_empty_region(self, mu_edges):
+        s_edges = np.linspace(0, 10, 4)
+        xi = np.full((2, len(mu_edges) - 1, len(s_edges) - 1), -1.0)
+        bins = (BinArray(mu_edges), BinArray(s_edges))
+        np.testing.assert_allclose(_xi_multipoles(0, xi, bins), -1.0)
+        np.testing.assert_allclose(_xi_multipoles(1, xi, bins), 0.0, atol=1e-12)
+        np.testing.assert_allclose(_xi_multipoles(2, xi, bins), 0.0, atol=1e-12)
+
+    @pytest.mark.parametrize(
+        "mu_edges",
+        [np.array([-1.0, 0.0, 1.0]), np.linspace(-1, 1, 9),
+         np.array([-1.0, -0.3, 0.0, 0.4, 1.0])],
+    )
+    def test_piecewise_constant_xi_is_exact(self, mu_edges):
+        # xi(mu) = sign(mu): xi_0 = 0, xi_1 = 3/2, xi_2 = 0, whatever the
+        # bins, as long as mu = 0 is a bin edge.
+        mids = 0.5 * (mu_edges[1:] + mu_edges[:-1])
+        xi = np.sign(mids)[None, :, None]
+        bins = (BinArray(mu_edges), BinArray([0.0, 1.0]))
+        np.testing.assert_allclose(_xi_multipoles(0, xi, bins), 0.0, atol=1e-12)
+        np.testing.assert_allclose(_xi_multipoles(1, xi, bins), 1.5)
+        np.testing.assert_allclose(_xi_multipoles(2, xi, bins), 0.0, atol=1e-12)
+
+    def test_converges_to_legendre_coefficients(self):
+        # xi(mu) = a + b P1 + c P2 sampled as bin averages: fine bins recover
+        # the coefficients (binning only loses the variation inside bins).
+        a, b, c = -0.7, 0.3, 0.2
+        legendre = __import__("scipy").special.legendre
+        poly = a * legendre(0) + b * legendre(1) + c * legendre(2)
+        mu_edges = np.linspace(-1, 1, 201)
+        xi = _bin_average(poly, mu_edges)[None, :, None]
+        bins = (BinArray(mu_edges), BinArray([0.0, 1.0]))
+        np.testing.assert_allclose(_xi_multipoles(0, xi, bins), a)
+        np.testing.assert_allclose(_xi_multipoles(1, xi, bins), b, rtol=1e-3)
+        np.testing.assert_allclose(_xi_multipoles(2, xi, bins), c, rtol=1e-3)
+
+    def test_stacked_monopole_is_the_mu_average(self, stats):
+        out = stats.stack([np.arange(_N_VOIDS)])
+        dmu = np.diff(np.asarray(_MU_S_BINS[0]))
+        np.testing.assert_allclose(
+            out.monopole_moment[0],
+            0.5 * np.sum(out.xi_mu_s_map[0] * dmu[:, None], axis=0),
+        )
 
 
 # =============================================================================
