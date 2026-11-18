@@ -1,5 +1,28 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+# Copyright (c) 2023 - 2025, Bustillos Federico, Gualpa Sebastian, Cabral Juan,
+#                            Paz Dante, Ruiz Andres, Correa Carlos, Alvaro Roy
+#                            Schachner
+# License: MIT
+# Full Text: https://github.com/FeD7791/voidFinderProject/blob/dev/LICENSE.txt
+# All rights reserved.
+
+# =============================================================================
+# DOCS
+# =============================================================================
+
+"""Void profiles from binned sums.
+
+Profiles are computed for groups of voids. Every input array has the groups
+on its first axis: one row per group. A single void is a group of one, so the
+same functions produce individual and stacked profiles.
+"""
+
+# =============================================================================
+# IMPORTS
+# =============================================================================
+
 from functools import wraps
-from collections.abc import Iterable
 import pickle
 
 
@@ -11,263 +34,106 @@ import scipy
 
 
 from ...binning import BinArray
-from .void_stacking import VoidStacking
 from .plots import ProfilePlotter
 from ....utils import format_outputs
 
 
+# =============================================================================
+# PROFILES FROM SUMS
+# =============================================================================
 
 
+def compute_profiles(
+    n_voids, sums, bins_scheeme, catalog_mean_dens, maps=True
+):
+    """Profiles of groups of voids from their binned sums.
 
-def compute_stacked_profiles(void_stacking:VoidStacking, catalog_mean_dens:float, rv=None):
-    integrated_density = []
-    differential_density = []
+    Parameters
+    ----------
+    n_voids : numpy.ndarray, shape (n_groups,)
+        Number of voids in each group.
+    sums : dict of str -> numpy.ndarray
+        Group sums, each of shape ``(n_groups, ...)`` (see
+        ``VoidSums.group``).
+    bins_scheeme : BinsScheeme
+    catalog_mean_dens : float
+        Mean tracer density used to normalise densities.
+    maps : bool, default True
+        Whether to compute the correlation maps and their multipoles.
 
-    void_frame_radial_velocity = []
-    obs_frame_radial_velocity = []
+    Returns
+    -------
+    StackedProfiles
+        Every profile has shape ``(n_groups, ...)``; missing quantities are
+        ``None``.
+    """
+    n_voids = np.asarray(n_voids, dtype=float)
+    radial_volume = bins_scheeme.radial_volume
+    n_tracers = sums.get("n_tracers")
 
-    void_frame_velocity_x_dispersion = []
-    obs_frame_velocity_x_dispersion = []
-    void_frame_velocity_y_dispersion = []
-    obs_frame_velocity_y_dispersion = []
-    void_frame_velocity_z_dispersion = []
-    obs_frame_velocity_z_dispersion = []
+    def velocity_sums(frame):
+        return [sums.get(f"{frame}_{name}") for name in (
+            "sum_vx", "sum_vy", "sum_vz", "sum_vx_2", "sum_vy_2", "sum_vz_2"
+        )]
 
-    monopole_moment = []
-    dipole_moment = []
-    quadrupole_moment = []
-
-    xi_mu_s_map = []
-    xi_sigma_pi_map = []
-
-    # Stacked profiles
-    scheme = void_stacking._bins_scheeme
-    rv_norm = rv if rv is not None else 0.
-    radial_volume = _mean_volume(
-        scheme.radial_volume, scheme.rv_radial_volume, rv_norm)
-    mu_s_volume = _mean_volume(
-        scheme.mu_s_volume, scheme.rv_mu_s_volume, rv_norm)
-    sigma_pi_volume = _mean_volume(
-        scheme.sigma_pi_volume, scheme.rv_sigma_pi_volume, rv_norm)
-
-    for vs_u in void_stacking._update_stacked_properties:
-        integrated_density.append(
-            _integrated_density_profile(
-                n_tracers=vs_u._n_tracers,
-                volume=radial_volume,
-                catalog_mean_dens=catalog_mean_dens,
-                n_voids=vs_u.n_voids,
-            )
-        )
-
-        differential_density.append(
-            _differential_density_profile(
-                n_tracers=vs_u._n_tracers,
-                volume=radial_volume,
-                catalog_mean_dens=catalog_mean_dens,
-                n_voids=vs_u.n_voids,
-            )
-        )
-
-        void_frame_radial_velocity.append(
-            _radial_velocity_profile(
-                n_tracers=vs_u._n_tracers,
-                sum_radial_v=vs_u._vf_sum_rad_v
-            )
-        )
-        obs_frame_radial_velocity.append(
-            _radial_velocity_profile(
-                n_tracers=vs_u._n_tracers,
-                sum_radial_v=vs_u._obs_sum_rad_v
-            )
-        )
-        vf_dipersion = _velocity_dispersion_profile(
-                n_tracers=vs_u._n_tracers,
-                sum_vx=vs_u._vf_sum_vx,
-                sum_vy=vs_u._vf_sum_vy,
-                sum_vz=vs_u._vf_sum_vz,
-                sum_vx_2=vs_u._vf_sum_vx_2,
-                sum_vy_2=vs_u._vf_sum_vy_2,
-                sum_vz_2=vs_u._vf_sum_vz_2
-            )
-        void_frame_velocity_x_dispersion.append(vf_dipersion[0])
-        void_frame_velocity_y_dispersion.append(vf_dipersion[1])
-        void_frame_velocity_z_dispersion.append(vf_dipersion[2])
-
-
-        obs_dipersion = _velocity_dispersion_profile(
-                n_tracers=vs_u._n_tracers,
-                sum_vx=vs_u._obs_sum_vx,
-                sum_vy=vs_u._obs_sum_vy,
-                sum_vz=vs_u._obs_sum_vz,
-                sum_vx_2=vs_u._obs_sum_vx_2,
-                sum_vy_2=vs_u._obs_sum_vy_2,
-                sum_vz_2=vs_u._obs_sum_vz_2
-            )
-        obs_frame_velocity_x_dispersion.append(obs_dipersion[0])
-        obs_frame_velocity_y_dispersion.append(obs_dipersion[1])
-        obs_frame_velocity_z_dispersion.append(obs_dipersion[2])
-
-
-
-        xi_mu_s = _xi_mu_s(
-            n_voids=vs_u._n_voids,
-            n_tracers=vs_u._n_tracers_mu_s,
-            volume=mu_s_volume,
-            catalog_mean_dens=catalog_mean_dens,
-            )
-        
-        xi_sigma_pi = _xi_sigma_pi(
-            n_voids=vs_u._n_voids,
-            n_tracers=vs_u._n_tracers_sigma_pi,
-            volume=sigma_pi_volume,
-            catalog_mean_dens=catalog_mean_dens,
-        )
-
-
-        if xi_mu_s is not None:
-            xi_mu_s = np.where(np.isfinite(xi_mu_s), xi_mu_s, 0.0)
-        if xi_sigma_pi is not None:
-            xi_sigma_pi = np.where(np.isfinite(xi_sigma_pi), xi_sigma_pi, 0.0)
-
-
-        xi_mu_s_map.append(xi_mu_s)
-        xi_sigma_pi_map.append(xi_sigma_pi)
-
-        monopole_moment.append(
-            _xi_multipoles(
-                n=0,
-                xi=xi_mu_s,
-                mu_s_bins=void_stacking._bins_scheeme.mu_s_bins
-                )
-            )
-
-        dipole_moment.append(
-            _xi_multipoles(
-                n=1,
-                xi=xi_mu_s,
-                mu_s_bins=void_stacking._bins_scheeme.mu_s_bins
-                )
-        )
-
-        quadrupole_moment.append(
-            _xi_multipoles(
-                n=2,
-                xi=xi_mu_s,
-                mu_s_bins=void_stacking._bins_scheeme.mu_s_bins
-                )
-        )
-
-
-
-    return StackedProfiles(
-        integrated_density=integrated_density,
-        diff_density=differential_density,
-        void_frame_radial_velocity=void_frame_radial_velocity,
-        obs_frame_radial_velocity=obs_frame_radial_velocity,
-        void_frame_velocity_x_dispersion=void_frame_velocity_x_dispersion,
-        void_frame_velocity_y_dispersion=void_frame_velocity_y_dispersion,
-        void_frame_velocity_z_dispersion=void_frame_velocity_z_dispersion,
-        obs_frame_velocity_x_dispersion=obs_frame_velocity_x_dispersion,
-        obs_frame_velocity_y_dispersion=obs_frame_velocity_y_dispersion,
-        obs_frame_velocity_z_dispersion=obs_frame_velocity_z_dispersion,
-        monopole_moment=monopole_moment,
-        dipole_moment=dipole_moment,
-        quadrupole_moment=quadrupole_moment,
-        xi_mu_s_map=xi_mu_s_map,
-        xi_sigma_pi_map=xi_sigma_pi_map,
-        bins_scheeme=void_stacking._bins_scheeme,
-    )
-    
-
-
-
-
-
-def compute_single_profiles(void_stacking: VoidStacking, catalog_mean_dens: float, rv=None):
-    """Density and velocity profiles only. Used for individual void statistics."""
-    integrated_density = []
-    differential_density = []
-    void_frame_radial_velocity = []
-    obs_frame_radial_velocity = []
-    void_frame_velocity_x_dispersion = []
-    void_frame_velocity_y_dispersion = []
-    void_frame_velocity_z_dispersion = []
-    obs_frame_velocity_x_dispersion = []
-    obs_frame_velocity_y_dispersion = []
-    obs_frame_velocity_z_dispersion = []
-
-    rv_norm = rv if rv is not None else 0.
-    scheme = void_stacking._bins_scheeme
-    radial_volume = _mean_volume(
-        scheme.radial_volume, scheme.rv_radial_volume, rv_norm)
-
-    for vs_u in void_stacking._update_stacked_properties:
-        integrated_density.append(
-            _integrated_density_profile(
-                n_tracers=vs_u._n_tracers,
-                volume=radial_volume,
-                catalog_mean_dens=catalog_mean_dens,
-                n_voids=vs_u.n_voids,
-            )
-        )
-        differential_density.append(
-            _differential_density_profile(
-                n_tracers=vs_u._n_tracers,
-                volume=radial_volume,
-                catalog_mean_dens=catalog_mean_dens,
-                n_voids=vs_u.n_voids,
-            )
-        )
-        void_frame_radial_velocity.append(
-            _radial_velocity_profile(
-                n_tracers=vs_u._n_tracers,
-                sum_radial_v=vs_u._vf_sum_rad_v,
-            )
-        )
-        obs_frame_radial_velocity.append(
-            _radial_velocity_profile(
-                n_tracers=vs_u._n_tracers,
-                sum_radial_v=vs_u._obs_sum_rad_v,
-            )
-        )
+    with np.errstate(divide="ignore", invalid="ignore"):
         vf_disp = _velocity_dispersion_profile(
-            n_tracers=vs_u._n_tracers,
-            sum_vx=vs_u._vf_sum_vx, sum_vy=vs_u._vf_sum_vy, sum_vz=vs_u._vf_sum_vz,
-            sum_vx_2=vs_u._vf_sum_vx_2, sum_vy_2=vs_u._vf_sum_vy_2, sum_vz_2=vs_u._vf_sum_vz_2,
-        )
-        void_frame_velocity_x_dispersion.append(vf_disp[0])
-        void_frame_velocity_y_dispersion.append(vf_disp[1])
-        void_frame_velocity_z_dispersion.append(vf_disp[2])
-
+            n_tracers, *velocity_sums("vf")
+        ) or (None, None, None)
         obs_disp = _velocity_dispersion_profile(
-            n_tracers=vs_u._n_tracers,
-            sum_vx=vs_u._obs_sum_vx, sum_vy=vs_u._obs_sum_vy, sum_vz=vs_u._obs_sum_vz,
-            sum_vx_2=vs_u._obs_sum_vx_2, sum_vy_2=vs_u._obs_sum_vy_2, sum_vz_2=vs_u._obs_sum_vz_2,
-        )
-        obs_frame_velocity_x_dispersion.append(obs_disp[0])
-        obs_frame_velocity_y_dispersion.append(obs_disp[1])
-        obs_frame_velocity_z_dispersion.append(obs_disp[2])
+            n_tracers, *velocity_sums("obs")
+        ) or (None, None, None)
 
-    return StackedProfiles(
-        integrated_density=integrated_density,
-        diff_density=differential_density,
-        void_frame_radial_velocity=void_frame_radial_velocity,
-        obs_frame_radial_velocity=obs_frame_radial_velocity,
-        void_frame_velocity_x_dispersion=void_frame_velocity_x_dispersion,
-        void_frame_velocity_y_dispersion=void_frame_velocity_y_dispersion,
-        void_frame_velocity_z_dispersion=void_frame_velocity_z_dispersion,
-        obs_frame_velocity_x_dispersion=obs_frame_velocity_x_dispersion,
-        obs_frame_velocity_y_dispersion=obs_frame_velocity_y_dispersion,
-        obs_frame_velocity_z_dispersion=obs_frame_velocity_z_dispersion,
-        bins_scheeme=void_stacking._bins_scheeme,
-        # xi_mu_s_map, xi_sigma_pi_map, multipolos → None (default)
-    )
+        profiles = {
+            "integrated_density": _integrated_density_profile(
+                n_tracers, radial_volume, catalog_mean_dens, n_voids
+            ),
+            "diff_density": _differential_density_profile(
+                n_tracers, radial_volume, catalog_mean_dens, n_voids
+            ),
+            "void_frame_radial_velocity": _radial_velocity_profile(
+                n_tracers, sums.get("vf_sum_rad_v")
+            ),
+            "obs_frame_radial_velocity": _radial_velocity_profile(
+                n_tracers, sums.get("obs_sum_rad_v")
+            ),
+            "void_frame_velocity_x_dispersion": vf_disp[0],
+            "void_frame_velocity_y_dispersion": vf_disp[1],
+            "void_frame_velocity_z_dispersion": vf_disp[2],
+            "obs_frame_velocity_x_dispersion": obs_disp[0],
+            "obs_frame_velocity_y_dispersion": obs_disp[1],
+            "obs_frame_velocity_z_dispersion": obs_disp[2],
+        }
+
+        if maps:
+            xi_mu_s = _finite_or_zero(_xi_map(
+                n_voids, sums.get("n_tracers_mu_s"),
+                bins_scheeme.mu_s_volume, catalog_mean_dens,
+            ))
+            xi_sigma_pi = _finite_or_zero(_xi_map(
+                n_voids, sums.get("n_tracers_sigma_pi"),
+                bins_scheeme.sigma_pi_volume, catalog_mean_dens,
+            ))
+            profiles.update({
+                "xi_mu_s_map": xi_mu_s,
+                "xi_sigma_pi_map": xi_sigma_pi,
+                "monopole_moment": _xi_multipoles(
+                    0, xi_mu_s, bins_scheeme.mu_s_bins
+                ),
+                "dipole_moment": _xi_multipoles(
+                    1, xi_mu_s, bins_scheeme.mu_s_bins
+                ),
+                "quadrupole_moment": _xi_multipoles(
+                    2, xi_mu_s, bins_scheeme.mu_s_bins
+                ),
+            })
+
+    return StackedProfiles(bins_scheeme=bins_scheeme, **profiles)
 
 
-
-
-
+# =============================================================================
+# PROFILE HELPERS (groups on the first axis)
+# =============================================================================
 
 
 def _none_arguments_helper(elements):
@@ -281,105 +147,71 @@ def _none_arguments_helper(elements):
 
 
 def none_cheking(func):
+    """Return None when any argument is None."""
     @wraps(func)
     def wrapper(*args, **kwargs):
         if any(x is None for x in _none_arguments_helper(elements=args)):
             return None
         if any(
-            x is None for x in _none_arguments_helper(elements=kwargs.values())):
+            x is None for x in _none_arguments_helper(elements=kwargs.values())
+        ):
             return None
-        else:
-            return func(*args, **kwargs)
+        return func(*args, **kwargs)
     return wrapper
 
 
-
-
-
-
-def _mean_volume(volume, rv_volume, rv_norm):
-    """Bin volumes from the BinsScheeme.
-
-    If ``rv_norm`` is a scalar the plain volumes are returned; otherwise the
-    volumes scaled by each void radius**3, averaged over voids. ``None`` if
-    the scheme has no such bins.
-    """
-    if volume is None or isinstance(rv_norm, float | np.float64 | np.float32):
-        return volume
-    return rv_volume(radius=rv_norm) / len(rv_norm)
+def _finite_or_zero(arr):
+    return None if arr is None else np.where(np.isfinite(arr), arr, 0.0)
 
 
 @none_cheking
-def _integrated_density_profile(
-        n_tracers, volume, catalog_mean_dens, n_voids):
-
-    rho = np.cumsum(n_tracers) / np.cumsum(volume)
-    rho_med = catalog_mean_dens
-    return (rho / n_voids) / rho_med - 1
+def _integrated_density_profile(n_tracers, volume, catalog_mean_dens, n_voids):
+    rho = np.cumsum(n_tracers, axis=-1) / np.cumsum(volume)
+    return (rho / n_voids[:, None]) / catalog_mean_dens - 1
 
 
 @none_cheking
 def _differential_density_profile(
         n_tracers, volume, catalog_mean_dens, n_voids):
-
     rho = n_tracers / volume
-    rho_med = catalog_mean_dens
-    return (rho / n_voids) / rho_med - 1
+    return (rho / n_voids[:, None]) / catalog_mean_dens - 1
 
 
 @none_cheking
 def _radial_velocity_profile(n_tracers, sum_radial_v):
-    return np.array(sum_radial_v) / n_tracers
+    return sum_radial_v / n_tracers
+
 
 @none_cheking
 def _velocity_dispersion_profile(
-    n_tracers, sum_vx, sum_vy, sum_vz, sum_vx_2, sum_vy_2, sum_vz_2):
-
+        n_tracers, sum_vx, sum_vy, sum_vz, sum_vx_2, sum_vy_2, sum_vz_2):
     dispersion_x = np.sqrt(sum_vx_2 / n_tracers - (sum_vx / n_tracers)**2)
     dispersion_y = np.sqrt(sum_vy_2 / n_tracers - (sum_vy / n_tracers)**2)
     dispersion_z = np.sqrt(sum_vz_2 / n_tracers - (sum_vz / n_tracers)**2)
-
     return dispersion_x, dispersion_y, dispersion_z
 
 
 @none_cheking
-def _xi_mu_s(n_voids, n_tracers, volume, catalog_mean_dens):
-
-    dr = n_voids*volume*catalog_mean_dens
-    return n_tracers / dr - 1
-
-@none_cheking
-def _xi_sigma_pi(n_voids, n_tracers, volume, catalog_mean_dens):
-
-    dr = n_voids*volume*catalog_mean_dens
+def _xi_map(n_voids, n_tracers, volume, catalog_mean_dens):
+    dr = n_voids[:, None, None] * volume[None] * catalog_mean_dens
     return n_tracers / dr - 1
 
 
 @none_cheking
 def _xi_multipoles(n, xi, mu_s_bins):
-    mu_bins=mu_s_bins[0]
-    s_bins=mu_s_bins[1]
-    return _xi_s_multipoles(xi=xi, mu_bin=mu_bins, s_bin=s_bins, n=n)[0]
-
-
-
-@none_cheking
-def _xi_s_multipoles(xi, mu_bin, s_bin, n):
-    s_mids = 0.5 * (s_bin[1:] + s_bin[:-1])    # (49,)
-    mu_mids = 0.5 * (mu_bin[1:] + mu_bin[:-1])  # (19,)
-
+    """Multipole ``n`` of each (mu, s) map, shape (n_groups, n_s)."""
+    mu_bins, s_bins = (np.asarray(b) for b in mu_s_bins)
+    mu_mids = 0.5 * (mu_bins[1:] + mu_bins[:-1])
     pol = scipy.special.legendre(n)
-    integrand = xi * pol(mu_mids)[:, None]       # (19, 49)
-
-    xi_l_s = (2*n+1)/2 * scipy.integrate.simpson(
-        integrand, x=mu_mids, axis=0             # integra sobre µ → (49,)
+    integrand = xi * pol(mu_mids)[None, :, None]
+    return (2 * n + 1) / 2 * scipy.integrate.simpson(
+        integrand, x=mu_mids, axis=1
     )
-    return xi_l_s, s_mids
 
 
-
-
-
+# =============================================================================
+# STACKED PROFILES
+# =============================================================================
 
 
 @attrs.define(repr=False)
