@@ -26,6 +26,7 @@ import numpy as np
 
 from .....utils import format_outputs
 from .....utils.validators import isinstance_of
+from ..plot import GlobalPropertiesPlotter
 from ..properties_abc import NumericPropertiesABC
 from ....binning import BinArray, BinsScheeme
 
@@ -33,23 +34,6 @@ from ....binning import BinArray, BinsScheeme
 # =============================================================================
 # METHOD
 # =============================================================================
-
-@attrs.define
-class VoidEnvironmentFunction:
-    _distribution:np.ndarray = attrs.field(alias="vef")
-
-    def __repr__(self) -> str:
-        return format_outputs.repr(self_class=self)
-
-    @property
-    def vef(self):
-        return self._distribution.vef
-    
-    def plot(self, **plt_kws):
-        return self._distribution.plot.globalp.vef(**plt_kws)
-
-
-
 
 @attrs.define
 class DeltaEnv(NumericPropertiesABC):
@@ -65,26 +49,53 @@ class DeltaEnv(NumericPropertiesABC):
     
 
     def distribution(self, bins:BinArray):
-        bins_s = BinsScheeme(
-            vsf_bins=bins
-        )
+        isinstance_of(value=bins, obj=BinArray, name="bins")
 
         counts, _ = np.histogram(self.denv, bins=bins)
 
-        vef = _vef(
+        profile = _vef(
             hist_counts=counts,
             volume_catalog=self._catalogue_volume,
             dens_bins=bins
         )
 
-
-        return VoidEnvironmentFunction(vef=vef)
+        return profile
 
 
 
 # =============================================================================
 # UTILS
 # =============================================================================
+@attrs.define
+class VoidEnvironmentFunction:
+    _vef = attrs.field()
+    _err_pos = attrs.field()
+    _err_neg = attrs.field()
+    _mask = attrs.field()
+    _bins_scheeme = attrs.field()
+
+    @property
+    def vef(self):
+        return self._vef
+    @property
+    def err_pos(self):
+        return self._err_pos
+    @property
+    def err_neg(self):
+        return self._err_neg
+    @property
+    def mask(self):
+        return self._mask
+    @property
+    def bins_scheeme(self):
+        return self._bins_scheeme
+
+    def plot(self, ax=None, **plot_kws):
+        return GlobalPropertiesPlotter(self).vef(ax=ax, **plot_kws)
+
+    def __repr__(self) -> str:
+        return format_outputs.repr(self_class=self)
+
 
 def _vef(hist_counts, volume_catalog, dens_bins):
     vef = hist_counts / (volume_catalog * np.diff(dens_bins))
@@ -100,9 +111,10 @@ def _vef(hist_counts, volume_catalog, dens_bins):
     np.isfinite(error_neg)
 )
 
-    return format_outputs.Namespace(
+    return VoidEnvironmentFunction(
         vef=np.log10(vef[mask]),
         err_pos=error_pos[mask],
         err_neg=error_neg[mask],
-        mask=mask
+        mask=mask,
+        bins_scheeme=BinsScheeme(vef_bins=BinArray(dens_bins))
     )

@@ -29,31 +29,13 @@ from ..plot import GlobalPropertiesPlotter
 from .vsf import simple_vsf, find_shot_noise_radius
 from ..properties_abc import NumericPropertiesABC
 from ....binning import BinArray, BinsScheeme
-from .....utils import format_outputs
+from .....utils import format_outputs, validators
 
 
 
 # =============================================================================
 # METHODS
 # =============================================================================
-
-@attrs.define
-class VoidSizeFunction:
-    _profile:np.ndarray = attrs.field(alias="vsf")
-
-    plot:GlobalPropertiesPlotter = attrs.field(
-        default=attrs.Factory(GlobalPropertiesPlotter, takes_self=True), init=False
-    )
-
-    def __repr__(self) -> str:
-        return format_outputs.repr(self_class=self)
-
-    @property
-    def vsf(self):
-        return self._profile.vsf
-
-
-
 
 @attrs.define
 class Radius(NumericPropertiesABC):
@@ -92,6 +74,7 @@ class Radius(NumericPropertiesABC):
         return out
     
     def distribution(self, bins:BinArray):
+        validators.isinstance_of(value=bins, obj=BinArray, name="bins")
 
         counts, _ = np.histogram(self.radius, bins=bins)
 
@@ -100,13 +83,42 @@ class Radius(NumericPropertiesABC):
         )
 
 
-        return VoidSizeFunction(vsf=profile)
+        return profile
 
 
 
 # =============================================================================
 # UTILS
 # =============================================================================
+@attrs.define
+class VoidSizeFunction:
+    _vsf = attrs.field()
+    _err_pos = attrs.field()
+    _err_neg = attrs.field()
+    _mask = attrs.field()
+    _bins_scheeme = attrs.field()
+
+    @property
+    def vsf(self):
+        return self._vsf
+    @property
+    def err_pos(self):
+        return self._err_pos
+    @property
+    def err_neg(self):
+        return self._err_neg
+    @property
+    def mask(self):
+        return self._mask
+    @property
+    def bins_scheeme(self):
+        return self._bins_scheeme
+    
+    def plot(self, ax=None, **plot_kws):
+        return GlobalPropertiesPlotter(self).vsf(ax=ax, **plot_kws)
+
+    def __repr__(self) -> str:
+        return format_outputs.repr(self_class=self)
 
 
 def _vsf(hist_counts, volume_catalog, radial_bins):
@@ -125,12 +137,12 @@ def _vsf(hist_counts, volume_catalog, radial_bins):
     np.isfinite(error_neg)
     )
 
-    return format_outputs.Namespace(
+    return VoidSizeFunction(
         vsf=np.log10(vsf[mask]),
         err_pos=error_pos[mask],
         err_neg=error_neg[mask],
         mask=mask,
-        bins_scheeme=BinsScheeme(radial_bins=BinArray(radial_bins))
+        bins_scheeme=BinsScheeme(vsf_bins=BinArray(radial_bins))
     )
 
 
