@@ -278,8 +278,9 @@ def _kdtree_bubble_counter_interface(
         **ckdtree_kwargs
     )
 
-    # Cast index elements to numpy arrays
-    index = list(map(np.array,index))
+    # Cast index elements to integer numpy arrays. A void without neighbours
+    # gives [], and np.array([]) would be float, which cannot index xyz_.
+    index = [np.asarray(i, dtype=np.intp) for i in index]
 
     # Apply min image conv if needed
     xyz = _apply_min_image_conv_and_find_xyz(
