@@ -1,0 +1,384 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+# Copyright (c) 2023 - 2025, Bustillos Federico, Gualpa Sebastian, Cabral Juan,
+#                            Paz Dante, Ruiz Andres, Correa Carlos, Alvaro Roy
+#                            Schachner
+# License: MIT
+# Full Text: https://github.com/FeD7791/voidFinderProject/blob/dev/LICENSE.txt
+# All rights reserved.
+
+# =============================================================================
+# DOCS
+# =============================================================================
+
+"""Tests for voidfindertk.core.frameworks.
+
+The integrated density framework is checked on boxes with carved voids: an
+empty sphere of radius R in a uniform field has an integrated density
+contrast -(R/r)^3 outside it, so the radius defined by delta = -0.8 is
+R / 0.8**(1/3) (up to shot noise).
+"""
+
+# =============================================================================
+# IMPORTS
+# =============================================================================
+
+import attrs
+
+import numpy as np
+
+import pytest
+
+from voidfindertk.core.binning import BinArray, BinsScheeme
+from voidfindertk.core.catalogue import Box
+from voidfindertk.core.frameworks import (
+    DefaultFramework,
+    IntegratedDensityFramework,
+)
+from voidfindertk.core.frameworks.framework_abc import FrameworksABC, _to_json
+from voidfindertk.core.voids.periodic import VoidsEnsemble, VoidsSingle
+from voidfindertk.core.voids.properties import (
+    DeltaEnv,
+    GlobalProperties,
+    Radius,
+    Tracers,
+)
+from voidfindertk.core.voids.voids_abc import FrameworkInfo
+
+
+# =============================================================================
+# HELPERS
+# =============================================================================
+
+_L = 300.0
+_DELTA = -0.8
+_EXPECTED_FACTOR = 1 / 0.8 ** (1 / 3)  # radius / carved R for delta = -0.8
+_BINS = BinsScheeme(radial_bins=BinArray(np.linspace(0, 60, 31)))
+
+
+def carved_voids(seed, n_tracers=150_000, n_voids=12):
+    """Uniform box with n_voids empty spheres of radius in [10, 20)."""
+    rng = np.random.default_rng(seed)
+    xyz = rng.uniform(0, _L, (n_tracers, 3))
+    centers = rng.uniform(40, _L - 40, (n_voids, 3))
+    carved_r = rng.uniform(10, 20, n_voids)
+    keep = np.ones(n_tracers, bool)
+    for c, r in zip(centers, carved_r):
+        d = xyz - c
+        d -= _L * np.round(d / _L)
+        keep &= np.linalg.norm(d, axis=1) > r
+    xyz = xyz[keep]
+    box = Box(
+        size=_L, x=xyz[:, 0], y=xyz[:, 1], z=xyz[:, 2],
+        vx=None, vy=None, vz=None, mass=None,
+    )
+    return VoidsSingle(method="carved", box=box, centers_=centers), carved_r
+
+
+def periodic_dist(xyz, center):
+    d = xyz - center
+    d -= _L * np.round(d / _L)
+    return np.linalg.norm(d, axis=1)
+
+
+@attrs.define
+class Source:
+    voids: VoidsSingle
+
+    def load(self):
+        return self.voids
+
+
+@attrs.define
+class NothingFramework(FrameworksABC):
+    """Computes nothing: every property keeps its default."""
+
+
+@attrs.define
+class AnalysisFramework(FrameworksABC):
+    """Returns a sample-level analysis with its radius."""
+
+    scale: float = 2.0
+
+    def radius(self, voids, batches=1):
+        values = np.full(len(voids), self.scale)
+        return (
+            Radius(radius=values, catalogue_volume=voids.volume),
+            {"n_voids": len(voids)},
+        )
+
+
+# =============================================================================
+# FIXTURES
+# =============================================================================
+
+
+@pytest.fixture(scope="module")
+def carved():
+    return carved_voids(seed=0)
+
+
+@pytest.fixture(scope="module")
+def framework():
+    return IntegratedDensityFramework(bins_scheeme=_BINS, delta=_DELTA)
+
+
+@pytest.fixture(scope="module")
+def processed(carved, framework):
+    voids, _ = carved
+    return framework(voids, batches=3)
+
+
+# =============================================================================
+# FrameworksABC
+# =============================================================================
+
+
+class TestFrameworksABC:
+
+    def test_defaults_are_not_available_values(self, carved):
+        voids, _ = carved
+        out = NothingFramework()(voids)
+        assert np.isnan(np.asarray(out.properties_.radius)).all()
+        assert np.isnan(np.asarray(out.properties_.denv)).all()
+        assert isinstance(out.properties_.radius, Radius)
+        assert isinstance(out.properties_.denv, DeltaEnv)
+        tracers = out.properties_.tracers
+        assert isinstance(tracers, Tracers)
+        assert len(tracers) == len(voids)
+        assert all(t.size == 0 and t.dtype == np.int64 for t in tracers.tracers)
+
+    def test_records_framework_and_keeps_input(self, carved):
+        voids, _ = carved
+        out = NothingFramework()(voids)
+        assert out.framework == FrameworkInfo(name="NothingFramework")
+        assert voids.framework.name == "DefaultFramework"  # input untouched
+        assert out.properties_ is not voids.properties_
+        assert out.box is voids.box
+
+    def test_keeps_other_input_properties(self, carved):
+        voids, _ = carved
+        props = GlobalProperties()
+        props.ellipticity = Radius(
+            radius=np.ones(len(voids)), catalogue_volume=1.0
+        )
+        voids = attrs.evolve(voids, properties_=props, framework=None)
+        out = NothingFramework()(voids)
+        assert set(out.properties_.to_dict) == {
+            "ellipticity", "radius", "denv", "tracers"
+        }
+        assert set(props.to_dict) == {"ellipticity"}  # caller's registry
+
+    def test_analysis_and_parameters(self, carved):
+        voids, _ = carved
+        out = AnalysisFramework(scale=3.0)(voids)
+        assert out.framework.parameters == {"scale": 3.0}
+        assert out.framework_analysis_.radius == {"n_voids": len(voids)}
+        np.testing.assert_array_equal(
+            np.asarray(out.properties_.radius), 3.0
+        )
+
+    def test_returns_same_kind_for_an_ensemble(self, carved):
+        voids, _ = carved
+        ensemble = VoidsEnsemble.from_sources([Source(voids)])
+        out = NothingFramework()(ensemble)
+        assert isinstance(out, VoidsEnsemble)
+        assert out.framework.name == "NothingFramework"
+        assert len(out.load_member(0).properties_.tracers) == len(voids)
+
+    def test_rejects_non_voids(self):
+        with pytest.raises(TypeError):
+            NothingFramework()("voids")
+
+    def test_to_json(self):
+        assert _to_json(np.float64(1.5)) == 1.5
+        assert _to_json(BinArray([0, 1])) == [0, 1]
+        assert _to_json(_BINS)["mu_s_bins"] is None
+        with pytest.raises(TypeError):
+            _to_json(object())
+
+
+# =============================================================================
+# IntegratedDensityFramework
+# =============================================================================
+
+
+class TestIntegratedDensityFramework:
+
+    def test_needs_radial_bins(self):
+        with pytest.raises(ValueError):
+            IntegratedDensityFramework(
+                bins_scheeme=BinsScheeme(
+                    mu_s_bins=(BinArray([-1, 0, 1]), BinArray([0, 1, 2]))
+                )
+            )
+        with pytest.raises(TypeError):
+            IntegratedDensityFramework(bins_scheeme="bins")
+
+    def test_parameters_are_recorded(self, processed, framework):
+        params = processed.framework.parameters
+        assert processed.framework.name == "IntegratedDensityFramework"
+        assert params["delta"] == _DELTA
+        assert params["bins_scheeme"]["radial_bins"] == list(
+            np.linspace(0, 60, 31)
+        )
+        assert framework.delta == _DELTA
+
+    def test_radius_of_carved_voids(self, carved, processed):
+        _, carved_r = carved
+        radius = np.asarray(processed.properties_.radius)
+        np.testing.assert_allclose(
+            radius, carved_r * _EXPECTED_FACTOR, rtol=0.1
+        )
+
+    def test_radius_does_not_depend_on_batches(self, carved, framework):
+        voids, _ = carved
+        one = framework.radius(voids, batches=1)
+        many = framework.radius(voids, batches=4)
+        np.testing.assert_array_equal(np.asarray(one), np.asarray(many))
+
+    def test_tracers_are_those_within_the_radius(self, carved, processed):
+        voids, _ = carved
+        radius = np.asarray(processed.properties_.radius)
+        xyz = voids.box.xyz_
+        for i, tracers in enumerate(processed.properties_.tracers.tracers):
+            expected = np.flatnonzero(
+                periodic_dist(xyz, voids.centers_[i]) <= radius[i]
+            )
+            np.testing.assert_array_equal(np.sort(tracers), expected)
+
+    def test_tracers_skip_voids_without_radius(self, carved):
+        voids, _ = carved
+        props = GlobalProperties()
+        radius = np.full(len(voids), 30.0)  # beyond every carved sphere
+        radius[[0, 3]] = [np.nan, -1.0]
+        props.radius = Radius(radius=radius, catalogue_volume=1.0)
+        fw = IntegratedDensityFramework(bins_scheeme=_BINS)
+        tracers = fw.tracers(attrs.evolve(voids, properties_=props)).tracers
+        assert tracers[0].size == 0 and tracers[3].size == 0
+        assert tracers[1].size > 0
+
+    def test_denv_and_analysis(self, processed, framework):
+        denv = np.asarray(processed.properties_.denv)
+        assert denv.shape == (len(processed),)
+        assert np.isfinite(denv).all()
+        analysis = processed.framework_analysis_.denv
+        assert analysis.kmax in framework._k_bins
+        assert len(analysis.entropy) == len(framework._k_bins)
+        np.testing.assert_array_equal(
+            analysis.threshold_radius, np.asarray(processed.properties_.radius)
+        )
+
+    def test_ensemble_of_one_equals_single(self, carved, framework, processed):
+        voids, _ = carved
+        ensemble = VoidsEnsemble.from_sources([Source(voids)])
+        out = framework(ensemble, batches=2)
+        for name in ("radius", "denv"):
+            np.testing.assert_allclose(
+                np.asarray(getattr(out.properties_, name)),
+                np.asarray(getattr(processed.properties_, name)),
+            )
+        assert out.framework == processed.framework
+
+    def test_ensemble_uses_the_whole_sample(self, framework):
+        members = [carved_voids(seed=s, n_voids=6) for s in (1, 2)]
+        ensemble = VoidsEnsemble.from_sources([Source(v) for v, _ in members])
+        out = framework(ensemble)
+
+        carved_r = np.concatenate([r for _, r in members])
+        np.testing.assert_allclose(
+            np.asarray(out.properties_.radius),
+            carved_r * _EXPECTED_FACTOR, rtol=0.1,
+        )
+        analysis = out.framework_analysis_.denv
+        assert len(analysis.threshold_radius) == 12  # one kmax for all voids
+        member = out.load_member(1)
+        np.testing.assert_array_equal(
+            np.asarray(member.properties_.denv),
+            np.asarray(out.properties_.denv)[6:],
+        )
+        assert len(member.framework_analysis_.to_dict) == 0
+
+
+# =============================================================================
+# DefaultFramework
+# =============================================================================
+
+
+def _voids_with_extra(extra, n_voids=4, seed=0, **kwargs):
+    rng = np.random.default_rng(seed)
+    xyz = rng.uniform(0, 100, (500, 3))
+    box = Box(
+        size=100.0, x=xyz[:, 0], y=xyz[:, 1], z=xyz[:, 2],
+        vx=None, vy=None, vz=None, mass=None,
+    )
+    return VoidsSingle(
+        method="finder", box=box,
+        centers_=rng.uniform(0, 100, (n_voids, 3)), extra_=extra, **kwargs,
+    )
+
+
+class TestDefaultFramework:
+
+    def test_applied_on_construction(self):
+        voids = _voids_with_extra({
+            "radius": [1.0, 2.0, 3.0, 4.0],
+            "tracers": [[1, 2], [], [3], [4, 5, 6]],
+            "other": "kept in extra_ only",
+        })
+        assert voids.framework == FrameworkInfo(name="DefaultFramework")
+        np.testing.assert_array_equal(
+            np.asarray(voids.properties_.radius), [1, 2, 3, 4]
+        )
+        assert np.isnan(np.asarray(voids.properties_.denv)).all()
+        tracers = voids.properties_.tracers.tracers
+        assert [t.tolist() for t in tracers] == [[1, 2], [], [3], [4, 5, 6]]
+        assert all(t.dtype == np.int64 for t in tracers)
+        assert set(voids.properties_.to_dict) == {"radius", "denv", "tracers"}
+
+    def test_missing_properties_are_not_available(self):
+        voids = _voids_with_extra({})
+        assert np.isnan(np.asarray(voids.properties_.radius)).all()
+        assert all(t.size == 0 for t in voids.properties_.tracers.tracers)
+
+    def test_given_properties_are_kept(self):
+        props = GlobalProperties()
+        props.radius = Radius(radius=np.full(4, 9.0), catalogue_volume=1.0)
+        voids = _voids_with_extra({"radius": [1.0] * 4}, properties_=props)
+        np.testing.assert_array_equal(np.asarray(voids.properties_.radius), 9)
+        assert set(props.to_dict) == {"radius"}  # caller's registry intact
+
+    def test_not_applied_with_an_explicit_framework(self):
+        voids = _voids_with_extra({"radius": [1.0] * 4}, framework="Other")
+        assert voids.framework.name == "Other"
+        assert len(voids.properties_.to_dict) == 0
+
+    @pytest.mark.parametrize(
+        "extra",
+        [{"radius": [1.0, 2.0]}, {"denv": np.ones((4, 2))},
+         {"tracers": [[1]] * 3}],
+    )
+    def test_invalid_extra(self, extra):
+        with pytest.raises(ValueError):
+            _voids_with_extra(extra)
+
+    def test_explicit_call_on_an_ensemble(self):
+        members = [
+            _voids_with_extra({"radius": [float(s)] * 4}, seed=s)
+            for s in (1, 2)
+        ]
+        ensemble = VoidsEnsemble.from_sources([Source(m) for m in members])
+        np.testing.assert_array_equal(
+            np.asarray(ensemble.properties_.radius), [1] * 4 + [2] * 4
+        )
+        out = DefaultFramework()(ensemble.filter_by_index([0, 5]), batches=2)
+        np.testing.assert_array_equal(
+            np.asarray(out.properties_.radius), [1.0, 2.0]
+        )
+        assert out.framework == FrameworkInfo(name="DefaultFramework")
+
+    def test_reapplies_after_another_framework(self, carved, processed):
+        voids, _ = carved
+        back = DefaultFramework()(processed)
+        assert back.framework.name == "DefaultFramework"
+        assert np.isnan(np.asarray(back.properties_.radius)).all()

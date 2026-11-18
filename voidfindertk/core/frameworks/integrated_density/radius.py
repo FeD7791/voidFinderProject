@@ -36,7 +36,7 @@ def integrated_delta_radius(
     validators.isinstance_of(
         value=delta_threshold, obj=float, name="delta_threshold")
     validators.isinstance_of(
-        value=delta_threshold, obj=float, name="mean_dens")
+        value=mean_dens, obj=(float, np.floating), name="mean_dens")
 
     radius = []
 

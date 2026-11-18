@@ -30,6 +30,7 @@ from scipy.stats import entropy
 
 
 from .plots import DeltaEnvPlotter
+from ....utils.format_outputs import repr
 
 
 # =============================================================================
@@ -219,7 +220,7 @@ def _single_delta_k(
             else:
                 raise ValueError("Not k_bins allowed value")
     except IndexError:
-        import ipdb;ipdb.set_trace()
+        raise
 
 
 
