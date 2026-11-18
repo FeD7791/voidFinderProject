@@ -66,10 +66,15 @@ MOCK_DATA = PATH / "mock_data"
 # IGNORED TESTS
 # =============================================================================
 
-# Tests under core/voids are outdated against the current voids API
+# These tests under core/voids are outdated against the current voids API
 # (accessors -> properties refactor) and must be rewritten. They are
-# excluded from collection until then.
-collect_ignore = ["core/voids"]
+# excluded from collection until then. The rest of core/voids
+# (properties, stats, periodic) is collected normally.
+collect_ignore = [
+    "core/voids/test_voids.py",
+    "core/voids/accessors",
+    "core/voids/counters",
+]
 
 # =============================================================================
 # NOTES
