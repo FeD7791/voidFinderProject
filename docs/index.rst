@@ -13,6 +13,12 @@ Contents
 --------
 
 .. toctree::
+   :maxdepth: 2
+   :caption: User guide
+
+   guide/index
+
+.. toctree::
    :maxdepth: 1
    :caption: Contents:
 

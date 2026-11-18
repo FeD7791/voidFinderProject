@@ -1,0 +1,198 @@
+Frameworks
+==========
+
+.. note::
+
+   Runnable version: :doc:`../notebooks/guide_02_frameworks`.
+
+A framework is the rule that gives voids their properties. Every framework
+provides the same properties, computed in this order (later ones may use
+earlier ones):
+
+* ``radius``: radius of each void (``Radius``);
+* ``denv``: environment density contrast of each void (``DeltaEnv``);
+* ``tracers``: indices, in its own box, of the tracers of each void
+  (``Tracers``).
+
+Applying a framework returns a **new** sample of the same kind
+(``VoidsSingle`` or ``VoidsEnsemble``); the input is not modified:
+
+.. code-block:: python
+
+   voids_id = framework(voids, batches=4)
+
+``batches`` bounds the memory of the pair searches (per catalogue, for an
+ensemble). Properties the framework does not compute are "not available":
+NaN, or an empty index array per void for ``tracers``. Other properties the
+input already had are kept.
+
+The applied framework is recorded, with its parameters, and saved with the
+sample:
+
+.. code-block:: python
+
+   voids_id.framework
+   # FrameworkInfo(name='IntegratedDensityFramework',
+   #               parameters={'delta': -0.8, 'bins_scheeme': {...}, ...})
+
+DefaultFramework
+----------------
+
+Every ``VoidsSingle`` built without an explicit framework gets the
+``DefaultFramework`` on construction: the properties the void finder already
+provided in ``extra_`` become properties, **by name**:
+
+.. list-table::
+   :header-rows: 1
+
+   * - ``extra_`` entry
+     - Property
+     - If missing
+   * - ``extra_.radius``
+     - ``radius``
+     - NaN
+   * - ``extra_.denv``
+     - ``denv``
+     - NaN
+   * - ``extra_.tracers`` (one index array per void)
+     - ``tracers``
+     - empty arrays
+
+So, with ``extra_columns={"radius": 3}`` (see :doc:`loading`), the radius
+given by the finder is available right away:
+
+.. code-block:: python
+
+   voids.framework.name          # 'DefaultFramework'
+   voids.properties_.radius      # column 3 of the centers file
+
+An ensemble built from such catalogues has the ``DefaultFramework`` too.
+Properties passed explicitly in ``properties_`` when building a
+``VoidsSingle`` are kept; only the missing ones are taken from ``extra_``.
+To go back to the finder values after applying another framework:
+
+.. code-block:: python
+
+   from voidfindertk.core.frameworks import DefaultFramework
+
+   voids_default = DefaultFramework()(voids_id)
+
+IntegratedDensityFramework
+--------------------------
+
+.. code-block:: python
+
+   import numpy as np
+
+   from voidfindertk.core.binning import BinArray, BinsScheeme
+   from voidfindertk.core.frameworks import IntegratedDensityFramework
+
+   bins = BinsScheeme(radial_bins=BinArray(np.linspace(0, 60, 31)))
+   framework = IntegratedDensityFramework(bins_scheeme=bins, delta=-0.8)
+
+   ens_id = framework(ens, batches=4)
+
+It computes:
+
+* ``radius``: the largest distance at which the integrated density
+  contrast of the void, :math:`\Delta(<r) = N(<r) / (\bar n\,V(r)) - 1`, is
+  still below ``delta``. Neighbours are searched up to the last radial bin,
+  so the bins must reach beyond the largest expected radius.
+* ``denv``: the individual integrated density profiles (radial bins) are
+  normalised by each radius, :math:`\Delta(r/R)`. The scale ``kmax`` that
+  maximises the entropy of the distribution of :math:`\Delta(k)` over the
+  **whole sample** is found, and ``denv`` is each profile at ``kmax``.
+* ``tracers``: tracers within the radius of each void.
+
+:math:`\bar n` is ``voids.mean_density``: for an ensemble, the density of
+the whole ensemble, and ``kmax`` is a single scale for all its catalogues.
+
+Parameters:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 25 75
+
+   * - Parameter
+     - Meaning
+   * - ``bins_scheeme``
+     - Its ``radial_bins`` set the profiles used for ``denv`` and the extent
+       of the radius search. Required.
+   * - ``delta``
+     - Integrated density contrast that defines the radius (default -0.8).
+   * - ``k_bins``
+     - Scales (in units of the radius) where the entropy is evaluated
+       (default ``np.arange(1, 2.5, 0.01)``).
+   * - ``discretization_bins``
+     - Bins of :math:`\Delta` used to compute the entropy at each scale
+       (default ``np.arange(-0.8, 1, 0.1)``).
+
+The entropy analysis
+~~~~~~~~~~~~~~~~~~~~
+
+How ``denv`` was obtained is stored inside the property:
+
+.. code-block:: python
+
+   analysis = ens_id.properties_.denv.entropy_analysis
+
+   analysis.kmax, analysis.entropymax
+   analysis.entropy, analysis.k_bins       # entropy at each scale
+   analysis.threshold_radius               # radius of each void
+   analysis.integrated_delta               # (n_voids, n_bins) individual profiles
+   analysis.dist                           # radial positions of those profiles
+   analysis.norm_profiles                  # splines of Delta(r / R), rebuilt on demand
+
+   analysis.plot.entropy()
+   analysis.plot.normalized_delta_profiles()
+
+It describes the sample ``denv`` was computed on: filtering the voids keeps
+it unchanged. It is saved with ``io.save_ensemble``.
+
+Saving the result
+-----------------
+
+Properties and the framework are saved with the ensemble:
+
+.. code-block:: python
+
+   io.save_ensemble(ens_id, "data/my_ensemble_id")
+   ens_id = io.read_ensemble("data/my_ensemble_id", cosmo=cosmo)
+
+Writing a framework
+-------------------
+
+Subclass ``FrameworksABC`` and override the properties you compute. Each
+method receives the sample (with the properties computed so far) and
+``batches``, and returns the property. Write it with ``voids.batches`` /
+``voids.search_batches`` (or ``VoidStatistics``) so it works on single
+catalogues and ensembles alike, and normalise with ``voids.mean_density`` /
+``voids.volume``:
+
+.. code-block:: python
+
+   import attrs
+   import numpy as np
+
+   from voidfindertk.core.frameworks.framework_abc import FrameworksABC
+   from voidfindertk.core.voids.properties import Radius
+
+   @attrs.define
+   class ScaledRadius(FrameworksABC):
+       """Finder radius times a constant factor."""
+
+       factor: float = 1.0
+
+       def radius(self, voids, batches=1):
+           values = [
+               self.factor * np.asarray(batch.extra_.radius)
+               for batch in voids.batches(batches)
+           ]
+           return Radius(radius=np.concatenate(values))
+
+   scaled = ScaledRadius(factor=2.0)(ens)
+   scaled.framework   # FrameworkInfo(name='ScaledRadius', parameters={'factor': 2.0})
+
+The ``attrs`` fields of the framework are recorded as its parameters; they
+must be numbers, strings, arrays, ``BinArray`` or ``BinsScheeme``
+(otherwise override ``parameters()``).
