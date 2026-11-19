@@ -198,6 +198,50 @@ class Catalogue(ABC):
 
 
 
+def wrap_to_box(xyz, size, label, what="tracers"):
+    """Move positions into [0, size), the periodic box convention.
+
+    voidfindertk works with periodic boxes in [0, size); some methods (e.g.
+    the kdtree pair searches) do not work correctly otherwise. Positions
+    outside are shifted periodically into the box (``np.mod``) and a warning
+    reports how many moved and the original extent, so a wrong declared
+    size stays visible.
+
+    Parameters
+    ----------
+    xyz : array_like, shape (n, 3)
+    size : float
+        Side of the box.
+    label : str
+        Who the positions belong to, for the warning.
+    what : str, default "tracers"
+        What the positions are, for the warning.
+
+    Returns
+    -------
+    numpy.ndarray, shape (n, 3)
+        The same positions if all were inside, the shifted ones otherwise.
+    """
+    xyz = np.asarray(xyz, dtype=float)
+    outside = ((xyz < 0) | (xyz >= size)).any(axis=1)
+    if not outside.any():
+        return xyz
+    low, high = xyz.min(axis=0), xyz.max(axis=0)
+    wrapped = np.mod(xyz, size)
+    # np.mod of a tiny negative value can round to size itself.
+    wrapped[wrapped >= size] = 0.0
+    warnings.warn(
+        f"{label}: {int(outside.sum())} {what} outside [0, {size}), the "
+        "periodic box convention of voidfindertk; some methods (e.g. kdtree "
+        "searches) do not work correctly without it. They were shifted "
+        "periodically into the box (artificial displacement). Original "
+        f"min (x, y, z) = {low}, max (x, y, z) = {high}: if these are far "
+        f"from [0, {size}), check the catalogue or the declared box size.",
+        stacklevel=3,
+    )
+    return wrapped
+
+
 def _array_with_unit(unit):
     def converter(value):
         if isinstance(value, u.Quantity):
@@ -253,13 +297,11 @@ class Box:
         if not isinstance(self._size, float) or len(self) == 0:
             return
         xyz = self.xyz_
-        low, high = xyz.min(axis=0), xyz.max(axis=0)
-        if np.any(low < 0) or np.any(high >= self._size):
-            raise ValueError(
-                f"Box '{self._name}': tracers outside [0, {self._size}). "
-                f"Min (x, y, z) = {low}, max (x, y, z) = {high}. "
-                "Check the catalogue or the declared box size."
-            )
+        wrapped = wrap_to_box(xyz, self._size, f"Box '{self._name}'")
+        if wrapped is not xyz:
+            self._x = wrapped[:, 0] * u.Mpc
+            self._y = wrapped[:, 1] * u.Mpc
+            self._z = wrapped[:, 2] * u.Mpc
 
 
     @property

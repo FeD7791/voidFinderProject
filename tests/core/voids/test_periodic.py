@@ -242,6 +242,34 @@ def test_single_normalisation_context():
     assert "VoidsSingle" in repr(voids)
 
 
+@pytest.mark.parametrize(
+    "bad, expected",
+    [
+        ([100.0, 5.0, 5.0], [0.0, 5.0, 5.0]),
+        ([5.0, 100.03, 5.0], [5.0, 0.03, 5.0]),
+        ([5.0, 5.0, -0.2], [5.0, 5.0, 99.8]),
+    ],
+)
+def test_single_centers_outside_box_are_shifted(bad, expected):
+    centers = np.array([[1.0, 2.0, 3.0], bad])
+    with pytest.warns(UserWarning, match="1 void centers outside"):
+        voids = VoidsSingle(method="t", box=make_box(), centers_=centers)
+    np.testing.assert_allclose(voids.centers_[1], expected, atol=1e-12)
+    np.testing.assert_array_equal(voids.centers_[0], [1.0, 2.0, 3.0])
+    # Same neighbours as the original center (periodic box).
+    counts = voids.nn_search(
+        r_min=0.0, r_max=10.0, search_type="fixed_scale",
+        nn_search_method="kdtree_tree_bubble",
+    )
+    ref = brute_force_counts(centers, voids.box.xyz_, 100.0, 10.0)
+    np.testing.assert_array_equal([len(i) for i in counts.index], ref)
+
+
+def test_single_centers_inside_box_no_warning(recwarn):
+    make_single()
+    assert not [w for w in recwarn if "void centers" in str(w.message)]
+
+
 def test_single_is_frozen():
     voids = make_single()
     with pytest.raises(attrs.exceptions.FrozenInstanceError):

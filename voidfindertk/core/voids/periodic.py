@@ -57,6 +57,7 @@ import pandas as pd
 from .counters import counters
 from .properties import GlobalProperties
 from .voids_abc import FrameworkInfo, VoidsABC, framework_converter
+from ..catalogue.catalogue import wrap_to_box
 from ...utils import Bunch
 from ...utils.format_outputs import Namespace
 
@@ -210,6 +211,19 @@ def _extra_converter(extra):
     )
 
 
+def _check_centers_range(centers, box, method):
+    """Centers of a periodic box in [0, box.size): see ``wrap_to_box``.
+
+    Boxes whose size is inferred from the data (not a declared float) are
+    not checked.
+    """
+    size = getattr(box, "_size", None)
+    if not isinstance(size, float) or len(centers) == 0:
+        return centers
+    label = f"{method} (box '{getattr(box, 'name', '?')}')"
+    return wrap_to_box(centers, size, label, what="void centers")
+
+
 @attrs.define(frozen=True, repr=False)
 class VoidsSingle(VoidsABC):
     """Voids found in one periodic box.
@@ -221,7 +235,8 @@ class VoidsSingle(VoidsABC):
     box : Box
         Periodic box with the tracers.
     centers_ : array_like, shape (n_voids, 3)
-        Void centers.
+        Void centers, in [0, box.size). Centers outside are shifted
+        periodically into the box, with a warning.
     extra_ : dict, Bunch or Namespace, optional
         Raw finder output. Entries with one value per void are filtered
         together with the voids; any other entry is kept unchanged.
@@ -248,6 +263,11 @@ class VoidsSingle(VoidsABC):
     )
 
     def __attrs_post_init__(self):
+        object.__setattr__(
+            self,
+            "centers_",
+            _check_centers_range(self.centers_, self.box, self.method),
+        )
         if not isinstance(self._properties, GlobalProperties):
             raise TypeError(
                 "properties_ must be a GlobalProperties, "
