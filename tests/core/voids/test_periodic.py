@@ -624,6 +624,26 @@ def test_ensemble_batches_releases_previous_boxes():
         gc.enable()
 
 
+def test_single_n_batches():
+    voids = make_single(n_voids=10)
+    assert voids.n_batches(3) == len(list(voids.batches(3))) == 3
+    with pytest.raises(ValueError):
+        voids.n_batches(11)
+
+
+@pytest.mark.parametrize("n", [1, 2, 5])
+def test_ensemble_n_batches_loads_nothing(ensemble_parts, ensemble, n):
+    _, sources = ensemble_parts
+    filtered = ensemble.filter_by_index([0, 1, 14])     # member 1 empty
+    for sample in (ensemble, filtered):
+        loads = [s.loads for s in sources]
+        expected = sample.n_batches(n)
+        assert [s.loads for s in sources] == loads      # nothing loaded
+        assert expected == len(list(sample.batches(n)))
+    with pytest.raises(ValueError):
+        ensemble.n_batches(0)
+
+
 @pytest.mark.parametrize("n", [0, -1, True, 2.0])
 def test_ensemble_batches_invalid(ensemble, n):
     with pytest.raises(ValueError):

@@ -163,6 +163,11 @@ class VoidsABC(ABC):
     def batches(self, n: int) -> Iterator["VoidsSingle"]:
         """Yield ``VoidsSingle`` pieces, each one with its own box."""
 
+    @abstractmethod
+    def n_batches(self, n: int) -> int:
+        """How many batches ``batches(n)`` yields, without loading anything
+        (e.g. to show progress)."""
+
     def search_batches(
         self, n: int, *, r_min, r_max, **nn_search_kwargs
     ) -> Iterator[tuple]:

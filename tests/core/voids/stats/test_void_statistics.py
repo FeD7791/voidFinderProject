@@ -365,6 +365,23 @@ class TestVoidStatistics:
         assert not hasattr(synthetic_voids, "counts_")
 
 
+class TestProgress:
+
+    def test_progress_bar(self, bins, capsys):
+        members = [_make_voids(seed=s, n_voids=6) for s in (1, 2)]
+        ensemble = VoidsEnsemble.from_sources([_Source(m) for m in members])
+        with_bar = VoidStatistics(bins)(ensemble, batches=2, progress=True)
+        err = capsys.readouterr().err
+        assert "VoidStatistics" in err and "4/4" in err
+
+        without = VoidStatistics(bins)(ensemble, batches=2)
+        assert capsys.readouterr().err == ""
+        for key in with_bar.sums.data:
+            np.testing.assert_array_equal(
+                with_bar.sums[key], without.sums[key]
+            )
+
+
 # =============================================================================
 # TestProfiles
 # =============================================================================

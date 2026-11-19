@@ -36,6 +36,8 @@ import attrs
 
 import numpy as np
 
+from tqdm.auto import tqdm
+
 from ._sums import VoidSums, check_void_velocity
 from .profiles import compute_profiles
 from ..voids_abc import VoidsABC
@@ -108,7 +110,7 @@ class VoidStatistics:
     def __repr__(self):
         return format_outputs.repr(self_class=self)
 
-    def __call__(self, voids, batches=1, **nn_search_kwargs):
+    def __call__(self, voids, batches=1, progress=False, **nn_search_kwargs):
         """Run the pair search batch by batch and keep the binned sums.
 
         Parameters
@@ -117,6 +119,10 @@ class VoidStatistics:
             ``VoidsSingle`` or ``VoidsEnsemble``.
         batches : int, default 1
             Number of batches (per catalogue, for an ensemble).
+        progress : bool, default False
+            Show a progress bar (``tqdm``) over the batches searched. For an
+            ensemble, the total is ``voids.n_batches(batches)``: every
+            catalogue's batches.
         **nn_search_kwargs
             Passed to ``voids.search_batches``. Defaults: ``r_min=0``,
             ``r_max=self.max_scale``, ``search_type="fixed_scale"``.
@@ -147,17 +153,32 @@ class VoidStatistics:
         if "velocity" in voids.properties_.to_dict:  # fail before searching
             check_void_velocity(voids.properties_.velocity, len(voids))
 
+        # The bar is updated by hand (not wrapping the generator): wrapping it
+        # would keep the previous batch and its counts alive during the next
+        # search.
+        bar = tqdm(
+            total=voids.n_batches(batches),
+            desc="VoidStatistics",
+            unit="batch",
+            disable=not progress,
+        )
         parts = []
-        for batch, counts in voids.search_batches(batches, **nn_search_kwargs):
-            parts.append(
-                VoidSums.from_counts(
-                    counts,
-                    self._bins_scheeme,
-                    box=batch.box,
-                    void_velocity=_void_velocity_of(batch),
+        try:
+            for batch, counts in voids.search_batches(
+                batches, **nn_search_kwargs
+            ):
+                parts.append(
+                    VoidSums.from_counts(
+                        counts,
+                        self._bins_scheeme,
+                        box=batch.box,
+                        void_velocity=_void_velocity_of(batch),
+                    )
                 )
-            )
-            del batch, counts
+                del batch, counts
+                bar.update(1)
+        finally:
+            bar.close()
 
         return VoidStatisticsResult(
             bins_scheeme=self._bins_scheeme,

@@ -323,12 +323,8 @@ class VoidsSingle(VoidsABC):
             properties_=self._properties.filter_by_index(index=index),
         )
 
-    def batches(self, n):
-        """Split into ``n`` consecutive pieces of (almost) equal size.
-
-        Every piece keeps the full ``box``: it is meant for the pair search,
-        not as a catalogue. Read ``volume`` / ``mean_density`` from ``self``.
-        """
+    def n_batches(self, n):
+        """Number of batches ``batches(n)`` yields (``n``), loading nothing."""
         if (
             not isinstance(n, (int, np.integer))
             or isinstance(n, bool)
@@ -338,7 +334,15 @@ class VoidsSingle(VoidsABC):
                 f"Cannot split {len(self)} voids into {n!r} batches: "
                 f"use an integer 1 <= n <= {len(self)}."
             )
-        for index in np.array_split(np.arange(len(self)), n):
+        return int(n)
+
+    def batches(self, n):
+        """Split into ``n`` consecutive pieces of (almost) equal size.
+
+        Every piece keeps the full ``box``: it is meant for the pair search,
+        not as a catalogue. Read ``volume`` / ``mean_density`` from ``self``.
+        """
+        for index in np.array_split(np.arange(len(self)), self.n_batches(n)):
             yield self.filter_by_index(index)
 
     def nn_search(self, *, r_min, r_max, search_type="scaled_radius", **kwargs):
@@ -645,6 +649,16 @@ class VoidsEnsemble(VoidsABC):
             properties_=self._properties.filter_by_index(index=grouped),
         )
 
+    def n_batches(self, n):
+        """Number of batches ``batches(n)`` yields, loading nothing."""
+        if (
+            not isinstance(n, (int, np.integer))
+            or isinstance(n, bool)
+            or n < 1
+        ):
+            raise ValueError(f"n must be an integer >= 1, got {n!r}")
+        return int(sum(min(n, len(sel)) for sel in self.selection if len(sel)))
+
     def batches(self, n):
         """Yield up to ``n`` batches per member, loading one member at a time.
 
@@ -656,12 +670,7 @@ class VoidsEnsemble(VoidsABC):
         plotter (``Box.plot``), so it is only freed by the cycle collector,
         which would otherwise run too rarely and let boxes pile up.
         """
-        if (
-            not isinstance(n, (int, np.integer))
-            or isinstance(n, bool)
-            or n < 1
-        ):
-            raise ValueError(f"n must be an integer >= 1, got {n!r}")
+        self.n_batches(n)  # validate n before loading anything
         for i, sel in enumerate(self.selection):
             if len(sel) == 0:
                 continue
