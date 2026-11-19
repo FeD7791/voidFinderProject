@@ -72,8 +72,14 @@ class FrameworksABC(ABC):
 
     Methods work on any ``VoidsABC`` through ``voids.batches`` /
     ``voids.search_batches`` (and ``VoidStatistics``), so the same code
-    serves a single catalogue and an ensemble. Each property may run its own
-    pair search.
+    serves a single catalogue and an ensemble.
+
+    Shared pair searches: a framework whose properties come from the same
+    search returns a :class:`SharedCounts` from :meth:`shared_counts`.
+    ``__call__`` builds one per application and passes it to every property
+    method as ``shared``, so the search runs once. A property method called
+    on its own (``shared=None``) builds its own. Frameworks that share
+    nothing (``shared_counts`` returns None) are called without ``shared``.
     """
 
     #: Properties every framework provides, in dependency order.
@@ -101,6 +107,11 @@ class FrameworksABC(ABC):
             name=type(self).__name__, parameters=self.parameters()
         )
 
+    # ---- shared searches --------------------------------------------------
+    def shared_counts(self, voids, batches):
+        """SharedCounts for one application. Default: nothing shared."""
+        return None
+
     # ---- application ------------------------------------------------------
     def __call__(self, voids, batches=1):
         """Apply the framework: a new sample of the same kind, with properties.
@@ -125,21 +136,26 @@ class FrameworksABC(ABC):
             setattr(props, name, value)
         current = attrs.evolve(voids, properties_=props)
 
+        # Only frameworks that share a search receive ``shared``: property
+        # methods of the others need not know about it.
+        shared = self.shared_counts(current, batches)
+        extra = {} if shared is None else {"shared": shared}
         for name in self.PROPERTIES:
-            setattr(props, name, getattr(self, name)(current, batches=batches))
+            method = getattr(self, name)
+            setattr(props, name, method(current, batches=batches, **extra))
 
         return attrs.evolve(voids, properties_=props, framework=self.info())
 
     # ---- properties (defaults: not available) -----------------------------
-    def radius(self, voids, batches=1):
+    def radius(self, voids, batches=1, shared=None):
         """Radius of each void. Default: NaN."""
         return Radius(radius=np.full(len(voids), np.nan))
 
-    def denv(self, voids, batches=1):
+    def denv(self, voids, batches=1, shared=None):
         """Environment density contrast of each void. Default: NaN."""
         return DeltaEnv(denv=np.full(len(voids), np.nan))
 
-    def tracers(self, voids, batches=1):
+    def tracers(self, voids, batches=1, shared=None):
         """Indices (in its own box) of the tracers of each void.
 
         Default: an empty index array per void.

@@ -19,5 +19,6 @@
 # =============================================================================
 
 from ._modes import VoidStatistics, VoidStatisticsResult
+from ._sums import VoidSums
 
-__all__ = ["VoidStatistics", "VoidStatisticsResult"]
+__all__ = ["VoidStatistics", "VoidStatisticsResult", "VoidSums"]

@@ -35,7 +35,11 @@ from voidfindertk.core.frameworks import (
     DefaultFramework,
     IntegratedDensityFramework,
 )
+from voidfindertk.core.frameworks import SharedCounts
 from voidfindertk.core.frameworks.framework_abc import FrameworksABC, _to_json
+from voidfindertk.core.frameworks.integrated_density.framework import (
+    IntegratedDensityCounts,
+)
 from voidfindertk.core.frameworks.integrated_density.denv import (
     EntropyAnalysis,
 )
@@ -245,16 +249,24 @@ class TestIntegratedDensityFramework:
             )
             np.testing.assert_array_equal(np.sort(tracers), expected)
 
-    def test_tracers_skip_voids_without_radius(self, carved):
-        voids, _ = carved
-        props = GlobalProperties()
-        radius = np.full(len(voids), 30.0)  # beyond every carved sphere
-        radius[[0, 3]] = [np.nan, -1.0]
-        props.radius = Radius(radius=radius)
-        fw = IntegratedDensityFramework(bins_scheeme=_BINS)
-        tracers = fw.tracers(attrs.evolve(voids, properties_=props)).tracers
-        assert tracers[0].size == 0 and tracers[3].size == 0
-        assert tracers[1].size > 0
+    def test_voids_without_radius_have_no_tracers(self, framework):
+        # A void centred on a dense clump never reaches delta = -0.8:
+        # its radius is NaN and it gets no tracers.
+        rng = np.random.default_rng(5)
+        xyz = np.vstack([
+            rng.uniform(0, _L, (100_000, 3)),
+            150.0 + rng.normal(0, 2.0, (3_000, 3)),
+        ])
+        box = Box(
+            size=_L, x=xyz[:, 0], y=xyz[:, 1], z=xyz[:, 2],
+            vx=None, vy=None, vz=None, mass=None,
+        )
+        voids = VoidsSingle(
+            method="clump", box=box, centers_=np.array([[150.0] * 3]),
+        )
+        out = framework(voids)
+        assert np.isnan(np.asarray(out.properties_.radius)[0])
+        assert out.properties_.tracers.tracers[0].size == 0
 
     def test_denv_and_analysis(self, processed, framework):
         denv = np.asarray(processed.properties_.denv)
@@ -403,3 +415,98 @@ class TestDefaultFramework:
         back = DefaultFramework()(processed)
         assert back.framework.name == "DefaultFramework"
         assert np.isnan(np.asarray(back.properties_.radius)).all()
+
+
+# =============================================================================
+# Shared counts
+# =============================================================================
+
+
+def _count_searches(monkeypatch, voids):
+    calls = []
+    original = type(voids).search_batches
+
+    def counting(self, *args, **kwargs):
+        calls.append(kwargs)
+        return original(self, *args, **kwargs)
+
+    monkeypatch.setattr(type(voids), "search_batches", counting)
+    return calls
+
+
+class TestSharedCounts:
+
+    def test_one_search_per_application(self, carved, monkeypatch):
+        voids, _ = carved
+        calls = _count_searches(monkeypatch, voids)
+        IntegratedDensityFramework(bins_scheeme=_BINS)(voids, batches=2)
+        assert len(calls) == 1
+
+    def test_property_alone_runs_its_own_search(self, carved, monkeypatch):
+        voids, _ = carved
+        fw = IntegratedDensityFramework(bins_scheeme=_BINS)
+        calls = _count_searches(monkeypatch, voids)
+        fw.radius(voids)
+        fw.tracers(voids)
+        assert len(calls) == 2
+
+    def test_properties_alone_can_share(self, carved, processed, monkeypatch):
+        voids, _ = carved
+        fw = IntegratedDensityFramework(bins_scheeme=_BINS)
+        calls = _count_searches(monkeypatch, voids)
+        shared = fw.shared_counts(voids, batches=2)
+        assert not shared.done  # lazy: nothing searched yet
+        radius = fw.radius(voids, shared=shared)
+        tracers = fw.tracers(voids, shared=shared)
+        assert len(calls) == 1 and shared.done
+        np.testing.assert_array_equal(
+            np.asarray(radius), np.asarray(processed.properties_.radius)
+        )
+        for got, expected in zip(
+            tracers.tracers, processed.properties_.tracers.tracers
+        ):
+            np.testing.assert_array_equal(got, expected)
+
+    def test_rejects_counts_of_another_sample(self, carved):
+        voids, _ = carved
+        other, _ = carved_voids(seed=3, n_voids=4)
+        fw = IntegratedDensityFramework(bins_scheeme=_BINS)
+        shared = fw.shared_counts(other, batches=1)
+        with pytest.raises(ValueError, match="another sample"):
+            fw.radius(voids, shared=shared)
+
+    def test_framework_keeps_no_state(self, framework):
+        first, _ = carved_voids(seed=1, n_voids=6)
+        second, _ = carved_voids(seed=2, n_voids=6)
+        framework(first)
+        reused = framework(second)
+        fresh = IntegratedDensityFramework(bins_scheeme=_BINS)(second)
+        for name in ("radius", "denv"):
+            np.testing.assert_array_equal(
+                np.asarray(getattr(reused.properties_, name)),
+                np.asarray(getattr(fresh.properties_, name)),
+            )
+        sub = framework(first.filter_by_index([0, 1, 2]))
+        assert len(sub.properties_.radius) == 3
+
+    def test_frameworks_without_shared_counts_are_not_given_one(self, carved):
+        voids, _ = carved
+
+        @attrs.define
+        class NoSharedArgument(FrameworksABC):
+            def radius(self, voids, batches=1):  # no 'shared' parameter
+                return Radius(radius=np.ones(len(voids)))
+
+        out = NoSharedArgument()(voids)
+        np.testing.assert_array_equal(np.asarray(out.properties_.radius), 1)
+
+    def test_shared_counts_validation(self):
+        with pytest.raises(TypeError):
+            SharedCounts("voids")
+        voids, _ = carved_voids(seed=4, n_voids=2)
+        with pytest.raises(NotImplementedError):
+            SharedCounts(voids).results()
+        counts = IntegratedDensityCounts(
+            voids, radial_bins=_BINS.radial_bins, delta=-0.8
+        )
+        assert counts.results() is counts.results()  # computed once

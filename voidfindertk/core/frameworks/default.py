@@ -124,11 +124,11 @@ class DefaultFramework(FrameworksABC):
             values = np.concatenate(parts)
         return make_property(name, values)
 
-    def radius(self, voids, batches=1):
+    def radius(self, voids, batches=1, shared=None):
         return self._from_extra("radius", voids, batches)
 
-    def denv(self, voids, batches=1):
+    def denv(self, voids, batches=1, shared=None):
         return self._from_extra("denv", voids, batches)
 
-    def tracers(self, voids, batches=1):
+    def tracers(self, voids, batches=1, shared=None):
         return self._from_extra("tracers", voids, batches)
