@@ -454,7 +454,9 @@ def _filter_unique(xyz, dist, index):
 def _apply_min_image_conv_and_find_xyz(
     *, box, min_image_conv, centers, index
 ):
-    xyz = [box.xyz_[idx] for idx in index]
+    # box.xyz_ builds a new (n_tracers, 3) array on every access: once.
+    tracers_xyz = box.xyz_
+    xyz = [tracers_xyz[idx] for idx in index]
 
     # Apply min image conv if needed
     if min_image_conv:

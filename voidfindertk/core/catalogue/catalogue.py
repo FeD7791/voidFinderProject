@@ -247,6 +247,20 @@ class Box:
         default=attrs.Factory(BoxPlotter, takes_self=True)
     )
 
+    def __attrs_post_init__(self):
+        # Only a box with a declared side can be checked: with a str size
+        # the side is taken from the data itself.
+        if not isinstance(self._size, float) or len(self) == 0:
+            return
+        xyz = self.xyz_
+        low, high = xyz.min(axis=0), xyz.max(axis=0)
+        if np.any(low < 0) or np.any(high >= self._size):
+            raise ValueError(
+                f"Box '{self._name}': tracers outside [0, {self._size}). "
+                f"Min (x, y, z) = {low}, max (x, y, z) = {high}. "
+                "Check the catalogue or the declared box size."
+            )
+
 
     @property
     def size(self):
