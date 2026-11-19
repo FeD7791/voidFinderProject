@@ -104,6 +104,9 @@ It computes:
   **whole sample** is found, and ``denv`` is each profile at ``kmax``.
 * ``tracers``: tracers within the radius of each void.
 
+The three come from a single pair search per batch (see
+`Sharing a pair search`_): applying the framework searches once.
+
 :math:`\bar n` is ``voids.mean_density``: for an ensemble, the density of
 the whole ensemble, and ``kmax`` is a single scale for all its catalogues.
 
@@ -175,7 +178,7 @@ catalogues and ensembles alike, and normalise with ``voids.mean_density`` /
    import numpy as np
 
    from voidfindertk.core.frameworks.framework_abc import FrameworksABC
-   from voidfindertk.core.voids.properties import Radius
+   from voidfindertk.core.voids.properties import DeltaEnv, Radius
 
    @attrs.define
    class ScaledRadius(FrameworksABC):
@@ -196,3 +199,91 @@ catalogues and ensembles alike, and normalise with ``voids.mean_density`` /
 The ``attrs`` fields of the framework are recorded as its parameters; they
 must be numbers, strings, arrays, ``BinArray`` or ``BinsScheeme``
 (otherwise override ``parameters()``).
+
+Sharing a pair search
+~~~~~~~~~~~~~~~~~~~~~
+
+When several properties come from the same pair search, run it once with a
+``SharedCounts``:
+
+1. Subclass ``SharedCounts``: ``_run()`` does the search over
+   ``self.voids`` (with ``self.batches``) and returns what the properties
+   need; add one method per property that takes it from ``self.results()``.
+2. Return it from the framework's ``shared_counts(voids, batches)``.
+3. Give the property methods a ``shared=None`` argument: use it when given
+   (``shared.check(voids)`` verifies it belongs to that sample), otherwise
+   build a new one.
+
+``framework(voids)`` builds one ``SharedCounts`` per application and passes
+it to every property method, so the search runs once. The search is lazy
+(nothing runs until a property asks) and its results live only in that
+object, so the framework keeps no state. A property method called on its own
+still works: it builds its own ``SharedCounts``. Frameworks that share
+nothing need none of this (``shared_counts`` returns ``None`` by default and
+their methods are called without ``shared``).
+
+.. code-block:: python
+
+   from types import SimpleNamespace
+
+   from voidfindertk.core.frameworks import SharedCounts
+
+   @attrs.define
+   class NeighbourCounts(SharedCounts):
+       """Neighbours within r_max, searched once."""
+
+       r_max: float = attrs.field(kw_only=True)
+
+       def _run(self):
+           n = []
+           for batch, counts in self.voids.search_batches(
+               self.batches, r_min=0.0, r_max=self.r_max,
+               search_type="fixed_scale",
+           ):
+               n.append([len(d) for d in counts.dist])
+               del batch, counts
+           return SimpleNamespace(n=np.concatenate(n))
+
+       def radius(self):
+           return self.results().n
+
+       def denv(self):
+           return self.results().n
+
+   @attrs.define
+   class CountsFramework(FrameworksABC):
+       """Toy framework: two properties from one search."""
+
+       r_max: float = 20.0
+
+       def shared_counts(self, voids, batches):
+           return NeighbourCounts(voids, batches, r_max=self.r_max)
+
+       def _shared(self, voids, batches, shared):
+           if shared is None:
+               return self.shared_counts(voids, batches)
+           shared.check(voids)
+           return shared
+
+       def radius(self, voids, batches=1, shared=None):
+           n = self._shared(voids, batches, shared).radius()
+           return Radius(radius=np.cbrt(n))            # any rule
+
+       def denv(self, voids, batches=1, shared=None):
+           n = self._shared(voids, batches, shared).denv()
+           return DeltaEnv(denv=n / voids.mean_density)
+
+   out = CountsFramework()(ens)       # one search for radius and denv
+
+Several properties can also share a search when computed one by one:
+
+.. code-block:: python
+
+   fw = IntegratedDensityFramework(bins_scheeme=bins)
+   shared = fw.shared_counts(ens, batches=4)
+   radius = fw.radius(ens, shared=shared)      # runs the search
+   tracers = fw.tracers(ens, shared=shared)    # reuses it
+
+``IntegratedDensityFramework`` works this way: ``radius``, ``denv`` and
+``tracers`` come from one fixed-scale search per batch
+(``IntegratedDensityCounts``).
