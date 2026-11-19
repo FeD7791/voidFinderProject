@@ -510,3 +510,32 @@ class TestSharedCounts:
             voids, radial_bins=_BINS.radial_bins, delta=-0.8
         )
         assert counts.results() is counts.results()  # computed once
+
+    def test_progress_bar(self, framework, capsys):
+        members = [carved_voids(seed=s, n_voids=6)[0] for s in (1, 2)]
+        ensemble = VoidsEnsemble.from_sources([Source(m) for m in members])
+        with_bar = framework(ensemble, batches=2, progress=True)
+        err = capsys.readouterr().err
+        assert "IntegratedDensityFramework" in err and "4/4" in err
+
+        without = framework(ensemble, batches=2)
+        assert capsys.readouterr().err == ""
+        np.testing.assert_array_equal(
+            np.asarray(with_bar.properties_.radius),
+            np.asarray(without.properties_.radius),
+        )
+
+    def test_progress_with_counts_built_by_hand(self, carved, capsys):
+        voids, _ = carved
+        fw = IntegratedDensityFramework(bins_scheeme=_BINS)
+        shared = IntegratedDensityCounts(
+            voids, 3, radial_bins=_BINS.radial_bins, delta=-0.8, progress=True,
+        )
+        fw.radius(voids, shared=shared)
+        assert "3/3" in capsys.readouterr().err
+
+    def test_progress_ignored_without_shared_counts(self, carved, capsys):
+        voids, _ = carved
+        out = NothingFramework()(voids, progress=True)
+        assert out.framework.name == "NothingFramework"
+        assert capsys.readouterr().err == ""

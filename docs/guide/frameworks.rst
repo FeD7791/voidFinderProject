@@ -22,7 +22,15 @@ Applying a framework returns a **new** sample of the same kind
    voids_id = framework(voids, batches=4)
 
 ``batches`` bounds the memory of the pair searches (per catalogue, for an
-ensemble). Properties the framework does not compute are "not available":
+ensemble). ``progress=True`` shows a progress bar over the batches of the
+shared pair search, for frameworks that have one (such as
+``IntegratedDensityFramework``):
+
+.. code-block:: python
+
+   voids_id = framework(voids, batches=4, progress=True)
+
+Properties the framework does not compute are "not available":
 NaN, or an empty index array per void for ``tracers``. Other properties the
 input already had are kept.
 
@@ -209,6 +217,9 @@ When several properties come from the same pair search, run it once with a
 1. Subclass ``SharedCounts``: ``_run()`` does the search over
    ``self.voids`` (with ``self.batches``) and returns what the properties
    need; add one method per property that takes it from ``self.results()``.
+   For a progress bar, create it with ``bar = self.progress_bar()``, call
+   ``bar.update(1)`` after each batch and ``bar.close()`` at the end (it
+   stays hidden unless ``progress`` is requested).
 2. Return it from the framework's ``shared_counts(voids, batches)``.
 3. Give the property methods a ``shared=None`` argument: use it when given
    (``shared.check(voids)`` verifies it belongs to that sample), otherwise

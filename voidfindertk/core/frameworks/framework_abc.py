@@ -113,7 +113,7 @@ class FrameworksABC(ABC):
         return None
 
     # ---- application ------------------------------------------------------
-    def __call__(self, voids, batches=1):
+    def __call__(self, voids, batches=1, progress=False):
         """Apply the framework: a new sample of the same kind, with properties.
 
         Parameters
@@ -123,6 +123,9 @@ class FrameworksABC(ABC):
         batches : int, default 1
             Number of batches for the pair searches (per catalogue, for an
             ensemble).
+        progress : bool, default False
+            Show a progress bar over the shared pair search, for frameworks
+            that have one (``shared_counts``).
         """
         if not isinstance(voids, VoidsABC):
             raise TypeError(
@@ -139,6 +142,8 @@ class FrameworksABC(ABC):
         # Only frameworks that share a search receive ``shared``: property
         # methods of the others need not know about it.
         shared = self.shared_counts(current, batches)
+        if shared is not None:
+            shared.progress = progress
         extra = {} if shared is None else {"shared": shared}
         for name in self.PROPERTIES:
             method = getattr(self, name)

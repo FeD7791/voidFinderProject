@@ -60,27 +60,32 @@ class IntegratedDensityCounts(SharedCounts):
         radial_only = BinsScheeme(radial_bins=self.radial_bins)
 
         radius, sums, tracers = [], [], []
-        for batch, counts in self.voids.search_batches(
-            self.batches,
-            r_min=0.0,
-            r_max=r_max,
-            search_type="fixed_scale",
-            nn_search_method="kdtree_tree_bubble",
-        ):
-            batch_radius = integrated_delta_radius(
-                distances=list(counts.dist),
-                delta_threshold=self.delta,
-                mean_dens=mean_dens,
-            )
-            radius.append(batch_radius)
-            sums.append(VoidSums.from_counts(counts, radial_only))
-            tracers.extend(
-                np.asarray(index, dtype=np.int64)[np.asarray(dist) <= r]
-                for index, dist, r in zip(
-                    counts.index, counts.dist, batch_radius
+        bar = self.progress_bar("IntegratedDensityFramework")
+        try:
+            for batch, counts in self.voids.search_batches(
+                self.batches,
+                r_min=0.0,
+                r_max=r_max,
+                search_type="fixed_scale",
+                nn_search_method="kdtree_tree_bubble",
+            ):
+                batch_radius = integrated_delta_radius(
+                    distances=list(counts.dist),
+                    delta_threshold=self.delta,
+                    mean_dens=mean_dens,
                 )
-            )
-            del batch, counts
+                radius.append(batch_radius)
+                sums.append(VoidSums.from_counts(counts, radial_only))
+                tracers.extend(
+                    np.asarray(index, dtype=np.int64)[np.asarray(dist) <= r]
+                    for index, dist, r in zip(
+                        counts.index, counts.dist, batch_radius
+                    )
+                )
+                del batch, counts
+                bar.update(1)
+        finally:
+            bar.close()
 
         return SimpleNamespace(
             radius=np.concatenate(radius),

@@ -26,6 +26,8 @@ property method; a property method called on its own builds its own.
 
 import attrs
 
+from tqdm.auto import tqdm
+
 
 from ..voids.voids_abc import VoidsABC
 
@@ -54,10 +56,14 @@ class SharedCounts:
         The sample searched.
     batches : int, default 1
         Number of batches for the search (per catalogue, for an ensemble).
+    progress : bool, default False
+        Show a progress bar over the batches searched
+        (see :meth:`progress_bar`).
     """
 
     voids: VoidsABC = attrs.field()
     batches: int = attrs.field(default=1)
+    progress: bool = attrs.field(default=False, kw_only=True)
     _results: object = attrs.field(
         init=False, default=None, repr=False, eq=False
     )
@@ -87,6 +93,19 @@ class SharedCounts:
         if self._results is None:
             self._results = self._run()
         return self._results
+
+    def progress_bar(self, desc=None):
+        """A tqdm bar over the batches of the search (hidden unless
+        ``self.progress``). Update it by hand, ``bar.update(1)`` after each
+        batch, and close it: wrapping the batch generator would keep the
+        previous batch and its counts alive during the next search.
+        """
+        return tqdm(
+            total=self.voids.n_batches(self.batches),
+            desc=desc or type(self).__name__,
+            unit="batch",
+            disable=not self.progress,
+        )
 
     def _run(self):
         """Run the search over ``self.voids``; return what properties need."""
