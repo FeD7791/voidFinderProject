@@ -7,17 +7,22 @@
 # Full Text: https://github.com/FeD7791/voidFinderProject/blob/dev/LICENSE.txt
 # All rights reserved.
 
-from .radius import Radius, integrated_delta_radius
-from .delta_env import DeltaEnv
+from .radius import Radius
+from .denv import DeltaEnv
 # from .grids import RadiusDenvGrid
 from .properties_abc import GlobalProperties
 from .tracers import Tracers
+from .velocity import Velocity
+from .geometry import Geometry
+from .centers import Centers
 
 __all__ = [
     "Radius",
-    "integrated_delta_radius",
     "DeltaEnv",
     # "RadiusDenvGrid",
     "GlobalProperties",
-    "Tracers"
+    "Tracers",
+    "Velocity",
+    "Geometry",
+    "Centers",
     ]

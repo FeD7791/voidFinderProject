@@ -361,13 +361,7 @@ class RawSource:
             "centers_kwargs": self.centers_kwargs,
             "extra_columns": self.extra_columns,
         }
-        try:
-            json.dumps(data)
-        except TypeError as err:
-            raise TypeError(
-                f"RawSource for {self.tracers} cannot be saved: its column "
-                f"labels or reader kwargs are not JSON-serialisable ({err})."
-            ) from None
+        json.dumps(data)
         return data
 
     @classmethod
@@ -533,16 +527,19 @@ def _is_json_scalar(value):
 
 
 def _as_ragged(value):
-    """A list/tuple of 1D numeric arrays (one per void) as a list of arrays.
+    """A list/tuple of numeric arrays (one per void) as a list of arrays.
 
+    Rows may differ in length (first axis) but not in their other axes:
+    e.g. index arrays (Tracers) or (k, 3) vertex arrays (Geometry).
     Returns None when ``value`` is not such a sequence.
     """
     if not isinstance(value, (list, tuple)):
         return None
     rows = [np.asarray(v) for v in value]
-    if not all(
-        r.ndim == 1 and (r.size == 0 or r.dtype.kind in "biuf") for r in rows
-    ):
+    numeric = all(
+        r.ndim >= 1 and (r.size == 0 or r.dtype.kind in "biuf") for r in rows
+    )
+    if not numeric or len({r.shape[1:] for r in rows}) > 1:
         return None
     # Empty rows (e.g. ``[]``, float by default) take the dtype of the rest
     filled = [r.dtype for r in rows if r.size]

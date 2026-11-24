@@ -55,9 +55,10 @@ import numpy as np
 import pandas as pd
 
 from .counters import counters
-from .properties import GlobalProperties
+from .properties import Centers, GlobalProperties
 from .voids_abc import FrameworkInfo, VoidsABC, framework_converter
 from ..catalogue.catalogue import wrap_to_box
+from ..frameworks.default_framework import apply_default_framework
 from ...utils import Bunch
 from ...utils.format_outputs import Namespace
 
@@ -211,6 +212,11 @@ def _extra_converter(extra):
     )
 
 
+def _as_centers(value):
+    """``Centers`` from an array of shape (n_voids, 3)."""
+    return value if isinstance(value, Centers) else Centers(centers=value)
+
+
 def _check_centers_range(centers, box, method):
     """Centers of a periodic box in [0, box.size): see ``wrap_to_box``.
 
@@ -234,9 +240,10 @@ class VoidsSingle(VoidsABC):
         Void finder used.
     box : Box
         Periodic box with the tracers.
-    centers_ : array_like, shape (n_voids, 3)
+    centers_ : array_like or Centers, shape (n_voids, 3)
         Void centers, in [0, box.size). Centers outside are shifted
-        periodically into the box, with a warning.
+        periodically into the box, with a warning. Stored as a ``Centers``
+        property (it behaves like the array; ``centers_.plot.slice``).
     extra_ : dict, Bunch or Namespace, optional
         Raw finder output. Entries with one value per void are filtered
         together with the voids; any other entry is kept unchanged.
@@ -251,7 +258,7 @@ class VoidsSingle(VoidsABC):
 
     method: str = attrs.field(converter=str)
     box: object = attrs.field()
-    centers_: np.ndarray = attrs.field(converter=np.asarray)
+    centers_: Centers = attrs.field(converter=_as_centers)
     extra_: Namespace = attrs.field(
         factory=Namespace, converter=_extra_converter
     )
@@ -263,11 +270,10 @@ class VoidsSingle(VoidsABC):
     )
 
     def __attrs_post_init__(self):
-        object.__setattr__(
-            self,
-            "centers_",
-            _check_centers_range(self.centers_, self.box, self.method),
+        centers = _check_centers_range(
+            np.asarray(self.centers_), self.box, self.method
         )
+        object.__setattr__(self, "centers_", Centers(centers=centers))
         if not isinstance(self._properties, GlobalProperties):
             raise TypeError(
                 "properties_ must be a GlobalProperties, "
@@ -280,9 +286,6 @@ class VoidsSingle(VoidsABC):
                 f"{len(self.centers_)} centers."
             )
         if self.framework is None:
-            # Imported here: the frameworks package imports this module.
-            from ..frameworks.default import apply_default_framework
-
             apply_default_framework(self)
 
     # ---- data -----------------------------------------------------------
@@ -423,7 +426,7 @@ def _selection_converter(selection):
 
 
 @attrs.define(frozen=True, repr=False, eq=False)
-class VoidsEnsemble(VoidsABC):
+class VoidsEnsemble(VoidsABC): # Voids SET
     """Several periodic catalogues treated as one sample, loaded on demand.
 
     Only light data lives in memory:

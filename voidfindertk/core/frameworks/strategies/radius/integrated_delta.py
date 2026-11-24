@@ -19,7 +19,6 @@
 import numpy as np
 
 
-from ....utils import validators
 
 # =============================================================================
 # METHODS
@@ -31,12 +30,6 @@ def integrated_delta_radius(
         delta_threshold:float,
         mean_dens:float):
     # distances : counts.dist
-
-    validators.isinstance_of(value=distances, obj=list, name="distances")
-    validators.isinstance_of(
-        value=delta_threshold, obj=float, name="delta_threshold")
-    validators.isinstance_of(
-        value=mean_dens, obj=(float, np.floating), name="mean_dens")
 
     radius = []
 

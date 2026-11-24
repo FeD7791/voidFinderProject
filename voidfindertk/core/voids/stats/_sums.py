@@ -31,20 +31,217 @@ import numpy as np
 
 
 # =============================================================================
-# CONSTANTS
+# VOID SUMS
 # =============================================================================
 
-#: Names of the radial velocity sums, per frame ("obs" and "vf").
-_VELOCITY_SUMS = (
-    "sum_vx", "sum_vy", "sum_vz",
-    "sum_vx_2", "sum_vy_2", "sum_vz_2",
-    "sum_rad_v",
-)
+
+@attrs.define(frozen=True)
+class VoidSums:
+    """Binned sums of every void, one matrix row per void.
+
+    Parameters
+    ----------
+    data : dict of str -> numpy.ndarray
+        Each array has shape ``(n_voids, ...)``. Possible keys:
+
+        * ``n_tracers``: radial counts;
+        * ``obs_<sum>`` and ``vf_<sum>``: velocity sums in the observer and
+          void frames (see :func:`_velocity_weights`), and ``vf_n_tracers``,
+          the radial counts of the voids with a known velocity;
+        * ``n_tracers_mu_s`` and ``n_tracers_sigma_pi``: 2D counts.
+
+        Only the quantities requested by the ``BinsScheeme`` (and the
+        velocities, when the box has them) are present.
+    """
+
+    data: dict = attrs.field()
+
+    def __len__(self):
+        return len(next(iter(self.data.values()))) if self.data else 0
+
+    def __getitem__(self, key):
+        return self.data[key]
+
+    def __contains__(self, key):
+        return key in self.data
+
+    @classmethod
+    def from_counts(cls, voids, counts, bins_scheeme, velocities=True):
+        """Individual sums of the voids of one pair search.
+
+        Parameters
+        ----------
+        voids : VoidsSingle
+            The voids searched (one batch): its box gives the tracer
+            velocities and ``properties_.velocity`` the void velocities.
+        counts : CountsWrapper
+            ``voids.nn_search(...)``: neighbours of each void, with
+            void-centric positions ``xyz``.
+        bins_scheeme : BinsScheeme
+            Radial bins give the counts and, when the box has tracer
+            velocities, the velocity sums; ``mu_s_bins`` and
+            ``sigma_pi_bins`` give the 2D counts.
+        velocities : bool, default True
+            The velocity sums are always computed when the box has tracer
+            velocities. ``False`` only skips them for callers that need the
+            radial counts alone and would discard them (e.g. the
+            ``IntegratedDensityFramework``, which uses the counts for its
+            density profiles): it saves the per-tracer velocity arrays and
+            15 extra rows of radial bins per void.
+        """
+        void_ids = _void_ids(counts)
+        data = {}
+        if bins_scheeme.radial_bins is not None:
+            # velocities=False is an optimisation for counts-only callers;
+            # by default the velocity sums follow the box (see docstring).
+            data.update(_radial_sums(
+                voids, counts, void_ids, bins_scheeme.radial_bins, velocities
+            ))
+        if bins_scheeme.mu_s_bins is not None:
+            data["n_tracers_mu_s"] = _map_counts(
+                counts.mu, counts.s, void_ids, len(counts.dist),
+                bins_scheeme.mu_s_bins,
+            )
+        if bins_scheeme.sigma_pi_bins is not None:
+            data["n_tracers_sigma_pi"] = _map_counts(
+                counts.sigma, counts.pi, void_ids, len(counts.dist),
+                bins_scheeme.sigma_pi_bins,
+            )
+        return cls(data=data)
+
+    @classmethod
+    def concatenate(cls, parts):
+        """Join the sums of consecutive batches (rows in order)."""
+        parts = list(parts)
+        return cls(data={
+            k: np.concatenate([p.data[k] for p in parts])
+            for k in parts[0].data
+        })
+
+    def group(self, indexes):
+        """Sums of groups of voids.
+
+        Parameters
+        ----------
+        indexes : sequence of index arrays
+            One array of void indices per group.
+
+        Returns
+        -------
+        n_voids : numpy.ndarray, shape (n_groups,)
+            Number of voids in each group.
+        sums : dict of str -> numpy.ndarray
+            Each array has shape ``(n_groups, ...)``.
+        """
+        indexes = [np.asarray(idx, dtype=int) for idx in indexes]
+        n_voids = np.array([len(idx) for idx in indexes], dtype=float)
+        sums = {
+            key: np.stack([m[idx].sum(axis=0) for idx in indexes])
+            for key, m in self.data.items()
+        }
+        return n_voids, sums
+
+    def individual(self):
+        """Each void as its own group: ``(ones, data)``."""
+        return np.ones(len(self), dtype=float), dict(self.data)
+
+
+# =============================================================================
+# SUMS
+# =============================================================================
+
+
+def _radial_sums(voids, counts, void_ids, radial_bins, velocities):
+    """Radial counts and, if the box has tracer velocities, velocity sums."""
+    dist = _flat(counts.dist)
+    edges = np.asarray(radial_bins)
+
+    def hist(weights=None):
+        return _per_void_hist(void_ids, len(counts.dist), dist, edges, weights)
+
+    sums = {"n_tracers": hist()}
+    if velocities and _has_velocities(voids.box):
+        sums.update(_velocity_sums(voids, counts, void_ids, hist))
+    return sums
+
+
+def _velocity_sums(voids, counts, void_ids, hist):
+    """Velocity sums in the observer (``obs_``) and void (``vf_``) frames.
+
+    Voids with a NaN velocity add nothing to the void frame, and their
+    tracers are not counted in ``vf_n_tracers``.
+    """
+    obs, vf, known = _tracer_velocities(voids, counts, void_ids)
+    r_hat = _radial_unit_vectors(counts)
+    sums = {"vf_n_tracers": hist(known.astype(float))}
+    for frame, v in (("obs", obs), ("vf", vf)):
+        for name, weights in _velocity_weights(v, r_hat).items():
+            sums[f"{frame}_{name}"] = hist(weights)
+    return sums
+
+
+def _tracer_velocities(voids, counts, void_ids):
+    """Velocity of every tracer in both frames, and whether its void has a
+    known velocity.
+
+    Returns
+    -------
+    obs : numpy.ndarray, shape (n, 3)
+        Tracer velocities (observer frame).
+    vf : numpy.ndarray, shape (n, 3)
+        Tracer velocities minus the velocity of their void (void frame);
+        0 for the tracers of voids with a NaN velocity.
+    known : numpy.ndarray of bool, shape (n,)
+        Whether the void of each tracer has a known velocity.
+    """
+    index = np.concatenate(counts.index).astype(np.intp)
+    obs = np.asarray(voids.box.v_xyz_, dtype=float)[index]
+    void_v = np.asarray(voids.properties_.velocity, dtype=float)[void_ids]
+    known = np.isfinite(void_v).all(axis=1)
+    vf = np.nan_to_num(obs - void_v, nan=0.0)
+    return np.nan_to_num(obs, nan=0.0), vf, known
+
+
+def _radial_unit_vectors(counts):
+    """Unit vector from the void center to every tracer, shape (n, 3)."""
+    xyz = np.vstack(counts.xyz).astype(float)
+    return xyz / np.linalg.norm(xyz, axis=1)[:, None]
+
+
+def _velocity_weights(v, r_hat):
+    """Per-tracer quantities summed in each radial bin.
+
+    ``sum_rad_v`` is the radial velocity ``v . r_hat``: positive when the
+    tracer moves away from the void center.
+    """
+    return {
+        "sum_vx": v[:, 0],
+        "sum_vy": v[:, 1],
+        "sum_vz": v[:, 2],
+        "sum_vx_2": v[:, 0] ** 2,
+        "sum_vy_2": v[:, 1] ** 2,
+        "sum_vz_2": v[:, 2] ** 2,
+        "sum_rad_v": np.einsum("ij,ij->i", v, r_hat),
+    }
+
+
+def _map_counts(x, y, void_ids, n_voids, bins):
+    """2D counts of every void, e.g. in (mu, s) cells."""
+    return _per_void_hist2d(
+        void_ids, n_voids, _flat(x), _flat(y),
+        np.asarray(bins[0]), np.asarray(bins[1]),
+    )
 
 
 # =============================================================================
 # HISTOGRAM HELPERS
 # =============================================================================
+
+
+def _void_ids(counts):
+    """Void of every tracer of ``counts`` (in the order of ``_flat``)."""
+    sizes = [len(d) for d in counts.dist]
+    return np.repeat(np.arange(len(sizes)), sizes)
 
 
 def _bin_index(values, edges):
@@ -93,192 +290,3 @@ def _flat(per_void, dtype=np.float64):
 def _has_velocities(box):
     """Whether the box carries tracer velocities."""
     return all(getattr(box, c) is not None for c in ("vx", "vy", "vz"))
-
-
-def check_void_velocity(value, n_voids=None):
-    """Validate a void velocity: a float array of shape (n_voids, 3).
-
-    Returns the array; raises ``TypeError`` / ``ValueError`` otherwise.
-    """
-    arr = np.asarray(value)
-    if not np.issubdtype(arr.dtype, np.floating):
-        raise TypeError(
-            f"The void velocity must be a float array, got dtype {arr.dtype}."
-        )
-    if arr.ndim != 2 or arr.shape[1] != 3:
-        raise ValueError(
-            "The void velocity must have shape (n_voids, 3), "
-            f"got {arr.shape}."
-        )
-    if n_voids is not None and len(arr) != n_voids:
-        raise ValueError(
-            f"The void velocity has {len(arr)} rows for {n_voids} voids."
-        )
-    return arr
-
-
-
-# =============================================================================
-# VOID SUMS
-# =============================================================================
-
-
-@attrs.define(frozen=True)
-class VoidSums:
-    """Binned sums of every void, one matrix row per void.
-
-    Parameters
-    ----------
-    data : dict of str -> numpy.ndarray
-        Each array has shape ``(n_voids, ...)``. Possible keys:
-        ``n_tracers`` (radial counts); ``obs_<name>`` and ``vf_<name>`` for
-        the velocity sums (see ``_VELOCITY_SUMS``); ``n_tracers_mu_s`` and
-        ``n_tracers_sigma_pi`` (2D counts). Only the quantities requested by
-        the ``BinsScheeme`` (and velocities, when available) are present.
-    """
-
-    data: dict = attrs.field()
-
-    @data.validator
-    def _check_rows(self, attribute, value):
-        lengths = {len(v) for v in value.values()}
-        if len(lengths) > 1:
-            raise ValueError(
-                f"All sums must have the same number of voids, got {lengths}"
-            )
-
-    def __len__(self):
-        return len(next(iter(self.data.values()))) if self.data else 0
-
-    def __getitem__(self, key):
-        return self.data[key]
-
-    def __contains__(self, key):
-        return key in self.data
-
-    @classmethod
-    def from_counts(cls, counts, bins_scheeme, box=None, void_velocity=None):
-        """Individual sums of the voids of one pair search.
-
-        Parameters
-        ----------
-        counts : CountsWrapper
-            Neighbours of each void (``dist``, ``index``, ``xyz``, ``mu``,
-            ``s``, ``sigma``, ``pi``), as returned by
-            ``VoidsSingle.nn_search``. ``xyz`` are void-centric positions.
-        bins_scheeme : BinsScheeme
-        box : Box, optional
-            Box the search was run on. When it has tracer velocities
-            (``vx``, ``vy``, ``vz``), the observer-frame velocity sums are
-            computed (needs radial bins).
-        void_velocity : numpy.ndarray, optional
-            Float array of shape ``(n_voids, 3)``, the velocity of each void.
-            When given (and the box has velocities), the void-frame velocity
-            sums are computed too.
-
-        Notes
-        -----
-        Tracer velocities come from ``box.v_xyz_[counts.index]``. The radial
-        velocity is ``v . r_hat`` with ``r_hat`` pointing from the void
-        center to the tracer (positive: moving away from the center). In the
-        void frame ``v`` is replaced by ``v - void_velocity``. NaN velocities
-        are summed as 0.
-        """
-        n_voids = len(counts.dist)
-        sizes = [len(d) for d in counts.dist]
-        void_ids = np.repeat(np.arange(n_voids), sizes)
-        data = {}
-
-        radial = bins_scheeme.radial_bins
-        if radial is not None:
-            edges = np.asarray(radial)
-            dist = _flat(counts.dist)
-            data["n_tracers"] = _per_void_hist(void_ids, n_voids, dist, edges)
-
-            if box is not None and _has_velocities(box):
-                frames = {"obs": None}
-                if void_velocity is not None:
-                    frames["vf"] = check_void_velocity(
-                        void_velocity, n_voids
-                    )
-                v_xyz = np.asarray(box.v_xyz_, dtype=np.float64)[
-                    np.concatenate(counts.index).astype(np.intp)
-                ]
-                xyz = np.vstack(counts.xyz).astype(np.float64)
-                r_hat = xyz / np.linalg.norm(xyz, axis=1)[:, None]
-
-                for frame, void_v in frames.items():
-                    v = v_xyz if void_v is None else v_xyz - void_v[void_ids]
-                    v = np.nan_to_num(v, nan=0.0)
-                    weights = {
-                        "sum_vx": v[:, 0],
-                        "sum_vy": v[:, 1],
-                        "sum_vz": v[:, 2],
-                        "sum_vx_2": v[:, 0] ** 2,
-                        "sum_vy_2": v[:, 1] ** 2,
-                        "sum_vz_2": v[:, 2] ** 2,
-                        "sum_rad_v": np.einsum("ij,ij->i", v, r_hat),
-                    }
-                    for name in _VELOCITY_SUMS:
-                        data[f"{frame}_{name}"] = _per_void_hist(
-                            void_ids, n_voids, dist, edges, weights[name]
-                        )
-
-        for key, bins, coords in (
-            ("n_tracers_mu_s", bins_scheeme.mu_s_bins, ("mu", "s")),
-            (
-                "n_tracers_sigma_pi",
-                bins_scheeme.sigma_pi_bins,
-                ("sigma", "pi"),
-            ),
-        ):
-            if bins is None:
-                continue
-            x = _flat(getattr(counts, coords[0]))
-            y = _flat(getattr(counts, coords[1]))
-            data[key] = _per_void_hist2d(
-                void_ids, n_voids, x, y, np.asarray(bins[0]),
-                np.asarray(bins[1]),
-            )
-
-        return cls(data=data)
-
-    @classmethod
-    def concatenate(cls, parts):
-        """Join the sums of consecutive batches (rows in order)."""
-        parts = list(parts)
-        if not parts:
-            raise ValueError("Nothing to concatenate.")
-        keys = set(parts[0].data)
-        if any(set(p.data) != keys for p in parts[1:]):
-            raise ValueError("All parts must hold the same quantities.")
-        return cls(
-            data={k: np.concatenate([p.data[k] for p in parts]) for k in keys}
-        )
-
-    def group(self, indexes):
-        """Sums of groups of voids.
-
-        Parameters
-        ----------
-        indexes : sequence of index arrays
-            One array of void indices per group.
-
-        Returns
-        -------
-        n_voids : numpy.ndarray, shape (n_groups,)
-            Number of voids in each group.
-        sums : dict of str -> numpy.ndarray
-            Each array has shape ``(n_groups, ...)``.
-        """
-        indexes = [np.asarray(idx, dtype=int) for idx in indexes]
-        n_voids = np.array([len(idx) for idx in indexes], dtype=float)
-        sums = {
-            key: np.stack([m[idx].sum(axis=0) for idx in indexes])
-            for key, m in self.data.items()
-        }
-        return n_voids, sums
-
-    def individual(self):
-        """Each void as its own group: ``(ones, data)``."""
-        return np.ones(len(self), dtype=float), dict(self.data)

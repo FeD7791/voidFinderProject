@@ -64,12 +64,7 @@ class FrameworkInfo:
 
     @parameters.validator
     def _check_json(self, attribute, value):
-        try:
-            json.dumps(value)
-        except TypeError as err:
-            raise TypeError(
-                f"Framework parameters must be JSON-serialisable ({err})."
-            ) from None
+        json.dumps(value)
 
     def to_dict(self):
         return {"name": self.name, "parameters": dict(self.parameters)}

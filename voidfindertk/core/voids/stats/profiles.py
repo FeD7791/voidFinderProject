@@ -70,6 +70,8 @@ def compute_profiles(
     n_voids = np.asarray(n_voids, dtype=float)
     radial_volume = bins_scheeme.radial_volume
     n_tracers = sums.get("n_tracers")
+    # Tracers of the voids with a known velocity (void-frame profiles).
+    vf_n_tracers = sums.get("vf_n_tracers")
 
     def velocity_sums(frame):
         return [sums.get(f"{frame}_{name}") for name in (
@@ -78,7 +80,7 @@ def compute_profiles(
 
     with np.errstate(divide="ignore", invalid="ignore"):
         vf_disp = _velocity_dispersion_profile(
-            n_tracers, *velocity_sums("vf")
+            vf_n_tracers, *velocity_sums("vf")
         ) or (None, None, None)
         obs_disp = _velocity_dispersion_profile(
             n_tracers, *velocity_sums("obs")
@@ -92,7 +94,7 @@ def compute_profiles(
                 n_tracers, radial_volume, catalog_mean_dens, n_voids
             ),
             "void_frame_radial_velocity": _radial_velocity_profile(
-                n_tracers, sums.get("vf_sum_rad_v")
+                vf_n_tracers, sums.get("vf_sum_rad_v")
             ),
             "obs_frame_radial_velocity": _radial_velocity_profile(
                 n_tracers, sums.get("obs_sum_rad_v")

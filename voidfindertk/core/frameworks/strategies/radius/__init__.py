@@ -11,17 +11,16 @@
 # DOCS
 # =============================================================================
 
-"""Integrated Density Framework."""
+"""Strategies for the radius of the voids."""
 
 # =============================================================================
 # IMPORTS
 # =============================================================================
 
-from .framework import IntegratedDensityFramework
-from .denv import DeltaEnvCalculator
+from .integrated_delta import integrated_delta_radius
 
 # =============================================================================
 # ALL
 # =============================================================================
 
-__all__ = ["IntegratedDensityFramework", "DeltaEnvCalculator"]
+__all__ = ["integrated_delta_radius"]

@@ -24,9 +24,8 @@ import attrs
 
 import numpy as np
 
-from .plot import RadiusPlotter
-from ..plot import GlobalPropertiesPlotter
-from .vsf import simple_vsf, find_shot_noise_radius
+from .distribution import _vsf, find_shot_noise_radius, simple_vsf
+from .plots import RadiusPlotter
 from ..properties_abc import NumericPropertiesABC, check_volume
 from ....binning import BinArray
 from .....utils import format_outputs, validators
@@ -100,64 +99,3 @@ class Radius(NumericPropertiesABC):
 
 
         return profile
-
-
-
-# =============================================================================
-# UTILS
-# =============================================================================
-@attrs.define
-class VoidSizeFunction:
-    _vsf = attrs.field()
-    _err_pos = attrs.field()
-    _err_neg = attrs.field()
-    _bins = attrs.field()
-
-    @property
-    def vsf(self):
-        return self._vsf
-    @property
-    def err_pos(self):
-        return self._err_pos
-    @property
-    def err_neg(self):
-        return self._err_neg
-    @property
-    def bins(self):
-        """Centers of the valid (masked) radial bins."""
-        return self._bins
-
-    def plot(self, ax=None, **plot_kws):
-        return GlobalPropertiesPlotter(self).vsf(ax=ax, **plot_kws)
-
-    def __repr__(self) -> str:
-        return format_outputs.repr(self_class=self)
-
-
-def _vsf(hist_counts, volume_catalog, radial_bins: BinArray):
-    radial_bins = BinArray(radial_bins)
-    edges = radial_bins.values
-    vsf = hist_counts / (
-        volume_catalog * (np.log10(edges[1:]) - np.log10(edges[:-1])))
-    error = vsf / np.sqrt(hist_counts)
-    error_neg = np.log10(vsf) - np.log10(vsf - error)
-    error_pos = np.log10(vsf + error) - np.log10(vsf)
-    mask = (
-    (vsf > 0.0) &
-    (error_pos > 0.0) &
-    (error_neg > 0.0) &
-    np.isfinite(vsf) &
-    np.isfinite(error_pos) &
-    np.isfinite(error_neg)
-    )
-
-    return VoidSizeFunction(
-        vsf=np.log10(vsf[mask]),
-        err_pos=error_pos[mask],
-        err_neg=error_neg[mask],
-        bins=radial_bins.mids[mask],
-    )
-
-
-
-

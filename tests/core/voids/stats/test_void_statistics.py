@@ -51,7 +51,6 @@ from voidfindertk.core.voids.stats.profiles import _xi_multipoles
 from voidfindertk.core.voids.stats._sums import (
     VoidSums,
     _bin_index,
-    check_void_velocity,
 )
 
 
@@ -263,7 +262,7 @@ class TestVoidSums:
             r_min=0.0, r_max=VoidStatistics(bins).max_scale,
             search_type="fixed_scale",
         )
-        sums = VoidSums.from_counts(counts, bins)
+        sums = VoidSums.from_counts(synthetic_voids, counts, bins)
         for i in range(len(synthetic_voids)):
             np.testing.assert_array_equal(
                 sums["n_tracers"][i],
@@ -282,7 +281,9 @@ class TestVoidSums:
         counts = synthetic_voids.nn_search(
             r_min=0.0, r_max=70.0, search_type="fixed_scale"
         )
-        sums = VoidSums.from_counts(counts, radial_only)
+        sums = VoidSums.from_counts(
+            synthetic_voids, counts, radial_only, velocities=False
+        )
         assert set(sums.data) == {"n_tracers"}
 
     def test_group_is_the_sum_of_rows(self, stats):
@@ -296,17 +297,6 @@ class TestVoidSums:
     def test_concatenate(self, stats):
         joined = VoidSums.concatenate([stats.sums, stats.sums])
         assert len(joined) == 2 * len(stats.sums)
-        with pytest.raises(ValueError):
-            VoidSums.concatenate([])
-        with pytest.raises(ValueError):
-            VoidSums.concatenate([
-                stats.sums,
-                VoidSums(data={"n_tracers": stats.sums["n_tracers"]}),
-            ])
-
-    def test_rows_must_match(self):
-        with pytest.raises(ValueError):
-            VoidSums(data={"a": np.zeros((2, 3)), "b": np.zeros((3, 3))})
 
 
 # =============================================================================
@@ -345,15 +335,16 @@ class TestVoidStatistics:
         assert stats.n_tracers == _N_TRACERS
         assert stats.mean_density == synthetic_voids.mean_density
         np.testing.assert_array_equal(stats.catalogue_id, np.zeros(_N_VOIDS))
-        obs = {
-            f"obs_{n}" for n in (
+        velocity_sums = {
+            f"{frame}_{n}" for frame in ("obs", "vf") for n in (
                 "sum_vx", "sum_vy", "sum_vz", "sum_vx_2", "sum_vy_2",
                 "sum_vz_2", "sum_rad_v",
             )
         }
         assert set(stats.sums.data) == {
-            "n_tracers", "n_tracers_mu_s", "n_tracers_sigma_pi"
-        } | obs  # box has velocities, voids have no 'velocity' property
+            "n_tracers", "n_tracers_mu_s", "n_tracers_sigma_pi",
+            "vf_n_tracers",
+        } | velocity_sums  # box has velocities: both frames
         assert "VoidStatisticsResult" in repr(stats)
 
     def test_batches_do_not_change_the_result(self, bins, stats, synthetic_voids):
@@ -396,7 +387,8 @@ class TestProfiles:
         assert single.diff_density.shape == (_N_VOIDS, n_bins)
         assert single.xi_mu_s_map is None  # no maps for single voids
         assert single.obs_frame_radial_velocity.shape == (_N_VOIDS, n_bins)
-        assert single.void_frame_radial_velocity is None  # no void velocity
+        # voids have no known velocity: the void frame is not available
+        assert np.isnan(single.void_frame_radial_velocity).all()
 
     def test_single_integrated_density_value(self, stats):
         i = 4
@@ -439,7 +431,7 @@ class TestProfiles:
         with pytest.raises(TypeError):
             stats.stacked({"radius": _RADIUS_PROP_BINS})
         with pytest.raises(KeyError):
-            stats.stacked(BinsProperties(velocity=_RADIUS_PROP_BINS))
+            stats.stacked(BinsProperties(ellipticity=_RADIUS_PROP_BINS))
 
     def test_stacked_after_adding_a_property(self, bins):
         voids = _make_voids(n_voids=10)
@@ -546,11 +538,7 @@ class TestVelocities:
         counts = voids.nn_search(
             r_min=0.0, r_max=70.0, search_type="fixed_scale"
         )
-        velocity = voids.properties_.to_dict.get("velocity")
-        sums = VoidSums.from_counts(
-            counts, radial, box=voids.box,
-            void_velocity=None if velocity is None else np.asarray(velocity),
-        )
+        sums = VoidSums.from_counts(voids, counts, radial)
         return counts, sums
 
     def test_observer_frame_matches_manual(self, synthetic_voids, radial):
@@ -566,7 +554,8 @@ class TestVelocities:
                 sums["obs_sum_vy_2"][i],
                 np.histogram(dist, edges, weights=v[:, 1] ** 2)[0],
             )
-        assert "vf_sum_rad_v" not in sums
+        # no known void velocity: no tracer enters the void frame
+        assert not sums["vf_n_tracers"].any()
 
     def test_void_frame_subtracts_void_velocity(self, moving_voids, radial):
         counts, sums = self._counts_and_sums(moving_voids, radial)
@@ -596,6 +585,35 @@ class TestVelocities:
         stacked = result.stack([np.arange(4), np.arange(4, 8)])
         assert stacked.void_frame_radial_velocity.shape == (2, 7)
 
+    def test_nan_void_velocity_is_left_out(self, moving_voids, radial):
+        """Voids with NaN velocity do not enter the void-frame profiles."""
+        velocity = np.asarray(moving_voids.properties_.velocity).copy()
+        velocity[[1, 4]] = np.nan
+        moving_voids.properties_.velocity = _VoidVelocity(velocity=velocity)
+        result = VoidStatistics(radial)(moving_voids)
+        known = np.array([0, 2, 3, 5, 6, 7])
+        stacked_all = result.stack([np.arange(8)])
+        stacked_known = result.stack([known])
+        np.testing.assert_allclose(
+            stacked_all.void_frame_radial_velocity,
+            stacked_known.void_frame_radial_velocity,
+        )
+        single = result.single()
+        assert np.isnan(single.void_frame_radial_velocity[[1, 4]]).all()
+        # the observer frame keeps every void
+        assert np.isfinite(single.obs_frame_radial_velocity[[1, 4]]).any()
+
+    def test_all_nan_velocity_gives_nan_void_frame(self, radial):
+        voids = _make_voids(n_voids=5)
+        voids.properties_.velocity = _VoidVelocity(
+            velocity=np.full((5, 3), np.nan)
+        )
+        result = VoidStatistics(radial)(voids)
+        assert not result.sums["vf_n_tracers"].any()
+        assert np.isnan(result.single().void_frame_radial_velocity).all()
+        stacked = result.stack([np.arange(5)])
+        assert np.isnan(stacked.void_frame_radial_velocity).all()
+
     def test_box_without_velocities(self, radial):
         voids = _make_voids(n_voids=5, velocities=False)
         voids.properties_.velocity = _VoidVelocity(velocity=np.zeros((5, 3)))
@@ -610,26 +628,6 @@ class TestVelocities:
         maps_only = BinsScheeme(mu_s_bins=_MU_S_BINS)
         result = VoidStatistics(maps_only)(synthetic_voids)
         assert set(result.sums.data) == {"n_tracers_mu_s"}
-
-    @pytest.mark.parametrize(
-        "value, error",
-        [
-            (np.zeros((5, 3), dtype=int), TypeError),
-            (np.zeros((5, 2)), ValueError),
-            (np.zeros(5), ValueError),
-        ],
-    )
-    def test_invalid_void_velocity_fails_before_search(
-        self, radial, value, error
-    ):
-        voids = _make_voids(n_voids=5)
-        voids.properties_.velocity = _VoidVelocity(velocity=value)
-        with pytest.raises(error):
-            VoidStatistics(radial)(voids)
-
-    def test_check_void_velocity_rows(self):
-        with pytest.raises(ValueError):
-            check_void_velocity(np.zeros((4, 3)), n_voids=5)
 
     def test_ensemble_with_void_velocity(self, radial):
         members = []

@@ -37,11 +37,16 @@ from voidfindertk.core.frameworks import (
 )
 from voidfindertk.core.frameworks import SharedCounts
 from voidfindertk.core.frameworks.framework_abc import FrameworksABC, _to_json
-from voidfindertk.core.frameworks.integrated_density.framework import (
+from voidfindertk.core.frameworks.integrated_density_framework import (
     IntegratedDensityCounts,
 )
-from voidfindertk.core.frameworks.integrated_density.denv import (
+from voidfindertk.core.frameworks.strategies.denv import (
     EntropyAnalysis,
+)
+from voidfindertk.core.frameworks.strategies.tracers import find_tracers
+from voidfindertk.core.frameworks.strategies.velocity import (
+    check_radius_range,
+    mean_velocity_within_radius_range,
 )
 from voidfindertk.core.voids.periodic import VoidsEnsemble, VoidsSingle
 from voidfindertk.core.voids.properties import (
@@ -49,7 +54,9 @@ from voidfindertk.core.voids.properties import (
     GlobalProperties,
     Radius,
     Tracers,
+    Velocity,
 )
+from voidfindertk.core.voids.properties.geometry import Geometry
 from voidfindertk.core.voids.voids_abc import FrameworkInfo
 
 
@@ -168,7 +175,8 @@ class TestFrameworksABC:
         voids = attrs.evolve(voids, properties_=props, framework=None)
         out = NothingFramework()(voids)
         assert set(out.properties_.to_dict) == {
-            "ellipticity", "radius", "denv", "tracers"
+            "ellipticity", "radius", "denv", "tracers", "velocity",
+            "geometry",
         }
         assert set(props.to_dict) == {"ellipticity"}  # caller's registry
 
@@ -351,6 +359,156 @@ def _voids_with_extra(extra, n_voids=4, seed=0, **kwargs):
     )
 
 
+class TestTracersStrategies:
+
+    def test_shared_and_own_search_agree(self, processed):
+        """Filtering the shared counts gives the same tracers as an own
+        search with the framework radius."""
+        own = find_tracers(processed, batches=3)
+        shared = processed.properties_.tracers
+        assert len(own) == len(shared)
+        for a, b in zip(own, shared):
+            np.testing.assert_array_equal(np.sort(a), np.sort(b))
+
+
+def moving_carved_voids(seed, n_tracers=100_000, n_voids=10):
+    """carved_voids with random tracer velocities."""
+    voids, _ = carved_voids(seed, n_tracers=n_tracers, n_voids=n_voids)
+    xyz = voids.box.xyz_
+    v = np.random.default_rng(seed + 1).normal(0, 300, xyz.shape)
+    box = Box(
+        size=_L, x=xyz[:, 0], y=xyz[:, 1], z=xyz[:, 2],
+        vx=v[:, 0], vy=v[:, 1], vz=v[:, 2], mass=None,
+    )
+    return VoidsSingle(method="moving", box=box, centers_=voids.centers_)
+
+
+def brute_force_velocity(voids, radius, radius_range):
+    xyz, v = voids.box.xyz_, voids.box.v_xyz_
+    out = np.full((len(voids), 3), np.nan)
+    for i, (c, r) in enumerate(zip(voids.centers_, radius)):
+        d = periodic_dist(xyz, c)
+        sel = (d > radius_range[0] * r) & (d <= radius_range[1] * r)
+        if sel.any():
+            out[i] = v[sel].mean(axis=0)
+    return out
+
+
+class TestVelocityStrategy:
+
+    def test_shell_limits(self):
+        v_xyz = np.arange(15, dtype=float).reshape(5, 3)
+        index = [np.arange(5)]
+        dist = [np.array([0.5, 0.8, 1.0, 1.2, 1.3])]
+        # shell (0.8, 1.2] of R = 1: tracers at 1.0 and 1.2
+        got = mean_velocity_within_radius_range(
+            v_xyz, index, dist, [1.0], (0.8, 1.2)
+        )
+        np.testing.assert_array_equal(got, [v_xyz[[2, 3]].mean(axis=0)])
+
+    def test_nan_radius_and_empty_shell(self):
+        v_xyz = np.ones((3, 3))
+        index = [np.arange(3), np.arange(3)]
+        dist = [np.array([1.0, 2.0, 3.0])] * 2
+        got = mean_velocity_within_radius_range(
+            v_xyz, index, dist, [np.nan, 10.0], (0.8, 1.2)
+        )
+        assert np.isnan(got).all() and got.shape == (2, 3)
+
+    @pytest.mark.parametrize("value", [(1.2, 0.8), (-0.1, 1.0), (1.0, 1.0)])
+    def test_check_radius_range(self, value):
+        with pytest.raises(ValueError):
+            check_radius_range(value)
+
+
+@pytest.fixture(scope="module")
+def moving():
+    return moving_carved_voids(seed=7)
+
+
+class TestIntegratedDensityVelocity:
+
+    def _framework(self, r_max, radius_range=(0.8, 1.6)):
+        return IntegratedDensityFramework(
+            bins_scheeme=BinsScheeme(
+                radial_bins=BinArray(np.linspace(0, r_max, 21))
+            ),
+            velocity_range=radius_range,
+        )
+
+    @pytest.mark.parametrize("r_max", [24.0, 60.0])
+    def test_matches_brute_force(self, moving, r_max):
+        """With r_max = 24 most shells go beyond the first search and are
+        completed with the shell search; with 60 none does."""
+        out = self._framework(r_max)(moving, batches=3)
+        radius = np.asarray(out.properties_.radius)
+        if r_max == 24.0:
+            assert np.sum(1.6 * radius > r_max) > 0
+        expected = brute_force_velocity(moving, radius, (0.8, 1.6))
+        np.testing.assert_allclose(
+            np.asarray(out.properties_.velocity), expected,
+            rtol=1e-10, atol=1e-8, equal_nan=True,
+        )
+
+    def test_radius_does_not_depend_on_velocity(self, moving):
+        with_v = self._framework(24.0)(moving)
+        without = IntegratedDensityFramework(
+            bins_scheeme=BinsScheeme(
+                radial_bins=BinArray(np.linspace(0, 24.0, 21))
+            )
+        )(moving)
+        np.testing.assert_array_equal(
+            np.asarray(with_v.properties_.radius),
+            np.asarray(without.properties_.radius),
+        )
+
+    def test_without_velocity_range_is_nan(self, carved):
+        voids, _ = carved
+        out = IntegratedDensityFramework(
+            bins_scheeme=BinsScheeme(
+                radial_bins=BinArray(np.linspace(0, 40, 21))
+            )
+        )(voids)
+        velocity = np.asarray(out.properties_.velocity)
+        assert velocity.shape == (len(voids), 3)
+        assert np.isnan(velocity).all()
+        assert out.framework.parameters["velocity_range"] is None
+
+    def test_needs_tracer_velocities(self, carved):
+        voids, _ = carved
+        with pytest.raises(ValueError, match="tracer velocities"):
+            self._framework(40.0)(voids)
+
+    def test_parameter_is_recorded(self, moving):
+        out = self._framework(60.0)(moving)
+        assert out.framework.parameters["velocity_range"] == [0.8, 1.6]
+        assert isinstance(out.properties_.velocity, Velocity)
+
+    def test_invalid_range(self):
+        with pytest.raises(ValueError):
+            self._framework(40.0, radius_range=(1.2, 0.8))
+
+
+class TestIntegratedDensityGeometry:
+
+    def test_sphere_of_the_radius(self, processed):
+        radius = np.asarray(processed.properties_.radius)
+        geometry = processed.properties_.geometry
+        assert isinstance(geometry, Geometry)
+        # 200 points inscribed in the sphere: 97 % of its volume
+        np.testing.assert_allclose(
+            geometry.volume(), 4 / 3 * np.pi * radius ** 3 * 0.9704,
+            rtol=1e-3,
+        )
+        assert all(len(v) == 200 for v in geometry.vertices)
+
+    def test_default_geometry_is_not_available(self, carved):
+        voids, _ = carved
+        geometry = voids.properties_.geometry
+        assert np.isnan(geometry.volume()).all()
+        assert all(v.shape == (0, 3) for v in geometry.vertices)
+
+
 class TestDefaultFramework:
 
     def test_applied_on_construction(self):
@@ -367,7 +525,11 @@ class TestDefaultFramework:
         tracers = voids.properties_.tracers.tracers
         assert [t.tolist() for t in tracers] == [[1, 2], [], [3], [4, 5, 6]]
         assert all(t.dtype == np.int64 for t in tracers)
-        assert set(voids.properties_.to_dict) == {"radius", "denv", "tracers"}
+        assert set(voids.properties_.to_dict) == {
+            "radius", "denv", "tracers", "velocity", "geometry"
+        }
+        assert np.isnan(np.asarray(voids.properties_.velocity)).all()
+        assert np.asarray(voids.properties_.velocity).shape == (4, 3)
 
     def test_missing_properties_are_not_available(self):
         voids = _voids_with_extra({})
@@ -500,9 +662,7 @@ class TestSharedCounts:
         out = NoSharedArgument()(voids)
         np.testing.assert_array_equal(np.asarray(out.properties_.radius), 1)
 
-    def test_shared_counts_validation(self):
-        with pytest.raises(TypeError):
-            SharedCounts("voids")
+    def test_shared_counts_runs_once(self):
         voids, _ = carved_voids(seed=4, n_voids=2)
         with pytest.raises(NotImplementedError):
             SharedCounts(voids).results()

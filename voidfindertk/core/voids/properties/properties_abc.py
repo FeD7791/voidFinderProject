@@ -84,7 +84,6 @@ class PropertiesABC(ABC):
     
     
     def update(self, new_property):
-        validators.isinstance_of(value=new_property, obj=type(self))
         self._property = _update(
             property1=self._property,
             property2=new_property._property
@@ -95,24 +94,47 @@ class PropertiesABC(ABC):
 
 
 @attrs.define
-class NumericPropertiesABC(PropertiesABC):
-    """This class simbolizes properties that have numeric values, such as radius
-    of a void. Because stacking puposes we include methods for filtering by
-    range and by bins, which are common operations in void stacking.
+class ArrayPropertiesABC(PropertiesABC):
+    """Property stored as a numpy array that behaves like one.
 
-    An aditional goal is that this kind of classes behave like numpy arrays,
-    so we implement the protocols for that.
+    ``np.asarray(prop)``, numpy functions and array attributes (``.shape``,
+    ``.mean()``, ...) work on the stored array.
     """
 
     def __attrs_post_init__(self):
         object.__setattr__(self, '_property', np.asarray(self._property))
+
+    def __getattr__(self, name: str):
+        """Array attributes and methods: .shape, .mean(), .max(), ..."""
+        prop = object.__getattribute__(self, '_property')
+        return getattr(prop, name)
+
+    def __array__(self, dtype=None, copy=None) -> np.ndarray:
+        """np.array(prop), np.asarray(prop), np.concatenate([prop, ...])"""
+        if dtype is not None:
+            return self._property.astype(dtype)
+        return self._property
+
+    def __array_ufunc__(self, ufunc, method, *inputs, **kwargs):
+        """np.sqrt(prop), prop + 1, prop > 0, ..."""
+        inputs = tuple(
+            x._property if isinstance(x, ArrayPropertiesABC) else x
+            for x in inputs
+        )
+        return getattr(ufunc, method)(*inputs, **kwargs)
+
+
+@attrs.define
+class NumericPropertiesABC(ArrayPropertiesABC):
+    """One number per void (e.g. the radius), with the filters used for
+    stacking: by range and by bins.
+    """
 
     def filter_by_range(
         self,
         frange: Iterable,
     ) -> np.ndarray:
         """Índices de los elementos que caen en [frange[0], frange[1]]."""
-        validators.isinstance_of(frange, obj=Iterable)
         return np.where(
             (self._property >= frange[0]) & (self._property <= frange[1])
         )[0]
@@ -122,50 +144,74 @@ class NumericPropertiesABC(PropertiesABC):
         bins: BinArray,
     ) -> list:
         """Lista de arrays de índices, uno por bin. (n aristas → n-1 bins)"""
-        validators.isinstance_of(value=bins, obj=BinArray)
-        edges   = np.asarray(bins.values)
-        all_idx = np.arange(len(self._property))
-        bucket  = np.digitize(self._property, edges)
-        return [all_idx[bucket == i] for i in range(1, len(edges))]
-    
+        return _indices_by_bins(self._property, bins)
+
     def __repr__(self) -> np.ndarray:
         return repr(self._property)
-    
+
+
+@attrs.define
+class VectorPropertiesABC(ArrayPropertiesABC):
+    """One 3D vector per void, an array of shape ``(n_voids, 3)``.
+
+    ``direction`` arguments accept ``"x"``, ``"y"``, ``"z"``, one vector
+    ``(3,)`` for every void or one vector per void ``(n_voids, 3)``; they do
+    not need to be unit vectors. Voids whose value is NaN (or, for
+    directions, a null vector) fall in no bin.
+    """
+
+    @property
+    def norm(self):
+        """Modulus of each vector, shape (n_voids,)."""
+        return np.linalg.norm(self._property, axis=1)
+
+    def project(self, direction):
+        """Signed component along ``direction``, ``v . n``, shape (n_voids,)."""
+        return np.sum(self._property * _unit(direction), axis=-1)
+
+    def cos_angle(self, direction):
+        """Cosine of the angle with ``direction``, shape (n_voids,)."""
+        with np.errstate(invalid="ignore", divide="ignore"):
+            return self.project(direction) / self.norm
+
+    def filter_by_modulus(self, bins: BinArray, direction=None) -> list:
+        """Index arrays, one per bin of the modulus ``|v|`` or, with
+        ``direction``, of the component ``v . n``."""
+        values = self.norm if direction is None else self.project(direction)
+        return _indices_by_bins(values, bins)
+
+    def filter_by_direction(self, bins: BinArray, direction) -> list:
+        """Index arrays, one per bin of ``mu = cos(angle with direction)``,
+        in [-1, 1]."""
+        return _indices_by_bins(self.cos_angle(direction), bins)
+
+    def filter_by_bins(self, bins: BinArray) -> list:
+        """Bins of the modulus (what ``stacked`` uses)."""
+        return self.filter_by_modulus(bins)
+
+
 # =============================================================================
-# PROTOCOL for Numpy Behaviour
+# FILTER UTILS
 # =============================================================================
 
-    # ── Protocolo 1: delegación de métodos y atributos ──────────────────────
-    def __getattr__(self, name: str):
-        """
-        Delega a _property cualquier atributo/método no definido en la clase.
-        Cubre: .min(), .max(), .mean(), .std(), .shape, .dtype, .sum(), ...
-        """
-        try:
-            prop = object.__getattribute__(self, '_property')
-            return getattr(prop, name)
-        except AttributeError:
-            raise AttributeError(
-                f"'{type(self).__name__}' no tiene atributo '{name}'"
-            )
 
-    # ── Protocolo 2: conversión a array ─────────────────────────────────────
-    def __array__(self, dtype=None) -> np.ndarray:
-        """np.array(prop), np.asarray(prop), np.concatenate([prop, ...])"""
-        if dtype is not None:
-            return self._property.astype(dtype)
-        return self._property
+_AXES = {"x": [1.0, 0.0, 0.0], "y": [0.0, 1.0, 0.0], "z": [0.0, 0.0, 1.0]}
 
-    # ── Protocolo 3: ufuncs de numpy ─────────────────────────────────────────
-    def __array_ufunc__(self, ufunc, method, *inputs, **kwargs):
-        """
-        np.sqrt(prop), np.log(prop), prop + 1, prop * 2, prop > 0, ...
-        """
-        inputs = tuple(
-            x._property if isinstance(x, NumericPropertiesABC) else x
-            for x in inputs
-        )
-        return getattr(ufunc, method)(*inputs, **kwargs)
+
+def _unit(direction):
+    """Unit vector(s) of ``direction``: "x"/"y"/"z", (3,) or (n, 3)."""
+    if isinstance(direction, str):
+        direction = _AXES[direction]
+    n = np.asarray(direction, dtype=float)
+    return n / np.linalg.norm(n, axis=-1, keepdims=True)
+
+
+def _indices_by_bins(values, bins):
+    """Index arrays of ``values``, one per bin (n edges -> n - 1 bins)."""
+    edges = np.asarray(bins)
+    all_idx = np.arange(len(values))
+    bucket = np.digitize(values, edges)
+    return [all_idx[bucket == i] for i in range(1, len(edges))]
 
 
 

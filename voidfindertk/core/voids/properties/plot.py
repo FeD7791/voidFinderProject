@@ -28,36 +28,41 @@ import numpy as np
 
 from ....utils import format_outputs
 
+def voids_in_slab(centers, z_range):
+    """Indices of the voids whose center lies in the slab
+    ``z_range[0] <= z < z_range[1]`` (the selection of every slab plot)."""
+    z = np.asarray(centers)[:, 2]
+    return np.flatnonzero((z >= z_range[0]) & (z < z_range[1]))
+
+
+def errorband(profile, bins, error, ax=None, **plot_kws):
+    """Line plot with an asymmetric error band (``error = (pos, neg)``)."""
+    ax = plt.gca() if ax is None else ax
+
+    line, = ax.plot(bins, profile, **plot_kws)
+    ax.fill_between(
+        bins,
+        profile + error[0],
+        profile - error[1],
+        alpha=0.3,
+        color=line.get_color(),
+    )
+    return ax
+
+
 @attrs.define(auto_attribs=True, slots=False)
 class GlobalPropertiesPlotter:
-    """Plotter for global void property distributions.
+    """Plotter of the joint radius-denv distribution (``Grid``).
 
-    It works over any object exposing the attributes required by each method:
-
-    - ``vsf``  : vsf, err_pos, err_neg, bins (centers of valid bins)
-    - ``vef``  : vef, err_pos, err_neg, bins (centers of valid bins)
-    - ``grid`` : vsf_vef_dist, bins_scheeme.vsf_bins, bins_scheeme.vef_bins
+    ``grid`` needs ``vsf_vef_dist``, ``bins_scheeme.vsf_bins`` and
+    ``bins_scheeme.vef_bins``. The plots of each property and of its
+    distribution live in that property's ``plots.py``.
     """
 
     _profile: object = attrs.field()
 
     def __repr__(self):
         return format_outputs.repr(self_class=self)
-
-    # ── generic interfaces ───────────────────────────────────────────────────
-    def _plotter_interface(self, profile, bins, ax, error, **plot_kws):
-        """Line plot with asymmetric error band."""
-        ax = plt.gca() if ax is None else ax
-
-        line, = ax.plot(bins, profile, **plot_kws)
-        ax.fill_between(
-            bins,
-            profile + error[0],
-            profile - error[1],
-            alpha=0.3,
-            color=line.get_color(),
-        )
-        return ax
 
     def _joint_plotter_interface(self, ax, cmap):
         joint_map = self._profile.vsf_vef_dist
@@ -74,36 +79,6 @@ class GlobalPropertiesPlotter:
         )
 
     # ── public plots ─────────────────────────────────────────────────────────
-    def vsf(self, ax=None, **plot_kws):
-        p = self._profile
-        ax = self._plotter_interface(
-            profile=p.vsf,
-            bins=p.bins,
-            error=(p.err_pos, p.err_neg),
-            ax=ax,
-            **plot_kws,
-        )
-        ax.set_xlabel(r"$R_v\,[Mpc/h]$")
-        ax.set_ylabel(
-            r"$\log_{10}\left(\frac{1}{V}\frac{dN_v}{d\log_{10}R_v}\right)$"
-        )
-        return ax
-
-    def vef(self, ax=None, **plot_kws):
-        p = self._profile
-        ax = self._plotter_interface(
-            profile=p.vef,
-            bins=p.bins,
-            error=(p.err_pos, p.err_neg),
-            ax=ax,
-            **plot_kws,
-        )
-        ax.set_xlabel(r"$\Delta_{env}$")
-        ax.set_ylabel(
-            r"$\log_{10}\left(\frac{1}{V}\frac{dN_v}{d\Delta_{env}}\right)$"
-        )
-        return ax
-
     def grid(self, ax=None, cmap="RdBu_r", label="PDF"):
         ax = plt.gca() if ax is None else ax
         pcm = self._joint_plotter_interface(ax=ax, cmap=cmap)

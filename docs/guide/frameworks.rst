@@ -12,7 +12,13 @@ earlier ones):
 * ``radius``: radius of each void (``Radius``);
 * ``denv``: environment density contrast of each void (``DeltaEnv``);
 * ``tracers``: indices, in its own box, of the tracers of each void
-  (``Tracers``).
+  (``Tracers``);
+* ``velocity``: velocity of each void, an array of shape ``(n_voids, 3)``
+  (``Velocity``);
+* ``geometry``: shape of each void, a closed triangle mesh (vertices and
+  faces) relative to its center (``Geometry``). Volume, effective radius,
+  principal axes, ``contains`` and uniform ``random`` points are derived
+  from it.
 
 Applying a framework returns a **new** sample of the same kind
 (``VoidsSingle`` or ``VoidsEnsemble``); the input is not modified:
@@ -31,8 +37,9 @@ shared pair search, for frameworks that have one (such as
    voids_id = framework(voids, batches=4, progress=True)
 
 Properties the framework does not compute are "not available":
-NaN, or an empty index array per void for ``tracers``. Other properties the
-input already had are kept.
+NaN (a NaN row per void for ``velocity``), an empty index array per void
+for ``tracers``, or empty vertex and face arrays for ``geometry``. Other
+properties the input already had are kept.
 
 The applied framework is recorded, with its parameters, and saved with the
 sample:
@@ -65,6 +72,12 @@ provided in ``extra_`` become properties, **by name**:
    * - ``extra_.tracers`` (one index array per void)
      - ``tracers``
      - empty arrays
+   * - ``extra_.velocity`` (shape ``(n_voids, 3)``)
+     - ``velocity``
+     - NaN
+   * - (not read: finders do not give it)
+     - ``geometry``
+     - not available
 
 So, with ``extra_columns={"radius": 3}`` (see :doc:`loading`), the radius
 given by the finder is available right away:
@@ -111,9 +124,30 @@ It computes:
   maximises the entropy of the distribution of :math:`\Delta(k)` over the
   **whole sample** is found, and ``denv`` is each profile at ``kmax``.
 * ``tracers``: tracers within the radius of each void.
+* ``velocity`` (only with ``velocity_range``): mean velocity of the tracers
+  in the shell :math:`k_{min} R < d \le k_{max} R` around each void. NaN
+  when the radius is NaN or the shell is empty; without ``velocity_range``,
+  NaN for every void.
+* ``geometry``: the sphere of the radius of each void, given by 200 points
+  on its surface (a convex polyhedron inscribed in it). It is an
+  approximation: its volume is about 97 % of the sphere's (strategy
+  ``sphere_geometry``, whose ``n_points`` sets the precision).
 
-The three come from a single pair search per batch (see
-`Sharing a pair search`_): applying the framework searches once.
+They come from a single pair search per batch (see
+`Sharing a pair search`_): applying the framework searches once. That search
+reaches the last radial bin; for the velocity, the voids whose shell goes
+beyond it (:math:`k_{max} R` larger than the last bin) are completed with a
+shell search (``grispy_shell``) from the last bin to :math:`k_{max} R`, so
+the radius is never limited by the velocity shell. The boxes must have
+tracer velocities (``v_xyz`` when loading); otherwise it fails.
+
+.. code-block:: python
+
+   framework = IntegratedDensityFramework(
+       bins_scheeme=bins, delta=-0.8, velocity_range=(0.8, 1.2)
+   )
+   ens_id = framework(ens, batches=4)
+   ens_id.properties_.velocity          # (n_voids, 3)
 
 :math:`\bar n` is ``voids.mean_density``: for an ensemble, the density of
 the whole ensemble, and ``kmax`` is a single scale for all its catalogues.
@@ -137,6 +171,10 @@ Parameters:
    * - ``discretization_bins``
      - Bins of :math:`\Delta` used to compute the entropy at each scale
        (default ``np.arange(-0.8, 1, 0.1)``).
+   * - ``velocity_range``
+     - Shell ``(k_min, k_max)``, in units of the radius, where the void
+       velocity is measured, e.g. ``(0.8, 1.2)``. Default ``None``: no
+       velocity.
 
 The entropy analysis
 ~~~~~~~~~~~~~~~~~~~~
@@ -169,6 +207,32 @@ Properties and the framework are saved with the ensemble:
 
    io.save_ensemble(ens_id, "data/my_ensemble_id")
    ens_id = io.read_ensemble("data/my_ensemble_id", cosmo=cosmo)
+
+How frameworks are organised
+----------------------------
+
+A framework is the set of strategies that characterises it: one per
+property. The package ``voidfindertk.core.frameworks`` keeps the frameworks
+at its top level and their strategies in ``strategies``, with one
+subpackage per property and one module per method:
+
+.. code-block:: text
+
+   frameworks/
+       framework_abc.py                  FrameworksABC
+       shared_counts.py                  SharedCounts
+       default_framework.py              DefaultFramework
+       integrated_density_framework.py   IntegratedDensityFramework (+ its shared search)
+       strategies/
+           radius/integrated_delta.py    integrated_delta_radius
+           denv/entropy.py               DeltaEnvCalculator, EntropyAnalysis
+           tracers/within_radius.py      tracers_within_radius, find_tracers
+           velocity/within_radius_range.py  mean_velocity_within_radius_range
+           geometry/sphere.py            sphere_geometry
+           geometry/voronoi_hull.py      voronoi_hull_geometry
+
+A new framework can combine existing strategies with new ones; a new
+strategy goes in the subpackage of its property.
 
 Writing a framework
 -------------------

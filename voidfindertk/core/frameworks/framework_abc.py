@@ -40,7 +40,14 @@ import numpy as np
 
 
 from ..binning import BinArray, BinsScheeme
-from ..voids.properties import DeltaEnv, GlobalProperties, Radius, Tracers
+from ..voids.properties import (
+    DeltaEnv,
+    GlobalProperties,
+    Radius,
+    Tracers,
+    Velocity,
+)
+from ..voids.properties.geometry import empty_geometry
 from ..voids.voids_abc import FrameworkInfo, VoidsABC
 from ...utils import format_outputs
 
@@ -67,8 +74,9 @@ class FrameworksABC(ABC):
     travels inside it (e.g. ``DeltaEnv.entropy_analysis``).
 
     The base implementations return "not available" values: NaN for numeric
-    properties and an empty index array per void for ``tracers``. A concrete
-    framework overrides only what it computes.
+    properties (a NaN row per void for ``velocity``), an empty index
+    array per void for ``tracers`` and empty arrays for ``geometry``. A
+    concrete framework overrides only what it computes.
 
     Methods work on any ``VoidsABC`` through ``voids.batches`` /
     ``voids.search_batches`` (and ``VoidStatistics``), so the same code
@@ -83,7 +91,7 @@ class FrameworksABC(ABC):
     """
 
     #: Properties every framework provides, in dependency order.
-    PROPERTIES = ("radius", "denv", "tracers")
+    PROPERTIES = ("radius", "denv", "tracers", "velocity", "geometry")
 
     def __repr__(self):
         return format_outputs.repr(self_class=self)
@@ -168,6 +176,14 @@ class FrameworksABC(ABC):
         return Tracers(
             tracers=[np.empty(0, dtype=np.int64) for _ in range(len(voids))]
         )
+
+    def velocity(self, voids, batches=1, shared=None):
+        """Velocity of each void, shape (n_voids, 3). Default: NaN."""
+        return Velocity(velocity=np.full((len(voids), 3), np.nan))
+
+    def geometry(self, voids, batches=1, shared=None):
+        """Shape of each void (``Geometry``). Default: not available."""
+        return empty_geometry(len(voids))
 
 
 # =============================================================================

@@ -629,18 +629,12 @@ def _get_ra_dec_redshift_from_xyz(*, x, y ,z, cosmo, redshift_max=1.0):
     # Astropy gives Mpc, multiply by h -> Mpc/h
     chi_grid = cosmo.comoving_distance(z_grid) * cosmo.h
 
-    try:
-        chi_to_z = interp1d(
-            chi_grid,
-            z_grid,
-            kind="cubic",
-            bounds_error=True,
-        )
-    except ValueError as e:
-        raise ValueError(
-            "Could not construct the chi-to-z interpolation. "
-            "Please increase redshift_max"
-        ) from e
+    chi_to_z = interp1d(
+        chi_grid,
+        z_grid,
+        kind="cubic",
+        bounds_error=True,
+    )
         
 
     redshift = chi_to_z(chi)

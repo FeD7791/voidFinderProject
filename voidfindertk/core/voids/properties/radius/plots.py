@@ -11,7 +11,7 @@
 # DOCS
 # =============================================================================
 
-"""Radius Plotter."""
+"""Plots of the radius and of its distribution (VSF)."""
 
 # =============================================================================
 # IMPORTS
@@ -24,11 +24,28 @@ import matplotlib.pyplot as plt
 import seaborn as sns
 
 
+from ..plot import errorband
 from .....utils import format_outputs
 
 # =============================================================================
 # METHODS
 # =============================================================================
+
+
+def plot_vsf(profile, ax=None, **plot_kws):
+    """Plot a ``VoidSizeFunction`` with its error band."""
+    ax = errorband(
+        profile=profile.vsf,
+        bins=profile.bins,
+        error=(profile.err_pos, profile.err_neg),
+        ax=ax,
+        **plot_kws,
+    )
+    ax.set_xlabel(r"$R_v\,[Mpc/h]$")
+    ax.set_ylabel(
+        r"$\log_{10}\left(\frac{1}{V}\frac{dN_v}{d\log_{10}R_v}\right)$"
+    )
+    return ax
 
 
 

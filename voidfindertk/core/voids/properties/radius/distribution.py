@@ -10,19 +10,29 @@
 # DOCS
 # =============================================================================
 
-"""Module for effective radius and Void Size Calculation."""
+"""Distribution of the radius: the void size function (VSF).
+
+``VoidSizeFunction`` is what ``Radius.distribution`` returns; ``simple_vsf`` and
+``find_shot_noise_radius`` back ``Radius.analysis_distribution`` (VSF with the
+shot-noise radius from a power law + Schechter fit).
+"""
 
 # =============================================================================
 # IMPORTS
 # =============================================================================
 
 from functools import wraps
+import warnings
 
+
+import attrs
 
 import numpy as np
 
 from scipy.optimize import curve_fit, minimize_scalar
 
+from .plots import plot_vsf
+from ....binning import BinArray
 from voidfindertk.utils import format_outputs
 
 
@@ -481,8 +491,6 @@ def _pwr_law_schechter_intersection(
 
     if diff_best > tol:
         # Optional: warn that intersection is approximate
-        import warnings
-
         warnings.warn(
             f"No exact intersection found near rad={rad:.3f}. "
             f"Closest approach: x={x_intersect:.5f}, diff={diff_best:.5f}"
@@ -515,4 +523,62 @@ def _diff_pwr_law_schechter(x, a, alpha_pwr, n_star, r_star, alpha_sch):
     """
     return _power_law(x, a, alpha_pwr) - _schechter_radius(
         x, n_star, r_star, alpha_sch
+    )
+
+
+# =============================================================================
+# VOID SIZE FUNCTION
+# =============================================================================
+
+
+@attrs.define
+class VoidSizeFunction:
+    _vsf = attrs.field()
+    _err_pos = attrs.field()
+    _err_neg = attrs.field()
+    _bins = attrs.field()
+
+    @property
+    def vsf(self):
+        return self._vsf
+    @property
+    def err_pos(self):
+        return self._err_pos
+    @property
+    def err_neg(self):
+        return self._err_neg
+    @property
+    def bins(self):
+        """Centers of the valid (masked) radial bins."""
+        return self._bins
+
+    def plot(self, ax=None, **plot_kws):
+        return plot_vsf(self, ax=ax, **plot_kws)
+
+    def __repr__(self) -> str:
+        return format_outputs.repr(self_class=self)
+
+
+def _vsf(hist_counts, volume_catalog, radial_bins: BinArray):
+    radial_bins = BinArray(radial_bins)
+    edges = radial_bins.values
+    vsf = hist_counts / (
+        volume_catalog * (np.log10(edges[1:]) - np.log10(edges[:-1])))
+    error = vsf / np.sqrt(hist_counts)
+    error_neg = np.log10(vsf) - np.log10(vsf - error)
+    error_pos = np.log10(vsf + error) - np.log10(vsf)
+    mask = (
+    (vsf > 0.0) &
+    (error_pos > 0.0) &
+    (error_neg > 0.0) &
+    np.isfinite(vsf) &
+    np.isfinite(error_pos) &
+    np.isfinite(error_neg)
+    )
+
+    return VoidSizeFunction(
+        vsf=np.log10(vsf[mask]),
+        err_pos=error_pos[mask],
+        err_neg=error_neg[mask],
+        bins=radial_bins.mids[mask],
     )

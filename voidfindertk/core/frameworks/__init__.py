@@ -1,6 +1,7 @@
-from .default import DefaultFramework
+from .default_framework import DefaultFramework
 from .shared_counts import SharedCounts
-from . integrated_density import IntegratedDensityFramework, DeltaEnvCalculator
+from .integrated_density_framework import IntegratedDensityFramework
+from .strategies.denv import DeltaEnvCalculator
 
 __all__ = [
     "DefaultFramework",

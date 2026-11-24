@@ -24,7 +24,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 
-from ....utils.format_outputs import repr
+from .....utils.format_outputs import repr
 
 
 # =============================================================================

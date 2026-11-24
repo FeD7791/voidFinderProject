@@ -113,7 +113,8 @@ Available profiles
      - ``single()``, ``stack()``
    * - ``void_frame_radial_velocity``, ``void_frame_velocity_{x,y,z}_dispersion``
      - the above plus a ``velocity`` property of the voids, a float array of
-       shape ``(n_voids, 3)``
+       shape ``(n_voids, 3)``, known for at least one void (voids with a NaN
+       velocity are left out of these profiles)
      - ``single()``, ``stack()``
    * - ``xi_mu_s_map``, ``monopole_moment``, ``dipole_moment``,
        ``quadrupole_moment``
@@ -154,6 +155,138 @@ normalised by the volume of the sample, which is passed explicitly:
 
 For an ensemble, ``ens_id.volume`` is the sum of the volumes of all its
 catalogues.
+
+Void shapes
+-----------
+
+``properties_.geometry`` holds the shape of each void as a closed triangle
+mesh relative to its center (see :doc:`frameworks`). Its derived quantities:
+
+.. code-block:: python
+
+   geometry = ens_id.properties_.geometry
+
+   geometry.volume()             # (n_voids,)
+   geometry.effective_radius()   # radius of the sphere with that volume
+   geometry.axes()               # (n_voids, 3) semi-axes, largest first
+   geometry.axes_directions()    # (n_voids, 3, 3) unit vector of each axis
+   geometry.random(1000)         # uniform random points inside each void
+   geometry.contains(points)     # which points (one array per void) are inside
+
+The semi-axes are those of the ellipsoid with the same shape tensor (second
+moments) as the void, computed exactly; a Monte Carlo estimate with
+``random`` converges to them. Voids without a geometry give NaN.
+
+Voronoi geometry
+~~~~~~~~~~~~~~~~
+
+The strategy ``voronoi_hull_geometry`` gives each void the convex hull of
+the Voronoi cells of its tracers (``properties_.tracers``, e.g. those given
+by the void finder). No framework uses it yet; assign it by hand:
+
+.. code-block:: python
+
+   from voidfindertk.core.frameworks.strategies.geometry import (
+       voronoi_hull_geometry,
+   )
+   from voidfindertk.core.voids.properties import Geometry
+
+   vertices, faces = voronoi_hull_geometry(voids, batches=4)
+   voids.properties_.geometry = Geometry(vertices=vertices, faces=faces)
+
+The tessellation is computed per void, on its tracers plus their neighbours
+up to the farthest void tracer and a margin of ``buffer_separations`` (default
+3) mean tracer separations, with positions relative to the center: the
+result is the same as with the tessellation of the whole periodic box. A
+void whose cells do not close (margin too small) or without tracers gets no
+geometry, with a warning.
+
+Plotting a slab
+~~~~~~~~~~~~~~~
+
+``geometry.plot.slice`` draws the section of the voids by the plane in the
+middle of a slab ``z_range``, spanning the whole box in x and y. Only voids
+whose **center** lies in the slab are drawn; sections that cross the edge of
+the periodic box appear on both sides. It works on one box, so for an
+ensemble plot one catalogue at a time:
+
+.. code-block:: python
+
+   import matplotlib.pyplot as plt
+
+   voids = ens_id.load_member(0)
+   z_range = (100, 110)
+   fig, ax = plt.subplots()
+   voids.box.plot.slice(*z_range, ax=ax, color="lightgray")   # all tracers
+   voids.properties_.geometry.plot.slice(                      # sections
+       voids.centers_, z_range, voids.box.size, ax=ax, color="tab:red"
+   )
+   voids.properties_.tracers.plot.slice(                       # void tracers
+       voids.centers_, voids.box, z_range, ax=ax, color="tab:blue"
+   )
+   voids.centers_.plot.slice(z_range, ax=ax, color="k")        # centers (x)
+
+The geometry, the void tracers and the centers are drawn for the same voids:
+those whose center lies in the slab. Of their tracers, only those inside
+the slab are drawn. Each plot uses the current axes when ``ax`` is not given
+and returns it; extra keyword arguments go to ``matplotlib.patches.Polygon``
+for the sections (default: filled, ``alpha=0.2``) and to ``ax.scatter`` for
+the tracers (default ``s=1``) and the centers (default marker ``"x"``).
+
+``voids.centers_`` is a ``Centers`` property (a vector property that
+behaves like the ``(n_voids, 3)`` array); it is not given by frameworks.
+
+Ellipticity
+~~~~~~~~~~~
+
+There are several definitions of ellipticity; all are functions of the
+semi-axes :math:`a \ge b \ge c` (the size cancels out), so compute the one
+you need from ``axes()``:
+
+.. code-block:: python
+
+   a, b, c = geometry.axes().T
+
+   axis_ratio = 1 - c / a
+   vide = 1 - ((b**2 + c**2) / (a**2 + b**2)) ** 0.25
+   bbks_e = (a - c) / (2 * (a + b + c))
+   bbks_p = (a - 2 * b + c) / (2 * (a + b + c))
+
+.. list-table::
+   :header-rows: 1
+   :widths: 25 35 40
+
+   * - Name
+     - Formula
+     - Meaning
+   * - Axis ratio
+     - :math:`1 - c/a`
+     - 0 for a sphere; compares only the largest and smallest axes.
+   * - VIDE
+     - :math:`1 - (J_{min}/J_{max})^{1/4}`
+     - With the eigenvalues :math:`J` of the inertia tensor; with the
+       semi-axes, :math:`1 - ((b^2 + c^2)/(a^2 + b^2))^{1/4}`.
+   * - BBKS
+     - :math:`e = (a - c)/(2(a + b + c))`,
+       :math:`p = (a - 2b + c)/(2(a + b + c))`
+     - Two numbers that describe the full shape: :math:`e` how far from a
+       sphere, :math:`p` its kind (:math:`p < 0` prolate, :math:`p > 0`
+       oblate).
+
+To stack by an ellipticity, group the voids by its bins and pass the groups
+to ``stack``:
+
+.. code-block:: python
+
+   edges = np.linspace(0, 0.6, 7)
+   groups = [
+       np.flatnonzero((axis_ratio >= lo) & (axis_ratio < hi))
+       for lo, hi in zip(edges[:-1], edges[1:])
+   ]
+   by_shape = stats.stack(groups)
+
+The spherical geometry of ``IntegratedDensityFramework`` has ellipticity
+close to 0 by construction.
 
 Low level: the pair search
 --------------------------

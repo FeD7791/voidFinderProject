@@ -30,7 +30,7 @@ from scipy.stats import entropy
 
 
 from .plots import DeltaEnvPlotter
-from ....utils.format_outputs import repr
+from .....utils.format_outputs import repr
 
 
 # =============================================================================
@@ -242,18 +242,15 @@ def _single_delta_k(
         ) -> np.ndarray:
     """Profiles must be normalized when using this function."""
 
-    try:
-        if type(norm_delta_prof).__name__=="CubicSpline":
-            return norm_delta_prof(k_bins)
+    if type(norm_delta_prof).__name__=="CubicSpline":
+        return norm_delta_prof(k_bins)
+    else:
+        if isinstance(k_bins, np.ndarray):
+            return np.full(k_bins.shape[0], np.nan)
+        elif isinstance(k_bins, float | np.float32 | np.float64):
+            return np.nan
         else:
-            if isinstance(k_bins, np.ndarray):
-                return np.full(k_bins.shape[0], np.nan)
-            elif isinstance(k_bins, float | np.float32 | np.float64):
-                return np.nan
-            else:
-                raise ValueError("Not k_bins allowed value")
-    except IndexError:
-        raise
+            raise ValueError("Not k_bins allowed value")
 
 
 

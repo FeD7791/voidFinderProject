@@ -20,12 +20,40 @@
 import numpy as np
 
 # =============================================================================
-# METHOD
+# METHODS
 # =============================================================================
 
 
+def tracers_within_radius(counts, radius):
+    """Tracers of each void within its radius, from counts already made.
+
+    For frameworks that share one pair search (see ``SharedCounts``): it
+    filters the neighbours found by that search, which must reach beyond
+    every radius.
+
+    Parameters
+    ----------
+    counts : CountsWrapper
+        Neighbours of each void (``counts.index``, ``counts.dist``).
+    radius : array_like, shape (n_voids,)
+        Radius of each void. NaN gives an empty array.
+
+    Returns
+    -------
+    list of numpy.ndarray
+        One int64 array of tracer indices per void.
+    """
+    return [
+        np.asarray(index, dtype=np.int64)[np.asarray(dist) <= r]
+        for index, dist, r in zip(counts.index, counts.dist, radius)
+    ]
+
+
 def find_tracers(voids, batches=1):
-    """Indices of the tracers within the radius of each void.
+    """Indices of the tracers within the radius of each void, own search.
+
+    For frameworks without a shared search: it runs one search per batch
+    using ``properties_.radius``.
 
     Parameters
     ----------

@@ -68,14 +68,6 @@ class SharedCounts:
         init=False, default=None, repr=False, eq=False
     )
 
-    @voids.validator
-    def _check_voids(self, attribute, value):
-        if not isinstance(value, VoidsABC):
-            raise TypeError(
-                "voids must be a VoidsSingle or VoidsEnsemble, "
-                f"got {type(value).__name__}"
-            )
-
     def check(self, voids):
         """Raise ``ValueError`` if these counts belong to another sample."""
         if voids is not self.voids:

@@ -31,10 +31,19 @@ import pytest
 from voidfindertk import io
 from voidfindertk.core.catalogue import VFTKCosmology
 from voidfindertk.core.voids.periodic import VoidsEnsemble, VoidsSingle
-from voidfindertk.core.frameworks.integrated_density.denv import (
+from voidfindertk.core.frameworks.strategies.denv import (
     EntropyAnalysis,
 )
-from voidfindertk.core.voids.properties import DeltaEnv, Radius, Tracers
+from voidfindertk.core.frameworks.strategies.geometry import (
+    sphere_geometry,
+)
+from voidfindertk.core.voids.properties import (
+    DeltaEnv,
+    Radius,
+    Tracers,
+    Velocity,
+)
+from voidfindertk.core.voids.properties.geometry import Geometry
 from voidfindertk.core.voids.voids_abc import FrameworkInfo
 
 
@@ -300,6 +309,42 @@ def test_save_and_read_tracers(ensemble, cosmo, tmp_path):
     member = loaded.load_member(1)
     np.testing.assert_array_equal(
         member.properties_.tracers.tracers[0], rows[SPEC[0][2]]
+    )
+
+
+def test_save_and_read_velocity(ensemble, cosmo, tmp_path):
+    values = np.arange(3 * len(ensemble), dtype=float).reshape(-1, 3)
+    values[1] = np.nan
+    ensemble.properties_.velocity = Velocity(velocity=values)
+    io.save_ensemble(ensemble, tmp_path / "ens")
+    loaded = io.read_ensemble(tmp_path / "ens", cosmo=cosmo)
+
+    assert isinstance(loaded.properties_.velocity, Velocity)
+    np.testing.assert_array_equal(
+        np.asarray(loaded.properties_.velocity), values
+    )
+    member = loaded.load_member(1)
+    np.testing.assert_array_equal(
+        np.asarray(member.properties_.velocity)[0], values[SPEC[0][2]]
+    )
+
+
+def test_save_and_read_geometry(ensemble, cosmo, tmp_path):
+    radius = np.linspace(5, 9, len(ensemble))
+    radius[1] = np.nan  # no geometry for this void
+    vertices, faces = sphere_geometry(radius)
+    ensemble.properties_.geometry = Geometry(vertices=vertices, faces=faces)
+    io.save_ensemble(ensemble, tmp_path / "ens")
+    loaded = io.read_ensemble(tmp_path / "ens", cosmo=cosmo).properties_
+
+    assert isinstance(loaded.geometry, Geometry)
+    for got, expected in zip(loaded.geometry.vertices, vertices):
+        np.testing.assert_array_equal(got, expected)
+        assert got.shape[1:] == (3,)
+    for got, expected in zip(loaded.geometry.faces, faces):
+        np.testing.assert_array_equal(got, expected)
+    np.testing.assert_array_equal(
+        np.isnan(loaded.geometry.volume()), np.isnan(radius)
     )
 
 

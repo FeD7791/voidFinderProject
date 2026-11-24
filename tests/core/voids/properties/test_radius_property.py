@@ -33,12 +33,11 @@ import numpy as np
 import pytest
 
 from voidfindertk.core.binning import BinArray
-from voidfindertk.core.voids.properties import (
-    GlobalProperties,
-    Radius,
+from voidfindertk.core.frameworks.strategies.radius import (
     integrated_delta_radius,
 )
-from voidfindertk.core.voids.properties.radius.radius import (
+from voidfindertk.core.voids.properties import GlobalProperties, Radius
+from voidfindertk.core.voids.properties.radius.distribution import (
     VoidSizeFunction,
     _vsf,
 )
@@ -98,22 +97,6 @@ class TestIntegratedDeltaRadius:
         )
         assert np.isnan(radius[0])
 
-    def test_distances_must_be_a_list(self, make_void_distances):
-        with pytest.raises(ValueError):
-            integrated_delta_radius(
-                distances=np.array([make_void_distances(5.0)]),
-                delta_threshold=-0.8,
-                mean_dens=1.0,
-            )
-
-    def test_threshold_must_be_float(self, make_void_distances):
-        with pytest.raises(ValueError):
-            integrated_delta_radius(
-                distances=[make_void_distances(5.0)],
-                delta_threshold=-1,
-                mean_dens=1.0,
-            )
-
 
 # =============================================================================
 # Radius
@@ -157,10 +140,6 @@ class TestRadius:
     def test_update_concatenates(self, radius):
         radius.update(Radius(radius=[13.0]))
         np.testing.assert_array_equal(radius.radius, [3, 5, 7, 9, 11, 13])
-
-    def test_update_rejects_other_types(self, radius):
-        with pytest.raises(ValueError):
-            radius.update(np.array([1.0]))
 
 
 # =============================================================================

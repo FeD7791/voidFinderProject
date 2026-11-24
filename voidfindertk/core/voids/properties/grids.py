@@ -25,7 +25,7 @@ import numpy as np
 
 from .grid_abc import Grid
 from .radius import Radius
-from .delta_env import DeltaEnv
+from .denv import DeltaEnv
 from ...binning import BinsScheeme, BinArray
 
 

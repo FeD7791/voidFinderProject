@@ -25,7 +25,7 @@ import pytest
 
 from voidfindertk.core.binning import BinArray
 from voidfindertk.core.voids.properties import DeltaEnv
-from voidfindertk.core.voids.properties.delta_env.delta_env import (
+from voidfindertk.core.voids.properties.denv.distribution import (
     VoidEnvironmentFunction,
     _vef,
 )

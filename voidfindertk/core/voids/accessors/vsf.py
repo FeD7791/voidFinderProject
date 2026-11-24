@@ -17,6 +17,7 @@
 # =============================================================================
 
 from functools import wraps
+import warnings
 
 
 import numpy as np
@@ -481,8 +482,6 @@ def _pwr_law_schechter_intersection(
 
     if diff_best > tol:
         # Optional: warn that intersection is approximate
-        import warnings
-
         warnings.warn(
             f"No exact intersection found near rad={rad:.3f}. "
             f"Closest approach: x={x_intersect:.5f}, diff={diff_best:.5f}"

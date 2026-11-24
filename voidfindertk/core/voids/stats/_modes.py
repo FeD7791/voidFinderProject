@@ -38,7 +38,7 @@ import numpy as np
 
 from tqdm.auto import tqdm
 
-from ._sums import VoidSums, check_void_velocity
+from ._sums import VoidSums
 from .profiles import compute_profiles
 from ..voids_abc import VoidsABC
 from ..properties import GlobalProperties
@@ -65,9 +65,11 @@ class VoidStatistics:
     Notes
     -----
     With radial bins, velocity profiles are computed whenever the box has
-    tracer velocities: always in the observer frame, and in the void frame
-    when the voids carry a ``velocity`` property (a float array of shape
-    ``(n_voids, 3)``). A box without velocities gives density profiles only.
+    tracer velocities, in the observer frame and in the void frame (tracer
+    velocity minus the ``velocity`` property of its void). Voids with a NaN
+    velocity are left out of the void-frame profiles, which are NaN when no
+    void has a known velocity. A box without velocities gives density
+    profiles only.
     """
 
     _bins_scheeme: BinsScheeme = attrs.field(
@@ -150,9 +152,6 @@ class VoidStatistics:
                 stacklevel=2,
             )
 
-        if "velocity" in voids.properties_.to_dict:  # fail before searching
-            check_void_velocity(voids.properties_.velocity, len(voids))
-
         # The bar is updated by hand (not wrapping the generator): wrapping it
         # would keep the previous batch and its counts alive during the next
         # search.
@@ -163,22 +162,13 @@ class VoidStatistics:
             disable=not progress,
         )
         parts = []
-        try:
-            for batch, counts in voids.search_batches(
-                batches, **nn_search_kwargs
-            ):
-                parts.append(
-                    VoidSums.from_counts(
-                        counts,
-                        self._bins_scheeme,
-                        box=batch.box,
-                        void_velocity=_void_velocity_of(batch),
-                    )
-                )
-                del batch, counts
-                bar.update(1)
-        finally:
-            bar.close()
+        for batch, counts in voids.search_batches(batches, **nn_search_kwargs):
+            parts.append(
+                VoidSums.from_counts(batch, counts, self._bins_scheeme)
+            )
+            del batch, counts
+            bar.update(1)
+        bar.close()
 
         return VoidStatisticsResult(
             bins_scheeme=self._bins_scheeme,
@@ -304,14 +294,3 @@ class VoidStatisticsResult:
                 )
             out[name] = self.stack(prop.filter_by_bins(bins))
         return format_outputs.Namespace(**out)
-
-
-# =============================================================================
-# UTILITIES
-# =============================================================================
-
-
-def _void_velocity_of(batch):
-    """Velocity of the voids of a batch as a (n, 3) array, or None."""
-    velocity = batch.properties_.to_dict.get("velocity")
-    return None if velocity is None else np.asarray(velocity)

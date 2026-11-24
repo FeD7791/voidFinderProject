@@ -11,32 +11,18 @@
 # DOCS
 # =============================================================================
 
-"""Tracers Property."""
+"""Velocity property."""
 
 # =============================================================================
 # IMPORTS
 # =============================================================================
 
-import attrs
-
-
-from .properties_abc import PropertiesABC
-
+from .velocity import Velocity
 
 # =============================================================================
-# METHODS
+# ALL
 # =============================================================================
 
-@attrs.define
-class Tracers(PropertiesABC):
-
-    _property:list = attrs.field(alias="tracers")
-
-    @property
-    def tracers(self):
-        return self._property
-
-    def __repr__(self) -> str:
-        return super().__repr__()
-
-
+__all__ = [
+    "Velocity",
+]
