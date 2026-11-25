@@ -18,9 +18,10 @@
 # =============================================================================
 
 from .entropy import DeltaEnvCalculator, EntropyAnalysis
+from .entropy_denv import EntropyDenv
 
 # =============================================================================
 # ALL
 # =============================================================================
 
-__all__ = ["DeltaEnvCalculator", "EntropyAnalysis"]
+__all__ = ["DeltaEnvCalculator", "EntropyAnalysis", "EntropyDenv"]

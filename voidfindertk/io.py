@@ -90,7 +90,8 @@ def load_from_pickle(filename):
 
     Returns
     -------
-        voidfindertk.Voids : Void object.
+        object : The pickled object (e.g. a legacy
+        ``voidfindertk.core.voids.survey.Voids``).
     """
     with open(filename, "rb") as f:
         return pickle.load(f)
@@ -257,8 +258,8 @@ class RawSource:
     extra_columns : dict of str -> column label, optional
         Other columns of the centers file to keep in ``extra_``, e.g.
         ``{"radius": 3}``. Only the columns given here are read. Columns
-        named like a framework property (``radius``, ``denv``) become that
-        property through the ``DefaultFramework``.
+        named like a property (``radius``, ``denv``) become that property
+        when the catalogue is built (see ``apply_default_framework``).
 
     Notes
     -----

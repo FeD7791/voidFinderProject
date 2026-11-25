@@ -285,8 +285,8 @@ to ``stack``:
    ]
    by_shape = stats.stack(groups)
 
-The spherical geometry of ``IntegratedDensityFramework`` has ellipticity
-close to 0 by construction.
+The geometry of ``SphereGeometry`` has ellipticity close to 0 by
+construction.
 
 Low level: the pair search
 --------------------------

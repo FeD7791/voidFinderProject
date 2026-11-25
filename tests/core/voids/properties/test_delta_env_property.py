@@ -114,7 +114,7 @@ class TestDeltaEnvDistribution:
 
     def test_bins_must_be_bin_array(self):
         denv = DeltaEnv(denv=[0.1] * 9)
-        with pytest.raises(ValueError):
+        with pytest.raises(TypeError):
             denv.distribution(bins=EDGES, volume=VOLUME)
 
 

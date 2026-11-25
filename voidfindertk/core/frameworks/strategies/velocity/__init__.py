@@ -17,13 +17,10 @@
 # IMPORTS
 # =============================================================================
 
-from .within_radius_range import (
-    check_radius_range,
-    mean_velocity_within_radius_range,
-)
+from .within_radius_range import MeanVelocityInShell
 
 # =============================================================================
 # ALL
 # =============================================================================
 
-__all__ = ["check_radius_range", "mean_velocity_within_radius_range"]
+__all__ = ["MeanVelocityInShell"]

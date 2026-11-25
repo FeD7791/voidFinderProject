@@ -185,9 +185,14 @@ class DeltaEnvCalculator:
         return h
     
     def find_kmax(self, entropy, k_bins):
-        """This function finds the k value that maximizes the entropy."""
+        """This function finds the k value that maximizes the entropy
+        (scales with an undefined, NaN, entropy are ignored). If the entropy
+        is undefined at every scale (no void has a radius), kmax is NaN."""
 
-        idx_max = np.argmax(entropy)
+        if np.isnan(entropy).all():
+            return SimpleNamespace(kmax=np.nan, entropymax=np.nan)
+
+        idx_max = np.nanargmax(entropy)
 
         return SimpleNamespace(
             kmax=k_bins[idx_max],

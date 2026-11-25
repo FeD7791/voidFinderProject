@@ -6,6 +6,7 @@
 # License: MIT
 # Full Text: https://github.com/FeD7791/voidFinderProject/blob/dev/LICENSE.txt
 # All rights reserved.
+
 # =============================================================================
 # DOCS
 # =============================================================================
@@ -22,9 +23,13 @@ the sphere's (about 97 % with the default 200 points, 99.4 % with 1000).
 # IMPORTS
 # =============================================================================
 
+import attrs
+
 import numpy as np
 
 
+from ...strategy_abc import StrategyABC
+from ....voids.properties import Geometry
 from ....voids.properties.geometry.mesh import convex_hull_mesh
 
 
@@ -74,3 +79,29 @@ def sphere_geometry(radius, n_points=SPHERE_POINTS):
     ]
     face_rows = [faces if np.isfinite(r) else no_faces for r in radius]
     return vertices, face_rows
+
+
+# =============================================================================
+# STRATEGY
+# =============================================================================
+
+
+@attrs.define
+class SphereGeometry(StrategyABC):
+    """Geometry: the sphere of the radius of each void, given by
+    ``n_points`` on its surface (an approximation: about 97 % of the volume
+    with 200 points). Uses ``voids.properties_.radius``.
+
+    Parameters
+    ----------
+    n_points : int, default 200
+        Points on the surface of each sphere.
+    """
+
+    n_points: int = attrs.field(default=SPHERE_POINTS)
+
+    def compute(self, voids, batches):
+        vertices, faces = sphere_geometry(
+            voids.properties_.radius, self.n_points
+        )
+        return Geometry(vertices=vertices, faces=faces)

@@ -65,7 +65,7 @@ class TestGlobalProperties:
 
     def test_rejects_non_properties(self):
         p = GlobalProperties()
-        with pytest.raises(ValueError):
+        with pytest.raises(TypeError):
             p.radius = np.array([1.0, 2.0])
 
     def test_rejects_different_length(self, props):
@@ -82,7 +82,7 @@ class TestGlobalProperties:
         assert len(props) == 3
 
     def test_filter_by_index_rejects_scalars(self, props):
-        with pytest.raises(ValueError):
+        with pytest.raises(TypeError):
             props.filter_by_index(0)
 
     def test_update_first_call_copies(self, props):

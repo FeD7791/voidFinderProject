@@ -26,7 +26,7 @@ import numpy as np
 import pytest
 
 
-from voidfindertk.core import Voids
+from voidfindertk.core.voids.survey import Voids
 from voidfindertk.datasets import spherical_cloud
 
 

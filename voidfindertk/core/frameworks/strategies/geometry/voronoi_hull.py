@@ -6,6 +6,7 @@
 # License: MIT
 # Full Text: https://github.com/FeD7791/voidFinderProject/blob/dev/LICENSE.txt
 # All rights reserved.
+
 # =============================================================================
 # =============================================================================
 # DOCS
@@ -28,14 +29,17 @@ void with an open cell (margin too small) gets no geometry and a warning.
 
 import warnings
 
+import attrs
+
 import numpy as np
 
 from scipy.spatial import Voronoi
 
 
+from ...strategy_abc import StrategyABC
 from ....voids.counters import counters
+from ....voids.properties import Geometry
 from ....voids.properties.geometry.mesh import convex_hull_mesh
-
 
 # =============================================================================
 # METHODS
@@ -157,3 +161,28 @@ def _warn_open_cells(n_without, n_voids):
             "tracers, or an open cell: increase buffer_separations).",
             stacklevel=3,
         )
+
+
+# =============================================================================
+# STRATEGY
+# =============================================================================
+
+
+@attrs.define
+class VoronoiHullGeometry(StrategyABC):
+    """Geometry: convex hull of the Voronoi cells of the tracers of each
+    void. Uses ``voids.properties_.tracers``.
+
+    Parameters
+    ----------
+    buffer_separations : float, default 3
+        Margin beyond the farthest void tracer, in mean tracer separations.
+    """
+
+    buffer_separations: float = attrs.field(default=3.0, converter=float)
+
+    def compute(self, voids, batches):
+        vertices, faces = voronoi_hull_geometry(
+            voids, batches, self.buffer_separations
+        )
+        return Geometry(vertices=vertices, faces=faces)

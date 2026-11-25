@@ -8,7 +8,14 @@
 
 """Voids module: Container for void data and analysis tools."""
 
+from .periodic import VoidsEnsemble, VoidsSingle
 from .plot import VoidPlotter
-from .voids import Voids, SurveyVoids
+from .voids_abc import FrameworkInfo, VoidsABC
 
-__all__ = ["Voids", "VoidPlotter", "SurveyVoids"]
+__all__ = [
+    "FrameworkInfo",
+    "VoidPlotter",
+    "VoidsABC",
+    "VoidsEnsemble",
+    "VoidsSingle",
+]

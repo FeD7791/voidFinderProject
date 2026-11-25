@@ -123,11 +123,18 @@ def is_numpy_array_of_shape(obj, shape):
 
 
 def isinstance_of(value, obj, name=False):
+    """Raise ``TypeError`` if ``value`` is not an instance of ``obj``."""
     if not isinstance(value, obj):
+        expected = getattr(obj, "__name__", str(obj))
         if name:
-            raise ValueError(f"Wrong input variable for {name}")
-        else:
-            raise ValueError(f"Wrong input variable")
+            raise TypeError(
+                f"Wrong input variable for {name}: expected {expected}, "
+                f"got {type(value).__name__}"
+            )
+        raise TypeError(
+            f"Wrong input variable: expected {expected}, "
+            f"got {type(value).__name__}"
+        )
 
 
 def is_iterable(obj, length=2):
@@ -151,11 +158,16 @@ def is_sequence(obj, length: int):
 
 
 def integer_validator(value, name=False):
+    """Raise ``TypeError`` if ``value`` is not an int."""
     if not isinstance(value, int):
         if name:
-            raise ValueError(f"Input variable {name} must be int.")
-        else:
-            raise ValueError("Some variable must be int.")
+            raise TypeError(
+                f"Input variable {name} must be int, "
+                f"got {type(value).__name__}."
+            )
+        raise TypeError(
+            f"Some variable must be int, got {type(value).__name__}."
+        )
 
 
 def environment_validator(environment):

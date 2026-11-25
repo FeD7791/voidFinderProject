@@ -16,7 +16,13 @@
 # =============================================================================
 
 
+import attrs
+
 import numpy as np
+
+
+from ...strategy_abc import StrategyABC
+from ....voids.properties import Radius
 
 
 
@@ -55,3 +61,43 @@ def integrated_delta_radius(
             radius.append(np.nan)
 
     return np.array(radius)
+
+
+# =============================================================================
+# STRATEGY
+# =============================================================================
+
+
+@attrs.define
+class IntegratedDeltaRadius(StrategyABC):
+    """Radius: largest distance at which the integrated density contrast of
+    the void is still below ``delta``, searched up to ``r_max`` (NaN if it
+    never is).
+
+    Parameters
+    ----------
+    r_max : float
+        Extent of the search (box units); must reach beyond the largest
+        expected radius.
+    delta : float, default -0.8
+        Integrated density contrast that defines the radius.
+    """
+
+    r_max: float = attrs.field(converter=float)
+    delta: float = attrs.field(default=-0.8, converter=float)
+
+    def compute(self, voids, batches):
+        mean_density = float(voids.mean_density)
+        radius = []
+        for batch, counts in voids.search_batches(
+            batches,
+            r_min=0.0,
+            r_max=self.r_max,
+            search_type="fixed_scale",
+            nn_search_method="kdtree_tree_bubble",
+        ):
+            radius.append(
+                integrated_delta_radius(counts.dist, self.delta, mean_density)
+            )
+            del batch, counts
+        return Radius(radius=np.concatenate(radius))

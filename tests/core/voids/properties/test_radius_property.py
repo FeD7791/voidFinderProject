@@ -235,7 +235,7 @@ class TestRadiusDistribution:
 
     def test_bins_must_be_bin_array(self):
         radius = Radius(radius=[3.0] * 9)
-        with pytest.raises(ValueError):
+        with pytest.raises(TypeError):
             radius.distribution(bins=EDGES, volume=VOLUME)
 
     @pytest.mark.parametrize(

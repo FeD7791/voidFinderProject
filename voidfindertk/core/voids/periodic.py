@@ -249,10 +249,10 @@ class VoidsSingle(VoidsABC):
         together with the voids; any other entry is kept unchanged.
     framework : FrameworkInfo, str or dict, optional
         Framework that gave the properties. When not given, the
-        ``DefaultFramework`` is applied on construction: the framework
-        properties (``radius``, ``denv``, ``tracers``) missing from
-        ``properties_`` are taken from ``extra_`` by name, or set to "not
-        available" (NaN / empty index arrays).
+        properties (``radius``, ``denv``, ``tracers``, ``velocity``,
+        ``geometry``) missing from ``properties_`` are taken from
+        ``extra_`` by name, or set to "not available", and the framework is
+        recorded as "DefaultFramework" (see ``apply_default_framework``).
     properties_ : GlobalProperties, optional
     """
 

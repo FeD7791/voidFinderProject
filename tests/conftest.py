@@ -46,7 +46,7 @@ import sh
 
 
 from voidfindertk.core.catalogue.catalogue import Box
-from voidfindertk.core.voids import Voids
+from voidfindertk.core.voids.survey import Voids
 from voidfindertk import datasets
 from voidfindertk.io import load_from_pickle, read_table
 from voidfindertk.sparkling import BoxSparkling

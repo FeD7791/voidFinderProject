@@ -54,27 +54,32 @@ From now on, open it without reading any box:
    ens = io.read_ensemble("data/ensemble_raw", cosmo=cosmo)
 
 At this point ``ens.framework`` is the ``DefaultFramework`` and
-``ens.properties_.radius`` holds the radius given by the finder.
+``ens.properties_.radius`` holds the radius given by the finder (see
+:doc:`frameworks`).
 
 2. Apply a framework (once)
 ---------------------------
 
 .. code-block:: python
 
-   from voidfindertk.core.binning import BinArray, BinsScheeme
-   from voidfindertk.core.frameworks import IntegratedDensityFramework
+   from voidfindertk.core.frameworks import (
+       EntropyDenv, Framework, IntegratedDeltaRadius, SphereGeometry,
+       TracersWithinRadius,
+   )
 
-   framework = IntegratedDensityFramework(
-       bins_scheeme=BinsScheeme(radial_bins=BinArray(np.linspace(0, 60, 31))),
-       delta=-0.8,
+   framework = Framework(
+       radius=IntegratedDeltaRadius(r_max=60, delta=-0.8),
+       denv=EntropyDenv(),
+       tracers=TracersWithinRadius(),
+       geometry=SphereGeometry(),
    )
    ens_id = framework(ens, batches=4)
    io.save_ensemble(ens_id, "data/ensemble_id")
 
-``ens_id`` has the radius, ``denv`` and tracers of the integrated density
-framework, and its entropy analysis in
-``ens_id.properties_.denv.entropy_analysis``. Choose radial bins that reach
-beyond the largest radius you expect.
+``ens_id`` has the radius, ``denv``, tracers and geometry given by those
+strategies (its velocity is not available), and the entropy analysis in
+``ens_id.properties_.denv.entropy_analysis``. Choose an ``r_max`` that
+reaches beyond the largest radius you expect.
 
 3. Select voids
 ---------------

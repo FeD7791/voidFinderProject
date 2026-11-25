@@ -14,7 +14,7 @@
 # IMPORTS
 # =============================================================================
 from .finders import FileBasedVoidFinderABC, VoidFinderABC, SurveyVoidFinder
-from .voids import VoidPlotter, Voids
+from .voids import VoidPlotter, VoidsEnsemble, VoidsSingle
 from .voids.accessors.radius_finder import spherical_density_mapping
 from .binning import BinsProperties, BinsScheeme
 
@@ -24,8 +24,9 @@ from .binning import BinsProperties, BinsScheeme
 __all__ = [
     "FileBasedVoidFinderABC",
     "VoidFinderABC",
-    "Voids",
     "VoidPlotter",
+    "VoidsEnsemble",
+    "VoidsSingle",
     "spherical_density_mapping",
     "SurveyVoidFinder",
     "BinsProperties",

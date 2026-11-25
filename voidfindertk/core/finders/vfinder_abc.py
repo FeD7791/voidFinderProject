@@ -34,7 +34,7 @@ import attr
 import numpy as np
 
 from ..catalogue import Catalogue, Box
-from ..voids import Voids, SurveyVoids
+from ..voids.survey import SurveyVoids, Voids
 from ...utils.timers import timer
 from ...environments import Apptainer, Host, FileImages
 from ...utils import validators

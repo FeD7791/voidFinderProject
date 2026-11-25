@@ -31,7 +31,7 @@ import pandas as pd
 
 
 from . import _pc_postprocessing, _pc_wrapper
-from ..core.voids import Voids
+from ..core.voids.survey import Voids
 from ..environments import Apptainer
 from ..svf_popcorn import FileNames, SVFPopCorn, _svf_pc_wrapper
 from ..utils import validators

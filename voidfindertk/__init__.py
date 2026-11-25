@@ -23,7 +23,7 @@ __version__ = "0.0.1"
 # IMPORTS
 # =============================================================================
 
-from .core import VoidFinderABC, Voids
+from .core import VoidFinderABC, VoidsEnsemble, VoidsSingle
 from .core.catalogue.catalogue import Catalogue
 from .io import load_from_pickle, read_table
 
@@ -36,6 +36,7 @@ __all__ = [
     "Catalogue",
     "VoidFinderABC",
     "read_table",
-    "Voids",
+    "VoidsEnsemble",
+    "VoidsSingle",
     "load_from_pickle",
 ]

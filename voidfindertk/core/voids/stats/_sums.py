@@ -84,8 +84,7 @@ class VoidSums:
         velocities : bool, default True
             The velocity sums are always computed when the box has tracer
             velocities. ``False`` only skips them for callers that need the
-            radial counts alone and would discard them (e.g. the
-            ``IntegratedDensityFramework``, which uses the counts for its
+            radial counts alone and would discard them (e.g. to build only
             density profiles): it saves the per-tracer velocity arrays and
             15 extra rows of radial bins per void.
         """
