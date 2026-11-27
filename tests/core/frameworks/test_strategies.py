@@ -18,6 +18,8 @@
 # IMPORTS
 # =============================================================================
 
+import inspect
+
 import attrs
 
 import numpy as np
@@ -25,25 +27,15 @@ import numpy as np
 import pytest
 
 from voidfindertk.core.catalogue import Box
-from voidfindertk.core.frameworks.framework import Framework
-from voidfindertk.core.frameworks.strategies.denv import EntropyDenv
-from voidfindertk.core.frameworks.strategies.from_extra import FromExtra
-from voidfindertk.core.frameworks.strategies.geometry import (
-    SphereGeometry,
-    VoronoiHullGeometry,
-    voronoi_hull_geometry,
-)
-from voidfindertk.core.frameworks.strategies.not_available import (
-    NotAvailable,
-)
-from voidfindertk.core.frameworks.strategies.radius import (
-    IntegratedDeltaRadius,
-)
-from voidfindertk.core.frameworks.strategies.tracers import (
-    TracersWithinRadius,
-)
-from voidfindertk.core.frameworks.strategies.velocity import (
-    MeanVelocityInShell,
+from voidfindertk.core.frameworks._framework import PRESETS, STRATEGIES
+from voidfindertk.core.frameworks.strategies import (
+    from_extra,
+    integrated_delta,
+    not_available,
+    radius_tracers,
+    shell_velocity,
+    sphere,
+    voronoi_hull,
 )
 from voidfindertk.core.voids.periodic import VoidsEnsemble, VoidsSingle
 from voidfindertk.core.voids.properties import (
@@ -116,7 +108,7 @@ def voids():
 
 @pytest.fixture(scope="module")
 def radius(voids):
-    return np.asarray(IntegratedDeltaRadius(r_max=40)(voids, batches=3))
+    return np.asarray(integrated_delta(voids, batches=3, r_max=40))
 
 
 # =============================================================================
@@ -133,32 +125,34 @@ def radius(voids):
     ],
 )
 def test_not_available_numeric(voids, name, kind, shape):
-    prop = NotAvailable(name)(voids.filter_by_index(np.arange(4)))
+    sample = voids.filter_by_index(np.arange(4))
+    prop = not_available(sample, property_name=name)
     assert isinstance(prop, kind)
     assert np.asarray(prop).shape == shape
     assert np.isnan(np.asarray(prop)).all()
 
 
 def test_not_available_tracers_and_geometry(voids):
-    tracers = NotAvailable("tracers")(voids)
+    tracers = not_available(voids, property_name="tracers")
     assert isinstance(tracers, Tracers)
     assert all(len(t) == 0 for t in tracers.tracers)
-    geometry = NotAvailable("geometry")(voids)
+    geometry = not_available(voids, property_name="geometry")
     assert isinstance(geometry, Geometry)
     assert np.isnan(geometry.volume()).all()
 
 
 def test_from_extra(voids):
-    radius = FromExtra("radius")(voids, batches=3)
+    radius = from_extra(voids, batches=3, property_name="radius")
     np.testing.assert_array_equal(np.asarray(radius), voids.extra_.radius)
-    assert np.isnan(np.asarray(FromExtra("denv")(voids))).all()
+    denv = from_extra(voids, property_name="denv")
+    assert np.isnan(np.asarray(denv)).all()
 
 
 def test_from_extra_on_an_ensemble():
     members = [carved_voids(seed=s, n_tracers=20_000, n_voids=3)
                for s in (1, 2)]
     ensemble = VoidsEnsemble.from_sources([Source(m) for m in members])
-    radius = FromExtra("radius")(ensemble, batches=2)
+    radius = from_extra(ensemble, batches=2, property_name="radius")
     np.testing.assert_array_equal(
         np.asarray(radius),
         np.concatenate([m.extra_.radius for m in members]),
@@ -171,12 +165,12 @@ def test_integrated_delta_radius(voids, radius):
     np.testing.assert_allclose(
         radius, voids.extra_.radius / 0.8 ** (1 / 3), rtol=0.1
     )
-    one_batch = IntegratedDeltaRadius(r_max=40)(voids, batches=1)
+    one_batch = integrated_delta(voids, batches=1, r_max=40)
     np.testing.assert_array_equal(np.asarray(one_batch), radius)
 
 
-def test_tracers_within_radius_match_brute_force(voids, radius):
-    tracers = TracersWithinRadius()(with_radius(voids, radius), batches=3)
+def test_radius_tracers_match_brute_force(voids, radius):
+    tracers = radius_tracers(with_radius(voids, radius), batches=3)
     xyz = voids.box.xyz_
     for i, (c, r) in enumerate(zip(voids.centers_, radius)):
         expected = np.flatnonzero(periodic_dist(xyz, c) <= r)
@@ -186,7 +180,7 @@ def test_tracers_within_radius_match_brute_force(voids, radius):
 def test_tracers_of_voids_without_radius_are_empty(voids, radius):
     radius = radius.copy()
     radius[[0, 2]] = [np.nan, 0.0]
-    tracers = TracersWithinRadius()(with_radius(voids, radius)).tracers
+    tracers = radius_tracers(with_radius(voids, radius)).tracers
     assert len(tracers[0]) == 0 and len(tracers[2]) == 0
     assert tracers[0].dtype == np.int64
     xyz = voids.box.xyz_
@@ -195,11 +189,11 @@ def test_tracers_of_voids_without_radius_are_empty(voids, radius):
     np.testing.assert_array_equal(np.sort(tracers[1]), expected)
 
 
-def test_mean_velocity_in_shell_matches_brute_force(voids, radius):
+def test_shell_velocity_matches_brute_force(voids, radius):
     radius = radius.copy()
     radius[0] = np.nan
-    velocity = MeanVelocityInShell(radius_range=(0.8, 1.6))(
-        with_radius(voids, radius), batches=3
+    velocity = shell_velocity(
+        with_radius(voids, radius), batches=3, radius_range=(0.8, 1.6)
     )
     xyz, v = voids.box.xyz_, voids.box.v_xyz_
     expected = np.full((len(voids), 3), np.nan)
@@ -215,15 +209,13 @@ def test_mean_velocity_in_shell_matches_brute_force(voids, radius):
     assert np.isnan(np.asarray(velocity)[0]).all()
 
 
-def test_mean_velocity_invalid_range(voids, radius):
+def test_shell_velocity_invalid_range(voids, radius):
     with pytest.raises(ValueError, match="r_min"):
-        MeanVelocityInShell(radius_range=(1.2, 0.8))(
-            with_radius(voids, radius)
-        )
+        shell_velocity(with_radius(voids, radius), radius_range=(1.2, 0.8))
 
 
 def test_sphere_geometry(voids, radius):
-    geometry = SphereGeometry()(with_radius(voids, radius))
+    geometry = sphere(with_radius(voids, radius))
     np.testing.assert_allclose(
         geometry.volume(), 0.9704 * 4 / 3 * np.pi * radius ** 3, rtol=1e-3
     )
@@ -231,27 +223,28 @@ def test_sphere_geometry(voids, radius):
 
 def test_voronoi_hull_geometry(voids, radius):
     sample = attrs.evolve(with_radius(voids, radius))
-    sample.properties_.tracers = TracersWithinRadius()(sample)
-    geometry = VoronoiHullGeometry()(sample, batches=2)
-    vertices, faces = voronoi_hull_geometry(sample, batches=1)
-    for got, expected in zip(geometry.vertices, vertices):
+    sample.properties_.tracers = radius_tracers(sample)
+    geometry = voronoi_hull(sample, batches=2)
+    one_batch = voronoi_hull(sample, batches=1)
+    for got, expected in zip(geometry.vertices, one_batch.vertices):
         np.testing.assert_array_equal(got, expected)
 
 
-def test_parameters():
-    assert IntegratedDeltaRadius(r_max=40, delta=-0.7).parameters() == {
-        "r_max": 40.0, "delta": -0.7,
-    }
-    assert MeanVelocityInShell(radius_range=(0.8, 1.2)).parameters() == {
-        "radius_range": [0.8, 1.2],
-    }
+def test_strategies_ignore_unknown_settings(voids, radius):
+    sample = with_radius(voids, radius)
+    got = sphere(sample, n_points=100, r_max=40, unknown=1)
+    expected = sphere(sample, n_points=100)
+    for a, b in zip(got.vertices, expected.vertices):
+        np.testing.assert_array_equal(a, b)
 
 
-def test_strategies_validate_their_input(voids):
-    with pytest.raises(TypeError):
-        SphereGeometry()("not voids")
-    with pytest.raises(TypeError):
-        SphereGeometry()(voids, batches=2.0)
+def test_every_registered_strategy_shares_the_signature():
+    for prop, available in STRATEGIES.items():
+        for name, strategy in available.items():
+            assert strategy.__name__ == name
+            params = list(inspect.signature(strategy).parameters.values())
+            assert [p.name for p in params[:2]] == ["voids", "batches"]
+            assert params[-1].kind is inspect.Parameter.VAR_KEYWORD
 
 
 # =============================================================================
@@ -259,22 +252,27 @@ def test_strategies_validate_their_input(voids):
 # =============================================================================
 
 
-def _framework():
-    return Framework(
-        radius=IntegratedDeltaRadius(r_max=40),
-        denv=EntropyDenv(),
-        tracers=TracersWithinRadius(),
-        velocity=MeanVelocityInShell(radius_range=(0.8, 1.2)),
-        geometry=SphereGeometry(),
+_STRATEGIES = {
+    "radius": "integrated_delta",
+    "denv": "entropy",
+    "tracers": "radius_tracers",
+    "velocity": "shell_velocity",
+    "geometry": "sphere",
+}
+
+
+def apply(voids, batches=1):
+    return voids.to_framework(
+        batches, **_STRATEGIES, r_max=40, radius_range=(0.8, 1.2)
     )
 
 
 def test_framework_applies_its_strategies_in_order(voids, radius):
-    out = _framework()(voids, batches=3)
+    out = apply(voids, batches=3)
     props = out.properties_
     np.testing.assert_array_equal(np.asarray(props.radius), radius)
     # later strategies use the new radius, not the finder one in extra_
-    expected = TracersWithinRadius()(with_radius(voids, radius))
+    expected = radius_tracers(with_radius(voids, radius))
     for got, exp in zip(props.tracers.tracers, expected.tracers):
         np.testing.assert_array_equal(np.sort(got), np.sort(exp))
     np.testing.assert_allclose(
@@ -289,46 +287,120 @@ def test_framework_applies_its_strategies_in_order(voids, radius):
 
 def test_framework_does_not_modify_the_input(voids):
     before = np.asarray(voids.properties_.radius).copy()
-    _framework()(voids)
+    apply(voids)
     np.testing.assert_array_equal(np.asarray(voids.properties_.radius), before)
     assert voids.framework.name == "DefaultFramework"
 
 
 def test_framework_name_and_info(voids):
-    framework = _framework()
-    assert framework.name == (
-        "IntegratedDeltaRadius+EntropyDenv+TracersWithinRadius"
-        "+MeanVelocityInShell+SphereGeometry"
+    info = apply(voids).framework
+    assert info.name == (
+        "integrated_delta+entropy+radius_tracers+shell_velocity+sphere"
     )
-    info = framework(voids).framework
-    assert info.name == framework.name
     assert info.parameters["radius"] == {
-        "strategy": "IntegratedDeltaRadius",
-        "parameters": {"r_max": 40.0, "delta": -0.8},
+        "strategy": "integrated_delta",
+        "parameters": {"r_max": 40, "delta": -0.8},
     }
+    assert info.parameters["velocity"] == {
+        "strategy": "shell_velocity",
+        "parameters": {"radius_range": [0.8, 1.2]},
+    }
+    assert info.parameters["geometry"]["parameters"] == {"n_points": 200}
+
+
+def test_framework_unknown_strategy(voids):
+    with pytest.raises(ValueError, match="Unknown denv strategy 'entropia'"):
+        voids.to_framework(denv="entropia")
+
+
+def test_framework_validates_batches(voids):
+    with pytest.raises(TypeError):
+        voids.to_framework(batches=2.0)
 
 
 def test_framework_defaults_are_not_available(voids):
-    out = Framework(radius=IntegratedDeltaRadius(r_max=40))(voids)
+    out = voids.to_framework(radius="integrated_delta", r_max=40)
     assert np.isnan(np.asarray(out.properties_.denv)).all()
     assert np.isnan(out.properties_.geometry.volume()).all()
-    assert Framework().name == "+".join(["NotAvailable"] * 5)
+    name = voids.to_framework().framework.name
+    assert name == "+".join(["not_available"] * 5)
+
+
+def test_framework_from_extra(voids):
+    out = voids.to_framework(radius="from_extra")
+    np.testing.assert_array_equal(
+        np.asarray(out.properties_.radius), voids.extra_.radius
+    )
 
 
 def test_framework_on_an_ensemble():
     members = [carved_voids(seed=s, n_tracers=40_000, n_voids=4)
                for s in (1, 2)]
     ensemble = VoidsEnsemble.from_sources([Source(m) for m in members])
-    framework = Framework(
-        radius=IntegratedDeltaRadius(r_max=40),
-        tracers=TracersWithinRadius(),
-        geometry=SphereGeometry(),
+    out = ensemble.to_framework(
+        2,
+        radius="integrated_delta",
+        tracers="radius_tracers",
+        geometry="sphere",
+        r_max=40,
     )
-    out = framework(ensemble, batches=2)
     assert isinstance(out, VoidsEnsemble)
     expected = np.concatenate([
-        np.asarray(IntegratedDeltaRadius(r_max=40)(m)) for m in members
+        np.asarray(integrated_delta(m, r_max=40)) for m in members
     ])
     np.testing.assert_array_equal(np.asarray(out.properties_.radius), expected)
     member = out.load_member(1)
     assert len(member.properties_.geometry) == 4
+
+
+# =============================================================================
+# PRESETS
+# =============================================================================
+
+
+def same_properties(a, b):
+    for prop in ("radius", "denv", "velocity"):
+        np.testing.assert_array_equal(
+            np.asarray(getattr(a, prop)), np.asarray(getattr(b, prop))
+        )
+    for x, y in zip(a.tracers.tracers, b.tracers.tracers):
+        np.testing.assert_array_equal(x, y)
+
+
+def test_presets_name_registered_strategies():
+    for preset in PRESETS.values():
+        for prop, name in preset["strategies"].items():
+            assert name in STRATEGIES[prop]
+
+
+def test_preset_is_its_strategies_and_settings(voids):
+    out = voids.to_framework(preset="spherical_integrated_density")
+    explicit = voids.to_framework(
+        radius="integrated_delta",
+        denv="entropy",
+        tracers="radius_tracers",
+        velocity="shell_velocity",
+        geometry="sphere",
+        r_max=100,
+    )
+    same_properties(out.properties_, explicit.properties_)
+    assert out.framework == explicit.framework
+
+
+def test_preset_strategies_and_settings_can_be_replaced(voids):
+    out = voids.to_framework(
+        preset="spherical_integrated_density",
+        velocity="not_available",
+        r_max=40,
+    )
+    info = out.framework
+    assert info.parameters["velocity"]["strategy"] == "not_available"
+    assert info.parameters["radius"]["parameters"]["r_max"] == 40
+    assert info.parameters["denv"]["strategy"] == "entropy"  # from preset
+    assert np.isnan(np.asarray(out.properties_.velocity)).all()
+
+
+def test_unknown_preset(voids):
+    with pytest.raises(ValueError, match="Unknown framework preset 'nope'"):
+        voids.to_framework(preset="nope")
+

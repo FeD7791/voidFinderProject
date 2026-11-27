@@ -11,18 +11,28 @@
 # DOCS
 # =============================================================================
 
-"""NotAvailable strategy: the property is not given by the framework."""
+"""Not available: the property is not given by the framework.
+
+The strategy is :func:`not_available`, with the signature shared by
+every strategy: ``not_available(voids, batches=1, **kwargs)``;
+settings it does not use are accepted in ``kwargs`` and ignored.
+
+Usage::
+
+    from voidfindertk.core.frameworks.strategies import _not_available
+
+    velocity = _not_available.not_available(
+        voids, property_name="velocity"
+    )
+"""
 
 # =============================================================================
 # IMPORTS
 # =============================================================================
 
-import attrs
-
 import numpy as np
 
 
-from ..strategy_abc import StrategyABC
 from ...voids.properties import DeltaEnv, Radius, Tracers, Velocity
 from ...voids.properties.geometry import empty_geometry
 
@@ -32,31 +42,33 @@ from ...voids.properties.geometry import empty_geometry
 # =============================================================================
 
 
-@attrs.define
-class NotAvailable(StrategyABC):
+def not_available(voids, batches=1, *, property_name, **kwargs):
     """The property is "not available": NaN (a NaN row per void for
     velocity), an empty index array per void (tracers) or empty arrays
     (geometry).
 
     Parameters
     ----------
+    voids : VoidsABC
+        ``VoidsSingle`` or ``VoidsEnsemble``.
+    batches : int, default 1
+        Not used; kept for the common signature.
     property_name : str
         ``"radius"``, ``"denv"``, ``"tracers"``, ``"velocity"`` or
         ``"geometry"``.
+    **kwargs
+        Other settings, not used by this strategy: they are accepted and
+        ignored, so every strategy can be called with the same settings.
     """
-
-    property_name: str = attrs.field()
-
-    def compute(self, voids, batches):
-        return not_available(self.property_name, len(voids))
+    return empty_property(property_name, len(voids))
 
 
 # =============================================================================
-# UTILS
+# METHODS
 # =============================================================================
 
 
-def not_available(name, n_voids):
+def empty_property(name, n_voids):
     """The "not available" value of property ``name`` for ``n_voids``."""
     builders = {
         "radius": lambda n: Radius(radius=np.full(n, np.nan)),

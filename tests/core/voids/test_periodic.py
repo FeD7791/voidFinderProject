@@ -36,7 +36,8 @@ from voidfindertk.core.voids.periodic import (
     nn_search,
 )
 from voidfindertk.core.voids.properties import GlobalProperties, Radius
-from voidfindertk.core.voids.voids_abc import FrameworkInfo, VoidsABC
+from voidfindertk.core.voids.framework_info import FrameworkInfo
+from voidfindertk.core.voids.voids_abc import VoidsABC
 from voidfindertk.utils import Bunch
 from voidfindertk.utils.format_outputs import Namespace
 

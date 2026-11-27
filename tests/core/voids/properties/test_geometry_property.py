@@ -34,7 +34,7 @@ from scipy.spatial import Voronoi  # noqa: E402
 from voidfindertk.core.catalogue import Box  # noqa: E402
 from voidfindertk.core.frameworks.strategies.geometry import (  # noqa: E402
     sphere_geometry,
-    voronoi_hull_geometry,
+    voronoi_hull,
 )
 from voidfindertk.core.voids.periodic import VoidsSingle  # noqa: E402
 from voidfindertk.core.voids.properties import (  # noqa: E402
@@ -296,8 +296,7 @@ class TestVoronoiHull:
     def test_matches_the_full_periodic_tessellation(self):
         voids, xyz, members = _voids_with_member_tracers()
         with pytest.warns(UserWarning, match="1 of 3 voids"):
-            vertices, faces = voronoi_hull_geometry(voids, batches=2)
-        geometry = Geometry(vertices=vertices, faces=faces)
+            geometry = voronoi_hull(voids, batches=2)
         for i in (0, 1):  # void 1 crosses three edges of the box
             reference = _full_periodic_hull(
                 xyz, 40.0, voids.centers_[i], members[i]
@@ -310,8 +309,6 @@ class TestVoronoiHull:
     def test_too_small_margin_leaves_voids_without_geometry(self):
         voids, _, _ = _voids_with_member_tracers()
         with pytest.warns(UserWarning, match="3 of 3 voids"):
-            vertices, faces = voronoi_hull_geometry(
-                voids, buffer_separations=0.05
-            )
-        assert all(v.shape == (0, 3) for v in vertices)
-        assert all(f.shape == (0, 3) for f in faces)
+            geometry = voronoi_hull(voids, buffer_separations=0.05)
+        assert all(v.shape == (0, 3) for v in geometry.vertices)
+        assert all(f.shape == (0, 3) for f in geometry.faces)

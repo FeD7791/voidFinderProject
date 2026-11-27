@@ -13,7 +13,7 @@
 # =============================================================================
 
 """Tests for the properties a VoidsSingle takes from ``extra_`` when it is
-built (apply_default_framework), and for re-reading them with FromExtra."""
+built (apply_default_framework), and for re-reading them with from_extra."""
 
 # =============================================================================
 # IMPORTS
@@ -26,11 +26,9 @@ import numpy as np
 import pytest
 
 from voidfindertk.core.catalogue import Box
-from voidfindertk.core.frameworks.framework import Framework
-from voidfindertk.core.frameworks.strategies.from_extra import FromExtra
 from voidfindertk.core.voids.periodic import VoidsEnsemble, VoidsSingle
 from voidfindertk.core.voids.properties import GlobalProperties, Radius
-from voidfindertk.core.voids.voids_abc import FrameworkInfo
+from voidfindertk.core.voids.framework_info import FrameworkInfo
 
 
 # =============================================================================
@@ -128,8 +126,9 @@ def test_framework_of_from_extra_on_an_ensemble():
     np.testing.assert_array_equal(
         np.asarray(ensemble.properties_.radius), [1] * 4 + [2] * 4
     )
-    framework = Framework(radius=FromExtra("radius"))
-    out = framework(ensemble.filter_by_index([0, 5]), batches=2)
+    out = ensemble.filter_by_index([0, 5]).to_framework(
+        2, radius="from_extra"
+    )
     np.testing.assert_array_equal(
         np.asarray(out.properties_.radius), [1.0, 2.0]
     )

@@ -17,10 +17,12 @@
 # IMPORTS
 # =============================================================================
 
-from .within_radius_range import MeanVelocityInShell
+from ._shell_velocity import shell_velocity
 
 # =============================================================================
 # ALL
 # =============================================================================
 
-__all__ = ["MeanVelocityInShell"]
+__all__ = [
+    "shell_velocity",
+]

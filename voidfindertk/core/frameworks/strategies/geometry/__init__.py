@@ -17,17 +17,15 @@
 # IMPORTS
 # =============================================================================
 
-from .sphere import SPHERE_POINTS, SphereGeometry, sphere_geometry
-from .voronoi_hull import VoronoiHullGeometry, voronoi_hull_geometry
+from ._sphere import sphere, sphere_geometry
+from ._voronoi_hull import voronoi_hull
 
 # =============================================================================
 # ALL
 # =============================================================================
 
 __all__ = [
-    "SPHERE_POINTS",
-    "SphereGeometry",
-    "VoronoiHullGeometry",
+    "sphere",
     "sphere_geometry",
-    "voronoi_hull_geometry",
+    "voronoi_hull",
 ]

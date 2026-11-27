@@ -17,11 +17,13 @@
 # IMPORTS
 # =============================================================================
 
-from .entropy import DeltaEnvCalculator, EntropyAnalysis
-from .entropy_denv import EntropyDenv
+from ._entropy import EntropyAnalysis, entropy
 
 # =============================================================================
 # ALL
 # =============================================================================
 
-__all__ = ["DeltaEnvCalculator", "EntropyAnalysis", "EntropyDenv"]
+__all__ = [
+    "EntropyAnalysis",
+    "entropy",
+]

@@ -56,7 +56,8 @@ import pandas as pd
 
 from .counters import counters
 from .properties import Centers, GlobalProperties
-from .voids_abc import FrameworkInfo, VoidsABC, framework_converter
+from .framework_info import FrameworkInfo, framework_converter
+from .voids_abc import VoidsABC
 from ..catalogue.catalogue import wrap_to_box
 from ..frameworks.default_framework import apply_default_framework
 from ...utils import Bunch

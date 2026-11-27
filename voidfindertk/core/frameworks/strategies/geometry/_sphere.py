@@ -17,28 +17,62 @@ The sphere is given, like any geometry, by points on its surface: a convex
 polyhedron with ``n_points`` vertices inscribed in it. It is an
 approximation that improves with more points; its volume is smaller than
 the sphere's (about 97 % with the default 200 points, 99.4 % with 1000).
+
+The strategy is :func:`sphere`, with the signature shared by
+every strategy: ``sphere(voids, batches=1, **kwargs)``;
+settings it does not use are accepted in ``kwargs`` and ignored.
+
+Usage::
+
+    from voidfindertk.core.frameworks.strategies.geometry import _sphere
+
+    geometry = _sphere.sphere(voids, n_points=500)
 """
 
 # =============================================================================
 # IMPORTS
 # =============================================================================
 
-import attrs
-
 import numpy as np
 
 
-from ...strategy_abc import StrategyABC
 from ....voids.properties import Geometry
 from ....voids.properties.geometry.mesh import convex_hull_mesh
 
 
 # =============================================================================
-# METHODS
+# STRATEGY
 # =============================================================================
 
-#: Default number of points on the surface of each sphere.
-SPHERE_POINTS = 200
+
+def sphere(voids, batches=1, *, n_points=200, **kwargs):
+    """Geometry: the sphere of the radius of each void, given by
+    ``n_points`` on its surface (an approximation: about 97 % of the volume
+    with 200 points). Uses ``voids.properties_.radius``.
+
+    Parameters
+    ----------
+    voids : VoidsABC
+        ``VoidsSingle`` or ``VoidsEnsemble``.
+    batches : int, default 1
+        Not used (no pair search); kept for the common signature.
+    n_points : int, default 200
+        Points on the surface of each sphere.
+    **kwargs
+        Other settings, not used by this strategy: they are accepted and
+        ignored, so every strategy can be called with the same settings.
+
+    Returns
+    -------
+    Geometry
+    """
+    vertices, faces = sphere_geometry(voids.properties_.radius, n_points)
+    return Geometry(vertices=vertices, faces=faces)
+
+
+# =============================================================================
+# METHODS
+# =============================================================================
 
 
 def fibonacci_sphere(n_points):
@@ -53,7 +87,7 @@ def fibonacci_sphere(n_points):
     ])
 
 
-def sphere_geometry(radius, n_points=SPHERE_POINTS):
+def sphere_geometry(radius, n_points=200):
     """Vertices and faces of the sphere of each radius.
 
     Parameters
@@ -79,29 +113,3 @@ def sphere_geometry(radius, n_points=SPHERE_POINTS):
     ]
     face_rows = [faces if np.isfinite(r) else no_faces for r in radius]
     return vertices, face_rows
-
-
-# =============================================================================
-# STRATEGY
-# =============================================================================
-
-
-@attrs.define
-class SphereGeometry(StrategyABC):
-    """Geometry: the sphere of the radius of each void, given by
-    ``n_points`` on its surface (an approximation: about 97 % of the volume
-    with 200 points). Uses ``voids.properties_.radius``.
-
-    Parameters
-    ----------
-    n_points : int, default 200
-        Points on the surface of each sphere.
-    """
-
-    n_points: int = attrs.field(default=SPHERE_POINTS)
-
-    def compute(self, voids, batches):
-        vertices, faces = sphere_geometry(
-            voids.properties_.radius, self.n_points
-        )
-        return Geometry(vertices=vertices, faces=faces)

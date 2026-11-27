@@ -50,7 +50,7 @@ import pandas as pd
 from .core import catalogue
 from .core.catalogue import VFTKCosmology
 from .core.voids.periodic import MemberInfo, VoidsEnsemble, VoidsSingle
-from .core.voids.voids_abc import FrameworkInfo
+from .core.voids.framework_info import FrameworkInfo
 from .core.voids.properties import GlobalProperties
 from .core.voids.properties.properties_abc import PropertiesABC
 from .utils import validators

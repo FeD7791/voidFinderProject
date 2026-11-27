@@ -29,7 +29,7 @@ available". The ``FromExtra`` strategy reads them again.
 import numpy as np
 
 
-from ..voids.voids_abc import FrameworkInfo
+from ..voids.framework_info import FrameworkInfo
 from ..voids.properties import (
     DeltaEnv,
     GlobalProperties,

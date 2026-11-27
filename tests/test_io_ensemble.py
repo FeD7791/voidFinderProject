@@ -44,7 +44,7 @@ from voidfindertk.core.voids.properties import (
     Velocity,
 )
 from voidfindertk.core.voids.properties.geometry import Geometry
-from voidfindertk.core.voids.voids_abc import FrameworkInfo
+from voidfindertk.core.voids.framework_info import FrameworkInfo
 
 
 # =============================================================================

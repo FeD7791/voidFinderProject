@@ -43,10 +43,10 @@ class DeltaEnv(NumericPropertiesABC):
     denv : array_like
         One value per void.
     entropy_analysis : EntropyAnalysis, optional
-        How ``denv`` was obtained by the integrated density framework
-        (``frameworks.strategies.denv.EntropyAnalysis``): the
-        entropy analysis of the whole sample, including the individual
-        integrated density profiles. Filtering keeps it unchanged (it
+        How ``denv`` was obtained by the ``entropy`` strategy
+        (``frameworks.strategies.denv.EntropyAnalysis``): the entropy
+        analysis of the whole sample, including the individual integrated
+        density profiles. Filtering keeps it unchanged (it
         describes the sample ``denv`` was computed on); concatenating
         ``denv`` of different samples drops it.
     """

@@ -25,65 +25,14 @@ Implementations live in ``periodic.py`` (``VoidsSingle``, ``VoidsEnsemble``).
 # =============================================================================
 
 from abc import ABC, abstractmethod
-from collections.abc import Iterator, Mapping
-import json
+from collections.abc import Iterator
 
 import attrs
 
 import numpy as np
 
 from .properties import GlobalProperties
-
-
-# =============================================================================
-# FRAMEWORK INFO
-# =============================================================================
-
-
-def _parameters_converter(value):
-    return {} if value is None else dict(value)
-
-
-@attrs.define(frozen=True)
-class FrameworkInfo:
-    """Which framework gave a sample its properties, and with what settings.
-
-    Parameters
-    ----------
-    name : str
-        Framework name (``"No Framework"`` when none was applied).
-    parameters : dict
-        Settings of the framework (e.g. ``{"delta": -0.8}``). Must be
-        JSON-serialisable so it can be saved with the sample.
-    """
-
-    name: str = attrs.field(default="No Framework", converter=str)
-    parameters: dict = attrs.field(
-        factory=dict, converter=_parameters_converter
-    )
-
-    @parameters.validator
-    def _check_json(self, attribute, value):
-        json.dumps(value)
-
-    def to_dict(self):
-        return {"name": self.name, "parameters": dict(self.parameters)}
-
-
-def framework_converter(value):
-    """Accept None, a name, a dict or a FrameworkInfo."""
-    if value is None:
-        return FrameworkInfo()
-    if isinstance(value, FrameworkInfo):
-        return value
-    if isinstance(value, str):
-        return FrameworkInfo(name=value)
-    if isinstance(value, Mapping):
-        return FrameworkInfo(**value)
-    raise TypeError(
-        "framework must be a FrameworkInfo, str or dict, "
-        f"got {type(value).__name__}"
-    )
+from ..frameworks import _framework
 
 
 # =============================================================================
@@ -101,7 +50,7 @@ class VoidsABC(ABC):
     (``search_batches``) is built on top of ``batches`` and shared by all
     implementations.
 
-    Every implementation also carries ``framework``: a :class:`FrameworkInfo`
+    Every implementation also carries ``framework``: a ``FrameworkInfo``
     naming the framework that gave the properties, and its settings.
     """
 
@@ -203,3 +152,64 @@ class VoidsABC(ABC):
             )
             yield batch, counts
             del batch, counts
+
+    def to_framework(
+        self,
+        batches=1,
+        *,
+        preset=None,
+        radius=None,
+        denv=None,
+        tracers=None,
+        velocity=None,
+        geometry=None,
+        **kwargs,
+    ):
+        """A new sample with the properties of a framework.
+
+        Each property is computed by the strategy given by its name (see
+        ``frameworks._framework.STRATEGIES``); the settings in ``kwargs``
+        are shared by every strategy, and each one takes those it knows.
+        A ``preset`` (see ``frameworks._framework.PRESETS``) gives the
+        strategies and settings to start from; the strategies and settings
+        given explicitly replace those of the preset. This sample is not
+        modified.
+
+        Parameters
+        ----------
+        batches : int, default 1
+            Number of batches for the pair searches of every strategy (per
+            catalogue, for an ensemble).
+        preset : str, optional
+            Name of a predefined framework.
+        radius, denv, tracers, velocity, geometry : str, optional
+            Name of the strategy of each property; it replaces the one of
+            the preset. Without preset, ``"not_available"``.
+        **kwargs
+            Settings of the strategies (e.g. ``r_max=200``); they replace
+            those of the preset.
+
+        Examples
+        --------
+        >>> voids.to_framework(
+        ...     radius="integrated_delta",
+        ...     denv="entropy",
+        ...     tracers="radius_tracers",
+        ...     batches=10,
+        ...     r_max=200,
+        ... )
+        >>> voids.to_framework(
+        ...     preset="spherical_integrated_density", geometry="voronoi_hull"
+        ... )
+        """
+        return _framework.framework(
+            self,
+            batches,
+            preset=preset,
+            radius=radius,
+            denv=denv,
+            tracers=tracers,
+            velocity=velocity,
+            geometry=geometry,
+            **kwargs,
+        )

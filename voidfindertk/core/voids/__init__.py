@@ -10,7 +10,8 @@
 
 from .periodic import VoidsEnsemble, VoidsSingle
 from .plot import VoidPlotter
-from .voids_abc import FrameworkInfo, VoidsABC
+from .framework_info import FrameworkInfo
+from .voids_abc import VoidsABC
 
 __all__ = [
     "FrameworkInfo",

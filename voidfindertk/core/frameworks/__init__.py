@@ -11,36 +11,22 @@
 # DOCS
 # =============================================================================
 
-"""Frameworks: the set of strategies that gives voids their properties."""
+"""Frameworks: the set of strategies that gives voids their properties.
+
+Users apply a framework with ``voids.to_framework(...)``, naming one
+strategy per property (see :data:`STRATEGIES`)."""
 
 # =============================================================================
 # IMPORTS
 # =============================================================================
 
-from .framework import Framework
-from .strategy_abc import StrategyABC
-from .strategies.denv import DeltaEnvCalculator, EntropyDenv
-from .strategies.from_extra import FromExtra
-from .strategies.geometry import SphereGeometry, VoronoiHullGeometry
-from .strategies.not_available import NotAvailable
-from .strategies.radius import IntegratedDeltaRadius
-from .strategies.tracers import TracersWithinRadius
-from .strategies.velocity import MeanVelocityInShell
+from ._framework import STRATEGIES, framework
 
 # =============================================================================
 # ALL
 # =============================================================================
 
 __all__ = [
-    "DeltaEnvCalculator",
-    "EntropyDenv",
-    "Framework",
-    "FromExtra",
-    "IntegratedDeltaRadius",
-    "MeanVelocityInShell",
-    "NotAvailable",
-    "SphereGeometry",
-    "StrategyABC",
-    "TracersWithinRadius",
-    "VoronoiHullGeometry",
+    "STRATEGIES",
+    "framework",
 ]

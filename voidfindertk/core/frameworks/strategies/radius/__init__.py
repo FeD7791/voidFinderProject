@@ -17,10 +17,13 @@
 # IMPORTS
 # =============================================================================
 
-from .integrated_delta import IntegratedDeltaRadius, integrated_delta_radius
+from ._integrated_delta import integrated_delta, integrated_delta_radius
 
 # =============================================================================
 # ALL
 # =============================================================================
 
-__all__ = ["IntegratedDeltaRadius", "integrated_delta_radius"]
+__all__ = [
+    "integrated_delta",
+    "integrated_delta_radius",
+]

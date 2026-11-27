@@ -11,17 +11,24 @@
 # DOCS
 # =============================================================================
 
-"""FromExtra strategy: the property as given by the void finder."""
+"""From extra: the property as given by the void finder.
+
+The strategy is :func:`from_extra`, with the signature shared by
+every strategy: ``from_extra(voids, batches=1, **kwargs)``;
+settings it does not use are accepted in ``kwargs`` and ignored.
+
+Usage::
+
+    from voidfindertk.core.frameworks.strategies import _from_extra
+
+    radius = _from_extra.from_extra(voids, property_name="radius")
+"""
 
 # =============================================================================
 # IMPORTS
 # =============================================================================
 
-import attrs
-
-
 from ..default_framework import make_property, values_from_extra
-from ..strategy_abc import StrategyABC
 
 
 # =============================================================================
@@ -29,32 +36,37 @@ from ..strategy_abc import StrategyABC
 # =============================================================================
 
 
-@attrs.define
-class FromExtra(StrategyABC):
+def from_extra(voids, batches=1, *, property_name, **kwargs):
     """The property read, by name, from the void finder output ``extra_``
     of each catalogue (e.g. ``extra_.radius``); missing entries are "not
     available". ``geometry`` is never given by finders.
 
     Parameters
     ----------
+    voids : VoidsABC
+        ``VoidsSingle`` or ``VoidsEnsemble``.
+    batches : int, default 1
+        Number of batches the sample is read in (per catalogue, for an
+        ensemble).
     property_name : str
         ``"radius"``, ``"denv"``, ``"tracers"``, ``"velocity"`` or
         ``"geometry"``.
+    **kwargs
+        Other settings, not used by this strategy: they are accepted and
+        ignored, so every strategy can be called with the same settings.
     """
-
-    property_name: str = attrs.field()
-
-    def compute(self, voids, batches):
-        name = self.property_name
-        parts = [
-            make_property(name, values_from_extra(name, b.extra_, len(b)))
-            for b in voids.batches(batches)
-        ]
-        return join_properties(parts)
+    parts = [
+        make_property(
+            property_name,
+            values_from_extra(property_name, b.extra_, len(b)),
+        )
+        for b in voids.batches(batches)
+    ]
+    return join_properties(parts)
 
 
 # =============================================================================
-# UTILS
+# METHODS
 # =============================================================================
 
 

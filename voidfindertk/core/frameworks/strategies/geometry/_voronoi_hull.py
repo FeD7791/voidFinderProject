@@ -8,7 +8,6 @@
 # All rights reserved.
 
 # =============================================================================
-# =============================================================================
 # DOCS
 # =============================================================================
 
@@ -21,6 +20,18 @@ margin (``buffer_separations`` mean tracer separations), with positions
 relative to the center (minimum image). The margin keeps the void tracers
 inside that local set, so their cells close as in the full tessellation; a
 void with an open cell (margin too small) gets no geometry and a warning.
+
+The strategy is :func:`voronoi_hull`, with the signature shared by
+every strategy: ``voronoi_hull(voids, batches=1, **kwargs)``;
+settings it does not use are accepted in ``kwargs`` and ignored.
+
+Usage::
+
+    from voidfindertk.core.frameworks.strategies.geometry import (
+        _voronoi_hull,
+    )
+
+    geometry = _voronoi_hull.voronoi_hull(voids, batches=5)
 """
 
 # =============================================================================
@@ -29,44 +40,45 @@ void with an open cell (margin too small) gets no geometry and a warning.
 
 import warnings
 
-import attrs
-
 import numpy as np
 
 from scipy.spatial import Voronoi
 
 
-from ...strategy_abc import StrategyABC
 from ....voids.counters import counters
 from ....voids.properties import Geometry
 from ....voids.properties.geometry.mesh import convex_hull_mesh
 
+
 # =============================================================================
-# METHODS
+# STRATEGY
 # =============================================================================
 
 
-def voronoi_hull_geometry(voids, batches=1, buffer_separations=3):
-    """Vertices and faces of the Voronoi hull of each void.
+def voronoi_hull(voids, batches=1, *, buffer_separations=3.0, **kwargs):
+    """Geometry: convex hull of the Voronoi cells of the tracers of each
+    void. Uses ``voids.properties_.tracers``.
 
     Parameters
     ----------
     voids : VoidsABC
-        Sample with a ``tracers`` property (one index array per void).
+        ``VoidsSingle`` or ``VoidsEnsemble``.
     batches : int, default 1
         Number of batches (per catalogue, for an ensemble).
     buffer_separations : float, default 3
         Margin beyond the farthest void tracer, in mean tracer separations
         ``voids.mean_density ** (-1/3)``.
+    **kwargs
+        Other settings, not used by this strategy: they are accepted and
+        ignored, so every strategy can be called with the same settings.
 
     Returns
     -------
-    vertices, faces : list of numpy.ndarray
-        One ``(k, 3)`` float32 and one ``(m, 3)`` int32 array per void,
-        relative to its center; empty for voids without tracers or with an
-        open cell.
+    Geometry
+        Vertices relative to each center; empty for voids without tracers
+        or with an open cell.
     """
-    buffer = buffer_separations * voids.mean_density ** (-1 / 3)
+    buffer = float(buffer_separations) * voids.mean_density ** (-1 / 3)
     vertices, faces = [], []
     for batch in voids.batches(batches):
         for mesh in _batch_hulls(batch, buffer):
@@ -74,7 +86,12 @@ def voronoi_hull_geometry(voids, batches=1, buffer_separations=3):
             faces.append(mesh[1])
         del batch
     _warn_open_cells(sum(len(f) == 0 for f in faces), len(faces))
-    return vertices, faces
+    return Geometry(vertices=vertices, faces=faces)
+
+
+# =============================================================================
+# METHODS
+# =============================================================================
 
 
 def _batch_hulls(batch, buffer):
@@ -161,28 +178,3 @@ def _warn_open_cells(n_without, n_voids):
             "tracers, or an open cell: increase buffer_separations).",
             stacklevel=3,
         )
-
-
-# =============================================================================
-# STRATEGY
-# =============================================================================
-
-
-@attrs.define
-class VoronoiHullGeometry(StrategyABC):
-    """Geometry: convex hull of the Voronoi cells of the tracers of each
-    void. Uses ``voids.properties_.tracers``.
-
-    Parameters
-    ----------
-    buffer_separations : float, default 3
-        Margin beyond the farthest void tracer, in mean tracer separations.
-    """
-
-    buffer_separations: float = attrs.field(default=3.0, converter=float)
-
-    def compute(self, voids, batches):
-        vertices, faces = voronoi_hull_geometry(
-            voids, batches, self.buffer_separations
-        )
-        return Geometry(vertices=vertices, faces=faces)

@@ -17,10 +17,13 @@
 # IMPORTS
 # =============================================================================
 
-from .within_radius import TracersWithinRadius, tracers_within_radius
+from ._radius_tracers import radius_tracers, tracers_within_radius
 
 # =============================================================================
 # ALL
 # =============================================================================
 
-__all__ = ["TracersWithinRadius", "tracers_within_radius"]
+__all__ = [
+    "radius_tracers",
+    "tracers_within_radius",
+]
