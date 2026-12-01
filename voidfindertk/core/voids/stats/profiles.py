@@ -83,7 +83,7 @@ def compute_profiles(
         Only for stacking by property; used by the plots for the colours,
         the colorbar and the y axis of the maps.
     property_name : str, optional
-        Name of that property (``BinsProperties`` name, e.g. ``"radius"``),
+        Name of that property (``properties_`` name, e.g. ``"radius"``),
         used by the plots to label it.
 
     Returns
@@ -289,7 +289,7 @@ class Profiles:
 
     Examples
     --------
-    >>> profiles = result.stacked(BinsProperties(radius=edges)).radius
+    >>> profiles = result.stacked({"radius": edges}).radius
     >>> profiles.integrated_density.shape
     (2, 7)
     >>> profiles.plot.integrated_density()            # curves + colorbar

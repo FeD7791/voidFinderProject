@@ -1,18 +1,23 @@
 import matplotlib.pyplot as plt
 
+import numpy as np
+
 import attrs
+
+from ...utils import plot_utils
 
 
 @attrs.define
 class CataloguePlotter:
     _catalogue:object = attrs.field()
     
-    def slice(self, min, max, ax, **plt_kws):
+    def slice(self, min, max, ax=None, direction="z", **plt_kws):
         return _plot_slice(
             xyz=self._catalogue.xyz_,
             min=min,
             max=max,
             ax=ax,
+            direction=direction,
             **plt_kws
         )
 
@@ -21,12 +26,13 @@ class CataloguePlotter:
 class BoxPlotter:
     _box:object = attrs.field()
     
-    def slice(self, min, max, ax, **plt_kws):
+    def slice(self, min, max, ax=None, direction="z", **plt_kws):
         return _plot_slice(
             xyz=self._box.xyz_,
             min=min,
             max=max,
             ax=ax,
+            direction=direction,
             **plt_kws
         )
 
@@ -36,15 +42,20 @@ class BoxPlotter:
 # =============================================================================
 
 
-def _plot_slice(xyz, min, max, ax=None, **plot_kws):
+@plot_utils.paper_style()
+@plot_utils.slab_axes
+def _plot_slice(xyz, min, max, ax=None, direction="z", **plot_kws):
+    """Points in the slab ``min <= p . n < max``, in the axes of its plane.
 
-    mask = (xyz[:, 2] > min ) & (xyz[:, 2] < max)
+    ``direction`` is the normal ``n``: ``"x"``, ``"y"``, ``"z"`` or a 3D
+    vector (see ``plot_utils.slab_frame``).
+    """
+    frame = plot_utils.slab_frame(direction)
+    xyz = np.asarray(xyz)
+    xy = xyz[plot_utils.in_slab(xyz, min, max, frame)] @ frame[:2].T
 
     ax = plt.gca() if ax is None else ax
-
-    ax.scatter(
-        xyz[mask][:, 0], xyz[mask][:, 1], alpha=0.5, s=0.5, **plot_kws
-        )
-
-
+    plot_kws.setdefault("alpha", 0.5)
+    plot_kws.setdefault("s", 0.5)
+    ax.scatter(xy[:, 0], xy[:, 1], **plot_kws)
     return ax

@@ -146,6 +146,18 @@ def is_iterable(obj, length=2):
     ):
         raise ValueError(f"The input is not an iterable of len {length}")
     
+def is_iterable_of_min_size(obj, min_size=2):
+    """Checks if the object is an iterable of at least ``min_size`` items."""
+    if not (
+        isinstance(obj, Iterable)
+        and not isinstance(obj, (str, bytes))
+        and len(obj) >= min_size
+    ):
+        raise ValueError(
+            f"The input is not an iterable of at least {min_size} items"
+        )
+
+
 def is_sequence(obj, length: int):
     """Checks if the object is sequence of some specific length."""
     if not (

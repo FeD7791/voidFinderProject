@@ -31,7 +31,10 @@ import attrs
 
 import numpy as np
 
+from .distributions import VoidsDistributions
+from .plots import VoidsPlotter
 from .properties import GlobalProperties
+from .stats import void_statistics
 from ..frameworks import _framework
 
 
@@ -43,8 +46,8 @@ from ..frameworks import _framework
 class VoidsABC(ABC):
     """What every void sample offers, whether one box or many.
 
-    Subclasses must provide the per-void data (``properties_``), the
-    normalisation context (``volume``, ``n_tracers``, ``n_catalogues``),
+    Subclasses must store the per-void data (``_properties``) and provide
+    the normalisation context (``volume``, ``n_tracers``, ``n_catalogues``),
     the catalogue each void comes from (``catalogue_id``), index filtering
     and memory-bounded iteration (``batches``). The pair search per batch
     (``search_batches``) is built on top of ``batches`` and shared by all
@@ -52,13 +55,47 @@ class VoidsABC(ABC):
 
     Every implementation also carries ``framework``: a ``FrameworkInfo``
     naming the framework that gave the properties, and its settings.
+
+    Shared by all implementations, built on ``properties_`` and the
+    normalisation context:
+
+    - ``plot``: plots by property (``VoidsPlotter``); the slab plots need
+      a box (a ``VoidsSingle``).
+    - ``distribution``: distributions of the numeric properties
+      (``VoidsDistributions``).
+    - ``stats(...)``: profiles, single and stacked by the bins of the
+      properties.
     """
 
     # ---- data -----------------------------------------------------------
+    # Implementations store the properties in the attrs field
+    # ``_properties`` (alias ``properties_``) and call
+    # ``_check_properties`` in ``__attrs_post_init__``.
     @property
-    @abstractmethod
     def properties_(self) -> GlobalProperties:
-        """Per-void properties, one entry per void."""
+        """Per-void properties, one entry per void (for an ensemble,
+        concatenated in member order).
+
+        You may register new properties here, e.g.
+        ``voids.properties_.radius = Radius(...)``; they must have
+        ``len(voids)`` entries.
+        """
+        return self._properties
+
+    def _check_properties(self):
+        """``properties_`` is a ``GlobalProperties`` with one entry per
+        void (or empty)."""
+        if not isinstance(self._properties, GlobalProperties):
+            raise TypeError(
+                "properties_ must be a GlobalProperties, "
+                f"got {type(self._properties).__name__}"
+            )
+        n_props = len(self._properties)
+        if n_props and n_props != len(self):
+            raise ValueError(
+                f"properties_ has {n_props} entries but there are "
+                f"{len(self)} voids."
+            )
 
     @property
     @abstractmethod
@@ -93,6 +130,68 @@ class VoidsABC(ABC):
         assumption documented in ``VoidsEnsemble``.
         """
         return self.n_tracers / self.volume
+
+    # ---- accessors -----------------------------------------------------
+    @property
+    def plot(self) -> VoidsPlotter:
+        """Plots by property: ``voids.plot.<property>`` (see ``plots.py``),
+        e.g. ``voids.plot.geometry.slice(min, max)``."""
+        return VoidsPlotter(self)
+
+    @property
+    def distribution(self) -> VoidsDistributions:
+        """Distributions of the numeric properties (see
+        ``distributions.py``), plotted with ``voids.distribution.plot``."""
+        return VoidsDistributions(self)
+
+    def stats(
+        self,
+        radial_bins=np.linspace(0, 60, 31),
+        mu_s_bins=(np.linspace(-1, 1, 20), np.linspace(0, 60, 31)),
+        sigma_pi_bins=(np.linspace(0, 60, 31), np.linspace(0, 60, 31)),
+        batches=1,
+        progress=False,
+        **nn_search_kwargs,
+    ):
+        """Profiles of the sample: everything available.
+
+        The profile of every void, the stacks by the bins of every numeric
+        property (``properties_.bins``) and the stacks by the cells of the
+        grid of every pair of numeric properties
+        (``voids.distribution.grid``).
+
+        Parameters
+        ----------
+        radial_bins : iterable or None
+            Radial bin edges, in box units. ``None``: no radial profiles.
+        mu_s_bins : (iterable, iterable) or None
+            ``(mu_edges, s_edges)`` of the (mu, s) maps. ``None``: no maps.
+        sigma_pi_bins : (iterable, iterable) or None
+            ``(sigma_edges, pi_edges)`` of the (sigma, pi) maps. ``None``:
+            no maps.
+        batches : int, default 1
+            Batches of the pair search (per catalogue, for an ensemble).
+        progress : bool, default False
+            Show a progress bar over the batches.
+        **nn_search_kwargs
+            Passed to the pair search.
+
+        Returns
+        -------
+        Namespace
+            ``single``, ``stacked`` and one ``<x>_<y>`` (``{cell key:
+            Profiles}``) per pair of numeric properties, e.g.
+            ``radius_denv``; see ``stats.void_statistics``.
+        """
+        return void_statistics(
+            self,
+            radial_bins=radial_bins,
+            mu_s_bins=mu_s_bins,
+            sigma_pi_bins=sigma_pi_bins,
+            batches=batches,
+            progress=progress,
+            **nn_search_kwargs,
+        )
 
     # ---- operations -----------------------------------------------------
     @abstractmethod

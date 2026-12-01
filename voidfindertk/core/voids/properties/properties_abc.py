@@ -215,39 +215,155 @@ def _indices_by_bins(values, bins):
 
 
 
-class GlobalProperties(format_outputs.Namespace):
+@attrs.define(repr=False, eq=False)
+class GlobalProperties:
+    """Register of the properties of a void sample (``voids.properties_``).
 
-    """Void properties register. It works by just:
+    Properties are registered by name and read as attributes::
 
-    props = GlobalProperties()
-    props.a_particular_property = SomePropertyClass(...)
+        props = GlobalProperties()
+        props.radius = Radius(radius=...)
+        props = GlobalProperties({"radius": Radius(...), "denv": ...})
+        props.radius
 
-    Since filtering should be applied to all properties, we implement a
-    filter_by_index method
+    Every property must have one entry per void (the same length).
+    Filtering (``filter_by_index``) applies to all of them.
+
+    Bins: each ``NumericPropertiesABC`` property gets default bins when it
+    is registered (50 bins between its min and max); change
+    them with ``set_bins`` and read them with ``bins``. ``stats.stacked()``
+    stacks by these bins.
+
+    Parameters
+    ----------
+    properties : dict, optional
+        ``{name: property}`` to register.
     """
 
-    def __setattr__(self, name, value):
-        validators.isinstance_of(value=value, obj=NumericPropertiesABC | PropertiesABC)
-        validators.isinstance_of(value=name, obj=str)
+    _properties: dict = attrs.field(factory=dict, alias="properties")
+    _bins: dict = attrs.field(factory=dict, init=False)
+    _custom_bins: set = attrs.field(factory=set, init=False)
 
-        existing = self.to_dict
-        if existing and len(next(iter(existing.values()))) != len(value):
-            raise ValueError(
-                "The input array must be same length as the other registered properties."
+    def __attrs_post_init__(self):
+        given = self._properties
+        object.__setattr__(self, "_properties", {})
+        for name, value in given.items():
+            setattr(self, name, value)
+
+    def __getattr__(self, name):
+        # Only called when the normal lookup fails: registered properties.
+        if name.startswith("_"):
+            raise AttributeError(name)
+        props = object.__getattribute__(self, "_properties")
+        if name not in props:
+            raise AttributeError(
+                f"{type(self).__name__!r} has no property {name!r}"
             )
-        super().__setattr__(name, value)
+        return props[name]
+
+    def __setattr__(self, name, value):
+        if name.startswith("_"):
+            object.__setattr__(self, name, value)
+            return
+        validators.isinstance_of(
+            value=value, obj=NumericPropertiesABC | PropertiesABC
+        )
+        if self._properties and len(self) != len(value):
+            raise ValueError(
+                "The input array must be same length as the other "
+                "registered properties."
+            )
+        self._properties[name] = value
+        self._custom_bins.discard(name)
+        self._set_default_bins(name)
 
     def __len__(self):
-        values = list(vars(self).values())
+        values = list(self._properties.values())
         return len(values[0]) if values else 0
 
+    def __repr__(self):
+        names = ", ".join(self._properties)
+        return f"<GlobalProperties: {names}>"
+
+    @property
+    def to_dict(self):
+        """``{name: property}`` of the registered properties."""
+        return dict(self._properties)
+
+    # BINS ====================================================================
+
+    @property
+    def bins(self):
+        """``Namespace`` with the bins (``BinArray``) of each numeric
+        property."""
+        return format_outputs.Namespace(**self._bins)
+
+    def set_bins(self, name, bins=None, *, arange=None, linspace=None):
+        """Set the bins of the numeric property ``name``.
+
+        Give exactly one of:
+
+        - ``bins``: the bin edges, any iterable of at least 2 numbers.
+        - ``arange``: bin width; edges from the min of the property, every
+          ``arange``, up to past its max (as ``np.arange``).
+        - ``linspace``: number of equal bins between the min and the max of
+          the property (as ``np.linspace``).
+
+        With ``arange`` / ``linspace`` the last edge is above the max, so
+        every void falls in a bin.
+        """
+        validators.isinstance_of(value=name, obj=str, name="name")
+        if name not in self._properties:
+            raise KeyError(f"Property {name!r} is not registered.")
+        if not isinstance(self._properties[name], NumericPropertiesABC):
+            raise TypeError(
+                f"Property {name!r} is not numeric: it can not be binned."
+            )
+        given = [x is not None for x in (bins, arange, linspace)]
+        if sum(given) != 1:
+            raise ValueError(
+                "Give exactly one of: bins, arange or linspace."
+            )
+
+        if bins is not None:
+            edges = BinArray(bins)
+        elif arange is not None:
+            edges = _arange_bins(self._properties[name], arange)
+        else:
+            edges = _linspace_bins(self._properties[name], linspace)
+
+        self._bins[name] = edges
+        self._custom_bins.add(name)
+
+    def _set_default_bins(self, name, n_bins=50):
+        """Default bins of ``name`` (numeric only); kept if set by the
+        user."""
+        prop = self._properties[name]
+        if name in self._custom_bins or not isinstance(
+            prop, NumericPropertiesABC
+        ):
+            return
+        if np.isfinite(np.asarray(prop, dtype=float)).any():
+            self._bins[name] = _linspace_bins(prop, n_bins)
+        else:
+            self._bins.pop(name, None)
+
+    # FILTER / UPDATE =========================================================
+
     def filter_by_index(self, index):
+        """Sub-sample with the voids in ``index``. The bins are kept (not
+        recomputed), so the sub-sample is binned like the sample."""
         validators.isinstance_of(value=index, obj=(np.ndarray, list, tuple))
 
         new = GlobalProperties()
-
-        for key, value in vars(self).items():
-            object.__setattr__(new, key, value.filter_by_index(index=index))
+        new._properties.update(
+            {
+                key: value.filter_by_index(index=index)
+                for key, value in self._properties.items()
+            }
+        )
+        new._bins.update(self._bins)
+        new._custom_bins.update(self._custom_bins)
         return new
 
     def update(self, voids):
@@ -273,7 +389,9 @@ class GlobalProperties(format_outputs.Namespace):
         Notes
         -----
         Stored properties are copies made with ``attrs.evolve``, so the
-        register never shares property objects with ``voids``. A shallow copy
+        register never shares property objects with ``voids``. Bins set
+        with ``set_bins`` are kept; default bins are recomputed with the
+        accumulated values. A shallow copy
         is enough because ``PropertiesABC.update`` reassigns ``_property``
         with a new concatenated container instead of modifying it in place.
         """
@@ -296,6 +414,7 @@ class GlobalProperties(format_outputs.Namespace):
             # Same keys guaranteed: concatenate
             for key, value in update_props.items():
                 getattr(self, key).update(value)
+                self._set_default_bins(key)
 
 # =============================================================================
 # UTILS
@@ -317,6 +436,31 @@ def check_volume(volume):
     if not volume > 0:
         raise ValueError(f"volume must be > 0, got {volume}")
     return float(volume)
+
+
+def _finite_range(prop):
+    """(min, max) of the finite values of a numeric property."""
+    values = np.asarray(prop, dtype=float)
+    return np.nanmin(values), np.nanmax(values)
+
+
+def _linspace_bins(prop, n_bins):
+    """``n_bins`` equal bins between min and max; the last edge is just
+    above the max so that it falls in the last bin."""
+    validators.integer_validator(n_bins, name="linspace")
+    if n_bins < 1:
+        raise ValueError(f"linspace must be >= 1, got {n_bins}")
+    lo, hi = _finite_range(prop)
+    return BinArray(np.linspace(lo, np.nextafter(hi, np.inf), n_bins + 1))
+
+
+def _arange_bins(prop, width):
+    """Bins of ``width`` from the min; the last edge is above the max."""
+    if not width > 0:
+        raise ValueError(f"arange must be > 0, got {width}")
+    lo, hi = _finite_range(prop)
+    n_bins = int(np.floor((hi - lo) / width)) + 1
+    return BinArray(lo + width * np.arange(n_bins + 1))
 
 
 # UTILS — reemplaza la función _update actual

@@ -11,14 +11,12 @@
 # DOCS
 # =============================================================================
 
-"""Profiels Plot Suite."""
+"""Plots shared by the properties: error band, slab selection and the\ngeneric distributions (``plot_d1``, ``plot_d2``, ``plot_grid``)."""
 
 
 # =============================================================================
 # IMPORTS
 # =============================================================================
-
-import attrs
 
 import matplotlib.pyplot as plt
 
@@ -26,13 +24,15 @@ import numpy as np
 
 
 
-from ....utils import format_outputs
+from ....utils import plot_utils
 
-def voids_in_slab(centers, z_range):
+def voids_in_slab(centers, min, max, frame):
     """Indices of the voids whose center lies in the slab
-    ``z_range[0] <= z < z_range[1]`` (the selection of every slab plot)."""
-    z = np.asarray(centers)[:, 2]
-    return np.flatnonzero((z >= z_range[0]) & (z < z_range[1]))
+    ``min <= c . n < max`` (the selection of every slab plot).
+
+    ``frame`` is ``plot_utils.slab_frame(direction)``.
+    """
+    return np.flatnonzero(plot_utils.in_slab(centers, min, max, frame))
 
 
 def errorband(profile, bins, error, ax=None, **plot_kws):
@@ -50,36 +50,82 @@ def errorband(profile, bins, error, ax=None, **plot_kws):
     return ax
 
 
-@attrs.define(auto_attribs=True, slots=False)
-class GlobalPropertiesPlotter:
-    """Plotter of the joint radius-denv distribution (``Grid``).
+@plot_utils.paper_style()
+def plot_d1(profile, name, ax=None, **plot_kws):
+    """Plot a one-property distribution (output of ``distribution.d1``)
+    with its error band. ``name`` is the property, for the labels."""
+    ax = errorband(
+        profile=profile.dist,
+        bins=profile.bins,
+        error=(profile.err_pos, profile.err_neg),
+        ax=ax,
+        **plot_kws,
+    )
+    ax.set_xlabel(plot_utils.PROPERTY_LABELS.get(name, name))
+    ax.set_ylabel(
+        rf"$\log_{{10}}\left(\frac{{1}}{{V}}"
+        rf"\frac{{dN_v}}{{d\,{name}}}\right)$"
+    )
+    return ax
 
-    ``grid`` needs ``vsf_vef_dist``, ``bins_scheeme.vsf_bins`` and
-    ``bins_scheeme.vef_bins``. The plots of each property and of its
-    distribution live in that property's ``plots.py``.
+
+@plot_utils.paper_style()
+def plot_d2(
+    profile,
+    name_x,
+    name_y,
+    ax=None,
+    cmap="RdBu_r",
+    colorbar=True,
+    label=None,
+    **pcolormesh_kws,
+):
+    """Plot a two-property distribution (output of ``distribution.d2`` or
+    ``distribution.vsf_vef``) as a map, ``name_x`` on x and ``name_y`` on
+    y. Empty cells are left blank.
+
+    Returns
+    -------
+    matplotlib.axes.Axes
     """
-
-    _profile: object = attrs.field()
-
-    def __repr__(self):
-        return format_outputs.repr(self_class=self)
-
-    def _joint_plotter_interface(self, ax, cmap):
-        joint_map = self._profile.vsf_vef_dist
-        norm = plt.Normalize(
-            vmin=np.nanmin(joint_map), vmax=np.nanmax(joint_map)
+    ax = plt.gca() if ax is None else ax
+    pcm = ax.pcolormesh(
+        profile.edges_x,
+        profile.edges_y,
+        np.ma.masked_invalid(profile.dist).T,
+        shading="flat",
+        cmap=cmap,
+        **pcolormesh_kws,
+    )
+    if colorbar:
+        ax.figure.colorbar(
+            pcm,
+            ax=ax,
+            label=r"$\log_{10}\left(\frac{1}{V}\frac{dN_v}{dx\,dy}\right)$"
+            if label is None
+            else label,
         )
-        return ax.pcolormesh(
-            self._profile.bins_scheeme.vef_bins,
-            self._profile.bins_scheeme.vsf_bins,
-            np.ma.masked_invalid(joint_map),
-            shading="auto",
-            cmap=cmap,
-            norm=norm,
-        )
+    ax.set_xlabel(plot_utils.PROPERTY_LABELS.get(name_x, name_x))
+    ax.set_ylabel(plot_utils.PROPERTY_LABELS.get(name_y, name_y))
+    return ax
 
-    # ── public plots ─────────────────────────────────────────────────────────
-    def grid(self, ax=None, cmap="RdBu_r", label="PDF"):
-        ax = plt.gca() if ax is None else ax
-        pcm = self._joint_plotter_interface(ax=ax, cmap=cmap)
-        return ax.figure.colorbar(pcm, ax=ax, label=label)
+
+def plot_grid(edges_x, edges_y, ax=None, labels=False, label_kws=None,
+              **line_kws):
+    """Draw the cells of ``distribution.grid`` (edges of each side) on
+    ``ax``. With ``labels=True`` each cell shows its key (1, 2, ...: the
+    y cells of the first x cell, then of the second, ...)."""
+    ax = plt.gca() if ax is None else ax
+    line_kws.setdefault("colors", "k")
+    line_kws.setdefault("linewidths", 0.8)
+    ax.vlines(edges_x, edges_y[0], edges_y[-1], **line_kws)
+    ax.hlines(edges_y, edges_x[0], edges_x[-1], **line_kws)
+    if labels:
+        label_kws = {"ha": "center", "va": "center", **(label_kws or {})}
+        mids_x = 0.5 * (edges_x[1:] + edges_x[:-1])
+        mids_y = 0.5 * (edges_y[1:] + edges_y[:-1])
+        n_y = len(mids_y)
+        for i, x in enumerate(mids_x):
+            for j, y in enumerate(mids_y):
+                ax.text(x, y, str(i * n_y + j + 1), **label_kws)
+    return ax

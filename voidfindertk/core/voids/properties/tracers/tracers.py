@@ -20,7 +20,6 @@
 import attrs
 
 
-from .plots import TracersPlotter
 from ..properties_abc import PropertiesABC
 
 
@@ -33,17 +32,11 @@ class Tracers(PropertiesABC):
 
     """Tracers of each void: one array of indices (into its box) per void.
 
-    Plots: ``tracers.plot.slice(centers, box, z_range)``.
+    Plots: ``voids.plot.tracers.slice(min, max)``.
     """
 
     _property:list = attrs.field(alias="tracers")
 
-    plot: TracersPlotter = attrs.field(
-        init=False,
-        default=attrs.Factory(TracersPlotter, takes_self=True),
-        repr=False,
-        eq=False,
-    )
 
     @property
     def tracers(self):

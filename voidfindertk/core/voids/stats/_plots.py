@@ -19,7 +19,7 @@ Every :class:`~voidfindertk.core.voids.stats.profiles.Profiles` object has a
     result = VoidStatistics(bins_scheeme)(voids)
 
     # Stacked by property: one curve per property bin, coloured by the bin.
-    stacked = result.stacked(BinsProperties(radius=BinArray([10, 20, 30])))
+    stacked = result.stacked({"radius": [10, 20, 30]})
     stacked.radius.plot.integrated_density()
     stacked.radius.plot.integrated_density(kind="2d")  # map + contours
 
@@ -36,99 +36,23 @@ Two kinds of plot are available for the 1D profiles:
   profile bins on x, the property bins on y and the profile value on the
   colorbar.
 
-All plots use the paper style of :func:`paper_style`: large fonts
-(:func:`set_paper_rc`), inward ticks on every side and the profile symbol
-in the upper right corner.
+All plots use the paper style of ``utils.plot_utils.paper_style``: paper
+font sizes (``set_paper_rc``), inward ticks on every side and the profile
+symbol in the upper right corner.
 """
 
 # =============================================================================
 # IMPORTS
 # =============================================================================
 
-import functools
-
 import attrs
 
-import matplotlib as mpl
 import matplotlib.pyplot as plt
 from matplotlib.colors import Normalize
 
 import numpy as np
 
-
-# =============================================================================
-# STYLE
-# =============================================================================
-
-
-def set_paper_rc():
-    """Set the matplotlib font sizes used for paper figures.
-
-    Updates the global ``matplotlib.rcParams`` (font, axis label and tick
-    label sizes), so later figures keep this style. Use
-    ``matplotlib.rc_context()`` around your code to keep it local.
-    """
-    mpl.rcParams.update({
-        "font.size": 20,
-        "axes.labelsize": 35,
-        "xtick.labelsize": 20,
-        "ytick.labelsize": 20,
-    })
-
-
-def paper_style(label=None):
-    """Decorate a plotting function that returns an ``Axes``.
-
-    The decorated function:
-
-    1. calls :func:`set_paper_rc` before plotting,
-    2. sizes the axis labels and tick labels with those rcParams (also when
-       the user passes an ``ax`` created before),
-    3. draws major and minor ticks pointing inwards on every side,
-    4. writes ``label`` in the upper right corner of the axes.
-
-    Parameters
-    ----------
-    label : str, optional
-        Default text written inside the axes. ``None`` writes nothing.
-
-    Returns
-    -------
-    callable
-        The decorator. The decorated function accepts an extra keyword
-        ``text`` that replaces ``label`` (``text=None`` hides it).
-
-    Examples
-    --------
-    >>> @paper_style(r"$\\xi(r)$")
-    ... def my_plot(ax):
-    ...     ax.plot([0, 1], [0, 1])
-    ...     return ax
-    >>> my_plot(ax)                 # with the default label
-    >>> my_plot(ax, text="custom")  # replace the label
-    """
-    def decorator(method):
-        @functools.wraps(method)
-        def wrapper(*args, text=label, **kwargs):
-            set_paper_rc()
-            ax = method(*args, **kwargs)
-            ax.xaxis.label.set_size(mpl.rcParams["axes.labelsize"])
-            ax.yaxis.label.set_size(mpl.rcParams["axes.labelsize"])
-            ax.minorticks_on()
-            ax.tick_params(
-                axis="both", which="major", direction="in",
-                length=10, width=1.5, top=True, right=True,
-                labelsize=mpl.rcParams["xtick.labelsize"])
-            ax.tick_params(
-                axis="both", which="minor", direction="in",
-                length=5, width=1.0, top=True, right=True)
-            if text:
-                ax.text(
-                    0.97, 0.97, text, transform=ax.transAxes,
-                    ha="right", va="top", fontsize=30)
-            return ax
-        return wrapper
-    return decorator
+from ....utils.plot_utils import PROPERTY_LABELS, paper_style
 
 
 # =============================================================================
@@ -139,14 +63,9 @@ _R_LABEL = r"Distance, $r$ [Mpc/h]"
 _R_NORM_LABEL = r"Distance, $r/R_V$"
 _S_LABEL = r"Distance, $s$ [Mpc/h]"
 
-# Label of the property used for the stacking, by ``BinsProperties`` name.
+# Label of the property used for the stacking, by property name.
 # Used on the colorbar (kind="1d") or on the y axis (kind="2d").
-_PROPERTY_LABELS = {
-    "radius": r"Void radius, $R_V$ [Mpc/h]",
-    "denv": r"Environment, $\Delta_{\rm env}$",
-    "velocity": r"Void velocity, $v_V$ [km/s]",
-    "ellipticity": r"Ellipticity, $e$",
-}
+_PROPERTY_LABELS = PROPERTY_LABELS
 
 
 # =============================================================================
@@ -216,7 +135,7 @@ class ProfilePlots:
 
     Examples
     --------
-    >>> stacked = result.stacked(BinsProperties(denv=BinArray(edges))).denv
+    >>> stacked = result.stacked({"denv": edges}).denv
     >>> fig, axes = plt.subplots(1, 2, figsize=(22, 10))
     >>> stacked.plot.integrated_density(ax=axes[0], lw=2)
     >>> stacked.plot.integrated_density(kind="2d", ax=axes[1], levels=12)
@@ -460,7 +379,7 @@ class ProfilePlots:
             ax=ax, **plot_kws)
 
     @paper_style()
-    def xi_sigma_pi_map(self, index, ax=None, **plt_kws):
+    def xi_sigma_pi_map(self, index=None, ax=None, **plt_kws):
         r"""Plot the correlation map $\xi(\sigma, \pi)$ of one stacked group.
 
         The quarter computed in ``(sigma, pi)`` is mirrored on both axes, so
@@ -468,8 +387,9 @@ class ProfilePlots:
 
         Parameters
         ----------
-        index : int
-            Stacked group (property bin) to plot.
+        index : int, optional
+            Stacked group (property bin) to plot. Not needed when there is
+            only one group (e.g. a cell of a ``voids.stats`` grid).
         ax : matplotlib.axes.Axes, optional
             Axes to draw on. Defaults to ``plt.gca()``.
         levels : int, default 10
@@ -519,7 +439,7 @@ class ProfilePlots:
 
             
         ax_ = _correlation_interface(
-            xi=xi[index].T,
+            xi=xi[_group_index(xi, index)].T,
             ax=ax,
             a_bins=sigma_bins,
             b_bins=pi_bins,
@@ -537,13 +457,14 @@ class ProfilePlots:
         return ax_
     
     @paper_style()
-    def xi_mu_s_map(self, index, ax=None, **plt_kws):
+    def xi_mu_s_map(self, index=None, ax=None, **plt_kws):
         r"""Plot the correlation map $\xi(\mu, s)$ of one stacked group.
 
         Parameters
         ----------
-        index : int
-            Stacked group (property bin) to plot.
+        index : int, optional
+            Stacked group (property bin) to plot. Not needed when there is
+            only one group (e.g. a cell of a ``voids.stats`` grid).
         ax : matplotlib.axes.Axes, optional
             Axes to draw on. Defaults to ``plt.gca()``.
         levels : int, default 10
@@ -592,7 +513,7 @@ class ProfilePlots:
 
             
         ax_ = _correlation_interface(
-            xi=xi[index].T,
+            xi=xi[_group_index(xi, index)].T,
             ax=ax,
             a_bins=mu_bins,
             b_bins=s_bins,
@@ -610,6 +531,18 @@ class ProfilePlots:
 
             
         return ax_
+
+
+def _group_index(xi, index):
+    """``index``, or 0 when it is not given and there is one group."""
+    if index is not None:
+        return index
+    if len(xi) != 1:
+        raise ValueError(
+            f"There are {len(xi)} stacked groups: pass the index of the one "
+            "to plot."
+        )
+    return 0
 
 
 # =============================================================================

@@ -31,7 +31,6 @@ import pytest  # noqa: E402
 
 from voidfindertk.core.binning import (  # noqa: E402
     BinArray,
-    BinsProperties,
     BinsScheeme,
 )
 from voidfindertk.core.catalogue.catalogue import Box  # noqa: E402
@@ -42,11 +41,9 @@ from voidfindertk.core.voids.properties import (  # noqa: E402
     Radius,
 )
 from voidfindertk.core.voids.stats import VoidStatistics  # noqa: E402
-from voidfindertk.core.voids.stats._plots import (  # noqa: E402
-    ProfilePlots,
-    paper_style,
-)
+from voidfindertk.core.voids.stats._plots import ProfilePlots  # noqa: E402
 from voidfindertk.core.voids.stats.profiles import Profiles  # noqa: E402
+from voidfindertk.utils.plot_utils import paper_style  # noqa: E402
 
 
 # =============================================================================
@@ -104,7 +101,7 @@ def result():
 
 @pytest.fixture(scope="module")
 def stacked(result):
-    return result.stacked(BinsProperties(denv=_DENV_BINS)).denv
+    return result.stacked({"denv": _DENV_BINS}).denv
 
 
 @pytest.fixture(scope="module")
@@ -114,8 +111,7 @@ def single(result):
 
 @pytest.fixture(autouse=True)
 def _close_figures():
-    with matplotlib.rc_context():  # paper_style changes rcParams
-        yield
+    yield
     plt.close("all")
 
 
@@ -280,6 +276,22 @@ class TestCorrelationMaps:
         ax = stacked.plot.xi_mu_s_map(0)
         assert ax.figure.axes[1].get_ylabel() == r"$\xi(\mu, s)$"
 
+    @pytest.mark.parametrize("name", ["xi_mu_s_map", "xi_sigma_pi_map"])
+    def test_maps_of_one_group_need_no_index(self, result, name):
+        one = result.stack([np.arange(5)])
+        _, ax = plt.subplots()
+        assert getattr(one.plot, name)(ax=ax) is ax
+        _, ax2 = plt.subplots()
+        getattr(one.plot, name)(0, ax=ax2)
+        np.testing.assert_allclose(
+            ax.collections[0].get_array(), ax2.collections[0].get_array()
+        )
+
+    @pytest.mark.parametrize("name", ["xi_mu_s_map", "xi_sigma_pi_map"])
+    def test_maps_of_many_groups_need_the_index(self, stacked, name):
+        with pytest.raises(ValueError, match="pass the index"):
+            getattr(stacked.plot, name)()
+
     def test_xi_sigma_pi_map_is_symmetric(self, stacked):
         ax = stacked.plot.xi_sigma_pi_map(0)
         xmin, xmax = ax.get_xlim()
@@ -293,10 +305,12 @@ class TestCorrelationMaps:
 
 class TestPaperStyle:
 
-    def test_sets_rc_params(self, stacked):
-        stacked.plot.integrated_density()
-        assert matplotlib.rcParams["axes.labelsize"] == 35
-        assert matplotlib.rcParams["xtick.labelsize"] == 20
+    def test_styles_the_axes_without_changing_rc_params(self, stacked):
+        before = dict(matplotlib.rcParams)
+        ax = stacked.plot.integrated_density()
+        assert ax.xaxis.label.get_size() == 12
+        assert ax.xaxis.get_major_ticks()[0].label1.get_size() == 10
+        assert dict(matplotlib.rcParams) == before
 
     def test_inward_ticks_on_every_side(self, stacked):
         ax = stacked.plot.diff_density()

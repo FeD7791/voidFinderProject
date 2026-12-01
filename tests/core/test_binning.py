@@ -21,7 +21,7 @@ import numpy as np
 
 import pytest
 
-from voidfindertk.core.binning import BinArray, BinsProperties, BinsScheeme
+from voidfindertk.core.binning import BinArray, BinsScheeme
 
 
 # =============================================================================
@@ -77,6 +77,15 @@ class TestBinArray:
         with pytest.raises(TypeError):
             BinArray(values=5)
 
+    @pytest.mark.parametrize("values", [[], [1.0]])
+    def test_needs_at_least_two_edges(self, values):
+        with pytest.raises(ValueError):
+            BinArray(values)
+
+    @pytest.mark.parametrize("values", [[0, 1], (0, 1, 2), range(4)])
+    def test_accepts_any_iterable(self, values):
+        np.testing.assert_array_equal(BinArray(values), list(values))
+
 
 class TestBinArrayEquality:
 
@@ -103,50 +112,6 @@ class TestBinArrayEquality:
         # so only non-array types are checked here.
         assert BinArray(_R) != list(_R)
         assert BinArray(_R) != "bins"
-
-
-# =============================================================================
-# BinsProperties
-# =============================================================================
-
-
-class TestBinsProperties:
-
-    def test_defaults_are_none(self):
-        bp = BinsProperties()
-        assert bp.radius is None
-        assert bp.denv is None
-        assert bp.velocity is None
-        assert bp.ellipticity is None
-
-    def test_stores_bin_arrays(self):
-        bp = BinsProperties(radius=BinArray(_R), denv=BinArray(_MU))
-        assert bp.radius == BinArray(_R)
-        assert bp.denv == BinArray(_MU)
-
-    def test_bins_may_have_different_lengths(self):
-        bp = BinsProperties(radius=BinArray(_R), denv=BinArray(_MU))
-        assert len(bp.radius) != len(bp.denv)
-
-    def test_non_bin_array_raises(self):
-        with pytest.raises(TypeError):
-            BinsProperties(radius=_R)
-
-    def test_to_dict_has_only_initialized_bins(self):
-        bp = BinsProperties(radius=BinArray(_R), denv=BinArray(_MU))
-        assert set(bp.to_dict) == {"radius", "denv"}
-
-    def test_to_dict_values(self):
-        bp = BinsProperties(radius=BinArray(_R))
-        assert bp.to_dict["radius"] is bp.radius
-
-    def test_to_dict_of_empty_is_empty(self):
-        assert BinsProperties().to_dict == {}
-
-    def test_instances_do_not_share_bins(self):
-        a = BinsProperties(radius=BinArray(_R))
-        b = BinsProperties()
-        assert a.radius is not b.radius
 
 
 # =============================================================================
@@ -183,9 +148,9 @@ class TestBinsScheemeConstruction:
         assert len(b.mu_s_bins) == 2
 
     @pytest.mark.parametrize("field", ["radial_bins", "vsf_bins", "vef_bins"])
-    def test_1d_bins_must_be_bin_array(self, field):
-        with pytest.raises(TypeError):
-            BinsScheeme(**{field: _R})
+    def test_1d_bins_are_converted_to_bin_array(self, field):
+        b = BinsScheeme(**{field: list(_R)})
+        assert getattr(b, field) == BinArray(_R)
 
     @pytest.mark.parametrize("field", ["mu_s_bins", "sigma_pi_bins"])
     def test_pair_with_one_element_raises(self, field):
@@ -198,9 +163,9 @@ class TestBinsScheemeConstruction:
             BinsScheeme(**{field: (BinArray(_MU), BinArray(_S), BinArray(_S))})
 
     @pytest.mark.parametrize("field", ["mu_s_bins", "sigma_pi_bins"])
-    def test_pair_members_must_be_bin_array(self, field):
-        with pytest.raises(TypeError):
-            BinsScheeme(**{field: (_MU, BinArray(_S))})
+    def test_pair_members_are_converted_to_bin_array(self, field):
+        b = BinsScheeme(**{field: (list(_MU), tuple(_S))})
+        assert getattr(b, field) == (BinArray(_MU), BinArray(_S))
 
     @pytest.mark.parametrize("field", ["mu_s_bins", "sigma_pi_bins"])
     def test_pair_must_be_tuple_or_list(self, field):

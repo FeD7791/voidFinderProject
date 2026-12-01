@@ -19,20 +19,17 @@
 
 from types import SimpleNamespace
 
-import matplotlib.pyplot as plt
-
 import numpy as np
 
 import pytest
 
-from voidfindertk.core.binning import BinArray, BinsScheeme
+from voidfindertk.core.binning import BinArray
 from voidfindertk.core.voids.properties import (
     DeltaEnv,
     GlobalProperties,
     Radius,
     Tracers,
 )
-from voidfindertk.core.voids.properties.plot import GlobalPropertiesPlotter
 
 
 # =============================================================================
@@ -109,6 +106,100 @@ class TestGlobalProperties:
         with pytest.raises(ValueError):
             acc.update(SimpleNamespace(properties_=other))
 
+    def test_build_from_a_dict(self, props):
+        new = GlobalProperties(props.to_dict)
+        assert set(new.to_dict) == {"radius", "denv", "tracers"}
+        assert set(new.bins.to_dict) == {"radius", "denv"}
+        with pytest.raises(ValueError):
+            GlobalProperties({"radius": Radius(radius=[1.0]),
+                              "denv": DeltaEnv(denv=[0.0, 1.0])})
+
+    def test_missing_property_is_an_attribute_error(self, props):
+        with pytest.raises(AttributeError):
+            props.velocity
+        assert not hasattr(props, "velocity")
+
+    def test_repr_lists_the_properties(self, props):
+        assert repr(props) == "<GlobalProperties: radius, denv, tracers>"
+
+
+# =============================================================================
+# GlobalProperties bins
+# =============================================================================
+
+
+class TestGlobalPropertiesBins:
+
+    def test_default_bins_of_numeric_properties_only(self, props):
+        bins = props.bins
+        assert set(bins.to_dict) == {"radius", "denv"}
+        assert len(bins.radius) == 50 + 1
+        assert bins.radius[0] == 5.0
+        assert bins.radius[-1] > 15.0  # the max falls in the last bin
+
+    def test_default_bins_put_every_void_in_a_bin(self, props):
+        groups = props.radius.filter_by_bins(props.bins.radius)
+        assert sum(len(g) for g in groups) == len(props)
+        assert list(groups[-1]) == [2]
+
+    def test_set_bins_with_edges(self, props):
+        props.set_bins("radius", (0, 10, 20))
+        assert props.bins.radius == BinArray([0, 10, 20])
+
+    def test_set_bins_with_arange(self, props):
+        props.set_bins("radius", arange=5.0)
+        np.testing.assert_allclose(props.bins.radius, [5, 10, 15, 20])
+
+    def test_set_bins_with_linspace(self, props):
+        props.set_bins("denv", linspace=2)
+        np.testing.assert_allclose(props.bins.denv, [-0.5, 0.0, 0.5])
+        groups = props.denv.filter_by_bins(props.bins.denv)
+        assert [list(g) for g in groups] == [[0], [1, 2]]
+
+    @pytest.mark.parametrize(
+        "name, kwargs, error",
+        [
+            ("tracers", {"bins": [0, 1]}, TypeError),
+            ("velocity", {"bins": [0, 1]}, KeyError),
+            ("radius", {}, ValueError),
+            ("radius", {"bins": [0, 1], "linspace": 3}, ValueError),
+            ("radius", {"bins": [1.0]}, ValueError),
+            ("radius", {"arange": 0.0}, ValueError),
+            ("radius", {"linspace": 2.5}, TypeError),
+        ],
+    )
+    def test_set_bins_validates_the_input(self, props, name, kwargs, error):
+        with pytest.raises(error):
+            props.set_bins(name, **kwargs)
+
+    def test_filter_keeps_the_bins(self, props):
+        props.set_bins("radius", [0, 10, 20])
+        default_denv = props.bins.denv
+        sub = props.filter_by_index([0])
+        assert sub.bins.radius == BinArray([0, 10, 20])
+        assert sub.bins.denv == default_denv
+
+    def test_update_keeps_custom_and_recomputes_default_bins(self, props):
+        acc = GlobalProperties()
+        acc.update(SimpleNamespace(properties_=props))
+        acc.set_bins("radius", [0, 10, 20])
+
+        other = GlobalProperties()
+        other.radius = Radius(radius=[1.0, 2.0, 3.0])
+        other.denv = DeltaEnv(denv=[-0.9, 0.0, 0.9])
+        other.tracers = Tracers(tracers=[[0], [1], [2]])
+        acc.update(SimpleNamespace(properties_=other))
+
+        assert acc.bins.radius == BinArray([0, 10, 20])
+        assert acc.bins.denv[0] == -0.9
+        assert acc.bins.denv[-1] > 0.9
+
+    def test_registering_again_resets_to_default_bins(self, props):
+        props.set_bins("radius", [0, 10, 20])
+        props.radius = Radius(radius=[1.0, 2.0, 3.0])
+        assert props.bins.radius[0] == 1.0
+        assert len(props.bins.radius) == 50 + 1
+
 
 # =============================================================================
 # Tracers (non numeric property)
@@ -141,29 +232,3 @@ class TestTracers:
         tr = Tracers(tracers={"a": 1})
         with pytest.raises(TypeError):
             tr.filter_by_index([0])
-
-
-# =============================================================================
-# GlobalPropertiesPlotter.grid
-# =============================================================================
-
-
-def test_grid_plot():
-    vsf_bins = np.linspace(5, 25, 5)
-    vef_bins = np.linspace(-1, 1, 4)
-    joint = np.random.default_rng(0).random((4, 3))
-    joint[0, 0] = np.nan
-    profile = SimpleNamespace(
-        vsf_vef_dist=joint,
-        bins_scheeme=BinsScheeme(
-            vsf_bins=BinArray(vsf_bins), vef_bins=BinArray(vef_bins)
-        ),
-    )
-
-    fig, ax = plt.subplots()
-    cbar = GlobalPropertiesPlotter(profile).grid(ax=ax, label="PDF")
-
-    assert cbar.ax.get_ylabel() == "PDF"
-    (mesh,) = ax.collections
-    assert mesh.get_array().shape == joint.shape
-    assert mesh.get_array().mask[0, 0]

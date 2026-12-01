@@ -9,7 +9,6 @@
 
 from .radius import Radius
 from .denv import DeltaEnv
-# from .grids import RadiusDenvGrid
 from .properties_abc import GlobalProperties
 from .tracers import Tracers
 from .velocity import Velocity
@@ -19,7 +18,6 @@ from .centers import Centers
 __all__ = [
     "Radius",
     "DeltaEnv",
-    # "RadiusDenvGrid",
     "GlobalProperties",
     "Tracers",
     "Velocity",

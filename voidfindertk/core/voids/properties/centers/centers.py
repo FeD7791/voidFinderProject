@@ -22,7 +22,6 @@ import attrs
 import numpy as np
 
 
-from .plots import CentersPlotter
 from ..properties_abc import VectorPropertiesABC
 
 
@@ -50,19 +49,13 @@ class Centers(VectorPropertiesABC):
     functions) and adds the vector methods of VectorPropertiesABC (e.g.
     ``project("z")`` for the z coordinates).
 
-    Plots: ``centers.plot.slice(z_range)``.
+    Plots: ``voids.plot.centers.slice(min, max)``.
     """
 
     _property: np.ndarray = attrs.field(
         alias="centers", converter=_as_positions
     )
 
-    plot: CentersPlotter = attrs.field(
-        init=False,
-        default=attrs.Factory(CentersPlotter, takes_self=True),
-        repr=False,
-        eq=False,
-    )
 
     @property
     def centers(self):

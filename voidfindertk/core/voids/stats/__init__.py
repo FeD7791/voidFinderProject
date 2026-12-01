@@ -18,7 +18,12 @@
 # IMPORTS
 # =============================================================================
 
-from ._modes import VoidStatistics, VoidStatisticsResult
+from ._modes import VoidStatistics, VoidStatisticsResult, void_statistics
 from ._sums import VoidSums
 
-__all__ = ["VoidStatistics", "VoidStatisticsResult", "VoidSums"]
+__all__ = [
+    "VoidStatistics",
+    "VoidStatisticsResult",
+    "VoidSums",
+    "void_statistics",
+]

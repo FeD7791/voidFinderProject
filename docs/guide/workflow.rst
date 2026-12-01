@@ -97,7 +97,6 @@ reaches beyond the largest radius you expect.
 
 .. code-block:: python
 
-   from voidfindertk.core.binning import BinsProperties
    from voidfindertk.core.voids.stats import VoidStatistics
 
    bins = BinsScheeme(
@@ -107,17 +106,15 @@ reaches beyond the largest radius you expect.
    stats = VoidStatistics(bins_scheeme=bins)(sample, batches=4)
 
    single = stats.single()                         # one profile per void
-   stacked = stats.stacked(BinsProperties(
-       radius=BinArray([10, 15, 20, 30]),
-       denv=BinArray(np.linspace(-1, 1, 5)),
-   ))
+   stacked = stats.stacked({
+       "radius": [10, 15, 20, 30],
+       "denv": np.linspace(-1, 1, 5),
+   })
    per_catalogue = stats.stack([
        np.flatnonzero(stats.catalogue_id == i) for i in range(sample.n_catalogues)
    ])
 
-   vsf = sample.properties_.radius.distribution(
-       BinArray(np.geomspace(10, 40, 10)), volume=sample.volume
-   )
+   vsf = sample.distribution.vsf(np.geomspace(10, 40, 10))
 
 ``stats`` keeps the sums of every void: stack again with other bins or
 groupings at no extra cost.
@@ -128,7 +125,8 @@ Checklist
 * Pair the tracer and centers files by catalogue number, not by sorting.
 * Check one catalogue first: ``ens.load_member(0)``.
 * Save the ensemble after building it and after applying a framework.
-* Normalise with the sample: ``volume=sample.volume`` for the VSF / VEF.
+* The VSF / VEF are normalised by ``sample.volume``: use
+  ``sample.distribution``.
 * Raise ``batches`` if a single catalogue does not fit in memory during the
   pair search.
 * All catalogues of an ensemble are assumed to have the same mean tracer

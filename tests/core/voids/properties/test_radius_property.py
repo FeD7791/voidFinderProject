@@ -16,10 +16,7 @@
 The workflow covered here is:
 
     tracer distances -> integrated_delta_radius -> Radius
-        -> Radius.distribution(BinArray, volume) -> VoidSizeFunction -> plot
-
-``Radius.analysis_distribution`` is intentionally not tested: it is going to
-be moved to ``VoidSizeFunction``.
+        -> vsf(radius, bins, volume) -> Namespace -> plot_vsf
 """
 
 # =============================================================================
@@ -38,9 +35,11 @@ from voidfindertk.core.frameworks.strategies.radius import (
 )
 from voidfindertk.core.voids.properties import GlobalProperties, Radius
 from voidfindertk.core.voids.properties.radius.distribution import (
-    VoidSizeFunction,
     _vsf,
+    vsf,
 )
+from voidfindertk.core.voids.properties.radius.plots import plot_vsf
+from voidfindertk.utils.format_outputs import Namespace
 
 
 # =============================================================================
@@ -143,7 +142,7 @@ class TestRadius:
 
 
 # =============================================================================
-# _vsf / Radius.distribution
+# _vsf / vsf
 # =============================================================================
 
 
@@ -195,18 +194,22 @@ class TestVSFComputation:
             out = _vsf(np.zeros(5), VOLUME, BinArray(EDGES))
         assert len(out.bins) == len(out.vsf) == 0
 
-    def test_has_no_mask_nor_bins_scheeme(self):
-        out = _vsf(np.array([4, 9, 16, 25, 100]), VOLUME, BinArray(EDGES))
-        assert not hasattr(out, "mask")
-        assert not hasattr(out, "bins_scheeme")
+    def test_returns_namespace_with_counts_edges_and_mask(self):
+        counts = np.array([0, 4, 1, 9, 0])
+        with np.errstate(divide="ignore", invalid="ignore"):
+            out = _vsf(counts, VOLUME, EDGES)
+        assert isinstance(out, Namespace)
+        np.testing.assert_array_equal(out.mask, [0, 1, 0, 1, 0])
+        np.testing.assert_array_equal(out.counts, [4, 9])
+        np.testing.assert_array_equal(out.edges, EDGES)
 
 
-class TestRadiusDistribution:
+class TestVSF:
 
-    def test_returns_void_size_function(self):
+    def test_returns_namespace(self):
         radius = Radius(radius=[1.5] * 4 + [3.0] * 9)
-        out = radius.distribution(bins=BinArray(EDGES), volume=VOLUME)
-        assert isinstance(out, VoidSizeFunction)
+        out = vsf(radius, bins=BinArray(EDGES), volume=VOLUME)
+        assert isinstance(out, Namespace)
 
     def test_histograms_the_radius(self):
         # 4 voids in [1,2), 9 in [2,4), 16 in [8,16)
@@ -214,29 +217,36 @@ class TestRadiusDistribution:
         radius = Radius(radius=values)
 
         with np.errstate(divide="ignore", invalid="ignore"):
-            out = radius.distribution(bins=BinArray(EDGES), volume=VOLUME)
+            out = vsf(radius, bins=BinArray(EDGES), volume=VOLUME)
 
         mids = BinArray(EDGES).mids
         np.testing.assert_allclose(out.bins, mids[[0, 1, 3]])
-        vsf = np.array([4, 9, 16]) / (
+        expected = np.array([4, 9, 16]) / (
             VOLUME * np.diff(np.log10(EDGES))[[0, 1, 3]]
         )
-        np.testing.assert_allclose(out.vsf, np.log10(vsf))
+        np.testing.assert_allclose(out.vsf, np.log10(expected))
 
     def test_uses_the_given_volume(self):
         values = [3.0] * 9
-        out_small = Radius(radius=values).distribution(
-            BinArray(EDGES), volume=1.0
-        )
-        out_big = Radius(radius=values).distribution(
-            BinArray(EDGES), volume=1000.0
-        )
+        out_small = vsf(values, EDGES, volume=1.0)
+        out_big = vsf(values, EDGES, volume=1000.0)
         np.testing.assert_allclose(out_small.vsf - out_big.vsf, 3.0)
 
-    def test_bins_must_be_bin_array(self):
-        radius = Radius(radius=[3.0] * 9)
-        with pytest.raises(TypeError):
-            radius.distribution(bins=EDGES, volume=VOLUME)
+    @pytest.mark.parametrize(
+        "bins", [list(EDGES), tuple(EDGES), EDGES, BinArray(EDGES)]
+    )
+    def test_bins_accept_any_iterable(self, bins):
+        values = [1.5] * 4 + [3.0] * 9
+        with np.errstate(divide="ignore", invalid="ignore"):
+            out = vsf(values, bins, VOLUME)
+        np.testing.assert_allclose(out.bins, BinArray(EDGES).mids[[0, 1]])
+
+    @pytest.mark.parametrize(
+        "bins, error", [(5, TypeError), ([1.0], ValueError), ([], ValueError)]
+    )
+    def test_bins_need_at_least_two_edges(self, bins, error):
+        with pytest.raises(error):
+            vsf([3.0] * 9, bins, VOLUME)
 
     @pytest.mark.parametrize(
         "volume, error",
@@ -245,55 +255,144 @@ class TestRadiusDistribution:
     )
     def test_volume_is_validated(self, volume, error):
         with pytest.raises(error):
-            Radius(radius=[3.0] * 9).distribution(BinArray(EDGES), volume)
+            vsf([3.0] * 9, EDGES, volume)
 
 
-# =============================================================================
-# VoidSizeFunction.plot
-# =============================================================================
+@pytest.fixture(scope="module")
+def gamma_radius():
+    return np.random.default_rng(0).gamma(3, 4, 20000) + 1.0
 
 
-class TestVoidSizeFunctionPlot:
+class TestShotNoise:
 
     @pytest.fixture
-    def vsf(self):
+    def radius(self, gamma_radius):
+        return gamma_radius
+
+    @pytest.fixture
+    def bins(self):
+        return np.geomspace(2.0, 40.0, 20)
+
+    def test_without_shot_noise_there_is_no_fit(self, radius, bins):
+        out = vsf(radius, bins, VOLUME)
+        assert not hasattr(out, "shot_noise_radius")
+
+    def test_adds_the_fit_to_the_vsf(self, radius, bins):
+        plain = vsf(radius, bins, VOLUME)
+        with np.errstate(divide="ignore", invalid="ignore"):
+            out = vsf(radius, bins, VOLUME, shot_noise=True)
+
+        # the VSF itself is unchanged
+        for name in ("bins", "vsf", "err_pos", "err_neg", "counts"):
+            np.testing.assert_array_equal(
+                getattr(out, name), getattr(plain, name)
+            )
+        assert out.power_law.shape == out.schechter.shape == out.bins.shape
+        assert len(out.power_law_params) == 2
+        assert len(out.schechter_params) == 3
+        assert bins[0] < out.shot_noise_radius < bins[-1]
+
+    def test_both_fits_meet_at_the_shot_noise_radius(self, radius, bins):
+        with np.errstate(divide="ignore", invalid="ignore"):
+            out = vsf(radius, bins, VOLUME, shot_noise=True)
+        log_r = np.log10(out.shot_noise_radius)
+        a, alpha = out.power_law_params
+        n_star, r_star, alpha_s = out.schechter_params
+        r = 10**log_r
+        pwl = np.log10(a * r**alpha)
+        sch = np.log10(
+            (n_star / r_star) * (r / r_star) ** alpha_s * np.exp(-r / r_star)
+        )
+        assert abs(pwl - sch) < 0.01
+
+    @pytest.mark.parametrize(
+        "bins", [[2.0, 4.0, 8.0], [2.0, 4.0, 8.0, 16.0, 32.0], [100.0, 200.0]]
+    )
+    def test_a_fit_that_fails_returns_the_vsf_with_none(self, radius, bins):
+        plain = vsf(radius, bins, VOLUME)
+        with np.errstate(divide="ignore", invalid="ignore"):
+            with pytest.warns(UserWarning, match="Shot-noise radius not found"):
+                out = vsf(radius, bins, VOLUME, shot_noise=True)
+
+        np.testing.assert_array_equal(out.vsf, plain.vsf)
+        for name in (
+            "shot_noise_radius",
+            "power_law",
+            "schechter",
+            "power_law_params",
+            "schechter_params",
+        ):
+            assert getattr(out, name) is None
+
+    def test_a_failed_fit_plots_only_the_vsf(self, radius):
+        with np.errstate(divide="ignore", invalid="ignore"):
+            with pytest.warns(UserWarning):
+                out = vsf(radius, [2.0, 4.0, 8.0], VOLUME, shot_noise=True)
+        _, ax = plt.subplots()
+        plot_vsf(out, ax=ax)
+        assert len(ax.lines) == 1
+
+
+# =============================================================================
+# plot_vsf
+# =============================================================================
+
+
+class TestPlotVSF:
+
+    @pytest.fixture
+    def profile(self):
         return _vsf(np.array([4, 9, 16, 25, 100]), VOLUME, BinArray(EDGES))
 
-    def test_plots_on_current_axis_by_default(self, vsf):
+    def test_plots_on_current_axis_by_default(self, profile):
         fig, ax = plt.subplots()
-        assert vsf.plot() is ax
+        assert plot_vsf(profile) is ax
 
-    def test_plots_on_given_axis(self, vsf):
+    def test_plots_on_given_axis(self, profile):
         _, (ax1, ax2) = plt.subplots(1, 2)
-        out = vsf.plot(ax=ax2)
+        out = plot_vsf(profile, ax=ax2)
         assert out is ax2
         assert len(ax1.lines) == 0
 
-    def test_line_is_vsf_vs_bins(self, vsf):
-        ax = vsf.plot()
+    def test_line_is_vsf_vs_bins(self, profile):
+        ax = plot_vsf(profile)
         (line,) = ax.lines
-        np.testing.assert_allclose(line.get_xdata(), vsf.bins)
-        np.testing.assert_allclose(line.get_ydata(), vsf.vsf)
+        np.testing.assert_allclose(line.get_xdata(), profile.bins)
+        np.testing.assert_allclose(line.get_ydata(), profile.vsf)
 
-    def test_error_band(self, vsf):
-        ax = vsf.plot()
+    def test_error_band(self, profile):
+        ax = plot_vsf(profile)
         (band,) = ax.collections
         verts = band.get_paths()[0].vertices
-        y_upper = vsf.vsf + vsf.err_pos
-        y_lower = vsf.vsf - vsf.err_neg
+        y_upper = profile.vsf + profile.err_pos
+        y_lower = profile.vsf - profile.err_neg
         assert np.isclose(verts[:, 1].max(), y_upper.max())
         assert np.isclose(verts[:, 1].min(), y_lower.min())
 
-    def test_forwards_plot_kwargs(self, vsf):
-        ax = vsf.plot(color="red", label="my vsf")
+    def test_forwards_plot_kwargs(self, profile):
+        ax = plot_vsf(profile, color="red", label="my vsf")
         (line,) = ax.lines
         assert line.get_color() == "red"
         assert line.get_label() == "my vsf"
 
-    def test_axis_labels(self, vsf):
-        ax = vsf.plot()
-        assert "R_v" in ax.get_xlabel()
+    def test_axis_labels(self, profile):
+        ax = plot_vsf(profile)
+        assert "R_V" in ax.get_xlabel()
         assert "log_{10}" in ax.get_ylabel()
+
+    def test_draws_the_shot_noise_fit(self):
+        radius = np.random.default_rng(0).gamma(3, 4, 20000) + 1.0
+        with np.errstate(divide="ignore", invalid="ignore"):
+            profile = vsf(
+                radius, np.geomspace(2.0, 40.0, 20), VOLUME, shot_noise=True
+            )
+        _, ax = plt.subplots()
+        plot_vsf(profile, ax=ax)
+        # vsf, power law, Schechter and the vertical line
+        assert len(ax.lines) == 4
+        np.testing.assert_allclose(
+            ax.lines[-1].get_xdata(), profile.shot_noise_radius
+        )
 
 
 # =============================================================================
@@ -327,22 +426,22 @@ def test_radius_to_vsf_plot_workflow(make_void_distances):
 
     # 4) void size function
     bins = BinArray(np.geomspace(5.0, 40.0, 8))
-    vsf = props.radius.distribution(bins=bins, volume=VOLUME)
-    assert isinstance(vsf, VoidSizeFunction)
-    assert len(vsf.bins) > 0
-    assert np.all((vsf.bins > 8.0 / 1.5) & (vsf.bins < 40.0))
+    out = vsf(props.radius, bins=bins, volume=VOLUME)
+    assert isinstance(out, Namespace)
+    assert len(out.bins) > 0
+    assert np.all((out.bins > 8.0 / 1.5) & (out.bins < 40.0))
 
     # counts are recovered from the VSF
     counts, _ = np.histogram(props.radius, bins=bins)
     width = np.diff(np.log10(bins.values))
     keep = counts > 1
     np.testing.assert_allclose(
-        10**vsf.vsf * VOLUME * width[keep], counts[keep]
+        10**out.vsf * VOLUME * width[keep], counts[keep]
     )
 
     # 5) plot
     fig, ax = plt.subplots()
-    vsf.plot(ax=ax, label="VSF")
+    plot_vsf(out, ax=ax, label="VSF")
     (line,) = ax.lines
-    np.testing.assert_allclose(line.get_xdata(), vsf.bins)
+    np.testing.assert_allclose(line.get_xdata(), out.bins)
     assert len(ax.collections) == 1

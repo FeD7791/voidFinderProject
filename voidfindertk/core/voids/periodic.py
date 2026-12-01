@@ -244,7 +244,7 @@ class VoidsSingle(VoidsABC):
     centers_ : array_like or Centers, shape (n_voids, 3)
         Void centers, in [0, box.size). Centers outside are shifted
         periodically into the box, with a warning. Stored as a ``Centers``
-        property (it behaves like the array; ``centers_.plot.slice``).
+        property (it behaves like the array).
     extra_ : dict, Bunch or Namespace, optional
         Raw finder output. Entries with one value per void are filtered
         together with the voids; any other entry is kept unchanged.
@@ -255,6 +255,12 @@ class VoidsSingle(VoidsABC):
         ``extra_`` by name, or set to "not available", and the framework is
         recorded as "DefaultFramework" (see ``apply_default_framework``).
     properties_ : GlobalProperties, optional
+
+    Plots, by property: ``voids.plot.<property>`` (see ``plots.py``), e.g.
+    ``voids.plot.geometry.slice(min, max)``. Distributions of the numeric
+    properties (VSF, VEF, any 1D / 2D, grid of two properties):
+    ``voids.distribution`` (see ``distributions.py``), plotted with
+    ``voids.distribution.plot``.
     """
 
     method: str = attrs.field(converter=str)
@@ -275,25 +281,11 @@ class VoidsSingle(VoidsABC):
             np.asarray(self.centers_), self.box, self.method
         )
         object.__setattr__(self, "centers_", Centers(centers=centers))
-        if not isinstance(self._properties, GlobalProperties):
-            raise TypeError(
-                "properties_ must be a GlobalProperties, "
-                f"got {type(self._properties).__name__}"
-            )
-        n_props = len(self._properties)
-        if n_props and n_props != len(self.centers_):
-            raise ValueError(
-                f"properties_ has {n_props} entries but there are "
-                f"{len(self.centers_)} centers."
-            )
+        self._check_properties()
         if self.framework is None:
             apply_default_framework(self)
 
     # ---- data -----------------------------------------------------------
-    @property
-    def properties_(self):
-        return self._properties
-
     @property
     def catalogue_id(self):
         return np.zeros(len(self), dtype=int)
@@ -443,6 +435,10 @@ class VoidsEnsemble(VoidsABC): # Voids SET
       not written back to the members.
     * ``framework``: the framework that gave those properties. Members
       loaded with :meth:`load_member` report the same ``framework``.
+    * ``plot``: plots by property (see ``plots.py``); the slab plots need
+      a box, use them on a member.
+    * ``distribution``: distributions of the numeric properties of the
+      whole ensemble, normalised by ``volume`` (see ``distributions.py``).
 
     Boxes are read only in :meth:`load_member` / :meth:`batches`, one member
     at a time.
@@ -485,11 +481,6 @@ class VoidsEnsemble(VoidsABC): # Voids SET
                 raise IndexError(
                     f"selection[{i}] out of range for {inf.n_voids} voids."
                 )
-        if not isinstance(self._properties, GlobalProperties):
-            raise TypeError(
-                "properties_ must be a GlobalProperties, "
-                f"got {type(self._properties).__name__}"
-            )
         self._check_properties()
 
     @classmethod
@@ -550,23 +541,6 @@ class VoidsEnsemble(VoidsABC): # Voids SET
         )
 
     # ---- data -----------------------------------------------------------
-    @property
-    def properties_(self):
-        """Concatenated per-void properties (member order).
-
-        You may register new properties here, e.g.
-        ``ens.properties_.radius = Radius(...)``; they must have
-        ``len(ens)`` entries.
-        """
-        return self._properties
-
-    def _check_properties(self):
-        n_props = len(self._properties)
-        if n_props and n_props != len(self):
-            raise ValueError(
-                f"properties_ has {n_props} entries but the ensemble has "
-                f"{len(self)} voids."
-            )
 
     @property
     def catalogue_id(self):
@@ -690,8 +664,9 @@ class VoidsEnsemble(VoidsABC): # Voids SET
         batches as they have voids; empty members are skipped (not loaded).
 
         After the last batch of a member, the member is released and
-        ``gc.collect()`` is called: a ``Box`` references itself through its
-        plotter (``Box.plot``), so it is only freed by the cycle collector,
+        ``gc.collect()`` is called: a ``Box`` (like a ``VoidsSingle``)
+        references itself through its plotter (``Box.plot``), so it is only
+        freed by the cycle collector,
         which would otherwise run too rarely and let boxes pile up.
         """
         self.n_batches(n)  # validate n before loading anything

@@ -24,10 +24,7 @@ import attrs
 import numpy as np
 
 
-from .....utils.validators import isinstance_of
-from .distribution import _vef
-from ..properties_abc import NumericPropertiesABC, check_volume
-from ....binning import BinArray
+from ..properties_abc import NumericPropertiesABC
 
 
 # =============================================================================
@@ -49,6 +46,9 @@ class DeltaEnv(NumericPropertiesABC):
         density profiles. Filtering keeps it unchanged (it
         describes the sample ``denv`` was computed on); concatenating
         ``denv`` of different samples drops it.
+
+    Its distribution (VEF) is ``voids.distribution.vef(bins)``, or
+    ``denv.distribution.vef(denv, bins, volume)``.
     """
 
     _property:np.ndarray = attrs.field(alias="denv")
@@ -65,28 +65,3 @@ class DeltaEnv(NumericPropertiesABC):
     
     def __repr__(self) -> str:
         return super().__repr__()
-    
-
-    def distribution(self, bins:BinArray, volume):
-        """Void environment function.
-
-        Parameters
-        ----------
-        bins : BinArray
-            ``denv`` bin edges.
-        volume : float
-            Volume of the sample, e.g. ``voids.volume`` (summed over
-            catalogues for an ensemble).
-        """
-        isinstance_of(value=bins, obj=BinArray, name="bins")
-        volume = check_volume(volume)
-
-        counts, _ = np.histogram(self.denv, bins=bins)
-
-        profile = _vef(
-            hist_counts=counts,
-            volume_catalog=volume,
-            dens_bins=bins
-        )
-
-        return profile

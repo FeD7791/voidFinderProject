@@ -15,12 +15,16 @@
 
 Usage::
 
+    out = voids.stats(radial_bins=np.linspace(0, 60, 31), batches=4)
+    out.single, out.stacked                    # see ``void_statistics``
+
     stats = VoidStatistics(bins_scheeme=bins)(voids, batches=4)
     single = stats.single()                    # one profile per void
-    stacked = stats.stacked(bins_properties)   # stacked by property bins
+    stacked = stats.stacked()                  # by voids.properties_.bins
+    stacked = stats.stacked({"radius": [10, 20, 30]})  # by these bins
     groups = stats.stack([idx_a, idx_b])       # any custom grouping
 
-``voids`` is any ``VoidsABC`` (``VoidsSingle`` or ``VoidsEnsemble``). The
+``voids`` is a ``VoidsSingle`` or a ``VoidsEnsemble``. The
 pair search runs once, batch by batch; only the binned sums of every void
 are kept, so profiles and any number of stackings are computed afterwards
 without searching again.
@@ -30,6 +34,7 @@ without searching again.
 # IMPORTS
 # =============================================================================
 
+import itertools
 import warnings
 
 import attrs
@@ -40,10 +45,9 @@ from tqdm.auto import tqdm
 
 from ._sums import VoidSums
 from .profiles import compute_profiles
-from ..voids_abc import VoidsABC
 from ..properties import GlobalProperties
 from ..properties.properties_abc import NumericPropertiesABC
-from ...binning import BinsProperties, BinsScheeme
+from ...binning import BinArray, BinsScheeme
 from ....utils import format_outputs, validators
 
 
@@ -118,8 +122,7 @@ class VoidStatistics:
 
         Parameters
         ----------
-        voids : VoidsABC
-            ``VoidsSingle`` or ``VoidsEnsemble``.
+        voids : VoidsSingle or VoidsEnsemble
         batches : int, default 1
             Number of batches (per catalogue, for an ensemble).
         progress : bool, default False
@@ -134,11 +137,6 @@ class VoidStatistics:
         -------
         VoidStatisticsResult
         """
-        if not isinstance(voids, VoidsABC):
-            raise TypeError(
-                "voids must be a VoidsSingle or VoidsEnsemble, "
-                f"got {type(voids).__name__}"
-            )
         nn_search_kwargs.setdefault("r_min", 0.0)
         nn_search_kwargs.setdefault("r_max", self.max_scale)
         nn_search_kwargs.setdefault("search_type", "fixed_scale")
@@ -179,6 +177,82 @@ class VoidStatistics:
             catalogue_id=voids.catalogue_id,
             properties_=voids.properties_,
         )
+
+
+# =============================================================================
+# VOIDS.STATS
+# =============================================================================
+
+def void_statistics(
+    voids,
+    radial_bins=np.linspace(0, 60, 31),
+    mu_s_bins=(np.linspace(-1, 1, 20), np.linspace(0, 60, 31)),
+    sigma_pi_bins=(np.linspace(0, 60, 31), np.linspace(0, 60, 31)),
+    batches=1,
+    progress=False,
+    **nn_search_kwargs,
+):
+    """Profiles of a void sample: ``voids.stats(...)``.
+
+    Everything available is computed: the profile of every void, the
+    stacks by the bins of every numeric property and the stacks by the
+    cells of the grid of every pair of numeric properties. The distance
+    bins are given directly (any iterables); the property bins are
+    ``voids.properties_.bins`` (set with ``voids.properties_.set_bins``)
+    and the grids are ``voids.distribution.grid(x, y)`` (default ``n``).
+
+    Parameters
+    ----------
+    voids : VoidsSingle or VoidsEnsemble
+    radial_bins : iterable or None
+        Radial bin edges, in box units. ``None``: no radial profiles.
+    mu_s_bins : (iterable, iterable) or None
+        ``(mu_edges, s_edges)`` of the (mu, s) maps. ``None``: no maps.
+    sigma_pi_bins : (iterable, iterable) or None
+        ``(sigma_edges, pi_edges)`` of the (sigma, pi) maps. ``None``: no
+        maps.
+    batches : int, default 1
+        Batches of the pair search (per catalogue, for an ensemble).
+    progress : bool, default False
+        Show a progress bar over the batches.
+    **nn_search_kwargs
+        Passed to ``VoidStatistics.__call__`` (the pair search).
+
+    Returns
+    -------
+    Namespace
+        - ``single``: one profile per void (``Profiles``).
+        - ``stacked``: one ``Profiles`` per numeric property, stacked by
+          its bins.
+        - ``<x>_<y>`` for every pair of numeric properties (e.g.
+          ``radius_denv``): ``{key: Profiles}``, the voids of each cell of
+          ``voids.distribution.grid(x, y)`` stacked together (same keys as
+          the grid; an empty cell gives NaN profiles). None of them
+          without two numeric properties.
+    """
+    # The grids are built before the search, from the properties only.
+    names = voids.distribution.names
+    grids = {
+        f"{x}_{y}": voids.distribution.grid(x, y)
+        for x, y in itertools.combinations(names, 2)
+    }
+    bins_scheeme = BinsScheeme(
+        radial_bins=radial_bins,
+        mu_s_bins=mu_s_bins,
+        sigma_pi_bins=sigma_pi_bins,
+    )
+    result = VoidStatistics(bins_scheeme)(
+        voids, batches=batches, progress=progress, **nn_search_kwargs
+    )
+    dist_2d = {
+        name: {key: result.stack([idx]) for key, idx in cells.items()}
+        for name, cells in grids.items()
+    }
+    return format_outputs.Namespace(
+        single=result.single(),
+        stacked=result.stacked(),
+        **dist_2d,
+    )
 
 
 # =============================================================================
@@ -269,41 +343,58 @@ class VoidStatisticsResult:
             property_name=property_name,
         )
 
-    def stacked(self, bins_properties):
-        """Stack by bins of one or more properties.
+    def stacked(self, bins=None):
+        """Stack by bins of one or more numeric properties.
 
         Parameters
         ----------
-        bins_properties : BinsProperties
-            For each property with bins, voids are grouped with
-            ``properties_.<name>.filter_by_bins``. Only properties that
-            are ``NumericPropertiesABC`` are stacked; the others (e.g.
-            ``velocity``, a vector) are skipped.
+        bins : dict or Namespace, optional
+            ``{name: bin edges}``: for each property, voids are grouped with
+            ``properties_.<name>.filter_by_bins``. The edges are any
+            iterable of at least 2 numbers. Default: the bins of every
+            numeric property, ``properties_.bins`` (set them with
+            ``properties_.set_bins``).
 
         Returns
         -------
         Namespace
-            One ``Profiles`` per stacked (numeric) property name.
+            One ``Profiles`` per property name.
+
+        Raises
+        ------
+        KeyError
+            A name that is not in ``properties_``.
+        TypeError
+            A property that is not numeric (e.g. ``velocity``, a vector).
         """
-        
-        validators.isinstance_of(bins_properties, BinsProperties)
+        if bins is None:
+            bins = self.properties_.bins
+        validators.isinstance_of(
+            value=bins, obj=(dict, format_outputs.Namespace), name="bins"
+        )
+        if isinstance(bins, format_outputs.Namespace):
+            bins = vars(bins)
+
         props = self.properties_.to_dict
         out = {}
-        for name, bins in bins_properties.to_dict.items():
+        for name, edges in bins.items():
             if name not in props:
                 raise KeyError(f"Property {name!r} is not in properties_.")
             prop = props[name]
-            # Only scalar (numeric) properties can be binned for stacking.
             if not isinstance(prop, NumericPropertiesABC):
-                continue
+                raise TypeError(
+                    f"Property {name!r} is not numeric: it can not be "
+                    "stacked by bins."
+                )
             if len(prop) != len(self):
                 raise ValueError(
                     f"Property {name!r} has {len(prop)} entries but there "
                     f"are {len(self)} voids."
                 )
+            edges = BinArray(edges)
             out[name] = self.stack(
-                prop.filter_by_bins(bins),
-                property_binning=bins,
+                prop.filter_by_bins(edges),
+                property_binning=edges,
                 property_name=name,
-                )
+            )
         return format_outputs.Namespace(**out)

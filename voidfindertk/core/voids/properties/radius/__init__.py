@@ -18,7 +18,7 @@
 # =============================================================================
 
 from .radius import Radius
-from .distribution import VoidSizeFunction
+from .distribution import vsf
 
 # =============================================================================
 # ALL
@@ -26,5 +26,5 @@ from .distribution import VoidSizeFunction
 
 __all__ = [
     "Radius",
-    "VoidSizeFunction",
+    "vsf",
 ]

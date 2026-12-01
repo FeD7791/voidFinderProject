@@ -38,6 +38,7 @@ from voidfindertk.core.voids.properties import (  # noqa: E402
 from voidfindertk.core.voids.properties.tracers.plots import (  # noqa: E402
     slab_tracers,
 )
+from voidfindertk.utils.plot_utils import slab_frame  # noqa: E402
 
 
 # =============================================================================
@@ -90,7 +91,7 @@ def test_centers_reject_other_shapes():
 
 def test_centers_plot_slice(voids):
     fig, ax = plt.subplots()
-    out = voids.centers_.plot.slice((100, 110), ax=ax)
+    out = voids.plot.centers.slice(100, 110, ax=ax)
     assert out is ax
     (points,) = ax.collections
     np.testing.assert_array_equal(points.get_offsets(), [[10, 10], [50, 50]])
@@ -104,7 +105,8 @@ def test_centers_plot_slice(voids):
 
 def test_slab_tracers(voids):
     xy = slab_tracers(
-        voids.properties_.tracers, voids.centers_, voids.box.xyz_, (100, 110)
+        voids.properties_.tracers, voids.centers_, voids.box.xyz_, 100, 110,
+        slab_frame("z"),
     )
     # void 0: tracer 0 (tracer 1 is out of the slab); void 1: tracer 2;
     # void 2 is left out (center out of the slab) although tracer 3 is in it
@@ -113,9 +115,7 @@ def test_slab_tracers(voids):
 
 def test_tracers_plot_slice(voids):
     fig, ax = plt.subplots()
-    out = voids.properties_.tracers.plot.slice(
-        voids.centers_, voids.box, (100, 110), ax=ax, color="tab:blue"
-    )
+    out = voids.plot.tracers.slice(100, 110, ax=ax, color="tab:blue")
     assert out is ax
     (points,) = ax.collections
     assert len(points.get_offsets()) == 2

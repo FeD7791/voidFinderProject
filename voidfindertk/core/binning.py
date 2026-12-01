@@ -48,13 +48,23 @@ def _is_1d(instance, attribute, value):
         )
 
 
+def _at_least_two_edges(instance, attribute, value):
+    if value is not None:
+        validators.is_iterable_of_min_size(value, min_size=2)
+
 
 @attrs.define
 class BinArray:
+    """Bin edges: any 1D iterable of at least 2 numbers (n edges, n-1 bins).
+
+    The bins taken by the code accept any such iterable (list, tuple, array
+    or ``BinArray``) and convert it to a ``BinArray``.
+    """
+
     values: np.ndarray | None = attrs.field(
         default=None,
         converter=_to_array,
-        validator=[validators.attrs_validator, _is_1d],
+        validator=[validators.attrs_validator, _is_1d, _at_least_two_edges],
     )
 
     @property
@@ -90,45 +100,15 @@ def bin_array_converter(value):
     return None if value is None else BinArray(value)
 
 
-@attrs.define
-class BinsProperties:
-    """Notice that this binning might have different sizes for each property
+def bin_pair_converter(value):
+    """Convert each element of a pair of bins to ``BinArray``.
+
+    Anything else (``None``, a single array, a non pair) is left as it is,
+    for the validator to report it.
     """
-    _radius:BinArray | None = attrs.field(
-        validator=validators.attrs_validator, default=None)
-    _denv:BinArray | None = attrs.field(
-        validator=validators.attrs_validator, default=None)
-    _velocity:BinArray | None = attrs.field(
-        validator=validators.attrs_validator, default=None)
-    _ellipticity:BinArray | None = attrs.field(
-        validator=validators.attrs_validator, default=None)
-
-    def __repr__(self):
-        return format_outputs.repr(self_class=self)
-
-    @property
-    def to_dict(self):
-        """Initialized bins only, keyed by property name (without '_')."""
-        return {
-            field.alias: getattr(self, field.name)
-            for field in attrs.fields(type(self))
-            if getattr(self, field.name) is not None
-        }
-
-
-    @property
-    def radius(self):
-        return self._radius
-    @property
-    def denv(self):
-        return self._denv
-    @property
-    def velocity(self):
-        return self._velocity
-    @property
-    def ellipticity(self):
-        return self._ellipticity
-
+    if isinstance(value, (tuple, list)):
+        return type(value)(bin_array_converter(v) for v in value)
+    return value
 
 
 _optional_bin_pair = attrs.validators.optional(
@@ -147,15 +127,24 @@ _optional_bin_pair = attrs.validators.optional(
 class BinsScheeme:
 
     _radial_bins:BinArray | None = attrs.field(
-        default=None, validator=validators.attrs_validator)
+        default=None, converter=bin_array_converter,
+        validator=validators.attrs_validator)
     _mu_s_bins:tuple | list | None = attrs.field(
-        default=None, validator=_optional_bin_pair)
+        default=None,
+        converter=bin_pair_converter,
+        validator=_optional_bin_pair,
+    )
     _sigma_pi_bins:tuple | list | None = attrs.field(
-        default=None, validator=_optional_bin_pair)
+        default=None,
+        converter=bin_pair_converter,
+        validator=_optional_bin_pair,
+    )
     _vsf_bins:BinArray | None = attrs.field(
-        default=None, validator=validators.attrs_validator)
+        default=None, converter=bin_array_converter,
+        validator=validators.attrs_validator)
     _vef_bins:BinArray | None = attrs.field(
-        default=None, validator=validators.attrs_validator)
+        default=None, converter=bin_array_converter,
+        validator=validators.attrs_validator)
 
 
     @property

@@ -18,7 +18,7 @@
 # =============================================================================
 
 from .denv import DeltaEnv
-from .distribution import VoidEnvironmentFunction
+from .distribution import vef
 
 # =============================================================================
 # ALL
@@ -26,5 +26,5 @@ from .distribution import VoidEnvironmentFunction
 
 __all__ = [
     "DeltaEnv",
-    "VoidEnvironmentFunction",
+    "vef",
 ]

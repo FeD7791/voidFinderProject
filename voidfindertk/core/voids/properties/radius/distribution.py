@@ -12,9 +12,10 @@
 
 """Distribution of the radius: the void size function (VSF).
 
-``VoidSizeFunction`` is what ``Radius.distribution`` returns; ``simple_vsf`` and
-``find_shot_noise_radius`` back ``Radius.analysis_distribution`` (VSF with the
-shot-noise radius from a power law + Schechter fit).
+``vsf(radius, bins, volume)`` returns a ``Namespace`` with the VSF and its
+errors in the valid radius bins. With ``shot_noise=True`` (see
+``with_shot_noise``) it also has the power law + Schechter fit and the
+shot-noise radius where they intersect.
 """
 
 # =============================================================================
@@ -25,108 +26,101 @@ from functools import wraps
 import warnings
 
 
-import attrs
-
 import numpy as np
 
 from scipy.optimize import curve_fit, minimize_scalar
 
-from .plots import plot_vsf
+from ..properties_abc import check_volume
 from ....binning import BinArray
-from voidfindertk.utils import format_outputs
+from .....utils import format_outputs
 
 
 # =============================================================================
-# VSF
+# SHOT NOISE RADIUS
 # =============================================================================
 
 
-def log_binning_and_log_output(bins_arg="bins"):
-    """Decorator to:
-    - Convert the `bins` argument from linear to log-spaced bins.
-    - apply np.log10 to the function's output.
+#: Errors of a shot-noise fit that does not converge: ``curve_fit`` not
+#: converging (RuntimeError), fewer points than parameters (TypeError),
+#: too few bins for the initial estimates (IndexError), invalid values
+#: (ValueError) or a singular system (LinAlgError).
+_FIT_ERRORS = (
+    RuntimeError, TypeError, IndexError, ValueError, np.linalg.LinAlgError
+)
+
+
+def with_shot_noise(func):
+    """Add the shot-noise radius to a VSF (keyword ``shot_noise=True``).
+
+    The decorated function returns the ``Namespace`` of ``_vsf``. With
+    ``shot_noise=True`` a power law (small radii) and a Schechter function
+    (large radii) are fitted to ``log10(vsf)`` vs ``log10(bins)``, splitting
+    the bins where the fit errors are smallest, and the output also has:
+
+    - ``shot_noise_radius``: radius where both fits intersect, in the units
+      of ``bins``.
+    - ``power_law``, ``schechter``: ``log10`` of both fits at ``bins``.
+    - ``power_law_params``: ``(a, alpha)``.
+    - ``schechter_params``: ``(n_star, r_star, alpha)``.
+
+    If the fit does not converge, the VSF is returned anyway, with a
+    warning and all these fields set to ``None``.
+
+    Keyword arguments of the fit, used only with ``shot_noise=True``:
+    ``n_top`` (first bin of the power-law initial estimate, default 0),
+    ``n_tail`` (last bins of the Schechter initial estimate, default 5),
+    ``remove_first_n`` (bins left out of the fit, default 0) and ``tol``
+    (tolerance of the intersection, default 0.01).
     """
 
-    def decorator(func):
-        @wraps(func)
-        def wrapper(*args, **kwargs):
-            """Wrapper for void size function bin inputs.
+    @wraps(func)
+    def wrapper(
+        *args,
+        shot_noise=False,
+        n_top=0,
+        n_tail=5,
+        remove_first_n=0,
+        tol=0.01,
+        **kwargs,
+    ):
+        out = func(*args, **kwargs)
+        if not shot_noise:
+            return out
 
-            Mamps input bins to logscale.
-            """
-            # Handle bins passed as a keyword argument
-            if bins_arg in kwargs:
-                bins = kwargs[bins_arg]
-                if isinstance(bins, (list, np.ndarray)):
-                    # Replace bins with log-spaced bins
-                    min_bin = np.min(bins)
-                    max_bin = np.max(bins)
-                    num_bins = len(bins) - 1
-                    kwargs[bins_arg] = np.logspace(
-                        np.log10(min_bin), np.log10(max_bin), num_bins + 1
-                    )
-                elif isinstance(bins, int):
-                    kwargs[bins_arg] = np.logspace(
-                        np.log10(0.5),
-                        np.log10(np.max(kwargs["radius"])),
-                        bins + 1,
-                    )
-            else:
-                raise ValueError(
-                    f"'{bins_arg}' argument must be provided as a keyword \
-                        argument"
-                )
-
-            # Call the original function
-            radius, counts = func(*args, **kwargs)
-            vsf = np.where(counts > 0.0, counts, np.nan)
-
-            # Return the log10 of the result, we guard for infinity values
-            return (
-                np.log10(radius),
-                np.log10(vsf),
+        log_r = np.log10(out.bins)
+        result = out.copy()
+        # The fit does not always converge (few bins, degenerate VSF): then
+        # the VSF is returned with the shot-noise fields set to None. This
+        # is the only accepted ``try`` (besides brentq -> NaN in entropy.py).
+        try:
+            fit = find_shot_noise_radius(
+                vsf=out.vsf,
+                radius=log_r,
+                n_top=n_top,
+                n_tail=n_tail,
+                remove_first_n=remove_first_n,
+                tol=tol,
             )
+        except _FIT_ERRORS as err:
+            warnings.warn(
+                f"Shot-noise radius not found ({type(err).__name__}: {err}); "
+                "the shot-noise fields are None."
+            )
+            result.shot_noise_radius = None
+            result.power_law = None
+            result.schechter = None
+            result.power_law_params = None
+            result.schechter_params = None
+            return result
 
-        return wrapper
+        result.shot_noise_radius = 10**fit.shot_noise_rad
+        result.power_law = _power_law(log_r, *fit.power_law_params)
+        result.schechter = _schechter_radius(log_r, *fit.schechter_params)
+        result.power_law_params = fit.power_law_params
+        result.schechter_params = fit.schechter_params
+        return result
 
-    return decorator
-
-
-@log_binning_and_log_output(bins_arg="bins")
-def simple_vsf(
-    *,
-    radius,
-    catalogue_volume,
-    bins,
-):
-    """Void Size Function calculator.
-
-    Parameters
-    ----------
-        radius: numpy.ndarray
-            Radius value of each void.
-        boxsize: float
-            Size of the box, used to compute the volume and density.
-        bins: list, numpy,ndarray, int
-            Values of bins to elaborate the histogram. Input bins if array or
-            list must not be logarithmic, since bins are mapped to log scale.
-    """
-    # Volume of the simulation (Box volume)
-    vol = catalogue_volume
-
-    # Histogram calculation
-    counts, bin_edges = np.histogram(radius, bins=bins)
-    # Mid values of the histogram
-    mids = 0.5 * (bin_edges[:-1] + bin_edges[1:])
-    # Differential number density
-    n = counts / (vol * (np.log10(bin_edges[1:]) - np.log10(bin_edges[:-1])))
-
-    return mids, n
-
-
-# =============================================================================
-# SHOT NOISE RaDIUS FINDER
-# =============================================================================
+    return wrapper
 
 
 def find_shot_noise_radius(
@@ -139,41 +133,39 @@ def find_shot_noise_radius(
     Parameters
     ----------
     vsf : array_like
-        Void size function values (can contain NaNs; these are ignored).
+        ``log10`` of the void size function (valid bins only).
     radius : array_like
-        Corresponding void radii (same length as `vsf`).
+        ``log10`` of the corresponding void radii (same length as `vsf`).
+    n_top : int
+        First bin used for the power-law initial estimate.
+    n_tail : int
+        Number of last bins used for the Schechter initial estimate.
+    remove_first_n : int
+        Number of first bins left out of the fit.
     tol : float
         tolerance for "intersection".
 
     Returns
     -------
     Namespace
-        a types.SimpleNamespace containing:
         - shot_noise_rad : float
-            Estimated shot-noise radius from the intersection.
-        - power_law : array
-            Fitted power-law model evaluated at input radii.
-        - schechter : array
-            Fitted Schechter function evaluated at input radii.
-        - radius : array
-            Cleaned radii (NaNs removed).
+            ``log10`` of the shot-noise radius (intersection of both fits).
+        - power_law_params : ndarray
+            ``(a, alpha)`` of the power law.
+        - schechter_params : ndarray
+            ``(n_star, r_star, alpha)`` of the Schechter function.
 
     Notes
     -----
     This function performs:
     1. Initial estimation of power-law parameters from small-radius VSF points.
     2. Fits a power-law to radii <= threshold and a Schechter to radii > \
-        threshold.
+        threshold, with the threshold that minimises the fit errors.
     3. Finds the intersection of the two fitted models to define the \
         shot-noise radius.
     """
-
-    # Clean variables
-    vsf_ = vsf[~np.isnan(vsf)]
-    rad_ = radius[~np.isnan(vsf)]
-
-    vsf_ = vsf_[remove_first_n:]
-    rad_ = rad_[remove_first_n:]
+    vsf_ = np.asarray(vsf)[remove_first_n:]
+    rad_ = np.asarray(radius)[remove_first_n:]
 
     def shot_noise_radius_wrapper(r_thresh):
         return _shot_noise_radius_estimation_error(
@@ -197,10 +189,8 @@ def find_shot_noise_radius(
 
     return format_outputs.Namespace(
         shot_noise_rad=shot_noise_radius,
-        power_law=_power_law(rad_, *out.pwl_popt),
-        schechter=_schechter_radius(rad_, *out.sch_popt),
-        radius=rad_,
-        vsf=vsf_,
+        power_law_params=out.pwl_popt,
+        schechter_params=out.sch_popt,
     )
 
 
@@ -531,35 +521,46 @@ def _diff_pwr_law_schechter(x, a, alpha_pwr, n_star, r_star, alpha_sch):
 # =============================================================================
 
 
-@attrs.define
-class VoidSizeFunction:
-    _vsf = attrs.field()
-    _err_pos = attrs.field()
-    _err_neg = attrs.field()
-    _bins = attrs.field()
+@with_shot_noise
+def vsf(radius, bins, volume):
+    """Void size function: ``dN / (V dlog10 R)`` in each radius bin.
 
-    @property
-    def vsf(self):
-        return self._vsf
-    @property
-    def err_pos(self):
-        return self._err_pos
-    @property
-    def err_neg(self):
-        return self._err_neg
-    @property
-    def bins(self):
-        """Centers of the valid (masked) radial bins."""
-        return self._bins
+    Parameters
+    ----------
+    radius : array_like
+        Radius of each void (e.g. ``voids.properties_.radius``).
+    bins : iterable
+        Radius bin edges, at least 2 (any iterable or ``BinArray``).
+    volume : float
+        Volume of the sample the radii come from, e.g. ``voids.volume``
+        (summed over catalogues for an ensemble).
+    shot_noise : bool, default=False
+        Add the shot-noise radius (see ``with_shot_noise``, which also
+        lists the keyword arguments of the fit).
 
-    def plot(self, ax=None, **plot_kws):
-        return plot_vsf(self, ax=ax, **plot_kws)
+    Returns
+    -------
+    Namespace
+        See ``_vsf`` (and ``with_shot_noise`` for ``shot_noise=True``).
+    """
+    bins = BinArray(bins)
+    counts, _ = np.histogram(np.asarray(radius), bins=bins.values)
+    return _vsf(counts, check_volume(volume), bins)
 
-    def __repr__(self) -> str:
-        return format_outputs.repr(self_class=self)
 
+def _vsf(hist_counts, volume_catalog, radial_bins):
+    """VSF of histogram counts, in the valid bins.
 
-def _vsf(hist_counts, volume_catalog, radial_bins: BinArray):
+    Returns a ``Namespace`` with, for the bins with a positive VSF and
+    finite errors:
+
+    - ``bins``: centers of the bins.
+    - ``vsf``: ``log10`` of the VSF.
+    - ``err_pos``, ``err_neg``: Poisson errors of ``vsf`` (in dex).
+    - ``counts``: number of voids in each bin.
+    - ``edges``: all the bin edges (also of the bins left out).
+    - ``mask``: which bins (of all ``edges``) are kept.
+    """
     radial_bins = BinArray(radial_bins)
     edges = radial_bins.values
     vsf = hist_counts / (
@@ -568,17 +569,20 @@ def _vsf(hist_counts, volume_catalog, radial_bins: BinArray):
     error_neg = np.log10(vsf) - np.log10(vsf - error)
     error_pos = np.log10(vsf + error) - np.log10(vsf)
     mask = (
-    (vsf > 0.0) &
-    (error_pos > 0.0) &
-    (error_neg > 0.0) &
-    np.isfinite(vsf) &
-    np.isfinite(error_pos) &
-    np.isfinite(error_neg)
+        (vsf > 0.0)
+        & (error_pos > 0.0)
+        & (error_neg > 0.0)
+        & np.isfinite(vsf)
+        & np.isfinite(error_pos)
+        & np.isfinite(error_neg)
     )
 
-    return VoidSizeFunction(
+    return format_outputs.Namespace(
+        bins=radial_bins.mids[mask],
         vsf=np.log10(vsf[mask]),
         err_pos=error_pos[mask],
         err_neg=error_neg[mask],
-        bins=radial_bins.mids[mask],
+        counts=np.asarray(hist_counts)[mask],
+        edges=edges,
+        mask=mask,
     )

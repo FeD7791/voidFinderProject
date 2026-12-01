@@ -25,7 +25,6 @@ import numpy as np
 
 
 from . import mesh
-from .plots import GeometryPlotter
 from ..properties_abc import PropertiesABC
 
 
@@ -54,18 +53,12 @@ class Geometry(PropertiesABC):
     A void without a geometry ("not available") has empty ``(0, 3)``
     arrays; its derived quantities are NaN (empty for lists).
 
-    Plots: ``geometry.plot.slice(centers, z_range, box_size)``.
+    Plots: ``voids.plot.geometry.slice(min, max)``.
     """
 
     _property: list = attrs.field(alias="vertices", converter=list)
     faces: list = attrs.field(converter=list)
 
-    plot: GeometryPlotter = attrs.field(
-        init=False,
-        default=attrs.Factory(GeometryPlotter, takes_self=True),
-        repr=False,
-        eq=False,
-    )
 
     @property
     def vertices(self):

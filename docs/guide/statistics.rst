@@ -8,6 +8,33 @@ Statistics
 Void profiles
 -------------
 
+The shortest way is ``voids.stats``: the distance bins are given directly
+(any iterables) and the stacking uses the bins of the properties
+(``properties_.bins``, see ``set_bins`` below). Default distance bins:
+``radial_bins=np.linspace(0, 60, 31)``,
+``mu_s_bins=(np.linspace(-1, 1, 20), np.linspace(0, 60, 31))`` and
+``sigma_pi_bins=(np.linspace(0, 60, 31), np.linspace(0, 60, 31))``;
+``None`` leaves them out:
+
+.. code-block:: python
+
+   out = ens_id.stats(
+       radial_bins=np.linspace(0, 60, 31),
+       mu_s_bins=(np.linspace(-1, 1, 11), np.linspace(0, 60, 16)),
+       batches=4,
+   )
+   out.single                  # one profile per void
+   out.stacked.radius          # stacked by properties_.bins.radius
+   out.radius_denv             # {1: Profiles, ..., 144: Profiles}, one per grid cell
+
+Everything available is computed: besides ``single`` and ``stacked`` (by
+every numeric property), one ``<x>_<y>`` per pair of numeric properties
+stacks the voids of each cell of ``voids.distribution.grid(x, y)``, with the
+same keys as the grid (e.g. ``radius_denv``; three numeric properties give
+three of them).
+
+The rest of this section uses ``VoidStatistics`` directly.
+
 ``VoidStatistics`` searches the tracers around every void once (batch by
 batch) and keeps the binned sums of every void. The bins say what is
 computed:
@@ -16,7 +43,7 @@ computed:
 
    import numpy as np
 
-   from voidfindertk.core.binning import BinArray, BinsProperties, BinsScheeme
+   from voidfindertk.core.binning import BinArray, BinsScheeme
    from voidfindertk.core.voids.stats import VoidStatistics
 
    bins = BinsScheeme(
@@ -57,14 +84,18 @@ Individual profiles
 Stacked profiles
 ~~~~~~~~~~~~~~~~
 
-Stack by bins of one or more properties:
+Stack by bins of one or more numeric properties. Every numeric property of
+``properties_`` has bins (by default 50 between its min and max); set them
+with ``set_bins`` (the edges, ``arange=<width>`` or ``linspace=<n_bins>``):
 
 .. code-block:: python
 
-   stacked = stats.stacked(BinsProperties(
-       radius=BinArray([10, 14, 18, 25]),
-       denv=BinArray(np.linspace(-1, 1, 5)),
-   ))
+   ens_id.properties_.set_bins("radius", [10, 14, 18, 25])
+   ens_id.properties_.set_bins("denv", linspace=4)
+   ens_id.properties_.bins                # Namespace of BinArray
+
+   stacked = stats.stacked()              # by properties_.bins
+   stacked = stats.stacked({"radius": [10, 14, 18, 25]})   # only radius
 
    stacked.radius.integrated_density    # (n_radius_bins, n_radial_bins)
    stacked.radius.xi_mu_s_map           # (n_radius_bins, n_mu, n_s)
@@ -138,20 +169,55 @@ you need for large ensembles.
 Void size and environment functions
 -----------------------------------
 
-The void size function (VSF) and void environment function (VEF) are
-normalised by the volume of the sample, which is passed explicitly:
+``ens_id.distribution`` has the distributions of the numeric properties of
+``properties_``, normalised by the volume of the sample. ``d1`` / ``d2``
+use only the bins of ``properties_.bins`` (see ``set_bins`` above); the
+VSF and VEF take optional bins, by default 30 log-spaced bins between the
+min and the max radius and ``np.linspace(-1, 1, 20)``:
 
 .. code-block:: python
 
-   vsf = ens_id.properties_.radius.distribution(
-       BinArray(np.geomspace(8, 30, 8)), volume=ens_id.volume
-   )
-   vsf.vsf, vsf.err_pos, vsf.err_neg, vsf.bins     # log10 values, valid bins only
-   vsf.plot()
+   ens_id.distribution.names            # ['radius', 'denv']
 
-   vef = ens_id.properties_.denv.distribution(
-       BinArray(np.linspace(-1, 1, 6)), volume=ens_id.volume
-   )
+   vsf = ens_id.distribution.vsf()      # dN / (V dlog10 R)
+   vsf.vsf, vsf.err_pos, vsf.err_neg, vsf.bins     # log10 values, valid bins only
+   vsf.counts, vsf.edges, vsf.mask
+
+   # + power law / Schechter fit and the shot-noise radius
+   vsf = ens_id.distribution.vsf(np.geomspace(8, 30, 8), shot_noise=True)
+   vsf.shot_noise_radius, vsf.power_law, vsf.schechter
+
+   vef = ens_id.distribution.vef()      # dN / (V dDelta_env)
+
+   # generic recipes, for any numeric property
+   ens_id.distribution.d1("radius")             # dN / (V dx)
+   ens_id.distribution.d2("radius", "denv")     # dN / (V dx dy): .dist (2D)
+   ens_id.distribution.vsf_vef()                # dN / (V dlog10 R dDelta_env)
+
+The plane of two properties can be divided in a grid: each side (from the
+min to the max of the property) in ``n`` parts, and the voids of each cell
+are found with ``filter_by_bins``:
+
+.. code-block:: python
+
+   cells = ens_id.distribution.grid("radius", "denv", n=4)   # {1: idx, ..., 16: idx}
+
+The plots are in ``ens_id.distribution.plot`` (the 2D maps use ``RdBu_r``);
+``grid`` draws only the cells on given axes (e.g. those of a 2D map), with
+the key of each cell:
+
+.. code-block:: python
+
+   ens_id.distribution.plot.vsf(shot_noise=True)
+   ens_id.distribution.plot.vef()
+   ens_id.distribution.plot.d1("radius")
+   ax = ens_id.distribution.plot.d2("radius", "denv")
+   ens_id.distribution.plot.grid("radius", "denv", n=4, ax=ax, labels=True)
+   ens_id.distribution.plot.vsf_vef()
+
+The same functions work on any values with an explicit volume:
+``properties.radius.distribution.vsf``, ``properties.denv.distribution.vef``
+and ``properties.distribution.d1`` / ``d2`` / ``vsf_vef``.
 
 For an ensemble, ``ens_id.volume`` is the sum of the volumes of all its
 catalogues.

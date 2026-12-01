@@ -17,60 +17,60 @@
 # IMPORTS
 # =============================================================================
 
-import attrs
-
 import matplotlib.pyplot as plt
 
 import numpy as np
 
 
 from ..plot import voids_in_slab
-from .....utils import format_outputs
+from .....utils import plot_utils
 
 
 # =============================================================================
-# PLOTTER
+# PLOTS
 # =============================================================================
 
 
-@attrs.define
-class TracersPlotter:
-    """Plots of a ``Tracers`` property (``tracers.plot``)."""
+@plot_utils.paper_style()
+@plot_utils.slab_axes
+def slice(tracers, centers, box, min, max, ax=None, direction="z",
+          **scatter_kws):
+    """Tracers of the voids in a slab, in the axes of its plane.
 
-    _tracers: object = attrs.field()
+    Only the tracers of the voids whose center lies in the slab are
+    drawn (the same voids as the other slab plots), and of those only
+    the tracers in the slab.
 
-    def __repr__(self):
-        return format_outputs.repr(self_class=self)
+    Parameters
+    ----------
+    tracers : Tracers
+        Tracers of the voids (``voids.properties_.tracers``).
+    centers : array_like, shape (n_voids, 3)
+        Centers of the voids (``voids.centers_``).
+    box : Box
+        Box the tracer indices refer to (``voids.box``).
+    min, max : float
+        The slab, ``min <= p . n < max``, with ``n`` the unit vector of
+        ``direction`` (for ``"z"``, ``min <= z < max``).
+    ax : matplotlib.axes.Axes, optional
+        Default: the current axes.
+    direction : {"x", "y", "z"} or array_like, shape (3,), default "z"
+        Normal of the slab. The plot axes are the other two coordinates
+        (``"z"`` -> x, y; ``"x"`` -> y, z; ``"y"`` -> z, x) or, for any
+        other vector, the axes of ``plot_utils.slab_frame``.
+    **scatter_kws
+        Passed to ``ax.scatter`` (default: ``s=1``).
 
-    def slice(self, centers, box, z_range, ax=None, **scatter_kws):
-        """Tracers of the voids in the slab ``z_range``, in (x, y).
-
-        Only the tracers of the voids whose center lies in the slab are
-        drawn (the same voids as the other slab plots), and of those only
-        the tracers with ``z_range[0] <= z < z_range[1]``.
-
-        Parameters
-        ----------
-        centers : array_like, shape (n_voids, 3)
-            Centers of the voids (``voids.centers_``).
-        box : Box
-            Box the tracer indices refer to (``voids.box``).
-        z_range : tuple of float
-            The slab, e.g. ``(100, 110)``.
-        ax : matplotlib.axes.Axes, optional
-            Default: the current axes.
-        **scatter_kws
-            Passed to ``ax.scatter`` (default: ``s=1``).
-
-        Returns
-        -------
-        matplotlib.axes.Axes
-        """
-        ax = plt.gca() if ax is None else ax
-        scatter_kws.setdefault("s", 1)
-        xy = slab_tracers(self._tracers, centers, box.xyz_, z_range)
-        ax.scatter(xy[:, 0], xy[:, 1], **scatter_kws)
-        return ax
+    Returns
+    -------
+    matplotlib.axes.Axes
+    """
+    ax = plt.gca() if ax is None else ax
+    scatter_kws.setdefault("s", 1)
+    frame = plot_utils.slab_frame(direction)
+    xy = slab_tracers(tracers, centers, box.xyz_, min, max, frame)
+    ax.scatter(xy[:, 0], xy[:, 1], **scatter_kws)
+    return ax
 
 
 # =============================================================================
@@ -78,8 +78,9 @@ class TracersPlotter:
 # =============================================================================
 
 
-def slab_tracers(tracers, centers, xyz, z_range):
-    """(x, y) of the tracers of the voids in the slab that lie in it.
+def slab_tracers(tracers, centers, xyz, min, max, frame):
+    """Tracers of the voids in the slab that lie in it, in the axes
+    ``(u, w)`` of ``frame``.
 
     Parameters
     ----------
@@ -88,14 +89,16 @@ def slab_tracers(tracers, centers, xyz, z_range):
     centers : array_like, shape (n_voids, 3)
     xyz : numpy.ndarray, shape (n_tracers, 3)
         Positions of the tracers of the box.
-    z_range : tuple of float
+    min, max : float
+    frame : numpy.ndarray, shape (3, 3)
+        ``plot_utils.slab_frame(direction)``.
 
     Returns
     -------
     numpy.ndarray, shape (n, 2)
     """
-    rows = [tracers.tracers[i] for i in voids_in_slab(centers, z_range)]
+    in_slab = voids_in_slab(centers, min, max, frame)
+    rows = [tracers.tracers[i] for i in in_slab]
     index = np.concatenate(rows).astype(np.intp) if rows else []
     points = xyz[index]
-    in_slab = (points[:, 2] >= z_range[0]) & (points[:, 2] < z_range[1])
-    return points[in_slab, :2]
+    return points[plot_utils.in_slab(points, min, max, frame)] @ frame[:2].T

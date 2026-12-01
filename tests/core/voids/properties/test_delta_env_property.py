@@ -25,10 +25,9 @@ import pytest
 
 from voidfindertk.core.binning import BinArray
 from voidfindertk.core.voids.properties import DeltaEnv
-from voidfindertk.core.voids.properties.denv.distribution import (
-    VoidEnvironmentFunction,
-    _vef,
-)
+from voidfindertk.core.voids.properties.denv.distribution import _vef, vef
+from voidfindertk.core.voids.properties.denv.plots import plot_vef
+from voidfindertk.utils.format_outputs import Namespace
 
 
 # =============================================================================
@@ -70,7 +69,7 @@ class TestDeltaEnv:
 
 
 # =============================================================================
-# _vef / DeltaEnv.distribution
+# _vef / vef
 # =============================================================================
 
 
@@ -93,48 +92,51 @@ class TestVEFComputation:
         np.testing.assert_allclose(out.bins, BinArray(EDGES).mids[[1, 3]])
         assert out.vef.shape == out.err_pos.shape == out.err_neg.shape == (2,)
 
-    def test_has_no_mask_nor_bins_scheeme(self):
-        out = _vef(np.array([4, 9, 16, 25, 100]), VOLUME, BinArray(EDGES))
-        assert not hasattr(out, "mask")
-        assert not hasattr(out, "bins_scheeme")
+    def test_returns_namespace_with_counts_edges_and_mask(self):
+        counts = np.array([0, 4, 1, 9, 0])
+        with np.errstate(divide="ignore", invalid="ignore"):
+            out = _vef(counts, VOLUME, EDGES)
+        assert isinstance(out, Namespace)
+        np.testing.assert_array_equal(out.mask, [0, 1, 0, 1, 0])
+        np.testing.assert_array_equal(out.counts, [4, 9])
+        np.testing.assert_array_equal(out.edges, EDGES)
 
 
-class TestDeltaEnvDistribution:
+class TestVEF:
 
-    def test_returns_void_environment_function(self):
+    def test_histograms_denv(self):
         values = [-0.7] * 4 + [-0.2] * 9 + [0.7] * 16
         denv = DeltaEnv(denv=values)
         with np.errstate(divide="ignore", invalid="ignore"):
-            out = denv.distribution(bins=BinArray(EDGES), volume=VOLUME)
+            out = vef(denv, bins=list(EDGES), volume=VOLUME)
 
-        assert isinstance(out, VoidEnvironmentFunction)
+        assert isinstance(out, Namespace)
         np.testing.assert_allclose(out.bins, BinArray(EDGES).mids[[0, 1, 4]])
-        vef = np.array([4, 9, 16]) / (VOLUME * np.diff(EDGES)[[0, 1, 4]])
-        np.testing.assert_allclose(out.vef, np.log10(vef))
+        expected = np.array([4, 9, 16]) / (VOLUME * np.diff(EDGES)[[0, 1, 4]])
+        np.testing.assert_allclose(out.vef, np.log10(expected))
 
-    def test_bins_must_be_bin_array(self):
-        denv = DeltaEnv(denv=[0.1] * 9)
-        with pytest.raises(TypeError):
-            denv.distribution(bins=EDGES, volume=VOLUME)
+    def test_bins_need_at_least_two_edges(self):
+        with pytest.raises(ValueError):
+            vef([0.1] * 9, bins=[0.0], volume=VOLUME)
 
 
 # =============================================================================
-# VoidEnvironmentFunction.plot
+# plot_vef
 # =============================================================================
 
 
-class TestVoidEnvironmentFunctionPlot:
+class TestPlotVEF:
 
     @pytest.fixture
-    def vef(self):
+    def profile(self):
         return _vef(np.array([4, 9, 16, 25, 100]), VOLUME, BinArray(EDGES))
 
-    def test_line_and_band(self, vef):
+    def test_line_and_band(self, profile):
         fig, ax = plt.subplots()
-        out = vef.plot(ax=ax, color="k")
+        out = plot_vef(profile, ax=ax, color="k")
         assert out is ax
         (line,) = ax.lines
-        np.testing.assert_allclose(line.get_xdata(), vef.bins)
-        np.testing.assert_allclose(line.get_ydata(), vef.vef)
+        np.testing.assert_allclose(line.get_xdata(), profile.bins)
+        np.testing.assert_allclose(line.get_ydata(), profile.vef)
         assert len(ax.collections) == 1
-        assert "Delta_{env}" in ax.get_xlabel()
+        assert r"Delta_{\rm env}" in ax.get_xlabel()

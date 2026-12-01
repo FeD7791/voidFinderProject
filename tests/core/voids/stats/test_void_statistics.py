@@ -15,7 +15,7 @@
 
 Covers the workflow:
   BinsScheeme -> VoidStatistics(bins)(voids, batches)
-  -> VoidStatisticsResult.single() / .stack(indexes) / .stacked(bins_props)
+  -> VoidStatisticsResult.single() / .stack(indexes) / .stacked(bins)
 
 Unit tests use a small synthetic dataset so the suite stays fast.
 One integration test (marked 'integration') downloads a real Sparkling
@@ -32,7 +32,7 @@ import numpy as np
 
 import pytest
 
-from voidfindertk.core.binning import BinArray, BinsProperties, BinsScheeme
+from voidfindertk.core.binning import BinArray, BinsScheeme
 from voidfindertk.core.catalogue.catalogue import Box
 from voidfindertk.core.voids.periodic import VoidsEnsemble, VoidsSingle
 from voidfindertk.core.voids.properties import (
@@ -72,7 +72,7 @@ _RADIAL_BINS = BinArray(np.arange(0, 80, 10))
 _MU_S_BINS = (BinArray(np.linspace(-1, 1, 6)), BinArray(np.linspace(0, 80, 10)))
 _SIGMA_PI_BINS = (BinArray(np.linspace(0, 80, 10)), BinArray(np.linspace(0, 80, 10)))
 
-# BinsProperties bins must cover [_R_MIN, _R_MAX] and [-1, 0] for denv
+# Property bins must cover [_R_MIN, _R_MAX] and [-1, 0] for denv
 _RADIUS_PROP_BINS = BinArray(np.array([10.0, 30.0, 55.0]))   # 2 bins
 _DENV_PROP_BINS = BinArray(np.linspace(-1.0, 0.1, 5))        # 4 bins
 
@@ -139,11 +139,8 @@ def bins():
 
 @pytest.fixture(scope="module")
 def bins_properties():
-    """BinsProperties with radius and denv consistent with the synthetic voids."""
-    return BinsProperties(
-        radius=_RADIUS_PROP_BINS,
-        denv=_DENV_PROP_BINS,
-    )
+    """Bins of radius and denv consistent with the synthetic voids."""
+    return {"radius": _RADIUS_PROP_BINS, "denv": _DENV_PROP_BINS}
 
 
 @pytest.fixture(scope="module")
@@ -210,37 +207,119 @@ class TestBinsScheeme:
 
 
 # =============================================================================
-# TestBinsProperties
+# voids.stats
 # =============================================================================
 
 
-class TestBinsProperties:
-    """Construction and dict interface for BinsProperties."""
+class TestVoidsStats:
 
-    def test_construction_with_radius_and_denv(self, bins_properties):
-        assert bins_properties is not None
-
-    def test_radius_stored_as_bin_array(self, bins_properties):
-        assert isinstance(bins_properties.radius, BinArray)
-
-    def test_denv_stored_as_bin_array(self, bins_properties):
-        assert isinstance(bins_properties.denv, BinArray)
-
-    def test_to_dict_has_radius_key(self, bins_properties):
-        assert "radius" in bins_properties.to_dict
-
-    def test_to_dict_has_denv_key(self, bins_properties):
-        assert "denv" in bins_properties.to_dict
-
-    def test_radius_values_match_input(self, bins_properties):
+    def test_default_radial_bins_single_and_stacked(self, synthetic_voids):
+        out = synthetic_voids.stats()
+        assert set(out.to_dict) == {
+            "single", "stacked", "radius_denv"
+        }
+        assert list(out.radius_denv) == list(range(1, 12 * 12 + 1))
         np.testing.assert_array_equal(
-            bins_properties.radius.values, _RADIUS_PROP_BINS.values
+            out.stacked.radius.bins_scheeme.radial_bins,
+            np.linspace(0, 60, 31)
+        )
+        mu, s = out.stacked.radius.bins_scheeme.mu_s_bins
+        np.testing.assert_array_equal(mu, np.linspace(-1, 1, 20))
+        np.testing.assert_array_equal(s, np.linspace(0, 60, 31))
+        sigma, pi = out.stacked.radius.bins_scheeme.sigma_pi_bins
+        np.testing.assert_array_equal(sigma, np.linspace(0, 60, 31))
+        np.testing.assert_array_equal(pi, np.linspace(0, 60, 31))
+        assert out.single.integrated_density is not None
+        assert out.single.integrated_density.shape == (
+            _N_VOIDS, 30
+        )
+        bins = synthetic_voids.properties_.bins
+        assert set(out.stacked.to_dict) == {"radius", "denv"}
+        assert len(out.stacked.radius.integrated_density) == len(bins.radius) - 1
+
+    def test_matches_void_statistics(self, synthetic_voids, bins):
+        out = synthetic_voids.stats(
+            radial_bins=list(_RADIAL_BINS.values),
+            mu_s_bins=tuple(b.values for b in _MU_S_BINS),
+            sigma_pi_bins=_SIGMA_PI_BINS,
+            batches=2,
+        )
+        ref = VoidStatistics(bins)(synthetic_voids)
+        np.testing.assert_allclose(
+            out.single.integrated_density, ref.single().integrated_density
+        )
+        np.testing.assert_allclose(
+            out.stacked.denv.xi_mu_s_map, ref.stacked().denv.xi_mu_s_map
         )
 
+    def test_false_leaves_the_maps_out(self):
+        out = _make_voids(n_voids=5).stats(
+            radial_bins=[0, 10, 20], mu_s_bins=None, sigma_pi_bins=None
+        )
+        assert out.stacked.radius.bins_scheeme.mu_s_bins is None
+        assert out.stacked.radius.bins_scheeme.sigma_pi_bins is None
 
-    def test_non_bin_array_raises(self):
-        with pytest.raises(TypeError):
-            BinsProperties(radius=np.array([0.0, 10.0, 20.0]))
+    def test_grid_stacks_each_cell(self, synthetic_voids):
+        out = synthetic_voids.stats(radial_bins=[0, 10, 20, 40],
+                                    mu_s_bins=None, sigma_pi_bins=None)
+        cells = synthetic_voids.distribution.grid("radius", "denv")
+        ref = VoidStatistics(
+            BinsScheeme(radial_bins=[0, 10, 20, 40])
+        )(synthetic_voids)
+        assert list(out.radius_denv) == list(cells)
+        for key in (1, 50, 144):
+            np.testing.assert_allclose(
+                out.radius_denv[key].integrated_density,
+                ref.stack([cells[key]]).integrated_density,
+            )
+            assert out.radius_denv[key].integrated_density.shape == (1, 3)
+
+    def test_one_grid_per_pair_of_numeric_properties(self):
+        voids = _make_voids(n_voids=12)
+        voids.properties_.ellipticity = Radius(np.linspace(0, 1, 12))
+        out = voids.stats(radial_bins=[0, 10, 20],
+                          mu_s_bins=None, sigma_pi_bins=None)
+        pairs = {"radius_denv", "radius_ellipticity", "denv_ellipticity"}
+        assert pairs <= set(out.to_dict)
+        assert set(out.stacked.to_dict) == {"radius", "denv", "ellipticity"}
+
+    def test_no_grid_with_one_numeric_property(self):
+        voids = _make_voids(n_voids=5)
+        props = GlobalProperties()
+        props.radius = voids.properties_.radius
+        voids = VoidsSingle(method="synthetic", box=voids.box,
+                            centers_=voids.centers_, properties_=props)
+        out = voids.stats(radial_bins=[0, 10, 20],
+                          mu_s_bins=None, sigma_pi_bins=None)
+        assert voids.distribution.names == ["radius"]
+        assert set(out.to_dict) == {"single", "stacked"}
+
+    def test_stacked_follows_set_bins(self):
+        voids = _make_voids(n_voids=10)
+        voids.properties_.set_bins("radius", [_R_MIN, 30.0, _R_MAX + 1])
+        out = voids.stats(radial_bins=[0, 10, 20])
+        assert len(out.stacked.radius.integrated_density) == 2
+        assert out.single.integrated_density.shape == (10, 2)
+
+    def test_works_on_an_ensemble(self):
+        ens = VoidsEnsemble.from_sources(
+            [_Source(_make_voids(seed=1, n_voids=4)),
+             _Source(_make_voids(seed=2, n_voids=6))]
+        )
+        out = ens.stats(radial_bins=[0, 10, 20])
+        assert out.single.integrated_density.shape == (10, 2)
+
+    @pytest.mark.parametrize(
+        "kwargs, error",
+        [
+            ({"radial_bins": None, "mu_s_bins": None,
+              "sigma_pi_bins": None}, ValueError),
+            ({"radial_bins": [10.0]}, ValueError),
+        ],
+    )
+    def test_validates_the_input(self, kwargs, error):
+        with pytest.raises(error):
+            _make_voids(n_voids=5).stats(**kwargs)
 
 
 # =============================================================================
@@ -320,10 +399,6 @@ class TestVoidStatistics:
         assert VoidStatistics(bins).max_scale == pytest.approx(np.hypot(80, 80))
         radial = BinsScheeme(radial_bins=_RADIAL_BINS)
         assert VoidStatistics(radial).max_scale == 70.0
-
-    def test_rejects_non_voids(self, bins):
-        with pytest.raises(TypeError):
-            VoidStatistics(bins)("not voids")
 
     def test_warns_when_r_max_too_small(self, bins, synthetic_voids):
         with pytest.warns(UserWarning, match="r_max"):
@@ -428,11 +503,29 @@ class TestProfiles:
             stats.stack(groups).integrated_density,
         )
 
+    def test_stacked_by_default_bins(self, stats):
+        out = stats.stacked()
+        default = stats.properties_.bins
+        assert set(out.to_dict) == set(default.to_dict) == {"radius", "denv"}
+        groups = stats.properties_.radius.filter_by_bins(default.radius)
+        np.testing.assert_allclose(
+            out.radius.integrated_density,
+            stats.stack(groups).integrated_density,
+        )
+        # every void is in a bin (the max included)
+        assert sum(len(g) for g in groups) == len(stats)
+
+    def test_stacked_accepts_any_iterable_of_edges(self, stats):
+        out = stats.stacked({"radius": list(_RADIUS_PROP_BINS.values)})
+        assert out.radius.property_binning == _RADIUS_PROP_BINS
+
     def test_stacked_errors(self, stats):
         with pytest.raises(TypeError):
-            stats.stacked({"radius": _RADIUS_PROP_BINS})
+            stats.stacked([_RADIUS_PROP_BINS])
         with pytest.raises(KeyError):
-            stats.stacked(BinsProperties(ellipticity=_RADIUS_PROP_BINS))
+            stats.stacked({"ellipticity": _RADIUS_PROP_BINS})
+        with pytest.raises(ValueError):
+            stats.stacked({"radius": [10.0]})
 
     def test_stacked_after_adding_a_property(self, bins):
         voids = _make_voids(n_voids=10)
@@ -440,20 +533,20 @@ class TestProfiles:
         voids.properties_.ellipticity = Radius(
             np.linspace(0, 1, 10)
         )
-        out = result.stacked(
-            BinsProperties(ellipticity=BinArray([0.0, 0.5, 1.0]))
-        )
+        out = result.stacked({"ellipticity": [0.0, 0.5, 1.0]})
         assert len(out.ellipticity.integrated_density) == 2
 
-    def test_stacked_skips_non_numeric_properties(self, bins):
+    def test_stacked_rejects_non_numeric_properties(self, bins):
         voids = _make_voids(n_voids=10)
         result = VoidStatistics(bins)(voids)
         voids.properties_.velocity = Velocity(np.ones((10, 3)))
-        out = result.stacked(BinsProperties(
-            radius=_RADIUS_PROP_BINS,
-            velocity=BinArray([0.0, 1.0, 2.0]),
-        ))
-        assert set(out.to_dict) == {"radius"}
+        with pytest.raises(TypeError):
+            result.stacked({
+                "radius": _RADIUS_PROP_BINS,
+                "velocity": [0.0, 1.0, 2.0],
+            })
+        # the default bins skip it: it has none
+        assert "velocity" not in result.properties_.bins.to_dict
 
 
 # =============================================================================
@@ -634,6 +727,47 @@ class TestVelocities:
         assert single.integrated_density is not None
         assert single.obs_frame_radial_velocity is None
         assert single.void_frame_radial_velocity is None
+
+    def test_radial_velocity_of_an_analytic_outflow(self):
+        """Tracers moving radially away from their void with speed
+        ``A + H r`` (plus the void velocity): the void-frame profile is the
+        mean of ``A + H r`` in each shell, also for a moving void that
+        crosses the edge of the periodic box."""
+        rng = np.random.default_rng(0)
+        size, amplitude, hubble = 200.0, 100.0, 5.0
+        xyz = rng.uniform(0, size, (100_000, 3))
+        centers = np.array([[100.0, 100.0, 100.0], [5.0, 195.0, 100.0]])
+        v_void = np.array([[0.0, 0.0, 0.0], [300.0, -200.0, 50.0]])
+        rel = np.stack([(xyz - c + size / 2) % size - size / 2
+                        for c in centers])
+        near = np.argmin(np.linalg.norm(rel, axis=2), axis=0)
+        rel = rel[near, np.arange(len(xyz))]
+        dist = np.linalg.norm(rel, axis=1)
+        vel = (
+            ((amplitude + hubble * dist) / dist)[:, None] * rel
+            + v_void[near]
+        )
+        box = Box(
+            size=size, x=xyz[:, 0], y=xyz[:, 1], z=xyz[:, 2],
+            vx=vel[:, 0], vy=vel[:, 1], vz=vel[:, 2], mass=None,
+        )
+        props = GlobalProperties()
+        props.radius = Radius(np.full(2, 10.0))
+        props.velocity = _VoidVelocity(velocity=v_void)
+        voids = VoidsSingle(
+            method="t", box=box, centers_=centers, properties_=props
+        )
+        edges = np.arange(5.0, 31.0, 5.0)
+        result = VoidStatistics(BinsScheeme(radial_bins=BinArray(edges)))(
+            voids
+        )
+        # mean distance of uniform tracers in each shell
+        mean_r = 0.75 * np.diff(edges ** 4) / np.diff(edges ** 3)
+        np.testing.assert_allclose(
+            result.single().void_frame_radial_velocity,
+            np.tile(amplitude + hubble * mean_r, (2, 1)),
+            rtol=0.01,
+        )
 
     def test_no_velocity_sums_without_radial_bins(self, synthetic_voids):
         maps_only = BinsScheeme(mu_s_bins=_MU_S_BINS)
@@ -828,10 +962,10 @@ def test_full_workflow_with_real_sparkling_catalog(sparkling_voids):
             BinArray(np.linspace(0, 100, 50)),
         ),
     )
-    binsp = BinsProperties(
-        radius=BinArray(np.linspace(0, 100, 3)),
-        denv=BinArray(np.linspace(-1, 1, 20)),
-    )
+    binsp = {
+        "radius": np.linspace(0, 100, 3),
+        "denv": np.linspace(-1, 1, 20),
+    }
 
     stats = VoidStatistics(bins_scheeme=bins)(voids, batches=10)
 

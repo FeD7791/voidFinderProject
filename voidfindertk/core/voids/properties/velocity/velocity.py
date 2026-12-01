@@ -46,6 +46,8 @@ class Velocity(VectorPropertiesABC):
     NaN rows mean "not available" for that void. VoidStatistics uses it
     for the void-frame velocity profiles. See VectorPropertiesABC for the
     modulus, projections and filters (by modulus and by direction).
+
+    Plots: ``voids.plot.velocity.slice(min, max)``.
     """
 
     _property: np.ndarray = attrs.field(

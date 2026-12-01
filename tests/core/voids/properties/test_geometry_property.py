@@ -46,11 +46,13 @@ from voidfindertk.core.voids.properties.geometry import (
     empty_geometry,
 )
 from voidfindertk.core.voids.properties.geometry import mesh
+from voidfindertk.core.voids.properties.geometry import plots as geometry_plots
 from voidfindertk.core.voids.properties.geometry.plots import (
     periodic_images,
     slab_sections,
 )
 from voidfindertk.core.voids.properties.plot import voids_in_slab
+from voidfindertk.utils.plot_utils import slab_frame
 
 
 # =============================================================================
@@ -212,14 +214,16 @@ class TestSlices:
         centers = np.array([[0, 0, 99.9], [0, 0, 100], [0, 0, 109.9],
                             [0, 0, 110]])
         np.testing.assert_array_equal(
-            voids_in_slab(centers, (100, 110)), [1, 2]
+            voids_in_slab(centers, 100, 110, slab_frame("z")), [1, 2]
         )
 
     def test_slab_sections_in_box_coordinates(self):
         vertices, faces = sphere_geometry([5.0, 5.0], n_points=500)
         geometry = Geometry(vertices=vertices, faces=faces)
         centers = np.array([[50.0, 60.0, 105.0], [50.0, 60.0, 300.0]])
-        (section,) = slab_sections(geometry, centers, (100, 110))
+        (section,) = slab_sections(
+            geometry, centers, 100, 110, slab_frame("z")
+        )
         np.testing.assert_allclose(section.mean(axis=0), [50, 60], atol=0.1)
 
     def test_periodic_images(self):
@@ -237,11 +241,42 @@ class TestSlices:
             [[50.0, 50.0, 105.0], [2.0, 50.0, 104.0], [50.0, 50.0, 20.0]]
         )
         fig, ax = plt.subplots()
-        out = geometry.plot.slice(centers, (100, 110), 100.0, ax=ax)
+        out = geometry_plots.slice(
+            geometry, centers, 100, 110, ax=ax, box_size=100.0
+        )
         assert out is ax
         assert len(ax.patches) == 3  # one void + one wrapped twice
         assert ax.patches[0].get_alpha() == 0.2 and ax.patches[0].get_fill()
         assert ax.get_xlim() == (0, 100.0)
+        plt.close(fig)
+
+    def test_slab_sections_along_x(self):
+        vertices, faces = sphere_geometry([5.0], n_points=500)
+        geometry = Geometry(vertices=vertices, faces=faces)
+        centers = np.array([[105.0, 20.0, 60.0]])
+        (section,) = slab_sections(
+            geometry, centers, 100, 110, slab_frame("x")
+        )
+        # plot axes for "x": (y, z)
+        np.testing.assert_allclose(section.mean(axis=0), [20, 60], atol=0.1)
+
+    def test_plot_slice_oblique_direction_is_not_periodic(self):
+        vertices, faces = sphere_geometry([5.0], n_points=500)
+        geometry = Geometry(vertices=vertices, faces=faces)
+        n = np.array([0.0, 1.0, 1.0]) / np.sqrt(2)
+        centers = np.array([[50.0, 0.0, 0.0]]) + 105.0 * n
+        fig, ax = plt.subplots()
+        geometry_plots.slice(
+            geometry, centers, 100, 110, ax=ax, direction=(0, 1, 1),
+            box_size=100.0,
+        )
+        (patch,) = ax.patches  # no periodic copies
+        corners = patch.get_xy()[:-1]
+        # the center, in the axes (u, w) = ((0, -1, 1) / sqrt(2), x)
+        np.testing.assert_allclose(corners.mean(axis=0), [0, 50], atol=0.5)
+        # the mesh is inscribed in the sphere: the section is a bit smaller
+        radius = np.linalg.norm(corners - [0, 50], axis=1)
+        assert np.all((radius > 4.5) & (radius <= 5.0 + 1e-9))
         plt.close(fig)
 
 
