@@ -42,8 +42,9 @@ from ._sums import VoidSums
 from .profiles import compute_profiles
 from ..voids_abc import VoidsABC
 from ..properties import GlobalProperties
+from ..properties.properties_abc import NumericPropertiesABC
 from ...binning import BinsProperties, BinsScheeme
-from ....utils import format_outputs
+from ....utils import format_outputs, validators
 
 
 # =============================================================================
@@ -238,7 +239,7 @@ class VoidStatisticsResult:
             n_voids, sums, self.bins_scheeme, self.mean_density, maps=False
         )
 
-    def stack(self, indexes):
+    def stack(self, indexes, property_binning=None, property_name=None):
         """Stacked profiles of arbitrary groups of voids.
 
         Parameters
@@ -259,7 +260,13 @@ class VoidStatisticsResult:
                 raise IndexError(f"Group {i} has indices out of [0, {n}).")
         n_voids, sums = self.sums.group(indexes)
         return compute_profiles(
-            n_voids, sums, self.bins_scheeme, self.mean_density, maps=True
+            n_voids,
+            sums,
+            self.bins_scheeme,
+            self.mean_density,
+            maps=True,
+            property_binning=property_binning,
+            property_name=property_name,
         )
 
     def stacked(self, bins_properties):
@@ -269,28 +276,34 @@ class VoidStatisticsResult:
         ----------
         bins_properties : BinsProperties
             For each property with bins, voids are grouped with
-            ``properties_.<name>.filter_by_bins``.
+            ``properties_.<name>.filter_by_bins``. Only properties that
+            are ``NumericPropertiesABC`` are stacked; the others (e.g.
+            ``velocity``, a vector) are skipped.
 
         Returns
         -------
         Namespace
-            One ``StackedProfiles`` per property name.
+            One ``Profiles`` per stacked (numeric) property name.
         """
-        if not isinstance(bins_properties, BinsProperties):
-            raise TypeError(
-                "bins_properties must be a BinsProperties, "
-                f"got {type(bins_properties).__name__}"
-            )
+        
+        validators.isinstance_of(bins_properties, BinsProperties)
         props = self.properties_.to_dict
         out = {}
         for name, bins in bins_properties.to_dict.items():
             if name not in props:
                 raise KeyError(f"Property {name!r} is not in properties_.")
             prop = props[name]
+            # Only scalar (numeric) properties can be binned for stacking.
+            if not isinstance(prop, NumericPropertiesABC):
+                continue
             if len(prop) != len(self):
                 raise ValueError(
                     f"Property {name!r} has {len(prop)} entries but there "
                     f"are {len(self)} voids."
                 )
-            out[name] = self.stack(prop.filter_by_bins(bins))
+            out[name] = self.stack(
+                prop.filter_by_bins(bins),
+                property_binning=bins,
+                property_name=name,
+                )
         return format_outputs.Namespace(**out)

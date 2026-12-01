@@ -39,6 +39,7 @@ from voidfindertk.core.voids.properties import (
     DeltaEnv,
     GlobalProperties,
     Radius,
+    Velocity,
 )
 from voidfindertk.core.voids.properties.properties_abc import (
     NumericPropertiesABC,
@@ -443,6 +444,16 @@ class TestProfiles:
             BinsProperties(ellipticity=BinArray([0.0, 0.5, 1.0]))
         )
         assert len(out.ellipticity.integrated_density) == 2
+
+    def test_stacked_skips_non_numeric_properties(self, bins):
+        voids = _make_voids(n_voids=10)
+        result = VoidStatistics(bins)(voids)
+        voids.properties_.velocity = Velocity(np.ones((10, 3)))
+        out = result.stacked(BinsProperties(
+            radius=_RADIUS_PROP_BINS,
+            velocity=BinArray([0.0, 1.0, 2.0]),
+        ))
+        assert set(out.to_dict) == {"radius"}
 
 
 # =============================================================================

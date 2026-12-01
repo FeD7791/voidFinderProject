@@ -16,6 +16,18 @@
 Profiles are computed for groups of voids. Every input array has the groups
 on its first axis: one row per group. A single void is a group of one, so the
 same functions produce individual and stacked profiles.
+
+Users do not call these functions directly: a ``VoidStatisticsResult``
+returns :class:`Profiles` objects, and each one can plot itself::
+
+    result = VoidStatistics(bins_scheeme)(voids)
+
+    single = result.single()                     # one row per void
+    groups = result.stack([idx_a, idx_b])        # one row per group
+    by_prop = result.stacked(bins_properties)    # one Profiles per property
+
+    by_prop.radius.integrated_density            # (n_radius_bins, n_r)
+    by_prop.radius.plot.integrated_density()     # see ``_plots.ProfilePlots``
 """
 
 # =============================================================================
@@ -34,7 +46,7 @@ import scipy
 
 
 from ...binning import BinArray
-from .plots import ProfilePlotter
+from ._plots import ProfilePlots
 from ....utils import format_outputs
 
 
@@ -44,7 +56,13 @@ from ....utils import format_outputs
 
 
 def compute_profiles(
-    n_voids, sums, bins_scheeme, catalog_mean_dens, maps=True
+    n_voids,
+    sums,
+    bins_scheeme,
+    catalog_mean_dens,
+    maps=True,
+    property_binning=None,
+    property_name=None,
 ):
     """Profiles of groups of voids from their binned sums.
 
@@ -60,10 +78,17 @@ def compute_profiles(
         Mean tracer density used to normalise densities.
     maps : bool, default True
         Whether to compute the correlation maps and their multipoles.
+    property_binning : BinArray, optional
+        Bins of the property used to build the groups, one bin per group.
+        Only for stacking by property; used by the plots for the colours,
+        the colorbar and the y axis of the maps.
+    property_name : str, optional
+        Name of that property (``BinsProperties`` name, e.g. ``"radius"``),
+        used by the plots to label it.
 
     Returns
     -------
-    StackedProfiles
+    Profiles
         Every profile has shape ``(n_groups, ...)``; missing quantities are
         ``None``.
     """
@@ -130,7 +155,12 @@ def compute_profiles(
                 ),
             })
 
-    return StackedProfiles(bins_scheeme=bins_scheeme, **profiles)
+    return Profiles(
+        bins_scheeme=bins_scheeme,
+        property_binning=property_binning,
+        property_name=property_name,
+        **profiles
+        )
 
 
 # =============================================================================
@@ -222,7 +252,50 @@ def _xi_multipoles(n, xi, mu_s_bins):
 
 
 @attrs.define(repr=False)
-class StackedProfiles:
+class Profiles:
+    """Profiles of a set of voids or groups of voids, with plots.
+
+    Every profile is an array with one row per void (``single``) or per
+    group (``stack``, ``stacked``) and one column per bin. Quantities that
+    could not be computed are ``None``. Build it through
+    ``VoidStatisticsResult``, not by hand.
+
+    Attributes
+    ----------
+    integrated_density, diff_density : numpy.ndarray, shape (n, n_r)
+        Integrated and differential density contrast on the radial bins.
+    obs_frame_radial_velocity, void_frame_radial_velocity : numpy.ndarray
+        Mean radial velocity of the tracers, shape (n, n_r), in the observer
+        or in the void frame (NaN for voids without velocity).
+    obs_frame_velocity_{x,y,z}_dispersion : numpy.ndarray, shape (n, n_r)
+        Velocity dispersion of the tracers in the observer frame.
+    void_frame_velocity_{x,y,z}_dispersion : numpy.ndarray, shape (n, n_r)
+        Velocity dispersion of the tracers in the void frame.
+    xi_mu_s_map : numpy.ndarray, shape (n, n_mu, n_s)
+        Correlation function on the ``(mu, s)`` bins. Stacked only.
+    xi_sigma_pi_map : numpy.ndarray, shape (n, n_sigma, n_pi)
+        Correlation function on the ``(sigma, pi)`` bins. Stacked only.
+    monopole_moment, dipole_moment, quadrupole_moment : numpy.ndarray
+        Multipoles of ``xi_mu_s_map``, shape (n, n_s). Stacked only.
+    bins_scheeme : BinsScheeme
+        Bins of every profile.
+    property_binning : BinArray or None
+        Bins of the stacking property, one per row. ``None`` for single
+        profiles and for ``stack`` with custom groups.
+    property_name : str or None
+        Name of the stacking property (e.g. ``"radius"``).
+    plot : ProfilePlots
+        Plotter with one method per profile.
+
+    Examples
+    --------
+    >>> profiles = result.stacked(BinsProperties(radius=edges)).radius
+    >>> profiles.integrated_density.shape
+    (2, 7)
+    >>> profiles.plot.integrated_density()            # curves + colorbar
+    >>> profiles.plot.quadrupole_moment(kind="2d")    # contour map
+    """
+
     # Profiles
     _integrated_density = attrs.field(default=None)
     _diff_density = attrs.field(default=None)
@@ -244,110 +317,117 @@ class StackedProfiles:
 
     _xi_mu_s_map = attrs.field(default=None)
     _xi_sigma_pi_map = attrs.field(default=None)
-    _vsf = attrs.field(default=None)
-    _vef = attrs.field(default=None)
-    _vsf_vef_dist = attrs.field(default=None)
 
     # Mids and bins
     _bins_scheeme = attrs.field(default=None)
 
     # color parameter
-    _grid_parameter = attrs.field(default=None)
+    _property_binning = attrs.field(default=None)
+    _property_name = attrs.field(default=None)
 
 
 
     @property
     def integrated_density(void_stacking):
+        """Integrated density contrast, shape (n, n_r)."""
         return void_stacking._integrated_density
     @property
     def diff_density(void_stacking):
+        """Differential density contrast, shape (n, n_r)."""
         return void_stacking._diff_density
 
     @property
     def obs_frame_radial_velocity(void_stacking):
+        """Mean radial velocity, observer frame, (n, n_r)."""
         return void_stacking._obs_frame_radial_velocity
     @property
     def void_frame_radial_velocity(void_stacking):
+        """Mean radial velocity, void frame, (n, n_r)."""
         return void_stacking._void_frame_radial_velocity
 
 
     @property
     def obs_frame_velocity_x_dispersion(void_stacking):
+        """x velocity dispersion, observer frame."""
         return void_stacking._obs_frame_velocity_x_dispersion
     @property
     def obs_frame_velocity_y_dispersion(void_stacking):
+        """y velocity dispersion, observer frame."""
         return void_stacking._obs_frame_velocity_y_dispersion
     @property
     def obs_frame_velocity_z_dispersion(void_stacking):
+        """z velocity dispersion, observer frame."""
         return void_stacking._obs_frame_velocity_z_dispersion
 
 
     @property
     def void_frame_velocity_x_dispersion(void_stacking):
+        """x velocity dispersion, void frame."""
         return void_stacking._void_frame_velocity_x_dispersion
     @property
     def void_frame_velocity_y_dispersion(void_stacking):
+        """y velocity dispersion, void frame."""
         return void_stacking._void_frame_velocity_y_dispersion
     @property
     def void_frame_velocity_z_dispersion(void_stacking):
+        """z velocity dispersion, void frame."""
         return void_stacking._void_frame_velocity_z_dispersion
     
 
     @property
     def monopole_moment(void_stacking):
+        """Monopole of xi(mu, s), shape (n, n_s). Stacked only."""
         return void_stacking._monopole_moment
     @property
     def dipole_moment(void_stacking):
+        """Dipole of xi(mu, s), shape (n, n_s). Stacked only."""
         return void_stacking._dipole_moment
     @property
     def quadrupole_moment(void_stacking):
+        """Quadrupole of xi(mu, s), shape (n, n_s). Stacked only."""
         return void_stacking._quadrupole_moment
     
 
     @property
     def xi_mu_s_map(void_stacking):
+        """Correlation map xi(mu, s), (n, n_mu, n_s). Stacked only."""
         return void_stacking._xi_mu_s_map
     @property
     def xi_sigma_pi_map(void_stacking):
+        """Correlation map xi(sigma, pi), (n, n_sigma, n_pi)."""
         return void_stacking._xi_sigma_pi_map
-
-
-    @property
-    def vsf(void_stacking):
-        return void_stacking._vsf
-    @property
-    def vef(void_stacking):
-        return void_stacking._vef
-    @property
-    def vsf_vef_dist(void_stacking):
-        return void_stacking._vsf_vef_dist
 
     @property
     def bins_scheeme(void_stacking):
+        """Bins of every profile (BinsScheeme)."""
         return void_stacking._bins_scheeme
+    @property
+    def property_binning(void_stacking):
+        """Bins of the stacking property, or None."""
+        return void_stacking._property_binning
+    @property
+    def property_name(void_stacking):
+        """Name of the stacking property, or None."""
+        return void_stacking._property_name
 
 
-    plot: "ProfilePlotter" = attrs.field(
+    plot: "ProfilePlots" = attrs.field(
         init=False,
-        default=attrs.Factory(
-            lambda void_stacking: ProfilePlotter(void_stacking),
-            takes_self=True,
-        ),
+        default=attrs.Factory(ProfilePlots, takes_self=True),
     )
 
     def __repr__(void_stacking):
         return format_outputs.repr(self_class=void_stacking)
 
     def to_pickle(void_stacking, filename, **kwargs):
-        """Save Void to pickle.
+        """Save the profiles to a pickle file.
 
         Parameters
         ----------
-            filename: pathlike object, str.
-                Directory where the object is saved.
-        Notes
-        -----
-            filename = path/to/dir/void.pkl
+        filename : str or path-like
+            Output file, e.g. ``path/to/dir/profiles.pkl``.
+        **kwargs
+            Passed to ``pickle.dump``.
         """
         with open(filename, "wb") as f:
             pickle.dump(void_stacking, f, **kwargs)

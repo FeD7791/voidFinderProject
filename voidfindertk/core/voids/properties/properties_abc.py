@@ -186,7 +186,7 @@ class VectorPropertiesABC(ArrayPropertiesABC):
         return _indices_by_bins(self.cos_angle(direction), bins)
 
     def filter_by_bins(self, bins: BinArray) -> list:
-        """Bins of the modulus (what ``stacked`` uses)."""
+        """Bins of the modulus (``stacked`` skips vector properties)."""
         return self.filter_by_modulus(bins)
 
 
