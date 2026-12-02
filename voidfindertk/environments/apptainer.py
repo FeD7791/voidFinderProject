@@ -160,9 +160,11 @@ class Apptainer(EnvironmentABC):
         exe_realpath = str(self._app_prefix / exe) if self._app_prefix else exe
         args = args if args else []
 
+        # 'exec' skips the image runscript (which may 'cd' to a read-only
+        # directory), so the program runs in the bound working directory.
         command = [
             Apptainer._APPTAINER_EXE,
-            "run",
+            "exec",
         ]
 
         if working_dir is not None:
@@ -170,6 +172,8 @@ class Apptainer(EnvironmentABC):
             command += [
                 "--bind",
                 f"{working_dir}:{working_dir}",
+                "--pwd",
+                str(working_dir),
             ]
 
         command += [

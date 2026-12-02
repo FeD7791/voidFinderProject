@@ -515,12 +515,15 @@ class RevolverVoxelVoidFinder(FileBasedVoidFinderABC):
         # self._full_run_workdir, because they are not, we create a link instead
         # to the revolver dir.
 
-        if self._env.__class__.__name__=="Host":
-
-            setup_revolver_links(
-                workdir=self._full_run_workdir,
-                revolver_dir=self._env._base
-                )
+        # Host: Revolver directory in the host. Apptainer: Revolver directory
+        # inside the container (the links resolve there).
+        setup_revolver_links(
+            workdir=self._full_run_workdir,
+            revolver_dir=(
+                self._env._base if self._env.__class__.__name__ == "Host"
+                else self._env.app_prefix
+            ),
+        )
 
 
 
