@@ -30,7 +30,6 @@ import numpy as np
 
 from . import _svf_pc_postprocessing, _svf_pc_wrapper
 from ..core import FileBasedVoidFinderABC
-from ..environments import Apptainer
 from ..utils import validators
 
 
@@ -52,8 +51,6 @@ class FileNames:
         Name of the popcorn voids catalogue file.
     RAWPOPFILE : str
         Name of the raw popcorn voids file before cleaning.
-    PAIRSFILE : str
-        Name of the file containing pairs of touching popcorn voids.
     """
 
     CONFIG = "vars.conf"
@@ -61,15 +58,11 @@ class FileNames:
     SPHFILE = "sphfile.dat"
     POPFILE = "popfile.dat"
     RAWPOPFILE = "rawpopfile.dat"
-    PAIRSFILE = "pairsfile.dat"
     POPTABLE = "poptable.dat"
     POPSPHERESTABLE = "popspherestable.dat"
     SPHERICALVOIDSTABLE = "sphericalvoidstable.dat"
 
 
-@attr.define(frozen=True)
-class _DefaultContainer:
-    APP_PREFIX = "/app/popcorn_void_finder"
 
 
 @attr.define
@@ -78,8 +71,6 @@ class SVFPopCorn(FileBasedVoidFinderABC):
 
     Attributes
     ----------
-    auxfiles : str
-        Flag indicating the use of auxiliary files.
     boxsize : float
         Length of the box in the same units as the tracer input file.
     densth : float
@@ -88,8 +79,6 @@ class SVFPopCorn(FileBasedVoidFinderABC):
         Minimum radius of a sphere in input units.
     maxradius : int
         Maximum radius of a sphere in input units.
-    svf_path : pathlib.Path
-        Path to the source directory of the SVF.
     workdir : pathlib.Path
         Path to the working directory.
     workdir_clean : bool
@@ -100,39 +89,24 @@ class SVFPopCorn(FileBasedVoidFinderABC):
     num_procs : int
         Number of processes. Specify omp_threads, and num_procs
         as None for no parallel computation.
-    env : EnvironmentABC or None
+    environment : Apptainer, Host or None
         Execution environment used to run the void finder. This can be an
         instance of a containerized environment such as `Apptainer`, or a
-        native host-based environment via `Host`. If `None`, the environment
-        must be set manually before executing any void finding operations.
-
-    Notes
-    -----
-    MASSMIN popcorns parameter in vars.conf file is always set to when using
-    this interface. This way all the masses in the input file are considered.
-    In order to constrain the mass of the input please use the box method:
-    box.mass_cutoff(mass_threshold=<threshold>).
+        native host-based environment via `Host`. If `None`, the Popcorn
+        Apptainer image is downloaded (if needed) and used.
     """
 
-    _auxfiles = attr.field(default="true", alias="auxfiles")
     # INPUT PARAMETERS
     _boxsize = attr.field(init=False, default=None)
     _densth = attr.field(default=-0.9, alias="densth")
     _minradius = attr.field(default=5, alias="minradius")
     _maxradius = attr.field(default=100, alias="maxradius")
-    # Path to Source folder
-    _svf_path = attr.field(
-        default=None, alias="svf_path"
-    )  # Path to source directory of SVF
     # mpi flags:
     _omp_threads = attr.field(default=None, alias="omp_threads")
     _num_procs = attr.field(default=None, alias="num_procs")
 
     def __attrs_post_init__(self):
         """Post init Method."""
-        if self._env is None:
-            raise NotImplementedError()
-
         # Use postinit of abc to set workdir
 
         super().__attrs_post_init__()
@@ -141,11 +115,6 @@ class SVFPopCorn(FileBasedVoidFinderABC):
         return super().__del__()
 
     # PROPERTIES ==============================================================
-
-    @property
-    def auxfiles(self):
-        """Returns the flag for auxiliary files."""
-        return self._auxfiles
 
     @property
     def boxsize(self):
@@ -166,11 +135,6 @@ class SVFPopCorn(FileBasedVoidFinderABC):
     def maxradius(self):
         """Returns the maximum radius for void detection."""
         return self._maxradius
-
-    @property
-    def svf_path(self):
-        """Returns the path to the SVF directory."""
-        return self._svf_path
 
     @property
     def omp_threads(self):
@@ -246,16 +210,12 @@ class SVFPopCorn(FileBasedVoidFinderABC):
             num_file=str(1),
             sphfile=str(self._full_run_workdir / FileNames.SPHFILE),
             popfile=str(self._full_run_workdir / FileNames.POPFILE),
-            auxfiles=str(self._auxfiles),
             rawpopfile=str(self._full_run_workdir / FileNames.RAWPOPFILE),
-            pairsfile=str(self._full_run_workdir / FileNames.PAIRSFILE),
             # Parameters
             boxsize=str(self._boxsize),
             densth=str(self._densth),
             minradius=str(self._minradius),
             maxradius=str(self._maxradius),
-            massmin=str(0),
-            eps=str(1e-5),
             path=str(
                 self._full_run_workdir / FileNames.CONFIG
             ),  # Workdir path
@@ -267,12 +227,12 @@ class SVFPopCorn(FileBasedVoidFinderABC):
         # Run without mpi
         if self.omp_threads is None and self.num_procs is None:
             self._env.run(
-                "svf", args=svf_params, working_dir=self._full_run_workdir
+                "pvf.svf", args=svf_params, working_dir=self._full_run_workdir
             )
         # Run with mpi
         else:
             self._env.mpirun(
-                "svf",
+                "pvf.svf",
                 args=svf_params,
                 num_procs=self._num_procs,
                 num_cores=self._omp_threads,
@@ -334,9 +294,7 @@ class SVFPopCorn(FileBasedVoidFinderABC):
         return None, centers, extra
 
     def _recover_files(self, **params):
-        box = _svf_pc_postprocessing.get_box_from_tracers_file(
-            tracers_file_path=self._full_run_workdir / FileNames.TRSFILE,
-        ) if "box" not in params.keys() else params["box"]
+        box = self._load_box() if "box" not in params.keys() else params["box"]
 
         tracers_in_voids, centers, extra = self.build_voids(
             model_find_parameters={"box": box}

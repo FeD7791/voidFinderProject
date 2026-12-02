@@ -12,7 +12,6 @@
 # =============================================================================
 import os
 import pathlib
-import subprocess
 import contextlib
 from functools import wraps
 
@@ -36,9 +35,6 @@ def process_log(environment_fn):
 
             try:
                 return environment_fn(*args, **kwargs)
-
-            except subprocess.CalledProcessError as e:
-                print(f"Process failed with error: {e}")
 
             finally:
                 os.dup2(stdout_fd, 1)

@@ -16,8 +16,6 @@ utilities."""
 # =============================================================================
 # IMPORTS
 # =============================================================================
-from configparser import ConfigParser
-
 import numpy as np
 
 import pandas as pd
@@ -35,81 +33,70 @@ def config_file_maker(
     num_file,
     sphfile,
     popfile,
-    auxfiles,
     rawpopfile,
-    pairsfile,
     boxsize,
     densth,
     minradius,
     maxradius,
-    massmin,
-    eps,
     # Directory path to place the file
     path,
 ):
     """
     Builds configuration file with void run parameters.
 
-    Generates the configuration file with the parameters to run the void
-    finder in the desired path.
+    Generates the configuration file (``Key=value`` lines) with the
+    parameters to run the Popcorn void finder executables (``pvf.svf``,
+    ``pvf.popcorn`` and ``pvf.cleanpop``) in the desired path.
 
     Parameters
     ----------
     trsfile : str
-        Input tracer file.
+        Input tracer file (``TracerFile``).
     filefmt : str
-        File format options: "ASCII", "STREAM", "HDF5",
-        "HDF5_SUBFIND_GROUPS", "HDF5_SUBFIND_SUBHALOS", "GADGET1",
-        "GADGET2", "GADGET4_TYPE1".
+        Tracer file format (``TracerFormat``), e.g. "ASCII", "STREAM",
+        "GADGET4_HDF5".
     num_file : str
-        Number of files for the tracer catalogue, especially important for
-        Gadget outputs.
+        Number of files for the tracer catalogue (``NumFiles``), only used
+        in multifile formats.
     sphfile : str
-        Output Spherical voids catalogue.
+        Output spherical voids catalogue (``SphFile``).
     popfile : str
-        Output Popcorn voids catalogue (after cleaning overlaps).
-    auxfiles : str
-        Whether to use auxiliary files: {"true", "false"}.
+        Output Popcorn voids catalogue after cleaning intersections
+        (``PopFile``).
     rawpopfile : str
-        File with Popcorn voids before cleaning overlaps.
-    pairsfile : str
-        File with pairs of touching Popcorn voids.
+        Output Popcorn voids catalogue before cleaning intersections
+        (``RawpopFile``).
     boxsize : str
         Length of the box in the same units as the tracer input file
-        (required only for ASCII inputs, otherwise ignored).
+        (``Boxsize``, required only for ASCII inputs).
     densth : str
-        Integrated density threshold for identification.
+        Integrated density threshold for identification
+        (``DensityThreshold``).
     minradius : str
-        Minimal radii allowed for a sphere member in input units.
+        Minimal radius allowed for a spherical void / member sphere in
+        input units (``MinRadius``).
     maxradius : str
-        Maximal radii allowed for a sphere member in input units.
-    massmin : str
-        Minimal halo mass allowed (set to 0 if not applicable).
-    eps : str
-        Obsolete flag; do not modify.
+        Maximal radius allowed for a spherical void / member sphere in
+        input units (``MaxRadius``).
     path : pathlib.Path
         Path where the file will be generated.
     """
-    config = ConfigParser(allow_no_value=True)
-    config.optionxform = str
-    config.add_section("INPUT_PARAMS")
-    config.set("INPUT_PARAMS", "TRSFILE", trsfile)
-    config.set("INPUT_PARAMS", "FILEFMT", filefmt)
-    config.set("INPUT_PARAMS", "NUM_FILE", num_file)
-    config.set("INPUT_PARAMS", "SPHFILE", sphfile)
-    config.set("INPUT_PARAMS", "POPFILE", popfile)
-    config.set("INPUT_PARAMS", "AUXFILES", auxfiles)
-    config.set("INPUT_PARAMS", "RAWPOPFILE", rawpopfile)
-    config.set("INPUT_PARAMS", "PAIRSFILE", pairsfile)
-    config.set("INPUT_PARAMS", "BOXSIZE", boxsize)
-    config.set("INPUT_PARAMS", "DENSTH", densth)
-    config.set("INPUT_PARAMS", "MINRADIUS", minradius)
-    config.set("INPUT_PARAMS", "MAXRADIUS", maxradius)
-    config.set("INPUT_PARAMS", "MASSMIN", massmin)
-    config.set("INPUT_PARAMS", "EPS", eps)
+    config = {
+        "TracerFile": trsfile,
+        "TracerFormat": filefmt,
+        "NumFiles": num_file,
+        "Boxsize": boxsize,
+        "SphFile": sphfile,
+        "PopFile": popfile,
+        "RawpopFile": rawpopfile,
+        "DensityThreshold": densth,
+        "MinRadius": minradius,
+        "MaxRadius": maxradius,
+    }
 
     with open(path, "w") as configfile:
-        config.write(configfile)
+        for key, value in config.items():
+            configfile.write(f"{key}={value}\n")
 
 
 def popcorn_svf_input_data_builder(*, box, file_path):

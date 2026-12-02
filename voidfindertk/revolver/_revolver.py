@@ -27,9 +27,7 @@ import numpy as np
 from . import _revolver_wrapper as wrapper
 from . import _revolver_postprocess as postprocess
 from ..core.finders import FileBasedVoidFinderABC
-from ..environments import Apptainer, FileImages
 from ..utils import validators
-from ..io import read_table
 from ..core.catalogue import catalogue
 
 # =============================================================================
@@ -491,12 +489,6 @@ class RevolverVoxelVoidFinder(FileBasedVoidFinderABC):
 
     def __attrs_post_init__(self):
         """Post init Method."""
-        if self._env is None:
-            self._env = Apptainer(
-                image=FileImages.revolver_001
-            )
-            self._env.image.get_image()
-        
         # Use postinit of abc to set workdir
         super().__attrs_post_init__()
 
@@ -547,10 +539,7 @@ class RevolverVoxelVoidFinder(FileBasedVoidFinderABC):
         if box is not None:
             validators.isinstance_of(value=box, obj=catalogue.Box, name=box)
         else:
-            box = read_table(
-                self._full_run_workdir / Filenames.box, sep=r"\s+",
-                usecols=[0,1,2], names=['x','y','z']
-                )
+            box = self._load_box()
 
         properties = postprocess.get_revolver_properties(
             properties_filepath=self._full_run_workdir / Filenames().voxel_voids_filename
@@ -572,13 +561,13 @@ class RevolverVoxelVoidFinder(FileBasedVoidFinderABC):
             "properties_barc":properties_barycenters,
             "barycentres":barycentres
         }
-        return centers, extra, box
+        return None, centers, extra, box
 
 
 
     def build_voids(self, model_find_parameters):
 
-        centers, extra, _ = self._recover_files(
+        _, centers, extra, _ = self._recover_files(
             box=model_find_parameters["box"]
             )
 
@@ -596,10 +585,7 @@ class RevolverZobovVoidFinder(RevolverVoxelVoidFinder):
         if box is not None:
             validators.isinstance_of(value=box, obj=catalogue.Box, name=box)
         else:
-            box = read_table(
-                self._full_run_workdir / Filenames.box, sep=r"\s+",
-                usecols=[0,1,2], names=['x','y','z']
-                )
+            box = self._load_box()
         properties = postprocess.get_revolver_properties(
             properties_filepath=self._full_run_workdir / Filenames().zobov_voids_filename
         )
@@ -619,7 +605,7 @@ class RevolverZobovVoidFinder(RevolverVoxelVoidFinder):
             "properties":properties,
             "barycentres":barycentres
         }
-        return centers, extra, box
+        return None, centers, extra, box
     
 
 

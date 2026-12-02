@@ -33,7 +33,6 @@ import pandas as pd
 
 import pytest
 
-from voidfindertk.io import load_from_pickle
 from voidfindertk.zobov import _zb_postprocessing, _zb_wrapper
 
 # =============================================================================
@@ -191,25 +190,6 @@ def test_read_volume_file():
 
     assert volumes.shape == (700070,)
     assert np.allclose(void_volumes, output_volumes, atol=1e-5)
-
-def test_recover_box_from_ascii():
-
-    zobov = load_from_pickle(filename=_ZOBOV_APPTAINER_FILES_PATH / "ZobovVF.pkl")
-    box = zobov.box
-    box_ = _zb_postprocessing.recover_box_from_ascii(
-        path_ascii_tracers_file=_ZOBOV_APPTAINER_FILES_PATH / "tracers_zobov.txt"
-        )
-    with open(_ZOBOV_APPTAINER_FILES_PATH / "tracers_zobov.txt", "r") as f:
-        first_line = next(f).strip()
-
-    assert np.allclose(box.arr_.x , box_.arr_.x)
-    assert np.allclose(box.arr_.y , box_.arr_.y)
-    assert np.allclose(box.arr_.z , box_.arr_.z)
-    assert int(first_line) == len(box)
-    assert int(first_line) == len(box_)
-
-
-
 
 # def test_centers_barycentre_method():
 

@@ -24,7 +24,6 @@ import numpy as np
 
 import pandas as pd
 
-from ..io import read_table
 from ..core.voids.counters import counter_tools
 
 
@@ -258,23 +257,6 @@ def get_tracers_in_voids(
     # to test : len of tracers in Void elements should be the same as the
     # correlated Void#Part
     return properties_dataframe, tinv
-
-# =============================================================================
-# TRACERS
-# =============================================================================
-
-def recover_box_from_ascii(path_ascii_tracers_file:str):
-    box = read_table(
-        path_ascii_tracers_file,
-        sep=r"\s+",
-        skiprows=1,
-        usecols=[0, 1, 2],
-        names=["x", "y", "z"],
-        )
-    return box
-
-
-
 
 # =============================================================================
 # CENTERS By Baricentre

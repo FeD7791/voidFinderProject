@@ -32,7 +32,7 @@ import pandas as pd
 
 from . import _pc_postprocessing, _pc_wrapper
 from ..core.voids.survey import Voids
-from ..environments import Apptainer
+from ..environments import Apptainer, FileImages
 from ..svf_popcorn import FileNames, SVFPopCorn, _svf_pc_wrapper
 from ..utils import validators
 
@@ -42,11 +42,6 @@ from ..utils import validators
 # VFINDER
 # =============================================================================
 
-@attr.define(frozen=True)
-class _DefaultContainer:
-    APP_PREFIX = "/app/popcorn_void_finder"
-
-
 @attr.define
 class PopCorn(SVFPopCorn):  # TODO : Change names
     """
@@ -54,8 +49,6 @@ class PopCorn(SVFPopCorn):  # TODO : Change names
 
     Attributes
     ----------
-    auxfiles : str
-        Flag indicating the use of auxiliary files.
     boxsize : float
         Length of the box in the same units as the tracer input file.
     densth : float
@@ -64,8 +57,6 @@ class PopCorn(SVFPopCorn):  # TODO : Change names
         Minimum radius of a sphere in input units.
     maxradius : int
         Maximum radius of a sphere in input units.
-    svf_path : pathlib.Path
-        Path to the source directory of the SVF.
     workdir : pathlib.Path
         Path to the working directory.
     workdir_clean : bool
@@ -76,25 +67,23 @@ class PopCorn(SVFPopCorn):  # TODO : Change names
     num_procs : int
         Number of processes. Specify omp_threads, and num_procs
         as None for no parallel computation.
-    env : EnvironmentABC or None
+    environment : Apptainer, Host or None
         Execution environment used to run the void finder. This can be an
         instance of a containerized environment such as `Apptainer`, or a
-        native host-based environment via `Host`. If `None`, the environment
-        must be set manually before executing any void finding operations.
+        native host-based environment via `Host`. If `None`, the Popcorn
+        Apptainer image is downloaded (if needed) and used.
     shot_noise_threshold : float
-        shot_noise_threshold.
-    look_for_superpositions : bool , default=True
-        If True performs the look for superpostions step.
+        Minimal radius of the member spheres of a popcorn void (MinRadius of
+        the popcorn step).
     clean_duplicates : bool, default=True
-        If True performs the clean duplicates step.
+        If True runs ``pvf.cleanpop``, which removes intersecting popcorn
+        voids (keeping the one grown from the largest root sphere) and
+        writes the PopFile. Otherwise the voids are read from the RawpopFile.
 
     """
 
     _shot_noise_threshold = attr.field(
         default=20, alias="shot_noise_threshold"
-    )
-    _look_for_superpositions = attr.field(
-        default=True, alias="look_for_superpositions"
     )
     _clean_duplicates = attr.field(default=True, alias="clean_duplicates")
 
@@ -102,11 +91,6 @@ class PopCorn(SVFPopCorn):  # TODO : Change names
     def shot_noise_threshold(self):
         """Return the shot noise threshold value."""
         return self._shot_noise_threshold
-
-    @property
-    def look_for_superpositions(self):
-        """Return look_for_superpositions value."""
-        return self._look_for_superpositions
 
     @property
     def clean_duplicates(self):
@@ -139,57 +123,17 @@ class PopCorn(SVFPopCorn):  # TODO : Change names
         # Before continuing minradius must be re-configured
         _pc_wrapper.read_and_modify_config(
             config_file_path=self._full_run_workdir / FileNames.CONFIG,
-            section="INPUT_PARAMS",
             parameter="MINRADIUS",
             new_value=str(self._shot_noise_threshold),
         )
 
-        popcorn_params = [
-            f"config={self._full_run_workdir / FileNames.CONFIG}"
-        ]
-
-        # Manage processes
-        processes = ["popcorn"]  # Defaul process
-        if self._look_for_superpositions:
-            processes.append("compute_intersecs")
-        if self._clean_duplicates:
-            processes.append("clean_duplicates")
-
-        # Run without mpi
-        if self.omp_threads is None and self.num_procs is None:
-            for proc in processes:
-                self._env.run(
-                    proc,
-                    args=popcorn_params,
-                    working_dir=self._full_run_workdir,
-                )
-        # Run with mpi
-        else:
-            # Remove compute_intersects and clean_duplicates.
-            processes.pop()
-            processes.pop()
-            for proc in processes:
-                self._env.mpirun(
-                    proc,
-                    args=popcorn_params,
-                    num_procs=self._num_procs,
-                    num_cores=self._omp_threads,
-                    working_dir=self._full_run_workdir,
-                )
-            # Must be run without MPI
-            self._env.run(
-                    "compute_intersecs",
-                    args=popcorn_params,
-                    working_dir=self._full_run_workdir,
-                )
-            # Can be run with MPI
-            self._env.mpirun(
-                    "clean_duplicates",
-                    args=popcorn_params,
-                    num_procs=self._num_procs,
-                    num_cores=self._omp_threads,
-                    working_dir=self._full_run_workdir,
-                )
+        _run_popcorn(
+            env=self._env,
+            workdir=self._full_run_workdir,
+            clean_duplicates=self._clean_duplicates,
+            num_procs=self._num_procs,
+            omp_threads=self._omp_threads,
+        )
 
         return model_find_parameters
 
@@ -212,233 +156,16 @@ class PopCorn(SVFPopCorn):  # TODO : Change names
             box=model_find_parameters["box"])
         return tracers, popcorn_centers, extra
     
-    def spherical_to_popcorn(self, voids:Voids, to_pickle=True):
-
-        validators.isinstance_of(value=voids, obj=Voids)
-
-
-        _pc_postprocessing.build_tracers_file_from_voids(
-            voids=voids, filename=self._full_run_workdir / FileNames.TRSFILE
-        )
-
-        _pc_postprocessing.build_popcorn_spheres_file_from_voids(
-            voids=voids, filename=self._full_run_workdir / FileNames.SPHFILE,
-            delta=self._densth
-        )
-
-        # Create config file on Workdir
-        _svf_pc_wrapper.config_file_maker(
-            # Files
-            trsfile=str(self._full_run_workdir / FileNames.TRSFILE),
-            filefmt="ASCII",
-            num_file=str(1),
-            sphfile=str(self._full_run_workdir / FileNames.SPHFILE),
-            popfile=str(self._full_run_workdir / FileNames.POPFILE),
-            auxfiles=str(self._auxfiles),
-            rawpopfile=str(self._full_run_workdir / FileNames.RAWPOPFILE),
-            pairsfile=str(self._full_run_workdir / FileNames.PAIRSFILE),
-            # Parameters
-            boxsize=str(voids.box.size),
-            densth=str(self._densth),
-            minradius=str(self._shot_noise_threshold),
-            maxradius=str(self._maxradius),
-            massmin=str(0),
-            eps=str(1e-5),
-            path=str(
-                self._full_run_workdir / FileNames.CONFIG
-            ),  # Workdir path
-        )
-
-        popcorn_params = [
-            f"config={self._full_run_workdir / FileNames.CONFIG}"
-        ]
-
-        # Manage processes
-        processes = ["popcorn"]  # Defaul process
-
-        if self._look_for_superpositions:
-            processes.append("compute_intersecs")
-        if self._clean_duplicates:
-            processes.append("clean_duplicates")
-
-        # Run without mpi
-        if self.omp_threads is None or self.num_procs is None:
-            for proc in processes:
-                self._env.run(
-                    proc,
-                    args=popcorn_params,
-                    working_dir=self._full_run_workdir,
-                )
-        # Run with mpi
-        else:
-            # Remove compute_intersects and clean_duplicates.
-            processes.pop()
-            processes.pop()
-            for proc in processes:
-                self._env.mpirun(
-                    proc,
-                    args=popcorn_params,
-                    num_procs=self._num_procs,
-                    num_cores=self._omp_threads,
-                    working_dir=self._full_run_workdir,
-                )
-            # Must be run without MPI
-            self._env.run(
-                    "compute_intersecs",
-                    args=popcorn_params,
-                    working_dir=self._full_run_workdir,
-                )
-            # Can be run with MPI
-            self._env.mpirun(
-                    "clean_duplicates",
-                    args=popcorn_params,
-                    num_procs=self._num_procs,
-                    num_cores=self._omp_threads,
-                    working_dir=self._full_run_workdir,
-                )
-
-
-        tracers, popcorn_centers, extra, box = self._recover_files(box=voids.box)
-
-        voids = Voids(
-            method=type(self).__name__,
-            box=box,
-            tracers_in_voids_=tracers,
-            centers_=popcorn_centers,
-            extra_=extra,
-        )
-        # Save to pickle file when to_pickle is True
-        if to_pickle:
-            filename = str(type(self).__name__) + ".pkl"
-            voids.to_pickle(self._full_run_workdir / filename)
-
-        return voids
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-    def build_popcorn_from_svf_popcorn(self, box=None, to_pickle=True):
-        """
-        Build voids in the model based on provided parameters.
-
-        Parameters
-        ----------
-        model_find_parameters : dict
-            A dictionary of parameters used to locate model features.
-
-        Returns
-        -------
-        tuple
-            A tuple containing tracers, centers, and additional information
-            regarding the files directory and effective radii.
-        """
-        # Before continuing minradius must be re-configured
-        _pc_wrapper.read_and_modify_config(
-            config_file_path=self._full_run_workdir / FileNames.CONFIG,
-            section="INPUT_PARAMS",
-            parameter="MINRADIUS",
-            new_value=str(self._shot_noise_threshold),
-        )
-
-        popcorn_params = [
-            f"config={self._full_run_workdir / FileNames.CONFIG}"
-        ]
-
-        # Manage processes
-        processes = ["popcorn"]  # Defaul process
-
-        if self._look_for_superpositions:
-            processes.append("compute_intersecs")
-        if self._clean_duplicates:
-            processes.append("clean_duplicates")
-
-        # Run without mpi
-        if self.omp_threads is None or self.num_procs is None:
-            for proc in processes:
-                self._env.run(
-                    proc,
-                    args=popcorn_params,
-                    working_dir=self._full_run_workdir,
-                )
-        # Run with mpi
-        else:
-            # Remove compute_intersects and clean_duplicates.
-            processes.pop()
-            processes.pop()
-            for proc in processes:
-                self._env.mpirun(
-                    proc,
-                    args=popcorn_params,
-                    num_procs=self._num_procs,
-                    num_cores=self._omp_threads,
-                    working_dir=self._full_run_workdir,
-                )
-            # Must be run without MPI
-            self._env.run(
-                    "compute_intersecs",
-                    args=popcorn_params,
-                    working_dir=self._full_run_workdir,
-                )
-            # Can be run with MPI
-            self._env.mpirun(
-                    "clean_duplicates",
-                    args=popcorn_params,
-                    num_procs=self._num_procs,
-                    num_cores=self._omp_threads,
-                    working_dir=self._full_run_workdir,
-                )
-
-
-        tracers, popcorn_centers, extra, box = self._recover_files(box=box)
-
-        voids = Voids(
-            method=type(self).__name__,
-            box=box,
-            tracers_in_voids_=tracers,
-            centers_=popcorn_centers,
-            extra_=extra,
-        )
-        # Save to pickle file when to_pickle is True
-        if to_pickle:
-            filename = str(type(self).__name__) + ".pkl"
-            voids.to_pickle(self._full_run_workdir / filename)
-
-        return voids
-
     def _recover_files(self, **params):
 
-        if "box" in params.keys():
-            box = params['box']
-        else:
-            _, _, _, box = super()._recover_files()
+        box = self._load_box() if "box" not in params.keys() else params["box"]
 
         # Get popvoids
         voids, spheres = _pc_postprocessing.get_properties(
-            filename=self._full_run_workdir / FileNames.POPFILE
+            filename=_popcorn_file(
+                workdir=self._full_run_workdir,
+                clean_duplicates=self._clean_duplicates,
+            )
         )
 
         # Sort voids and spheres ascending in index
@@ -472,7 +199,6 @@ def spherical_to_popcorn(
         workdir=None,
         integrated_density=-0.8,
         shot_noise_threshold="infer",
-        look_for_superpositions=True,
         clean_duplicates=True,
         host=None
         ):
@@ -498,9 +224,8 @@ def spherical_to_popcorn(
         )
 
     if host is None:
-        host = Apptainer.vft_current_release(
-                app_prefix=_DefaultContainer.APP_PREFIX,
-            )
+        host = Apptainer(image=FileImages.popcorn_001)
+        host.image.get_image()
 
     if workdir is None:
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -510,7 +235,6 @@ def spherical_to_popcorn(
                 workdir=workdir,
                 integrated_density=integrated_density,
                 shot_noise_threshold=sh_n_rad,
-                look_for_superpositions=look_for_superpositions,
                 clean_duplicates=clean_duplicates,
                 host=host
             )
@@ -524,7 +248,6 @@ def spherical_to_popcorn(
                 workdir=workdir,
                 integrated_density=integrated_density,
                 shot_noise_threshold=sh_n_rad,
-                look_for_superpositions=look_for_superpositions,
                 clean_duplicates=clean_duplicates,
                 host=host
             )
@@ -547,7 +270,6 @@ def _spherical_to_popcorn_core(
         workdir,
         integrated_density,
         shot_noise_threshold,
-        look_for_superpositions,
         clean_duplicates,
         host
         ):
@@ -584,7 +306,6 @@ def _spherical_to_popcorn_core(
     if (workdir / FileNames.CONFIG).is_file():
         _pc_wrapper.read_and_modify_config(
             config_file_path=workdir / FileNames.CONFIG,
-            section="INPUT_PARAMS",
             parameter="MINRADIUS",
             new_value=str(shot_noise_threshold),
         )
@@ -597,42 +318,24 @@ def _spherical_to_popcorn_core(
             num_file=str(1),
             sphfile=str(workdir / FileNames.SPHFILE),
             popfile=str(workdir / FileNames.POPFILE),
-            auxfiles=str("true"),
             rawpopfile=str(workdir / FileNames.RAWPOPFILE),
-            pairsfile=str(workdir / FileNames.PAIRSFILE),
             # Parameters
             boxsize=str(voids.box.size),
             densth=str(integrated_density),
             minradius=str(shot_noise_threshold),
             maxradius=str(200),
-            massmin=str(0),
-            eps=str(1e-5),
             path=str(workdir / FileNames.CONFIG)
         )
 
-    popcorn_params = [
-        f"config={workdir / FileNames.CONFIG}"
-    ]
+    _run_popcorn(
+        env=host,
+        workdir=workdir,
+        clean_duplicates=clean_duplicates,
+    )
 
-    # Manage processes
-    processes = ["popcorn"]  # Defaul process
-
-    if look_for_superpositions:
-        processes.append("compute_intersecs")
-    if clean_duplicates:
-        processes.append("clean_duplicates")
-
-    # Run without mpi
-
-    for proc in processes:
-        host.run(
-            proc,
-            args=popcorn_params,
-            working_dir=workdir,
-        )
-
-
-    popcorn_centers, extra = _build_popcorn(workdir=workdir)
+    popcorn_centers, extra = _build_popcorn(
+        workdir=workdir, clean_duplicates=clean_duplicates
+    )
 
     extra.update({"shot_noise_threshold": shot_noise_threshold})
 
@@ -648,11 +351,45 @@ def _spherical_to_popcorn_core(
 
 
 
-def _build_popcorn(workdir):
+def _run_popcorn(
+        *, env, workdir, clean_duplicates, num_procs=None, omp_threads=None
+        ):
+    """Run ``pvf.popcorn`` and, if ``clean_duplicates``, ``pvf.cleanpop``.
+
+    ``pvf.popcorn`` writes the RawpopFile and ``pvf.cleanpop`` (OpenMP only,
+    without MPI) resolves the intersections writing the PopFile.
+    """
+    popcorn_params = [f"config={workdir / FileNames.CONFIG}"]
+
+    if num_procs is None and omp_threads is None:
+        env.run("pvf.popcorn", args=popcorn_params, working_dir=workdir)
+    else:
+        env.mpirun(
+            "pvf.popcorn",
+            args=popcorn_params,
+            num_procs=num_procs,
+            num_cores=omp_threads,
+            working_dir=workdir,
+        )
+
+    if clean_duplicates:
+        env.run("pvf.cleanpop", args=popcorn_params, working_dir=workdir)
+
+
+def _popcorn_file(*, workdir, clean_duplicates):
+    """PopFile if the intersections were cleaned, RawpopFile otherwise."""
+    if clean_duplicates:
+        return workdir / FileNames.POPFILE
+    return workdir / FileNames.RAWPOPFILE
+
+
+def _build_popcorn(workdir, clean_duplicates):
 
     # Get popvoids
     voids, spheres = _pc_postprocessing.get_properties(
-        filename=workdir / FileNames.POPFILE
+        filename=_popcorn_file(
+            workdir=workdir, clean_duplicates=clean_duplicates
+        )
     )
 
     # Sort voids and spheres ascending in index

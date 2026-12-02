@@ -10,9 +10,15 @@
 # IMPORTS
 # =============================================================================
 
+import shutil
 import tempfile
 
-from voidfindertk.environments import Host
+import numpy as np
+
+import pytest
+
+from voidfindertk.core.catalogue import Box
+from voidfindertk.environments import Apptainer, FileImages, Host
 from voidfindertk.epaillasvf import EpaillasVF
 
 # =============================================================================
@@ -50,3 +56,37 @@ def test_epaillasvf(get_catalogue):
 
         import ipdb; ipdb.set_trace()
 
+
+@pytest.mark.skipif(
+    shutil.which("apptainer") is None, reason="Apptainer not available"
+)
+def test_default_environment(tmp_path):
+    f = EpaillasVF(workdir=tmp_path)
+    assert isinstance(f.env, Apptainer)
+    assert f.env.image is FileImages.epaillasvf_001
+
+
+@pytest.mark.skipif(
+    shutil.which("apptainer") is None, reason="Apptainer not available"
+)
+def test_find_apptainer(tmp_path):
+    """Find a single empty sphere of radius 25 centred in a 200 Mpc box."""
+    rng = np.random.default_rng(0)
+    xyz = rng.uniform(0, 200, (100_000, 3))
+    centre = np.array([100.0, 100.0, 100.0])
+    xyz = xyz[np.linalg.norm(xyz - centre, axis=1) > 25]
+    box = Box(size=200.0, x=xyz[:, 0], y=xyz[:, 1], z=xyz[:, 2],
+              vx=None, vy=None, vz=None, mass=None)
+
+    f = EpaillasVF(
+        workdir=tmp_path,
+        seeds_method="uniform",
+        nseeds=2000,
+        rvoid_max=50.0,
+        nthreads=4,
+    )
+    voids = f.find(box)
+
+    biggest = np.argmax(voids.extra_["radius"])
+    np.testing.assert_allclose(voids.centers_[biggest], centre, atol=5)
+    np.testing.assert_allclose(voids.extra_["radius"][biggest], 25, atol=5)

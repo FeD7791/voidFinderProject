@@ -48,6 +48,7 @@ import sh
 from voidfindertk.core.catalogue.catalogue import Box
 from voidfindertk.core.voids.survey import Voids
 from voidfindertk import datasets
+from voidfindertk.datasets import spherical_cloud
 from voidfindertk.io import load_from_pickle, read_table
 from voidfindertk.sparkling import BoxSparkling
 from voidfindertk.environments import images_manager
@@ -308,7 +309,7 @@ def build_box_with_eq_voids():
         y = cloud_[1]
         z = cloud_[2]
         m = cloud_[3]
-        b = Box(x=x, y=y, z=z, vx=x, vy=y, vz=z, m=m)
+        b = Box(size="infer", x=x, y=y, z=z, vx=x, vy=y, vz=z, mass=m)
         return b, threshold, centers, cloud_with_voids
 
     return _maker

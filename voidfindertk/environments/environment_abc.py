@@ -59,7 +59,6 @@ class EnvironmentABC(ABC):
         self,
         exe,
         *,
-        python_env_dir,
         args=None, env=None, working_dir=None
     ):
         raise NotImplementedError()

@@ -18,6 +18,7 @@
 # =============================================================================
 import os
 import pathlib
+import shutil
 
  
 import attrs
@@ -30,19 +31,12 @@ from . import _pylians_vf_postprocess as postprocess
 
 from ..core.catalogue import catalogue
 from ..core.finders import FileBasedVoidFinderABC
-from ..environments import Apptainer
 from ..utils import validators
-from ..io import read_table
 
 
 # =============================================================================
 # PYLIANS VOID_FINDER WRAPPER
 # =============================================================================
-
-@attrs.define(frozen=True)
-class _DefaultContainer:
-    APP_PREFIX = "/app/pylians"
-
 
 @attrs.define
 class Filenames:
@@ -84,12 +78,12 @@ class PyliansVoidFinder(FileBasedVoidFinderABC):
             Whether to return or not a binary value field with voids identified
             as 1 or 0 if they are absent. If this value is True a pickle object
             of the Pylians void will be saved.
-        env : EnvironmentABC or None
+        environment : Apptainer, Host or None
             Execution environment used to run the void finder. This can be an
             instance of a containerized environment such as `Apptainer`, or a
-            native host-based environment via `Host`. If `None`, the
-            environment must be set manually before executing any void finding
-            operations.
+            native host-based environment via `Host` pointing to a python
+            environment with Pylians3 installed. If `None`, the Pylians
+            Apptainer image is downloaded (if needed) and used.
         workdir : str, optional
             Path to the working directory. In this directory, subdirectories
             run_work_dir are going to be created. Each run_work_dir will have
@@ -113,7 +107,6 @@ class PyliansVoidFinder(FileBasedVoidFinderABC):
     _threads1:int = attrs.field(default=4, alias="threads1")
     _threads2:int = attrs.field(default=4, alias="threads2")
     _void_field:bool = attrs.field(default=True, alias="void_field")
-    _env = attrs.field(default=None, alias="environment")
 
 
     @property
@@ -140,18 +133,9 @@ class PyliansVoidFinder(FileBasedVoidFinderABC):
     @property
     def void_field(self):
         return self._void_field
-    @property
-    def env(self):
-        """Execution environment (e.g., Apptainer)."""
-        self._env
-
     
     def __attrs_post_init__(self):
         """Post init Method."""
-        if self._env is None:
-            raise NotImplementedError()
-
-
         # Use postinit of abc to set workdir
         super().__attrs_post_init__()
 
@@ -187,20 +171,21 @@ class PyliansVoidFinder(FileBasedVoidFinderABC):
             output_filename=self._full_run_workdir / Filenames.void_input_radius
         )
 
-        # To run this we need a Host pointing to python environment with an
-        # installation of pylians void finder:
-        # host = Host(prefix="/home/jorgefederico/miniconda3/envs/pylians_env2/bin")
-        # The only argument that is required by our script is the directory
-        # where the input/output files are going to be located.
+        # The script is copied to the run work directory, the only directory
+        # bound inside the Apptainer container. It is run with the python of
+        # the environment (Apptainer image or a Host with Pylians3).
+        shutil.copy(
+            pathlib.Path(os.path.abspath(__file__)).parent / "_run_pylians.py",
+            self._full_run_workdir / "_run_pylians.py",
+        )
         self._env.run(
             "python", # Command to be run
             args=[
-                "_run_pylians.py", # The current script
+                "_run_pylians.py", # The script copied to the run work dir
                 "--input-dir", # Refers to the input variable of the script
                 str(self._full_run_workdir) # The actual input variable
             ],
-            # Directory with the location of our script
-            working_dir=str(pathlib.Path(os.path.abspath(__file__)).parent)
+            working_dir=self._full_run_workdir
         )
 
         return {"box":box}
@@ -220,10 +205,7 @@ class PyliansVoidFinder(FileBasedVoidFinderABC):
         if box is not None:
             validators.isinstance_of(value=box, obj=catalogue.Box, name=box)
         else:
-            box = read_table(
-                self._full_run_workdir / Filenames.box, sep=r"\s+",
-                usecols=[0,1,2], names=['x','y','z']
-                )
+            box = self._load_box()
         centers = postprocess.load_positions(
             input_file_name=self._full_run_workdir / Filenames.void_positions)
         radius = postprocess.load_radius(

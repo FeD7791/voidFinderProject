@@ -56,4 +56,6 @@ def get_dataset(file_id=FileIDs.fiducial_tracers_r, extract=False):
     with tempfile.TemporaryDirectory() as tempdir:
         output = pathlib.Path(tempdir)
         google_download(output_filepath=output, file_id=file_id)
-        return read_table(output, **file_kwargs(file_id))
+        return read_table(
+            output / _filenames(file_id=file_id), **file_kwargs(file_id)
+        )

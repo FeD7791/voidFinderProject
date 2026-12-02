@@ -71,8 +71,8 @@ def test_get_tracers_in_voids(build_box_with_eq_voids, find_bubble_neighbors):
     mock_read_csv.assert_called_once_with(
         parameters["popcorn_output_file_path"],
         **{
-            "delim_whitespace": True,
-            "names": ["id", "rad", "x", "y", "z", "density_contrast"],
+            "sep": r"\s+",
+            "names": ["id", "x", "y", "z", "rad", "volume", "density_contrast"],
         },
     )
 
@@ -88,7 +88,7 @@ def test_get_void_properties():
     mock_read_csv.assert_called_once_with(
         parameters["popcorn_output_file_path"],
         **{
-            "names": ["id", "r", "x", "y", "z", "density_contrast"],
-            "delim_whitespace": True,
+            "names": ["id", "x", "y", "z", "r", "volume", "density_contrast"],
+            "sep": r"\s+",
         },
     )

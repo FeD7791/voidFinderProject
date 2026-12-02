@@ -23,10 +23,14 @@ import tempfile
 from unittest import mock
 
 
+import numpy as np
+
 import pytest
 
 
+from voidfindertk.core.catalogue import Box
 from voidfindertk.datasets import spherical_cloud
+from voidfindertk.environments import Apptainer, FileImages
 from voidfindertk.io import load_from_pickle
 from voidfindertk.svf_popcorn import SVFPopCorn
 
@@ -108,3 +112,62 @@ def test_build_from_existing_files():
     assert voids.box == voids_.box
     assert voids_2.box == voids_.box
 
+def _single_void_box():
+    """Box of size 200 with an empty sphere of radius 25 at its centre."""
+    rng = np.random.default_rng(0)
+    xyz = rng.uniform(0, 200, (100_000, 3))
+    centre = np.array([100.0, 100.0, 100.0])
+    xyz = xyz[np.linalg.norm(xyz - centre, axis=1) > 25]
+    box = Box(size=200.0, x=xyz[:, 0], y=xyz[:, 1], z=xyz[:, 2],
+              vx=None, vy=None, vz=None, mass=None)
+    return box, centre
+
+
+@pytest.mark.skipif(
+    shutil.which("apptainer") is None, reason="Apptainer not available"
+)
+def test_svf_popcorn_apptainer(tmp_path):
+    box, centre = _single_void_box()
+    model = SVFPopCorn(
+        workdir=tmp_path, densth=-0.9, minradius=5, maxradius=50
+    )
+    assert isinstance(model.env, Apptainer)
+    assert model.env.image is FileImages.popcorn_001
+
+    voids = model.find(box=box)
+
+    biggest = np.argmax(voids.extra_["radius"])
+    np.testing.assert_allclose(voids.centers_[biggest], centre, atol=5)
+    np.testing.assert_allclose(voids.extra_["radius"][biggest], 25, atol=5)
+
+
+# Fails with popcorn v0.0.1 (vftk-popcorn-void-finder): pvf.svf returns
+# spherical voids with a radius above MaxRadius. Reported to the author,
+# skipped until a popcorn version that fixes it.
+@pytest.mark.skip(
+    reason="popcorn v0.0.1: pvf.svf returns radius above maxradius"
+)
+def test_svf_popcorn_radius_below_maxradius(tmp_path):
+    """Spherical voids should not have a radius above maxradius.
+
+    Same tracers and parameters of mock_data/svf_apptainer_files: 200
+    tracers in a box of size 100, densth=-0.8, minradius=15, maxradius=20.
+    """
+    xyz = np.loadtxt(
+        MOCK_DATA_PATH / "svf_apptainer_files" / "trsfile.dat",
+        usecols=[1, 2, 3],
+    )
+    box = Box(size=100.0, x=xyz[:, 0], y=xyz[:, 1], z=xyz[:, 2],
+              vx=None, vy=None, vz=None, mass=None)
+    maxradius = 20
+
+    model = SVFPopCorn(
+        workdir=tmp_path, densth=-0.8, minradius=15, maxradius=maxradius
+    )
+    voids = model.find(box=box)
+
+    radius = voids.extra_["radius"]
+    assert len(radius) > 0
+    assert np.all(radius <= maxradius), (
+        f"radius above maxradius={maxradius}: {radius[radius > maxradius]}"
+    )

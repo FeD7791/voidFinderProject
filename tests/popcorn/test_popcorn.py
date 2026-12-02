@@ -22,11 +22,14 @@ import tempfile
 from unittest import mock
 
 
+import numpy as np
+
 import pytest
 
 
+from voidfindertk.core.catalogue import Box
 from voidfindertk.datasets import spherical_cloud
-from voidfindertk.io import read_table
+from voidfindertk.environments import Apptainer, FileImages
 from voidfindertk.popcorn import PopCorn
 from voidfindertk.svf_popcorn import SVFPopCorn
 
@@ -62,41 +65,13 @@ def test_popcorn_run(dataset_box):
         popcorn.find(box=box)
 
 
-def test_build_popcorn_from_svf_popcorn():
-    path = pathlib.Path(  # TODO : Change to a global path
-        "/home/jorgefederico/vftk/voidFinderProject/tests_workdir/run_svf\
-            20250717T234824_6xcofo"
-    )
-    box = read_table(
-        path / "trsfile.dat",
-        usecols=[1, 2, 3, 4, 5, 6],
-        names=["x", "y", "z", "vx", "vy", "vz"],
-    )
-    popcorn = PopCorn(
-        boxsize=box.size,
-        run_work_dir="run_svf20250717T234824_6xcofo",
-        workdir="/home/jorgefederico/vftk/voidFinderProject/tests_workdir/",
-        densth=-0.8,
-        minradius=1,
-        maxradius=5,
-        omp_threads=4,
-        num_procs=4,
-        shot_noise_threshold=10.0,
-        look_for_superpositions=True,
-        clean_duplicates=True,
-    )
-    popcorn.build_popcorn_from_svf_popcorn(box=box)
-
-
 def test_popcorn_model_find(mkbox):
 
     params = {
-        "auxfiles": "true",
         "boxsize": 1000.0,
         "densth": -0.9,
         "minradius": 5,
         "maxradius": 100,
-        "svf_path": pathlib.Path("."),
         "workdir": pathlib.Path("."),
         "workdir_clean": False,
         "shot_noise_threshold": 20,
@@ -292,3 +267,43 @@ def test_popcorn_box_tracers_mapping(build_box_with_eq_voids):
     df = void.extra_.voids
     df["tracers2"] = void.tracers
     assert all(df.tracers == df.tracers2)
+
+def _single_void_box():
+    """Box of size 200 with an empty sphere of radius 25 at its centre."""
+    rng = np.random.default_rng(0)
+    xyz = rng.uniform(0, 200, (100_000, 3))
+    centre = np.array([100.0, 100.0, 100.0])
+    xyz = xyz[np.linalg.norm(xyz - centre, axis=1) > 25]
+    box = Box(size=200.0, x=xyz[:, 0], y=xyz[:, 1], z=xyz[:, 2],
+              vx=None, vy=None, vz=None, mass=None)
+    return box, centre
+
+
+@pytest.mark.skipif(
+    shutil.which("apptainer") is None, reason="Apptainer not available"
+)
+@pytest.mark.parametrize("clean_duplicates", [True, False])
+def test_popcorn_apptainer(tmp_path, clean_duplicates):
+    box, centre = _single_void_box()
+    model = PopCorn(
+        workdir=tmp_path,
+        densth=-0.9,
+        minradius=5,
+        maxradius=50,
+        shot_noise_threshold=8,
+        clean_duplicates=clean_duplicates,
+    )
+    assert isinstance(model.env, Apptainer)
+    assert model.env.image is FileImages.popcorn_001
+
+    voids = model.find(box=box)
+
+    popcorn_voids = voids.extra_["voids"]
+    biggest = np.argmax(popcorn_voids.volume.to_numpy())
+    radius = (3 * popcorn_voids.volume.iloc[biggest] / (4 * np.pi)) ** (1 / 3)
+    np.testing.assert_allclose(voids.centers_[biggest], centre, atol=5)
+    np.testing.assert_allclose(radius, 25, atol=5)
+    # The tracers of the void are those on the border of the empty sphere
+    tracers = popcorn_voids.tracers.iloc[biggest]
+    distances = np.linalg.norm(box.xyz_[tracers] - centre, axis=1)
+    assert np.all((distances > 24) & (distances < 30))

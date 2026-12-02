@@ -18,7 +18,6 @@ utilities."""
 # IMPORTS
 # =============================================================================
 
-import configparser
 
 # =============================================================================
 # FUNCTIONS
@@ -28,19 +27,20 @@ import configparser
 # https://gitlab.com/dante.paz/popcorn_void_finder#43-popcorn-void-finder
 
 
-def read_and_modify_config(*, config_file_path, section, parameter, new_value):
+def read_and_modify_config(*, config_file_path, parameter, new_value):
     """
     Modify a specified parameter in a configuration file.
+
+    The configuration file is made of ``Key=value`` lines (keys are case
+    insensitive). Section headers of old configuration files
+    (``[INPUT_PARAMS]``) are dropped when the file is rewritten.
 
     Parameters
     ----------
     config_file_path : str
         Path to the configuration file to be modified.
-    section : str
-        The section in the configuration file that contains the parameter to
-        modify.
     parameter : str
-        The parameter within the section that needs to be updated.
+        The parameter that needs to be updated (case insensitive).
     new_value : str
         The new value to set for the specified parameter.
 
@@ -50,27 +50,20 @@ def read_and_modify_config(*, config_file_path, section, parameter, new_value):
         This function modifies the configuration file in place and does not
         return a value.
     """
-    # Create a ConfigParser object
-    config = configparser.ConfigParser()
-    config.optionxform = str
-    # Read the configuration file
-    config.read(config_file_path)
+    config = {}
+    with open(config_file_path) as configfile:
+        for line in configfile:
+            if "=" not in line:
+                continue
+            key, value = line.split("=", 1)
+            config[key.strip()] = value.strip()
 
-    # Check if the section exists
-    if not config.has_section(section):
-        print(f"Section '{section}' not found in the configuration file.")
-        return
+    matches = [key for key in config if key.upper() == parameter.upper()]
+    if not matches:
+        raise KeyError(
+            f"Parameter '{parameter}' not found in {config_file_path}.")
+    config[matches[0]] = new_value
 
-    # Check if the parameter exists
-    if not config.has_option(section, parameter):
-        print(f"Parameter '{parameter}' not found in section '{section}'.")
-        return
-
-    # Modify the parameter value
-    config.set(section, parameter, new_value)
-
-    # Save the changes back to the configuration file
     with open(config_file_path, "w") as configfile:
-        config.write(configfile)
-
-
+        for key, value in config.items():
+            configfile.write(f"{key}={value}\n")

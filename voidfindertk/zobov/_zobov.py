@@ -29,8 +29,6 @@ import numpy as np
 from . import _zb_postprocessing
 from . import _zb_wrapper as _wrap
 from ..core import FileBasedVoidFinderABC
-from ..environments import Apptainer
-from ..utils import validators
 
 # =============================================================================
 # HELPER CLASSES
@@ -115,11 +113,6 @@ class _Paths:
     ).parent
 
 
-@attr.define(frozen=True)
-class _DefaultContainer:
-    APP_PREFIX = "/app/voboz1.2/bin"
-
-
 # =============================================================================
 # FINDER
 # =============================================================================
@@ -139,8 +132,6 @@ class ZobovVF(FileBasedVoidFinderABC):
         Buffer size for ZOBOV (default is 0.08). The buffer size sets the size
         in units such that the box size of the data cube is 1, of the buffer
         around each sub-box when calculating the Voronoi diagram.
-    boxsize : int, optional
-        Range of positions of particles in each dimension (default is 500).
     number_of_divisions : int, optional
         Number of divisions in each dimension of the box (default is 2).
     density_threshold : float (0< density_threshold <1), optional
@@ -148,8 +139,6 @@ class ZobovVF(FileBasedVoidFinderABC):
         where mean is the mean density of the box. A value of 0.2 is
         equivalent to a density contrast of -0.8.
         (default is 0.2)
-    zobov_path : str or None, optional
-        Path to ZOBOV executable (default is None, uses internal path).
     workdir : str or None, optional
         Temporary working directory path (default is None, creates a new temp
         directory).
@@ -158,11 +147,11 @@ class ZobovVF(FileBasedVoidFinderABC):
         False).
     dtype : numpy.dtype, optional
         Data type used for computations (default is np.float32).
-    env : EnvironmentABC or None
+    environment : Apptainer, Host or None
         Execution environment used to run the void finder. This can be an
         instance of a containerized environment such as `Apptainer`, or a
-        native host-based environment via `Host`. If `None`, the environment
-        must be set manually before executing any void finding operations.
+        native host-based environment via `Host`. If `None`, the ZOBOV
+        Apptainer image is downloaded (if needed) and used.
 
 
 
@@ -202,14 +191,10 @@ class ZobovVF(FileBasedVoidFinderABC):
     _boxsize = attr.field(init=False, alias="boxsize")
     _number_of_divisions = attr.field(default=2, alias="number_of_divisions")
     _density_threshold = attr.field(default=0.2, alias="density_threshold")
-    _zobov_path = attr.field(init=False, alias="zobov_path")
     _dtype = attr.field(default=np.float32, alias="dtype")
 
     def __attrs_post_init__(self):
         """Post init Method."""
-        if self._env is None:
-            raise NotImplementedError()
-
         # Use postinit of abc to set workdir
         super().__attrs_post_init__()
 
@@ -218,11 +203,6 @@ class ZobovVF(FileBasedVoidFinderABC):
         return super().__del__()
 
     # PROPERTIES ==============================================================
-    @property
-    def env(self):
-        """Returns enviroment."""
-        return self._env
-
     @property
     def buffer_size(self):
         """Return the buffer size for the ZOBOV void finder."""
@@ -242,11 +222,6 @@ class ZobovVF(FileBasedVoidFinderABC):
     def density_threshold(self):
         """Return the density threshold for void growth."""
         return self._density_threshold
-
-    @property
-    def zobov_path(self):
-        """Return the path to the ZOBOV executable."""
-        return self._zobov_path
 
     @property
     def dtype(self):
@@ -509,12 +484,10 @@ class ZobovVF(FileBasedVoidFinderABC):
             - extra : dict
                 Additional results, including void properties and volumes.
         """
-        box = _zb_postprocessing.recover_box_from_ascii(
-            path_ascii_tracers_file=self._full_run_workdir / _Files.TRACERS_TXT
-        ) if "box" not in params.keys() else params["box"]
+        box = self._load_box() if "box" not in params.keys() else params["box"]
 
         tracers_in_voids, centers, extra = self.build_voids(
-            model_find_parameters=dict(params)
+            model_find_parameters={"box": box}
         )
         return tracers_in_voids, centers, extra, box
 

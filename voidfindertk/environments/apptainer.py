@@ -28,8 +28,6 @@ import attrs
 
 
 from .environment_abc import EnvironmentABC
-from . import images_manager
-from .environment_utils import process_log
 
 # =============================================================================
 # APPTAINER IMPLEMENTATION

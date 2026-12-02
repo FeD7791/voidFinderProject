@@ -33,10 +33,10 @@ from ..utils.void_finder_utils import find_tracers_on_radius_based_void, compute
 # =============================================================================
 
 def load_radius(input_file_name:pathlib.Path):
-    return np.loadtxt(input_file_name)
+    return np.loadtxt(input_file_name, ndmin=1)
 
 def load_positions(input_file_name:pathlib.Path):
-    return np.loadtxt(input_file_name)
+    return np.loadtxt(input_file_name, ndmin=2)
 
 
 

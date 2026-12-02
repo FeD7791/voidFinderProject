@@ -94,6 +94,7 @@ def global_parameter_box_params(
     deltathreshold,
     deltaseed,
     overlaptol,
+    seedingmethod,
     formattracers,
     numfiles,
     filetracers,
@@ -120,6 +121,9 @@ def global_parameter_box_params(
         Density contrast threshold for seed selection.
     overlaptol : float
         Tolerance for void overlap during cleaning.
+    seedingmethod : str
+        Density field estimation to select void candidates
+        ("VORONOI" or "GRID").
     formattracers : str
         Tracer file format (e.g., "ASCII", "GADGET").
     numfiles : int
@@ -147,6 +151,7 @@ def global_parameter_box_params(
         "DeltaThreshold": deltathreshold,
         "DeltaSeed": deltaseed,
         "OverlapTol": overlaptol,
+        "SeedingMethod": seedingmethod,
         "FormatTracers": formattracers,
         "NumFiles": numfiles,
         "FileTracers": filetracers,
@@ -371,6 +376,7 @@ def build_survey_param_file(input_values:dict, filepath):
     "DeltaThreshold",
     "DeltaSeed",
     "OverlapTol",
+    "SeedingMethod",
     "SurveyName",
     "FileGalaxies",
     "FileRandoms",

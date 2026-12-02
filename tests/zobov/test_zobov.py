@@ -54,7 +54,6 @@ def test_zobov_apptainer(build_box_with_eq_voids):
 
         model = ZobovVF(
             buffer_size=0.8,
-            boxsize=box.size,
             number_of_divisions=2,
             density_threshold=0.2,
             workdir=workdir,
@@ -79,7 +78,6 @@ def test_zobov_build_from_existing_files(build_box_with_eq_voids):
 
     zobov_model = ZobovVF(
         buffer_size=0.8,
-        boxsize=box.size,
         number_of_divisions=2,
         density_threshold=0.2,
         workdir=workdir.parent.parent / "mock_data",
@@ -97,7 +95,7 @@ def test_zobov_initialization(mkbox):
     box = mkbox(seed=50)
 
     with tempfile.TemporaryDirectory() as tempdir:
-        zobov = ZobovVF(boxsize=box.size, workdir=tempdir)
+        zobov = ZobovVF(workdir=tempdir)
         # If run_work_dir effectively created, then rmtree should remove it
         shutil.rmtree(zobov._run_work_dir)
         shutil.rmtree(zobov._workdir)
@@ -226,6 +224,5 @@ def test_zobov_working_example(build_box_with_eq_voids):
     )
     model = ZobovVF(
         workdir_clean=True,
-        box_size=box.size,
     )
     model.find(box=box)

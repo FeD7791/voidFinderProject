@@ -51,15 +51,11 @@ def test_config_file_maker():
         "num_file": "<num_file>",
         "sphfile": "<sphfile>",
         "popfile": "<popfile>",
-        "auxfiles": "<auxfiles>",
         "rawpopfile": "<rawpopfile>",
-        "pairsfile": "<pairsfile>",
         "boxsize": "<boxsize>",
         "densth": "<densth>",
         "minradius": "<minradius>",
         "maxradius": "<maxradius>",
-        "massmin": "<massmin>",
-        "eps": "<eps>",
         # Directory path to place the file
         "path": str(path_this_directory_file.parents[0] / "vars.conf"),
     }
@@ -77,18 +73,30 @@ def test_config_file_maker():
                 line.strip().split("=", 1)[0].strip(),
                 line.strip().split("=", 1)[1].strip(),
             )
-            for line in data[1:-1]
+            for line in data
         ]
     )
 
     # Delete file
     sh.rm(parameters["path"])
 
-    # work on values a little to compare them.
+    # Keys written by config_file_maker for each parameter.
+    keys = {
+        "trsfile": "TracerFile",
+        "filefmt": "TracerFormat",
+        "num_file": "NumFiles",
+        "sphfile": "SphFile",
+        "popfile": "PopFile",
+        "rawpopfile": "RawpopFile",
+        "boxsize": "Boxsize",
+        "densth": "DensityThreshold",
+        "minradius": "MinRadius",
+        "maxradius": "MaxRadius",
+    }
     parameters.pop("path")
-    params_upper = {key.upper(): value for key, value in parameters.items()}
+    expected = {keys[key]: value for key, value in parameters.items()}
 
-    assert readed_parameters == params_upper
+    assert readed_parameters == expected
 
 
 def test_popcorn_svf_input_data_builder(mkbox):

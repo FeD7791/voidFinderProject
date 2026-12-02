@@ -88,7 +88,7 @@ class SingleImage:
 
 
     def _sig_check(self, raise_on_failure=True):
-        _sig_check(
+        return _sig_check(
             filename=self._filepath,
             sig=self._sha256,
             raise_on_failure=raise_on_failure
@@ -104,7 +104,7 @@ class SingleImage:
         if self._filepath.is_file():
             print(f"Found {self._filepath.name} existing image")
 
-            if self._sig_check(raise_on_failure=False):
+            if not self._sig_check(raise_on_failure=False):
                 warnings.warn(
                     "File available is an older version or different one!"
                 )
@@ -129,8 +129,48 @@ class FileImages:
         name="sparkling",
         version="0.0.1",
         id="1iIb34MtQaMnRvR-GkaIveGEGnO4waaKv",
-        sha256="4b1c62bd6689be60cfbfd7162b8a26157b673673c29882edef54afd1f9746c79",
+        sha256="6edec28ece4c15974e777a0fb4e3c98db0df58c8fef80eca644517c051361965",
         container_exe_path="/opt/Sparkling/build"
+    )
+
+    zobov_001 = SingleImage(
+        name="zobov",
+        version="0.0.1",
+        id="12uJI6oJgPPg7jviUxc_sWFUlTLV1NpqP",
+        sha256="4cc33f3ffb8400167a126ac1f83c0765b413381136fefaff0e3882cceac54524",
+        container_exe_path="/opt/zobov/bin"
+    )
+
+    avism_001 = SingleImage(
+        name="avism",
+        version="0.0.1",
+        id="1i4EaNqtt-79nBXqOjimHzPx53ilP0MfO",
+        sha256="b7599ff61b2269fdb15090a0df07750bab2a07853ddd0f03093b024a0be242f0",
+        container_exe_path="/opt/avism/build"
+    )
+
+    pylians_001 = SingleImage(
+        name="pylians",
+        version="0.0.1",
+        id="14pw2KJelY9HzFRjQ4N9V2mEdslicpjkv",
+        sha256="5a824718a7a5c3a0e7d23269219a4fad298fd5be430cb50bdc4572f5d8cf9b00",
+        container_exe_path="/opt/python/bin"
+    )
+
+    epaillasvf_001 = SingleImage(
+        name="epaillasvf",
+        version="0.0.1",
+        id="1kiSxIp8rhIqezycN1hF-Z8FhWm-0v7Yq",
+        sha256="f3c9390374a4c4f9ceefd2b18cb1ffc0f00cd6645bf2c6303a8d9b2b595cbdec",
+        container_python_path="/opt/python/bin/"
+    )
+
+    popcorn_001 = SingleImage(
+        name="popcorn",
+        version="0.0.1",
+        id="1BDn0Q0sB9tMelR6xxgjJrIhLGwNO2sFn",
+        sha256="b159d41d35e900f2d68b03723499539a356c7d56ff28080d30bc6254a856ecb5",
+        container_exe_path="/opt/popcorn"
     )
 
 

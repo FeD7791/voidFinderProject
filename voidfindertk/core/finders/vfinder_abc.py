@@ -22,6 +22,7 @@ import datetime
 from functools import wraps
 import os
 import pathlib
+import pickle
 import random
 import shutil
 import string
@@ -68,13 +69,14 @@ def deepcopy_args(func):
 VOID_FINDER_MODELS = {
     "BoxSparkling":FileImages.sparkling_001,
     "RevolverVoxelVoidFinder":FileImages.revolver_001,
-    # "EpaillasVF",
-    # "PyliansVoidFinder",
-    # "SVFPopCorn",
-    # "PopCorn",
-    # "ZobovVF",
-    # "RevolverZobovVoidFinder",
-    "SurveySparkling":FileImages.sparkling_001
+    "EpaillasVF":FileImages.epaillasvf_001,
+    "PyliansVoidFinder":FileImages.pylians_001,
+    "SVFPopCorn":FileImages.popcorn_001,
+    "PopCorn":FileImages.popcorn_001,
+    "ZobovVF":FileImages.zobov_001,
+    "RevolverZobovVoidFinder":FileImages.revolver_001,
+    "SurveySparkling":FileImages.sparkling_001,
+    "AVISM":FileImages.avism_001,
 }
 
 # =============================================================================
@@ -364,6 +366,40 @@ class FileBasedVoidFinderABC(VoidFinderABC):
         return self._full_run_workdir
 
 
+    def _save_box(self, box, filename="box.pkl"):
+        """Save the box (with its cosmology) in the run work directory.
+
+        It is saved by :meth:`find` before running the void finder, so the
+        box can be recovered later by :meth:`_load_box`.
+
+        Parameters
+        ----------
+        box : Box
+            Box to save, usually the output of ``preprocess``.
+        filename : str, optional
+            Name of the pickle file inside the run work directory.
+        """
+        box.to_pickle(self._full_run_workdir / filename)
+
+    def _load_box(self, filename="box.pkl"):
+        """Load the box saved by :meth:`_save_box`.
+
+        Used by ``_recover_files`` implementations when no box is given.
+
+        Parameters
+        ----------
+        filename : str, optional
+            Name of the pickle file inside the run work directory.
+
+        Returns
+        -------
+        Box
+            The box saved before running the void finder, including its
+            cosmology.
+        """
+        with open(self._full_run_workdir / filename, "rb") as f:
+            return pickle.load(f)
+
     @abstractmethod
     def _recover_files(self):
         """
@@ -554,6 +590,8 @@ class FileBasedVoidFinderABC(VoidFinderABC):
                 )
 
         procesed_box = self.preprocess(box)
+        # Saved before running so it can be recovered by _load_box
+        self._save_box(procesed_box)
         model_find_parameters = self.model_find(procesed_box)
         tracers_in_voids, centers, extra = self.build_voids(
             model_find_parameters

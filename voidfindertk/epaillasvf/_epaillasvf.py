@@ -12,6 +12,7 @@
 # =============================================================================
 import json
 import pathlib
+import shutil
 
 import attrs
 
@@ -20,7 +21,6 @@ import numpy as np
 import pandas as pd
 
 from ..core.finders import FileBasedVoidFinderABC
-from ..environments import Apptainer, Host
 from ..utils import validators
 
 from ._epaillasvf_wrapper import build_params
@@ -36,10 +36,6 @@ class Filenames:
     tracers_filename="tracers.dat"
     params_filename="params.yaml"
     voids_filename="voids.dat"
-
-@attrs.define(frozen=True)
-class _DefaultContainer:
-    APP_PREFIX = "/opt/Revolver"
 
 @attrs.define
 class EpaillasVF(FileBasedVoidFinderABC):
@@ -124,39 +120,39 @@ class EpaillasVF(FileBasedVoidFinderABC):
     _tracers_fileformat:str = attrs.field(init=False, default="ascii")
 
     _handle:str = attrs.field(
-        validator=validators.attrs_validator(), default="epaillasvf_run")
+        validator=validators.attrs_validator, default="epaillasvf_run")
 
     _density_threshold:float = attrs.field(
-        validator=validators.attrs_validator(), default=0.2)
+        validator=validators.attrs_validator, default=0.2)
 
     _box_size:float = attrs.field(init=False)
 
     _seeds_method:str = attrs.field(
-        validator=validators.attrs_validator(), default="delaunay")
+        validator=validators.attrs_validator, default="delaunay")
 
     _nseeds:int| None = attrs.field(
-        validator=validators.attrs_validator(), default=None)
+        validator=validators.attrs_validator, default=None)
 
     _rvoid_max:np.float32 | float | np.float64 | int = attrs.field(
-        validator=validators.attrs_validator(),
+        validator=validators.attrs_validator,
         default=100.,
         converter=float
         )
 
     _nthreads:int = attrs.field(
-        validator=validators.attrs_validator(), default=1)
+        validator=validators.attrs_validator, default=1)
 
     _use_weights:bool = attrs.field(
-        validator=validators.attrs_validator(), default=False)
+        validator=validators.attrs_validator, default=False)
 
     _nshifts:int = attrs.field(
-        validator=validators.attrs_validator(), default=5)
+        validator=validators.attrs_validator, default=5)
 
     _overlap_factor:float = attrs.field(
-        validator=validators.attrs_validator(), default=0.5)
+        validator=validators.attrs_validator, default=0.5)
 
     _ngrid:int | None = attrs.field(
-        validator=validators.attrs_validator(), default=None)
+        validator=validators.attrs_validator, default=None)
 
 
 
@@ -203,9 +199,6 @@ class EpaillasVF(FileBasedVoidFinderABC):
     def __attrs_post_init__(self):
 
         """Post init Method."""
-        if self._env is None:
-            raise NotImplementedError()
-
         # Use postinit of abc to set workdir
         super().__attrs_post_init__()
 
@@ -220,7 +213,7 @@ class EpaillasVF(FileBasedVoidFinderABC):
             if "weights" in list(box.extra.to_dict().keys()):
                 xyz_w = np.column_stack((box.xyz_, box.weights))
             else:
-                pass
+                xyz_w = box.xyz_
         else:
             xyz_w = box.xyz_
 
@@ -247,8 +240,13 @@ class EpaillasVF(FileBasedVoidFinderABC):
             ]
 
 
+        # The script is copied to the run work directory, the only directory
+        # bound inside the Apptainer container.
+        script = self._full_run_workdir / "_run.py"
+        shutil.copy(pathlib.Path(__file__).parent.absolute() / "_run.py", script)
+
         self._env.python(
-            exe=str(pathlib.Path(__file__).parent.absolute() / "_run.py"),
+            exe=str(script),
             args=args,
             working_dir=self._full_run_workdir
         )
@@ -256,7 +254,9 @@ class EpaillasVF(FileBasedVoidFinderABC):
         return {"box":box}
 
     def _recover_files(self, box=None):
-        
+
+        box = self._load_box() if box is None else box
+
         columns = ["x", "y", "z", "radius", "n_tracers", "integrated_delta"]
         voids = np.loadtxt(self._full_run_workdir / Filenames.voids_filename)
 

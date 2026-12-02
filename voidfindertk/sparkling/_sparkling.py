@@ -27,8 +27,6 @@ import attr
 from . import _sparkling_postprocessing as postprocess
 from . import _sparkling_wrapper as wrapper
 from ..core import FileBasedVoidFinderABC, SurveyVoidFinder
-from ..environments import Apptainer, FileImages
-from ..utils import validators
 
 
 # =============================================================================
@@ -83,6 +81,9 @@ class BoxSparkling(FileBasedVoidFinderABC):
        Density contrast threshold for seeding void candidates.
     overlaptol : float, default=0.0
        Tolerance for void overlap in cleaning procedure.
+    seedingmethod : str, default="VORONOI"
+       Estimation of the density field to select void candidates.
+       Options: "VORONOI", "GRID".
     formattracers : str, default="ASCII"
        Format of the tracer files. Options: "ASCII", "GADGET", "MXXL", \
            "BINARY".
@@ -151,6 +152,7 @@ class BoxSparkling(FileBasedVoidFinderABC):
     _proxygridsize = attr.field(default=5.0)
     _deltaseed = attr.field(default=0.0)
     _overlaptol = attr.field(default=0.0)
+    _seedingmethod = attr.field(default="VORONOI")
     _formattracers = attr.field(default="ASCII")
     _numfiles = attr.field(default=32)
     _filetracers = attr.field(init=False)
@@ -219,6 +221,11 @@ class BoxSparkling(FileBasedVoidFinderABC):
     def overlaptol(self):
         """Tolerance for void overlap during cleaning."""
         return self._overlaptol
+
+    @property
+    def seedingmethod(self):
+        """Density field estimation used to select void candidates."""
+        return self._seedingmethod
 
     @property
     def formattracers(self):
@@ -352,12 +359,6 @@ class BoxSparkling(FileBasedVoidFinderABC):
 
     def __attrs_post_init__(self):
         """Initialize file paths and environment after object creation."""
-        if self._env is None:
-            self._env = Apptainer(
-                image=FileImages.sparkling_001
-            )
-            self._env.image.get_image()
-
         super().__attrs_post_init__()
         self._filetracers = self._full_run_workdir / FILENAMES.tracers_filename
         self._filevoids = self._full_run_workdir / FILENAMES.voids_filename
@@ -400,6 +401,7 @@ class BoxSparkling(FileBasedVoidFinderABC):
             deltathreshold=self._deltathreshold,
             deltaseed=self._deltaseed,
             overlaptol=self._overlaptol,
+            seedingmethod=self._seedingmethod,
             formattracers=self._formattracers,
             numfiles=self._numfiles,
             filetracers=self._filetracers,
@@ -464,9 +466,6 @@ class BoxSparkling(FileBasedVoidFinderABC):
             if e.returncode < 0:
                 print("Terminated by signal:", -e.returncode)
 
-            print("STDOUT:\n", e.stdout)
-            print("STDERR:\n", e.stderr)
-
         return {"box": procesed_box}
 
     def build_voids(self, model_find_parameters):
@@ -507,8 +506,7 @@ class BoxSparkling(FileBasedVoidFinderABC):
 
     def _recover_files(self, box=None):
         """Recover void parameters from files."""
-        box = postprocess.tracers_to_box(
-            path=self._filetracers) if box is None else box
+        box = self._load_box() if box is None else box
 
 
         self.boxsize = box.size
@@ -530,6 +528,7 @@ class SurveySparkling(SurveyVoidFinder):
     _deltathreshold = attr.field(default=-0.8)
     _deltaseed = attr.field(default=0.0)
     _overlaptol = attr.field(default=0.0)
+    _seedingmethod = attr.field(default="VORONOI")
 
     _surveyname = attr.field(default="BOSS") # For boss nz is numerical density
     _filegalaxies = attr.field(init=False)
@@ -556,18 +555,8 @@ class SurveySparkling(SurveyVoidFinder):
     _innershell = attr.field(default=0.0)
     _outershell = attr.field(default=1.2)
 
-    _env = attr.field(default=None, alias="environment")
-
     def __attrs_post_init__(self):
 
-        if self._env is None:
-            self._env = Apptainer(
-                image=FileImages.sparkling_001
-            )
-            self._env.image.get_image()
-        else:
-            validators.environment_validator(self._env)
-        
         super().__attrs_post_init__()
 
 
@@ -666,9 +655,6 @@ class SurveySparkling(SurveyVoidFinder):
 
             if e.returncode < 0:
                 print("Terminated by signal:", -e.returncode)
-
-            print("STDOUT:\n", e.stdout)
-            print("STDERR:\n", e.stderr)
         
         return {"catalogue":catalogue, "randoms":randoms}
 
