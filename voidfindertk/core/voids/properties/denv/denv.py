@@ -47,7 +47,7 @@ class DeltaEnv(NumericPropertiesABC):
         describes the sample ``denv`` was computed on); concatenating
         ``denv`` of different samples drops it.
 
-    Its distribution (VEF) is ``voids.distribution.vef(bins)``, or
+    Its distribution (VEF) is ``voids.distribution.preset.denv(bins)``, or
     ``denv.distribution.vef(denv, bins, volume)``.
     """
 

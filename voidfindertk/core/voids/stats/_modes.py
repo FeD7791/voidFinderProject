@@ -20,8 +20,7 @@ Usage::
 
     stats = VoidStatistics(bins_scheeme=bins)(voids, batches=4)
     single = stats.single()                    # one profile per void
-    stacked = stats.stacked()                  # by voids.properties_.bins
-    stacked = stats.stacked({"radius": [10, 20, 30]})  # by these bins
+    stacked = stats.stacked({"radius": [10, 20, 30]})  # by property bins
     groups = stats.stack([idx_a, idx_b])       # any custom grouping
 
 ``voids`` is a ``VoidsSingle`` or a ``VoidsEnsemble``. The
@@ -188,6 +187,7 @@ def void_statistics(
     radial_bins=np.linspace(0, 60, 31),
     mu_s_bins=(np.linspace(-1, 1, 20), np.linspace(0, 60, 31)),
     sigma_pi_bins=(np.linspace(0, 60, 31), np.linspace(0, 60, 31)),
+    grid_n=12,
     batches=1,
     progress=False,
     **nn_search_kwargs,
@@ -198,7 +198,7 @@ def void_statistics(
     stacks by the bins of every numeric property and the stacks by the
     cells of the grid of every pair of numeric properties. The distance
     bins are given directly (any iterables); the property bins are
-    ``voids.properties_.bins`` (set with ``voids.properties_.set_bins``)
+    ``voids.distribution.bins`` (set with ``voids.distribution.set_bins``)
     and the grids are ``voids.distribution.grid(x, y)`` (default ``n``).
 
     Parameters
@@ -211,6 +211,8 @@ def void_statistics(
     sigma_pi_bins : (iterable, iterable) or None
         ``(sigma_edges, pi_edges)`` of the (sigma, pi) maps. ``None``: no
         maps.
+    grid_n : int
+        Parts of each side of the grids (``n * n`` cells).
     batches : int, default 1
         Batches of the pair search (per catalogue, for an ensemble).
     progress : bool, default False
@@ -233,7 +235,7 @@ def void_statistics(
     # The grids are built before the search, from the properties only.
     names = voids.distribution.names
     grids = {
-        f"{x}_{y}": voids.distribution.grid(x, y)
+        f"{x}_{y}": voids.distribution.grid(x, y, n=grid_n)
         for x, y in itertools.combinations(names, 2)
     }
     bins_scheeme = BinsScheeme(
@@ -244,13 +246,23 @@ def void_statistics(
     result = VoidStatistics(bins_scheeme)(
         voids, batches=batches, progress=progress, **nn_search_kwargs
     )
+    # Stacked by the properties and bins of voids.distribution.
+    dist = voids.distribution
+    stacked = {
+        name: result.stack(
+            dist._numeric(name).filter_by_bins(edges),
+            property_binning=edges,
+            property_name=name,
+        )
+        for name, edges in dist.bins.to_dict.items()
+    }
     dist_2d = {
         name: {key: result.stack([idx]) for key, idx in cells.items()}
         for name, cells in grids.items()
     }
     return format_outputs.Namespace(
         single=result.single(),
-        stacked=result.stacked(),
+        stacked=format_outputs.Namespace(**stacked),
         **dist_2d,
     )
 
@@ -343,17 +355,15 @@ class VoidStatisticsResult:
             property_name=property_name,
         )
 
-    def stacked(self, bins=None):
+    def stacked(self, bins):
         """Stack by bins of one or more numeric properties.
 
         Parameters
         ----------
-        bins : dict or Namespace, optional
+        bins : dict or Namespace
             ``{name: bin edges}``: for each property, voids are grouped with
             ``properties_.<name>.filter_by_bins``. The edges are any
-            iterable of at least 2 numbers. Default: the bins of every
-            numeric property, ``properties_.bins`` (set them with
-            ``properties_.set_bins``).
+            iterable of at least 2 numbers (e.g. ``voids.distribution.bins``).
 
         Returns
         -------
@@ -367,8 +377,6 @@ class VoidStatisticsResult:
         TypeError
             A property that is not numeric (e.g. ``velocity``, a vector).
         """
-        if bins is None:
-            bins = self.properties_.bins
         validators.isinstance_of(
             value=bins, obj=(dict, format_outputs.Namespace), name="bins"
         )

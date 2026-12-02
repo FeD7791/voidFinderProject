@@ -43,6 +43,7 @@ from ..frameworks import _framework
 # =============================================================================
 
 
+@attrs.define(frozen=True, repr=False, eq=False)
 class VoidsABC(ABC):
     """What every void sample offers, whether one box or many.
 
@@ -62,10 +63,18 @@ class VoidsABC(ABC):
     - ``plot``: plots by property (``VoidsPlotter``); the slab plots need
       a box (a ``VoidsSingle``).
     - ``distribution``: distributions of the numeric properties
-      (``VoidsDistributions``).
-    - ``stats(...)``: profiles, single and stacked by the bins of the
-      properties.
+      (``VoidsDistributions``): an attrs field, one per sample, so it
+      keeps what is set with ``distribution.set``.
+    - ``stats(...)``: profiles, single and stacked by the bins of
+      ``distribution``.
     """
+
+    distribution: VoidsDistributions = attrs.field(
+        init=False,
+        default=attrs.Factory(VoidsDistributions, takes_self=True),
+        repr=False,
+        eq=False,
+    )
 
     # ---- data -----------------------------------------------------------
     # Implementations store the properties in the attrs field
@@ -138,17 +147,12 @@ class VoidsABC(ABC):
         e.g. ``voids.plot.geometry.slice(min, max)``."""
         return VoidsPlotter(self)
 
-    @property
-    def distribution(self) -> VoidsDistributions:
-        """Distributions of the numeric properties (see
-        ``distributions.py``), plotted with ``voids.distribution.plot``."""
-        return VoidsDistributions(self)
-
     def stats(
         self,
         radial_bins=np.linspace(0, 60, 31),
         mu_s_bins=(np.linspace(-1, 1, 20), np.linspace(0, 60, 31)),
         sigma_pi_bins=(np.linspace(0, 60, 31), np.linspace(0, 60, 31)),
+        grid_n=12,
         batches=1,
         progress=False,
         **nn_search_kwargs,
@@ -156,7 +160,7 @@ class VoidsABC(ABC):
         """Profiles of the sample: everything available.
 
         The profile of every void, the stacks by the bins of every numeric
-        property (``properties_.bins``) and the stacks by the cells of the
+        property (``distribution.bins``) and the stacks by the cells of the
         grid of every pair of numeric properties
         (``voids.distribution.grid``).
 
@@ -169,6 +173,8 @@ class VoidsABC(ABC):
         sigma_pi_bins : (iterable, iterable) or None
             ``(sigma_edges, pi_edges)`` of the (sigma, pi) maps. ``None``:
             no maps.
+        grid_n : int
+            Parts of each side of the grids (``n * n`` cells).
         batches : int, default 1
             Batches of the pair search (per catalogue, for an ensemble).
         progress : bool, default False
@@ -188,6 +194,7 @@ class VoidsABC(ABC):
             radial_bins=radial_bins,
             mu_s_bins=mu_s_bins,
             sigma_pi_bins=sigma_pi_bins,
+            grid_n=grid_n,
             batches=batches,
             progress=progress,
             **nn_search_kwargs,

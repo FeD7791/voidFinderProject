@@ -332,12 +332,16 @@ class VoidsSingle(VoidsABC):
                 )
             # list-based properties (e.g. Tracers) need integer indices
             index = np.flatnonzero(index)
-        return attrs.evolve(
+        new = attrs.evolve(
             self,
             centers_=self.centers_[index],
             extra_=_filter_per_void(self.extra_, index, n_voids=len(self)),
             properties_=self._properties.filter_by_index(index=index),
         )
+        object.__setattr__(
+            new, "distribution", self.distribution._filtered(new, index)
+        )
+        return new
 
     def n_batches(self, n):
         """Number of batches ``batches(n)`` yields (``n``), loading nothing."""
@@ -641,11 +645,15 @@ class VoidsEnsemble(VoidsABC): # Voids SET
             selection.append(sel[glob - start])
         grouped = np.concatenate(grouped).astype(int)
 
-        return attrs.evolve(
+        new = attrs.evolve(
             self,
             selection=selection,
             properties_=self._properties.filter_by_index(index=grouped),
         )
+        object.__setattr__(
+            new, "distribution", self.distribution._filtered(new, grouped)
+        )
+        return new
 
     def n_batches(self, n):
         """Number of batches ``batches(n)`` yields, loading nothing."""

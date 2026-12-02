@@ -52,7 +52,8 @@ def errorband(profile, bins, error, ax=None, **plot_kws):
 
 @plot_utils.paper_style()
 def plot_d1(profile, name, ax=None, **plot_kws):
-    """Plot a one-property distribution (output of ``distribution.d1``)
+    """Plot a one-property distribution (output of ``distribution.d1``,
+    e.g. ``voids.distribution.single``)
     with its error band. ``name`` is the property, for the labels."""
     ax = errorband(
         profile=profile.dist,

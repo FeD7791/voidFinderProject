@@ -233,7 +233,7 @@ class TestVoidsStats:
         assert out.single.integrated_density.shape == (
             _N_VOIDS, 30
         )
-        bins = synthetic_voids.properties_.bins
+        bins = synthetic_voids.distribution.bins
         assert set(out.stacked.to_dict) == {"radius", "denv"}
         assert len(out.stacked.radius.integrated_density) == len(bins.radius) - 1
 
@@ -249,8 +249,16 @@ class TestVoidsStats:
             out.single.integrated_density, ref.single().integrated_density
         )
         np.testing.assert_allclose(
-            out.stacked.denv.xi_mu_s_map, ref.stacked().denv.xi_mu_s_map
+            out.stacked.denv.xi_mu_s_map,
+            ref.stacked(synthetic_voids.distribution.bins).denv.xi_mu_s_map,
         )
+
+    def test_stacked_uses_the_set_properties(self):
+        voids = _make_voids(n_voids=10)
+        voids.distribution.set(velocity=Radius(np.linspace(1, 2, 10)))
+        out = voids.stats(radial_bins=[0, 10, 20],
+                          mu_s_bins=None, sigma_pi_bins=None)
+        assert set(out.stacked.to_dict) == {"radius", "denv", "velocity"}
 
     def test_false_leaves_the_maps_out(self):
         out = _make_voids(n_voids=5).stats(
@@ -274,14 +282,13 @@ class TestVoidsStats:
             )
             assert out.radius_denv[key].integrated_density.shape == (1, 3)
 
-    def test_one_grid_per_pair_of_numeric_properties(self):
+    def test_one_grid_per_pair_of_distribution_properties(self):
         voids = _make_voids(n_voids=12)
-        voids.properties_.ellipticity = Radius(np.linspace(0, 1, 12))
+        voids.distribution.set(velocity=Radius(np.linspace(1, 2, 12)))
         out = voids.stats(radial_bins=[0, 10, 20],
                           mu_s_bins=None, sigma_pi_bins=None)
-        pairs = {"radius_denv", "radius_ellipticity", "denv_ellipticity"}
-        assert pairs <= set(out.to_dict)
-        assert set(out.stacked.to_dict) == {"radius", "denv", "ellipticity"}
+        grids = set(out.to_dict) - {"single", "stacked"}
+        assert grids == {"radius_denv", "radius_velocity", "denv_velocity"}
 
     def test_no_grid_with_one_numeric_property(self):
         voids = _make_voids(n_voids=5)
@@ -296,7 +303,7 @@ class TestVoidsStats:
 
     def test_stacked_follows_set_bins(self):
         voids = _make_voids(n_voids=10)
-        voids.properties_.set_bins("radius", [_R_MIN, 30.0, _R_MAX + 1])
+        voids.distribution.set_bins("radius", [_R_MIN, 30.0, _R_MAX + 1])
         out = voids.stats(radial_bins=[0, 10, 20])
         assert len(out.stacked.radius.integrated_density) == 2
         assert out.single.integrated_density.shape == (10, 2)
@@ -503,17 +510,9 @@ class TestProfiles:
             stats.stack(groups).integrated_density,
         )
 
-    def test_stacked_by_default_bins(self, stats):
-        out = stats.stacked()
-        default = stats.properties_.bins
-        assert set(out.to_dict) == set(default.to_dict) == {"radius", "denv"}
-        groups = stats.properties_.radius.filter_by_bins(default.radius)
-        np.testing.assert_allclose(
-            out.radius.integrated_density,
-            stats.stack(groups).integrated_density,
-        )
-        # every void is in a bin (the max included)
-        assert sum(len(g) for g in groups) == len(stats)
+    def test_stacked_needs_the_bins(self, stats):
+        with pytest.raises(TypeError):
+            stats.stacked()
 
     def test_stacked_accepts_any_iterable_of_edges(self, stats):
         out = stats.stacked({"radius": list(_RADIUS_PROP_BINS.values)})
@@ -545,8 +544,6 @@ class TestProfiles:
                 "radius": _RADIUS_PROP_BINS,
                 "velocity": [0.0, 1.0, 2.0],
             })
-        # the default bins skip it: it has none
-        assert "velocity" not in result.properties_.bins.to_dict
 
 
 # =============================================================================

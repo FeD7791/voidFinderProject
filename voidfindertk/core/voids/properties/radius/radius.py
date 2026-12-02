@@ -36,7 +36,8 @@ from ..properties_abc import NumericPropertiesABC
 class Radius(NumericPropertiesABC):
     """Radius of each void.
 
-    Its distribution (VSF) is ``voids.distribution.vsf(bins)``, or
+    Its distribution (VSF) is ``voids.distribution.preset.radius(bins)``,
+    or
     ``radius.distribution.vsf(radius, bins, volume)``.
     """
 

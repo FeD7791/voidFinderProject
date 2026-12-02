@@ -114,7 +114,7 @@ reaches beyond the largest radius you expect.
        np.flatnonzero(stats.catalogue_id == i) for i in range(sample.n_catalogues)
    ])
 
-   vsf = sample.distribution.vsf(np.geomspace(10, 40, 10))
+   vsf = sample.distribution.preset.radius(np.geomspace(10, 40, 10))
 
 ``stats`` keeps the sums of every void: stack again with other bins or
 groupings at no extra cost.

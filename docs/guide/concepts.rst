@@ -124,6 +124,6 @@ sums. From those sums:
 
 * the profile of each void (``single()``);
 * stacked profiles of any grouping (``stack(indexes)``), for example by
-  radius or denv bins (``stacked()``, by ``properties_.bins``) or by catalogue.
+  radius or denv bins (``stacked(voids.distribution.bins)``) or by catalogue.
 
 Stacking can be repeated with different groupings without searching again.
