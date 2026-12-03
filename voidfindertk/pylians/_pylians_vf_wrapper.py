@@ -20,10 +20,7 @@ import configparser
 import pathlib
 
 
-
-
 import numpy as np
-
 
 # =============================================================================
 # WRAPPER
@@ -31,44 +28,42 @@ import numpy as np
 
 
 def build_configuration_file(
-        *,
-        # File params
-        boxsize,
-        grid_voxels,
-        mass_assigment_scheme,
-        threshold,
-        threads1,
-        threads2,
-        void_field,
-        # Output dir
-        output_filename
-        ):
+    *,
+    # File params
+    boxsize,
+    grid_voxels,
+    mass_assigment_scheme,
+    threshold,
+    threads1,
+    threads2,
+    void_field,
+    # Output dir
+    output_filename,
+):
 
     output_filename = pathlib.Path(output_filename)
     config = configparser.ConfigParser()
 
-
     config["grid"] = {
         "boxsize": boxsize,
         "grid_voxels": grid_voxels,
-        "mass_assignment_scheme": mass_assigment_scheme
+        "mass_assignment_scheme": mass_assigment_scheme,
     }
 
     config["void_finder"] = {
         "threshold": threshold,
         "threads1": threads1,
         "threads2": threads2,
-        "void_field": void_field
+        "void_field": void_field,
     }
 
     with open(output_filename, "w") as f:
         config.write(f)
 
 
-
 def save_xyz(xyz, output_filename):
     np.savetxt(output_filename, xyz)
 
+
 def save_radius(radius, output_filename):
     np.savetxt(output_filename, radius)
-

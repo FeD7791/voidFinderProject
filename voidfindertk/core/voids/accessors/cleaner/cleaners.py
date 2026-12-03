@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-# Copyright (c) 2023 - 2024, Bustillos Federico, Gualpa Sebastian, Cabral Juan,
-#                            Paz Dante, Ruiz Andres, Correa Carlos
+# Copyright (c) 2023 - 2025, Bustillos Federico, Gualpa Sebastian, Cabral Juan,
+#                            Paz Dante, Ruiz Andres, Correa Carlos, Alvaro Roy
+#                            Schachner
 # License: MIT
 # Full Text: https://github.com/FeD7791/voidFinderProject/blob/dev/LICENSE.txt
 # All rights reserved.
@@ -23,10 +24,6 @@ import tempfile
 import numpy as np
 
 import pandas as pd
-
-
-
-
 
 # =============================================================================
 # CONSTANTS
@@ -106,7 +103,7 @@ def get_cleaner(*, cleaner_method):
 
 def _overlap_cleaner(center, radius, boxsize):
     """Greedy overlap cleaner."""
-    order = np.argsort(-radius)     # mayor primero
+    order = np.argsort(-radius)  # mayor primero
     kept = []
     removed = np.zeros(len(radius), dtype=bool)
 
@@ -122,6 +119,7 @@ def _overlap_cleaner(center, radius, boxsize):
         removed[overlaps] = True
 
     return np.array(sorted(kept))
+
 
 # =============================================================================
 # CBL CLEANER
@@ -302,8 +300,7 @@ def _cbl_cleaner_interface(
     rescale,
     checkoverlap,
 ):
-    """
-    Perform the CBL cleaning over a void catalogue.
+    """Perform the CBL cleaning over a void catalogue.
 
     The cleaning is done by providing radius and center coordinates of a
     void catalogue provided by a void finder method.
@@ -390,8 +387,7 @@ def _cbl_cleaner_interface(
 
 
 def _save_r_eff_center(*, centers, r_eff, path):
-    """
-    Save centers and effective radii to a tab-separated values file.
+    """Save centers and effective radii to a tab-separated values file.
 
     Parameters
     ----------
@@ -424,8 +420,7 @@ def _save_r_eff_center(*, centers, r_eff, path):
 
 
 def _save_xyz_tracers(*, box, path):
-    """
-    Save x,y,z coordinates from box into a file.
+    """Save x,y,z coordinates from box into a file.
 
     Save x, y, and z coordinates from a box object to a tab-separated values
     file.

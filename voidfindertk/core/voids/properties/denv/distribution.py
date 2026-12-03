@@ -24,7 +24,6 @@ from ..properties_abc import check_volume
 from ....binning import BinArray
 from .....utils import format_outputs
 
-
 # =============================================================================
 # VOID ENVIRONMENT FUNCTION
 # =============================================================================

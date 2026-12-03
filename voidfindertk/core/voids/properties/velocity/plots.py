@@ -25,7 +25,6 @@ import numpy as np
 from ..plot import voids_in_slab
 from .....utils import plot_utils
 
-
 # =============================================================================
 # PLOTS
 # =============================================================================
@@ -33,8 +32,7 @@ from .....utils import plot_utils
 
 @plot_utils.paper_style()
 @plot_utils.slab_axes
-def slice(velocity, centers, min, max, ax=None, direction="z",
-          **quiver_kws):
+def slice(velocity, centers, min, max, ax=None, direction="z", **quiver_kws):
     """Velocities of the voids in a slab, projected on its plane.
 
     One arrow per void whose center lies in the slab (the same voids as
@@ -80,8 +78,11 @@ def slice(velocity, centers, min, max, ax=None, direction="z",
 
 
 def slab_velocities(velocity, centers, min, max, frame):
-    """Centers and projected velocities of the voids in the slab (with a
-    velocity), in the axes ``(u, w)`` of ``frame``: two (n, 2) arrays."""
+    """Centers and projected velocities of the voids in the slab.
+
+    Centers and projected velocities of the voids in the slab (with a
+    velocity), in the axes ``(u, w)`` of ``frame``: two (n, 2) arrays.
+    """
     index = voids_in_slab(centers, min, max, frame)
     xy = np.asarray(centers)[index] @ frame[:2].T
     uv = np.asarray(velocity.velocity)[index] @ frame[:2].T

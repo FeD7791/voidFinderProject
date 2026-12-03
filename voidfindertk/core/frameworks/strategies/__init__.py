@@ -23,7 +23,8 @@ property has its own subpackage, one module per strategy:
 * velocity: how the velocity of each void is found;
 * geometry: which shape each void is given.
 
-``not_available`` and ``from_extra`` work for every property."""
+``not_available`` and ``from_extra`` work for every property.
+"""
 
 # =============================================================================
 # IMPORTS

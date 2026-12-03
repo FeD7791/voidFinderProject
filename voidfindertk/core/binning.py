@@ -14,11 +14,9 @@
 
 """Bins module."""
 
-
 # =============================================================================
 # IMPORTS
 # =============================================================================
-
 
 
 import attrs
@@ -28,12 +26,10 @@ import numpy as np
 
 from ..utils import format_outputs, validators
 
-
-
-
 # =============================================================================
 # METHODS
 # =============================================================================
+
 
 def _to_array(value):
     """Convert to np.ndarray, preserving None."""
@@ -69,7 +65,7 @@ class BinArray:
     @property
     def mids(self):
         return 0.5 * (self.values[1:] + self.values[:-1])
-    
+
     @property
     def diff(self):
         return np.diff(self.values)
@@ -92,8 +88,8 @@ class BinArray:
         if self.values is None or other.values is None:
             return self.values is None and other.values is None
         return np.array_equal(self.values, other.values)
-    
-    
+
+
 def bin_array_converter(value):
     """Preserve value as None an only transform if value is not None."""
     return None if value is None else BinArray(value)
@@ -125,39 +121,48 @@ _optional_bin_pair = attrs.validators.optional(
 @attrs.define
 class BinsScheeme:
 
-    _radial_bins:BinArray | None = attrs.field(
-        default=None, converter=bin_array_converter,
-        validator=validators.attrs_validator)
-    _mu_s_bins:tuple | list | None = attrs.field(
+    _radial_bins: BinArray | None = attrs.field(
+        default=None,
+        converter=bin_array_converter,
+        validator=validators.attrs_validator,
+    )
+    _mu_s_bins: tuple | list | None = attrs.field(
         default=None,
         converter=bin_pair_converter,
         validator=_optional_bin_pair,
     )
-    _sigma_pi_bins:tuple | list | None = attrs.field(
+    _sigma_pi_bins: tuple | list | None = attrs.field(
         default=None,
         converter=bin_pair_converter,
         validator=_optional_bin_pair,
     )
-    _vsf_bins:BinArray | None = attrs.field(
-        default=None, converter=bin_array_converter,
-        validator=validators.attrs_validator)
-    _vef_bins:BinArray | None = attrs.field(
-        default=None, converter=bin_array_converter,
-        validator=validators.attrs_validator)
-
+    _vsf_bins: BinArray | None = attrs.field(
+        default=None,
+        converter=bin_array_converter,
+        validator=validators.attrs_validator,
+    )
+    _vef_bins: BinArray | None = attrs.field(
+        default=None,
+        converter=bin_array_converter,
+        validator=validators.attrs_validator,
+    )
 
     @property
     def radial_bins(self):
         return self._radial_bins
+
     @property
     def mu_s_bins(self):
         return self._mu_s_bins
+
     @property
     def sigma_pi_bins(self):
         return self._sigma_pi_bins
+
     @property
     def vsf_bins(self):
         return self._vsf_bins
+
     @property
     def vef_bins(self):
         return self._vef_bins
@@ -176,7 +181,9 @@ class BinsScheeme:
         if self._radial_bins is None:
             return None
         radius = np.asarray(radius)
-        return np.sum(radius[:, None]**3 * self.radial_volume[None, :], axis=0)
+        return np.sum(
+            radius[:, None] ** 3 * self.radial_volume[None, :], axis=0
+        )
 
     # ── (mu, s): spherical volume ────────────────────────────────────────────
     @property
@@ -193,29 +200,30 @@ class BinsScheeme:
             return None
         radius = np.asarray(radius)
         return np.sum(
-            radius[:, None, None]**3 * self.mu_s_volume[None, :, :], axis=0
+            radius[:, None, None] ** 3 * self.mu_s_volume[None, :, :], axis=0
         )
 
     # ── (sigma, pi): cylindrical volume ──────────────────────────────────────
     @property
     def sigma_pi_volume(self):
-        """Volumes, shape (n_sigma, n_pi): 2 pi (sigma_{i+1}^2 - sigma_i^2) dpi."""
+        """Volumes, shape (n_sigma, n_pi).
+
+        ``2 pi (sigma_{i+1}^2 - sigma_i^2) dpi``.
+        """
         if self._sigma_pi_bins is None:
             return None
         sigma, pi = (np.asarray(b) for b in self._sigma_pi_bins)
         return 2 * np.pi * np.outer(np.diff(sigma**2), np.diff(pi))
 
     def rv_sigma_pi_volume(self, radius):
-        """(sigma, pi) volumes scaled by each void radius**3, summed over voids."""
+        """(sigma, pi) volumes scaled by each void radius**3, summed."""
         if self._sigma_pi_bins is None:
             return None
         radius = np.asarray(radius)
         return np.sum(
-            radius[:, None, None]**3 * self.sigma_pi_volume[None, :, :], axis=0
+            radius[:, None, None] ** 3 * self.sigma_pi_volume[None, :, :],
+            axis=0,
         )
 
-
-
-    
     def __repr__(self):
         return format_outputs.repr(self_class=self)

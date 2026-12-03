@@ -39,16 +39,17 @@ import numpy as np
 from ....voids.properties import Geometry
 from ....voids.properties.geometry.mesh import convex_hull_mesh
 
-
 # =============================================================================
 # STRATEGY
 # =============================================================================
 
 
 def sphere(voids, batches=1, *, n_points=200, **kwargs):
-    """Geometry: the sphere of the radius of each void, given by
-    ``n_points`` on its surface (an approximation: about 97 % of the volume
-    with 200 points). Uses ``voids.properties_.radius``.
+    """Geometry: the sphere of the radius of each void.
+
+    Geometry: the sphere of the radius of each void, given by ``n_points`` on
+    its surface (an approximation: about 97 % of the volume with 200 points).
+    Uses ``voids.properties_.radius``.
 
     Parameters
     ----------
@@ -80,11 +81,13 @@ def fibonacci_sphere(n_points):
     i = np.arange(n_points) + 0.5
     polar = np.arccos(1 - 2 * i / n_points)
     azimuth = np.pi * (1 + np.sqrt(5)) * i
-    return np.column_stack([
-        np.cos(azimuth) * np.sin(polar),
-        np.sin(azimuth) * np.sin(polar),
-        np.cos(polar),
-    ])
+    return np.column_stack(
+        [
+            np.cos(azimuth) * np.sin(polar),
+            np.sin(azimuth) * np.sin(polar),
+            np.cos(polar),
+        ]
+    )
 
 
 def sphere_geometry(radius, n_points=200):
@@ -108,8 +111,7 @@ def sphere_geometry(radius, n_points=200):
     no_vertices = np.empty((0, 3), np.float32)
     no_faces = np.empty((0, 3), np.int32)
     vertices = [
-        unit * np.float32(r) if np.isfinite(r) else no_vertices
-        for r in radius
+        unit * np.float32(r) if np.isfinite(r) else no_vertices for r in radius
     ]
     face_rows = [faces if np.isfinite(r) else no_faces for r in radius]
     return vertices, face_rows

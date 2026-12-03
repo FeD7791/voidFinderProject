@@ -20,4 +20,3 @@
 from .voronoi_representation import interface
 
 __all__ = ["interface"]
-

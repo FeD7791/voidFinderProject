@@ -44,9 +44,9 @@ their lifetime, typically one batch.
 # IMPORTS
 # =============================================================================
 
-from collections.abc import Mapping
 import gc
 import warnings
+from collections.abc import Mapping
 
 import attrs
 
@@ -55,14 +55,13 @@ import numpy as np
 import pandas as pd
 
 from .counters import counters
-from .properties import Centers, GlobalProperties
 from .framework_info import FrameworkInfo, framework_converter
+from .properties import Centers, GlobalProperties
 from .voids_abc import VoidsABC
 from ..catalogue.catalogue import wrap_to_box
 from ..frameworks.default_framework import apply_default_framework
 from ...utils import Bunch
 from ...utils.format_outputs import Namespace
-
 
 # =============================================================================
 # CONSTANTS
@@ -365,7 +364,9 @@ class VoidsSingle(VoidsABC):
         for index in np.array_split(np.arange(len(self)), self.n_batches(n)):
             yield self.filter_by_index(index)
 
-    def nn_search(self, *, r_min, r_max, search_type="scaled_radius", **kwargs):
+    def nn_search(
+        self, *, r_min, r_max, search_type="scaled_radius", **kwargs
+    ):
         """Pair search around these voids. Returns the counts, stores nothing.
 
         See :func:`nn_search` for the parameters. With
@@ -423,7 +424,7 @@ def _selection_converter(selection):
 
 
 @attrs.define(frozen=True, repr=False, eq=False)
-class VoidsEnsemble(VoidsABC): # Voids SET
+class VoidsEnsemble(VoidsABC):  # Voids SET
     """Several periodic catalogues treated as one sample, loaded on demand.
 
     Only light data lives in memory:
@@ -637,9 +638,7 @@ class VoidsEnsemble(VoidsABC): # Voids SET
 
         offsets = self._offsets
         selection, grouped = [], []
-        for sel, start, stop in zip(
-            self.selection, offsets[:-1], offsets[1:]
-        ):
+        for sel, start, stop in zip(self.selection, offsets[:-1], offsets[1:]):
             glob = index[(index >= start) & (index < stop)]
             grouped.append(glob)
             selection.append(sel[glob - start])
@@ -717,8 +716,10 @@ def _filter_per_void(namespace, index, n_voids):
             out[key] = value.iloc[index].reset_index(drop=True)
         elif isinstance(value, pd.Series) and len(value) == n_voids:
             out[key] = value.iloc[index].reset_index(drop=True)
-        elif isinstance(value, np.ndarray) and value.ndim and (
-            len(value) == n_voids
+        elif (
+            isinstance(value, np.ndarray)
+            and value.ndim
+            and (len(value) == n_voids)
         ):
             out[key] = value[index]
         elif isinstance(value, (list, tuple)) and len(value) == n_voids:

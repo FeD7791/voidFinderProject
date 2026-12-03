@@ -24,8 +24,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 
-from .....utils.format_outputs import repr
-
+from .....utils import format_outputs
 
 # =============================================================================
 # METHODS
@@ -34,34 +33,32 @@ from .....utils.format_outputs import repr
 
 @attrs.define
 class DeltaEnvPlotter:
-    _denv:object = attrs.field()
+    _denv: object = attrs.field()
 
     def __repr__(self) -> str:
-        return repr(self_class=self)
+        return format_outputs.repr(self_class=self)
 
     def normalized_delta_profiles(
-            self,
-            ax=None, profiles_index=None, **plt_kws
-            ):
+        self, ax=None, profiles_index=None, **plt_kws
+    ):
         """Plot normalised profiles (default: the first 50 voids)."""
         ax = plt.gca() if ax is None else ax
         norm_prof = self._denv.norm_profiles
         if profiles_index is None:
             profiles_index = np.arange(min(50, len(norm_prof)))
-        
+
         for idx in profiles_index:
             ax.plot(
                 self._denv.dist / self._denv.threshold_radius[idx],
                 norm_prof[idx](
                     self._denv.dist / self._denv.threshold_radius[idx]
-                    ),
-                **plt_kws
-                )
+                ),
+                **plt_kws,
+            )
         ax.set_xlabel(r"$r/R_{th}$")
         ax.set_ylabel(r"$\Delta(r)$")
         return ax
 
-    
     def entropy(self, ax=None, **plt_kws):
         ax = plt.gca() if ax is None else ax
 

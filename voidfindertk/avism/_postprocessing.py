@@ -44,9 +44,21 @@ from ..utils.void_finder_utils import group_tracers_by_label
 
 #: Columns of each void line of ``voidsXXXXX``.
 VOID_COLUMNS = (
-    "id", "x", "y", "z", "xg", "yg", "zg", "volume", "radius",
-    "mean_density", "ellipticity", "inverse_porosity", "id_parent",
-    "radius_parent", "mass",
+    "id",
+    "x",
+    "y",
+    "z",
+    "xg",
+    "yg",
+    "zg",
+    "volume",
+    "radius",
+    "mean_density",
+    "ellipticity",
+    "inverse_porosity",
+    "id_parent",
+    "radius_parent",
+    "mass",
 )
 
 _INT_COLUMNS = ("id", "id_parent")
@@ -115,8 +127,14 @@ def read_voids_catalogue(path):
 
     levels = pd.DataFrame(
         level_rows,
-        columns=["level", "ncubes", "nvoids", "nparents",
-                 "filling_fraction", "mean_density"],
+        columns=[
+            "level",
+            "ncubes",
+            "nvoids",
+            "nparents",
+            "filling_fraction",
+            "mean_density",
+        ],
     )
     voids = pd.DataFrame(void_rows, columns=[*VOID_COLUMNS, "level"])
     return details, levels, voids
@@ -161,8 +179,7 @@ def read_map(path, details, fields=("marca",)):
         raise ValueError(f"Unknown map fields {sorted(unknown)}")
 
     out = {name: [] for name in fields}
-    dtypes = {"marca": np.int32, "delta": np.float32,
-              "divergence": np.float32}
+    dtypes = {"marca": np.int32, "delta": np.float32, "divergence": np.float32}
     with open(path, "rb") as f:
         for ilev in range(details["nlev"]):
             shape = level_shape(details, ilev)

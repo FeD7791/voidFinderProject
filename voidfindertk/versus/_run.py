@@ -32,9 +32,9 @@ import argparse
 import json
 import pathlib
 
-import numpy as np
-
 from VERSUS import SphericalVoids, setup_logging
+
+import numpy as np
 
 # =============================================================================
 # SCRIPT
@@ -72,7 +72,9 @@ def run_versus(input_dir):
         threads=params["threads"],
     )
 
-    np.save(input_dir / FILENAMES["voids"], np.c_[vf.id, vf.position, vf.radius])
+    np.save(
+        input_dir / FILENAMES["voids"], np.c_[vf.id, vf.position, vf.radius]
+    )
     np.save(input_dir / FILENAMES["vsf"], vf.size_function)
     np.save(input_dir / FILENAMES["membership"], vf.cell_membership)
 

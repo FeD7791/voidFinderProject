@@ -7,13 +7,13 @@
 # Full Text: https://github.com/FeD7791/voidFinderProject/blob/dev/LICENSE.txt
 # All rights reserved.
 
-from .radius import Radius
+from .centers import Centers
 from .denv import DeltaEnv
+from .geometry import Geometry
 from .properties_abc import GlobalProperties
+from .radius import Radius
 from .tracers import Tracers
 from .velocity import Velocity
-from .geometry import Geometry
-from .centers import Centers
 
 __all__ = [
     "Radius",
@@ -23,4 +23,4 @@ __all__ = [
     "Velocity",
     "Geometry",
     "Centers",
-    ]
+]

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-# Copyright (c) 2023 - 2024, Bustillos Federico, Gualpa Sebastian, Cabral Juan,
-#                            Paz Dante, Ruiz Andres, Correa Carlos
+# Copyright (c) 2023 - 2025, Bustillos Federico, Gualpa Sebastian, Cabral Juan,
+#                            Paz Dante, Ruiz Andres, Correa Carlos, Alvaro Roy
+#                            Schachner
 # License: MIT
 # Full Text: https://github.com/FeD7791/voidFinderProject/blob/dev/LICENSE.txt
 # All rights reserved.
@@ -13,7 +14,6 @@
 
 
 """Plotting utilities for void density profiles."""
-
 
 # =============================================================================
 # IMPORTS
@@ -31,8 +31,7 @@ from ....utils import accabc, plot_utils
 
 @attr.define(auto_attribs=True, slots=False)
 class VoidsDensityProfilePlotter(accabc.AccessorABC):
-    """
-    Plotting utilities for void density profiles.
+    """Plotting utilities for void density profiles.
 
     This class provides methods to visualize density contrast as a function
     of radius for cosmological void profiles. It supports different types
@@ -78,10 +77,8 @@ class VoidsDensityProfilePlotter(accabc.AccessorABC):
     _vdensprof: object
     _default_kind = "void_density_profile"
 
-
     def differential(self, bins, rv=False, ax=None, index=None, **plot_kws):
-        """
-        Plot differential density profile.
+        """Plot differential density profile.
 
         Visualizes the differential density contrast (ρ/ρ̄ - 1) as a function
         of radius for specified void indices.
@@ -113,15 +110,19 @@ class VoidsDensityProfilePlotter(accabc.AccessorABC):
         """
         ax = plt.gca() if ax is None else ax
 
-        plot_kws_ = plot_utils.kwargs_manager(plot_kws, [
-            "xlabel",
-            "ylabel",
-            "title",
-            "grid",
-        ])
+        plot_kws_ = plot_utils.kwargs_manager(
+            plot_kws,
+            [
+                "xlabel",
+                "ylabel",
+                "title",
+                "grid",
+            ],
+        )
 
         plot_kws_.setdefault(
-            "xlabel", r"$R_{v}$" if rv==True else r"$R[Mpc h^{-1}]$")
+            "xlabel", r"$R_{v}$" if rv else r"$R[Mpc h^{-1}]$"
+        )
         plot_kws_.setdefault("ylabel", r"$\delta(r)$")
         plot_kws_.setdefault("title", "Void Density Profile")
         plot_kws_.setdefault("grid", True)
@@ -131,14 +132,9 @@ class VoidsDensityProfilePlotter(accabc.AccessorABC):
         if index is not None:
             idx_ = plot_utils.idx(idx=index)
             for id in idx_:
-                sns.lineplot(
-                    x=out.radius,
-                    y=out.single[id], ax=ax, **plot_kws)
+                sns.lineplot(x=out.radius, y=out.single[id], ax=ax, **plot_kws)
         else:
-            sns.lineplot(
-                    x=out.radius,
-                    y=out.stacked, ax=ax, **plot_kws)
-
+            sns.lineplot(x=out.radius, y=out.stacked, ax=ax, **plot_kws)
 
         ax.set_xlabel(plot_kws_["xlabel"])
         ax.set_ylabel(plot_kws_["ylabel"])
@@ -148,8 +144,7 @@ class VoidsDensityProfilePlotter(accabc.AccessorABC):
         return ax
 
     def integrated(self, bins, rv=False, ax=None, index=None, **plot_kws):
-        """
-        Plot cumulative density profile.
+        """Plot cumulative density profile.
 
         Visualizes the cumulative density contrast (ρ/ρ̄ - 1) as a function
         of radius for specified void indices.
@@ -183,15 +178,19 @@ class VoidsDensityProfilePlotter(accabc.AccessorABC):
 
         plot_kws.setdefault("color", "blue")
 
-        plot_kws_ = plot_utils.kwargs_manager(plot_kws, [
-            "xlabel",
-            "ylabel",
-            "title",
-            "grid",
-        ])
+        plot_kws_ = plot_utils.kwargs_manager(
+            plot_kws,
+            [
+                "xlabel",
+                "ylabel",
+                "title",
+                "grid",
+            ],
+        )
 
         plot_kws_.setdefault(
-            "xlabel", r"$R_{v}$" if rv==True else r"$R[Mpc h^{-1}]$")
+            "xlabel", r"$R_{v}$" if rv else r"$R[Mpc h^{-1}]$"
+        )
         plot_kws_.setdefault("ylabel", r"$\Delta(r)$")
         plot_kws_.setdefault("title", "Void Density Profile")
         plot_kws_.setdefault("grid", True)
@@ -200,14 +199,9 @@ class VoidsDensityProfilePlotter(accabc.AccessorABC):
 
         ax.plot(out.radius, out.stacked, color=plot_kws["color"])
 
-
-            
         ax.set_xlabel(plot_kws_["xlabel"])
         ax.set_ylabel(plot_kws_["ylabel"])
         ax.set_title(plot_kws_["title"])
         ax.grid(plot_kws_["grid"])
         plt.tight_layout()
         return ax
-    
-
-

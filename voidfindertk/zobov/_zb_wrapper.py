@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-# Copyright (c) 2023 - 2024, Bustillos Federico, Gualpa Sebastian, Cabral Juan,
-#                            Paz Dante, Ruiz Andres, Correa Carlos
+# Copyright (c) 2023 - 2025, Bustillos Federico, Gualpa Sebastian, Cabral Juan,
+#                            Paz Dante, Ruiz Andres, Correa Carlos, Alvaro Roy
+#                            Schachner
 # License: MIT
 # Full Text: https://github.com/FeD7791/voidFinderProject/blob/dev/LICENSE.txt
 # All rights reserved.
@@ -22,8 +23,7 @@ import numpy as np
 
 
 def write_input(*, box, path_executable, raw_file_path, txt_file_path):
-    """
-    Generate input files for the ZOBOV void finder from the Box object.
+    """Generate input files for the ZOBOV void finder from the Box object.
 
     Create the position file used in the ZOBOV void finder from the input
     Box object of tracers.
@@ -93,14 +93,15 @@ def write_input(*, box, path_executable, raw_file_path, txt_file_path):
 
 
 def generate_division_combinations(numdiv):
-    """
-    Generate all (b0, b1, b2) combinations for a given number of divisions.
+    """Generate all (b0, b1, b2) combinations for a given number of divisions.
 
-    Parameters:
+    Parameters
+    ----------
         numdiv (int): number of divisions in each of the 3 dimensions
         (must be >= 2)
 
-    Returns:
+    Returns
+    -------
         list of tuple: all (b0, b1, b2) index combinations
     """
     if numdiv < 2:

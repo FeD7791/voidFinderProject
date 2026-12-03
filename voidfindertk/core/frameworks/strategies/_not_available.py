@@ -36,16 +36,16 @@ import numpy as np
 from ...voids.properties import DeltaEnv, Radius, Tracers, Velocity
 from ...voids.properties.geometry import empty_geometry
 
-
 # =============================================================================
 # STRATEGY
 # =============================================================================
 
 
 def not_available(voids, batches=1, *, property_name, **kwargs):
-    """The property is "not available": NaN (a NaN row per void for
-    velocity), an empty index array per void (tracers) or empty arrays
-    (geometry).
+    """The property is "not available".
+
+    The property is "not available": NaN (a NaN row per void for velocity), an
+    empty index array per void (tracers) or empty arrays (geometry).
 
     Parameters
     ----------

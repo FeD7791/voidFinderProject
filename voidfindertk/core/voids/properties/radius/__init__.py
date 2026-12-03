@@ -17,8 +17,8 @@
 # IMPORTS
 # =============================================================================
 
-from .radius import Radius
 from .distribution import vsf
+from .radius import Radius
 
 # =============================================================================
 # ALL

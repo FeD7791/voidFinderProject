@@ -24,7 +24,6 @@ import numpy as np
 
 from ..properties_abc import VectorPropertiesABC
 
-
 # =============================================================================
 # METHODS
 # =============================================================================
@@ -55,7 +54,6 @@ class Centers(VectorPropertiesABC):
     _property: np.ndarray = attrs.field(
         alias="centers", converter=_as_positions
     )
-
 
     @property
     def centers(self):

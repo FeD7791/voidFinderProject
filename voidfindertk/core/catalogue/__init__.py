@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-# Copyright (c) 2023 - 2024, Bustillos Federico, Gualpa Sebastian, Cabral Juan,
-#                            Paz Dante, Ruiz Andres, Correa Carlos
+# Copyright (c) 2023 - 2025, Bustillos Federico, Gualpa Sebastian, Cabral Juan,
+#                            Paz Dante, Ruiz Andres, Correa Carlos, Alvaro Roy
+#                            Schachner
 # License: MIT
 # Full Text: https://github.com/FeD7791/voidFinderProject/blob/dev/LICENSE.txt
 # All rights reserved.
 
 """Box module: Container for tracer data and operations."""
 
-from .catalogue import Catalogue, Box
+from .catalogue import Box, Catalogue
 from .cosmology import VFTKCosmology
-
 
 __all__ = ["Catalogue", "Box", "VFTKCosmology"]

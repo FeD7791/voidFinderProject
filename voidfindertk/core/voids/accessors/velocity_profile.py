@@ -24,20 +24,18 @@ from numba import njit
 
 import numpy as np
 
-
 from . import velocity_plot
+from .environment_analyzer import GridProfile, apply_smoothing
 from ..counters import counter_tools
 from ....utils import format_outputs, validators
-from .environment_analyzer import GridProfile, apply_smoothing
-
 
 # =============================================================================
 # FUNCTIONS
 # =============================================================================
 
+
 def interface(counts, box, range, radius):
-    """
-    Create velocity profile instances.
+    """Create velocity profile instances.
 
     Creates the appropriate VelocityProfile implementation based on the
     specified profile type and calculates mean velocities for normalization.
@@ -57,9 +55,7 @@ def interface(counts, box, range, radius):
     -------
     VelocityProfile
         Concrete VoidVelocityProfile instance.
-
     """
-
     if range is None:
         # range = None means: observer frame
         v_mean = np.zeros(len(radius))
@@ -70,19 +66,20 @@ def interface(counts, box, range, radius):
             v_xyz_=box.v_xyz_, counts=counts, range=range, radius=radius
         )
 
-    velocity=compute_velocity(
+    velocity = compute_velocity(
         v_xyz=box.v_xyz_, counts_index=counts.index, v_mean=v_mean
-        )
+    )
 
     return VoidVelocityProfile(
         dist=counts.dist,
         rv_dist=counter_tools.void_radius_dist(counts=counts, radius=radius),
-        rho_vel=counter_tools.radial_velocity(counts=counts, velocity=velocity),
+        rho_vel=counter_tools.radial_velocity(
+            counts=counts, velocity=velocity
+        ),
         velocity=velocity,
         distance_unit=str(box.x.unit),
-        velocity_unit=str(box.vx.unit)
+        velocity_unit=str(box.vx.unit),
     )
-
 
 
 @attrs.define(repr=False)
@@ -102,10 +99,10 @@ class VoidVelocityProfile:
             takes_self=True,
         ),
     )
+
     # TODO: Build docstring for this object, also complete jackknife.
     def __repr__(self):
-        """
-        Return formatted string representation.
+        """Return formatted string representation.
 
         Returns
         -------
@@ -114,7 +111,7 @@ class VoidVelocityProfile:
         """
         repr = format_outputs.repr(self_class=self)
         return repr
-    
+
     def _index_handler(self, index):
         if index is None:
             index = np.arange(0, len(self._dist), 1)
@@ -122,10 +119,10 @@ class VoidVelocityProfile:
             validators.isinstance_of(value=index, obj=Iterable, name="index")
 
             validators.array_dtype_validator(
-                array=index, dtype=np.integer, name="index")
+                array=index, dtype=np.integer, name="index"
+            )
 
         return index
-
 
     def velocity_profile(self, bins, rv, index=None):
         validators.isinstance_of(value=bins, obj=Iterable, name="bins")
@@ -134,8 +131,7 @@ class VoidVelocityProfile:
         rho_vel = [self._rho_vel[idx] for idx in self._index_handler(index)]
 
         profile_single, n_tracers_single, _ = _compute_profiles(
-            bins=bins, rv=rv, rv_dist=rv_dist, dist=dist,
-            rho_vel=rho_vel
+            bins=bins, rv=rv, rv_dist=rv_dist, dist=dist, rho_vel=rho_vel
         )
 
         profile_stacked = np.sum(profile_single, axis=0)
@@ -143,7 +139,6 @@ class VoidVelocityProfile:
 
         n_tracers_single[n_tracers_single == 0] = 1
         n_tracers_stacked[n_tracers_stacked == 0] = 1
-
 
         return format_outputs.Namespace(
             radius=(bins[1:] + bins[:-1]) / 2,
@@ -158,7 +153,8 @@ class VoidVelocityProfile:
 
         if rv:
             dist = np.concatenate(
-                [self._rv_dist[idx] for idx in self._index_handler(index)])
+                [self._rv_dist[idx] for idx in self._index_handler(index)]
+            )
         else:
             dist = np.concatenate(
                 [self._dist[idx] for idx in self._index_handler(index)]
@@ -197,20 +193,19 @@ class VoidVelocityProfile:
             disp_z=std_values[2],
             disp_mean=std_values[3],
         )
-    
 
-    
+
 @attrs.define
 class GridVoidVelocityProfiles(GridProfile):
-    _velocity_unit:str = attrs.field()
+    _velocity_unit: str = attrs.field()
+
 
 @attrs.define
 class GridVoidVelocityDispersion(GridProfile):
 
-    _radial:bool = attrs.field()
-    _rv:bool = attrs.field()
-    _velocity_unit:str = attrs.field()
-
+    _radial: bool = attrs.field()
+    _rv: bool = attrs.field()
+    _velocity_unit: str = attrs.field()
 
     def profile(
         self,
@@ -218,38 +213,38 @@ class GridVoidVelocityDispersion(GridProfile):
         void_radius_range,
         n_min_elements,
         sigma=0.6,
-        ):
+    ):
 
         params = self._grid.get_index(
-                radius_range=void_radius_range,
-                delta_range=mean_density_range,
-                n_min_elements=n_min_elements
-                )
-        matrix_x=[]
-        matrix_y=[]
-        matrix_z=[]
-        matrix_mean=[]
+            radius_range=void_radius_range,
+            delta_range=mean_density_range,
+            n_min_elements=n_min_elements,
+        )
+        matrix_x = []
+        matrix_y = []
+        matrix_z = []
+        matrix_mean = []
         for idx in params.index:
             profile = self._profile.velocity_dispersion(
-                bins=self._bins, radial=self._radial, rv=self._rv, index=idx)
+                bins=self._bins, radial=self._radial, rv=self._rv, index=idx
+            )
             matrix_x.append(profile.disp_x)
             matrix_y.append(profile.disp_y)
             matrix_z.append(profile.disp_z)
             matrix_mean.append(profile.disp_mean)
 
         return format_outputs.Namespace(
-        profiles=apply_smoothing(matrices=matrix_z, sigma=sigma),
-        radial_bins=self._bins,
-        grid_radius_mids=params.radius_mids,
-        grid_mean_dens_mids=params.mean_density_mids
+            profiles=apply_smoothing(matrices=matrix_z, sigma=sigma),
+            radial_bins=self._bins,
+            grid_radius_mids=params.radius_mids,
+            grid_mean_dens_mids=params.mean_density_mids,
         )
-
-
 
 
 # =============================================================================
 # UTILS
 # =============================================================================
+
 
 @njit
 def compute_velocity(v_xyz, counts_index, v_mean):
@@ -271,7 +266,7 @@ def _velocity_profile(dist, rho_vel, bins):
             List containting the velocities of tracers within voids.
         bins : np.ndarray
             Bins to compute the profile.
-    
+
     Returns
     -------
         profile_sum : np.ndarray , shape (n_voids, n_bins)
@@ -291,9 +286,7 @@ def _velocity_profile(dist, rho_vel, bins):
         tracers in each bin using the indexes obtained in step 1.
         3. Compute the standard deviation of velocities in each bin for each
         void.
-
     """
-
     bins_ = len(bins)
     # Get indexes of tracers per void, for different bins.
     digi_idx = [np.digitize(d_, bins) - 1 for d_ in dist]
@@ -303,9 +296,7 @@ def _velocity_profile(dist, rho_vel, bins):
     n_tracers = []
     std = []
 
-
     for v_, id_ in zip(rho_vel, digi_idx):
-
 
         n_tracers.append(
             np.bincount(
@@ -314,8 +305,6 @@ def _velocity_profile(dist, rho_vel, bins):
         )
         profile_sum.append([np.sum(v_[id_ == id]) for id in available_indexes])
         std.append([np.std(v_[id_ == id]) for id in available_indexes])
-
-
 
     profile_sum = np.array(profile_sum)
     n_tracers = np.array(n_tracers)
@@ -329,7 +318,7 @@ def _compute_profiles(bins, rv, rv_dist, dist, rho_vel):
         )
 
     else:
-        profile_, n_tracers_, std_= _velocity_profile(
+        profile_, n_tracers_, std_ = _velocity_profile(
             dist=dist, rho_vel=rho_vel, bins=bins
         )
     return profile_, n_tracers_, std_

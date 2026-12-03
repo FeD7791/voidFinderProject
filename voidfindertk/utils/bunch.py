@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-# Copyright (c) 2023 - 2024, Bustillos Federico, Gualpa Sebastian, Cabral Juan,
-#                            Paz Dante, Ruiz Andres, Correa Carlos
+# Copyright (c) 2023 - 2025, Bustillos Federico, Gualpa Sebastian, Cabral Juan,
+#                            Paz Dante, Ruiz Andres, Correa Carlos, Alvaro Roy
+#                            Schachner
 # License: MIT
 # Full Text: https://github.com/FeD7791/voidFinderProject/blob/dev/LICENSE.txt
 # All rights reserved.
@@ -19,7 +20,6 @@
 # =============================================================================
 
 """Container object exposing keys as attributes."""
-
 
 # =============================================================================
 # IMPORTS
@@ -57,7 +57,6 @@ class Bunch(Mapping):
     >>> b.c = 6
     >>> b['c']
     6
-
     """
 
     def __init__(self, name, data):
@@ -65,23 +64,23 @@ class Bunch(Mapping):
         self._data = data
 
     def __getitem__(self, k):
-        """x.__getitem__(y) <==> x[y]."""
+        """X.__getitem__(y) <==> x[y]."""
         return self._data[k]
 
     def __getattr__(self, a):
-        """x.__getattr__(y) <==> x.y."""
+        """X.__getattr__(y) <==> x.y."""
         try:
             return self._data[a]
         except KeyError:
             raise AttributeError(a)
 
     def __copy__(self):
-        """x.__copy__() <==> copy.copy(x)."""
+        """X.__copy__() <==> copy.copy(x)."""
         cls = type(self)
         return cls(str(self._name), data=self._data)
 
     def __deepcopy__(self, memo):
-        """x.__deepcopy__() <==> copy.copy(x)."""
+        """X.__deepcopy__() <==> copy.copy(x)."""
         # extract the class
         cls = type(self)
 
@@ -98,20 +97,20 @@ class Bunch(Mapping):
         return clone
 
     def __iter__(self):
-        """x.__iter__() <==> iter(x)."""
+        """X.__iter__() <==> iter(x)."""
         return iter(self._data)
 
     def __len__(self):
-        """x.__len__() <==> len(x)."""
+        """X.__len__() <==> len(x)."""
         return len(self._data)
 
     def __repr__(self):
-        """x.__repr__() <==> repr(x)."""
+        """X.__repr__() <==> repr(x)."""
         content = repr(set(self._data)) if self._data else "{}"
         return f"<{self._name} {content}>"
 
     def __dir__(self):
-        """x.__dir__() <==> dir(x)."""
+        """X.__dir__() <==> dir(x)."""
         return super().__dir__() + list(self._data)
 
     def __setstate__(self, state):

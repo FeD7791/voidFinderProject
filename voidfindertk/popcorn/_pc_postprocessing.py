@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-# Copyright (c) 2023 - 2024, Bustillos Federico, Gualpa Sebastian, Cabral Juan,
-#                            Paz Dante, Ruiz Andres, Correa Carlos
+# Copyright (c) 2023 - 2025, Bustillos Federico, Gualpa Sebastian, Cabral Juan,
+#                            Paz Dante, Ruiz Andres, Correa Carlos, Alvaro Roy
+#                            Schachner
 # License: MIT
 # Full Text: https://github.com/FeD7791/voidFinderProject/blob/dev/LICENSE.txt
 # All rights reserved.
@@ -25,6 +26,7 @@ import pandas as pd
 # FUNCTIONS
 # =============================================================================
 
+
 def build_tracers_file_from_voids(voids, filename):
     xyz = voids.box.xyz_
     mxyz = np.column_stack((np.zeros(len(xyz)), xyz))
@@ -37,19 +39,14 @@ def build_popcorn_spheres_file_from_voids(voids, delta, filename):
     radius = voids.extra_.radius
     centers = voids.centers_
     id = np.arange(1, len(voids) + 1, 1)
-    delta = np.ones(len(voids))*delta
+    delta = np.ones(len(voids)) * delta
     sphfile_elements = np.column_stack((id, radius, centers, delta))
     np.savetxt(
         filename,
         sphfile_elements,
         fmt=["%6d", "%20.15e", "%20.15e", "%20.15e", "%20.15e", "%20.15e"],
-        delimiter="    "
-        )
-
-
-
-
-
+        delimiter="    ",
+    )
 
 
 def get_properties(filename):
@@ -101,16 +98,18 @@ def get_properties(filename):
         root_id, n_mem, n_part = int(root_id), int(n_mem), int(n_part)
         void_rows.append([root_id, n_mem, n_part, float(volume), float(delta)])
 
-        for level, sphere in enumerate(lines[i + 1:i + 1 + n_mem]):
+        for level, sphere in enumerate(lines[i + 1 : i + 1 + n_mem]):
             sphere_rows.append([*map(float, sphere), level, root_id])
 
         start = i + 1 + n_mem
         tracers.append(
-            np.array([int(t[0]) for t in lines[start:start + n_part]]))
+            np.array([int(t[0]) for t in lines[start : start + n_part]])
+        )
         i = start + n_part
 
     popcorn_voids = pd.DataFrame(
-        void_rows, columns=["id", "n_mem", "n_part", "volume", "delta"])
+        void_rows, columns=["id", "n_mem", "n_part", "volume", "delta"]
+    )
     popcorn_voids["tracers"] = tracers
 
     spheres = pd.DataFrame(

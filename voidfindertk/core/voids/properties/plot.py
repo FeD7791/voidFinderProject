@@ -11,8 +11,11 @@
 # DOCS
 # =============================================================================
 
-"""Plots shared by the properties: error band, slab selection and the\ngeneric distributions (``plot_d1``, ``plot_d2``, ``plot_grid``)."""
+"""Plots shared by the properties.
 
+Error band, slab selection and the generic distributions (``plot_d1``,
+``plot_d2``, ``plot_grid``).
+"""
 
 # =============================================================================
 # IMPORTS
@@ -23,12 +26,14 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 
-
 from ....utils import plot_utils
 
+
 def voids_in_slab(centers, min, max, frame):
-    """Indices of the voids whose center lies in the slab
-    ``min <= c . n < max`` (the selection of every slab plot).
+    """Indices of the voids whose center lies in the slab ``min <= c.
+
+    N < max`` (the selection of every slab plot).
+
 
     ``frame`` is ``plot_utils.slab_frame(direction)``.
     """
@@ -39,7 +44,7 @@ def errorband(profile, bins, error, ax=None, **plot_kws):
     """Line plot with an asymmetric error band (``error = (pos, neg)``)."""
     ax = plt.gca() if ax is None else ax
 
-    line, = ax.plot(bins, profile, **plot_kws)
+    (line,) = ax.plot(bins, profile, **plot_kws)
     ax.fill_between(
         bins,
         profile + error[0],
@@ -52,9 +57,11 @@ def errorband(profile, bins, error, ax=None, **plot_kws):
 
 @plot_utils.paper_style()
 def plot_d1(profile, name, ax=None, **plot_kws):
-    """Plot a one-property distribution (output of ``distribution.d1``,
-    e.g. ``voids.distribution.single``)
-    with its error band. ``name`` is the property, for the labels."""
+    """Plot a one-property distribution (output of ``distribution.d1``, e.g.
+
+    ``voids.distribution.single``) with its error band. ``name`` is the
+    property, for the labels.
+    """
     ax = errorband(
         profile=profile.dist,
         bins=profile.bins,
@@ -81,9 +88,11 @@ def plot_d2(
     label=None,
     **pcolormesh_kws,
 ):
-    """Plot a two-property distribution (output of ``distribution.d2`` or
-    ``distribution.vsf_vef``) as a map, ``name_x`` on x and ``name_y`` on
-    y. Empty cells are left blank.
+    """Plot a two-property distribution as a map.
+
+    Plot a two-property distribution (output of ``distribution.d2`` or
+    ``distribution.vsf_vef``) as a map, ``name_x`` on x and ``name_y`` on y.
+    Empty cells are left blank.
 
     Returns
     -------
@@ -102,20 +111,25 @@ def plot_d2(
         ax.figure.colorbar(
             pcm,
             ax=ax,
-            label=r"$\log_{10}\left(\frac{1}{V}\frac{dN_v}{dx\,dy}\right)$"
-            if label is None
-            else label,
+            label=(
+                r"$\log_{10}\left(\frac{1}{V}\frac{dN_v}{dx\,dy}\right)$"
+                if label is None
+                else label
+            ),
         )
     ax.set_xlabel(plot_utils.PROPERTY_LABELS.get(name_x, name_x))
     ax.set_ylabel(plot_utils.PROPERTY_LABELS.get(name_y, name_y))
     return ax
 
 
-def plot_grid(edges_x, edges_y, ax=None, labels=False, label_kws=None,
-              **line_kws):
-    """Draw the cells of ``distribution.grid`` (edges of each side) on
-    ``ax``. With ``labels=True`` each cell shows its key (1, 2, ...: the
-    y cells of the first x cell, then of the second, ...)."""
+def plot_grid(
+    edges_x, edges_y, ax=None, labels=False, label_kws=None, **line_kws
+):
+    """Draw the cells of ``distribution.grid`` (edges of each side) on ``ax``.
+
+    With ``labels=True`` each cell shows its key (1, 2, ...: the y cells of the
+    first x cell, then of the second, ...).
+    """
     ax = plt.gca() if ax is None else ax
     line_kws.setdefault("colors", "k")
     line_kws.setdefault("linewidths", 0.8)

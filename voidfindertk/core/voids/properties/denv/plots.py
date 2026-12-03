@@ -21,7 +21,6 @@ from . import distribution as denv_distribution
 from ..plot import errorband
 from .....utils import plot_utils
 
-
 # =============================================================================
 # METHODS
 # =============================================================================

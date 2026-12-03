@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-# Copyright (c) 2023 - 2024, Bustillos Federico, Gualpa Sebastian, Cabral Juan,
-#                            Paz Dante, Ruiz Andres, Correa Carlos
+# Copyright (c) 2023 - 2025, Bustillos Federico, Gualpa Sebastian, Cabral Juan,
+#                            Paz Dante, Ruiz Andres, Correa Carlos, Alvaro Roy
+#                            Schachner
 # License: MIT
 # Full Text: https://github.com/FeD7791/voidFinderProject/blob/dev/LICENSE.txt
 # All rights reserved.
@@ -19,7 +20,6 @@
 
 import copy
 import datetime
-from functools import wraps
 import os
 import pathlib
 import pickle
@@ -28,30 +28,34 @@ import shutil
 import string
 import tempfile
 from abc import ABC, abstractmethod
-
+from functools import wraps
 
 import attr
 
 import numpy as np
 
-from ..catalogue import Catalogue, Box
-from ..voids.survey import SurveyVoids, Voids
-from ...environments import Apptainer, Host, FileImages
+from ..catalogue import Box, Catalogue
+from ..voids.periodic import VoidsSingle
+from ..voids.survey import SurveyVoids
+from ...environments import Apptainer, FileImages, Host
 from ...utils import validators
 
 # =============================================================================
 # DECORATORS UTILS
 # =============================================================================
 
+
 def deepcopy_args(func):
-    """Performs a deepcopy of the input arguments of func
+    """Performs a deepcopy of the input arguments of func.
 
     Args:
         func:This is meant to be the preprocess method of void finder class.
 
-    Returns:
+    Returns
+    -------
         Will return but with its arguments replaced by a deepcopy.
     """
+
     @wraps(func)
     def wrapper(*args, **kwargs):
         # we do not copy self
@@ -59,24 +63,23 @@ def deepcopy_args(func):
         kwargs = copy.deepcopy(kwargs)
         return func(*args, **kwargs)
 
-    wrapper.__isabstractmethod__ = getattr(
-        func, "__isabstractmethod__", False
-    )
+    wrapper.__isabstractmethod__ = getattr(func, "__isabstractmethod__", False)
 
     return wrapper
 
+
 VOID_FINDER_MODELS = {
-    "BoxSparkling":FileImages.sparkling_001,
-    "RevolverVoxelVoidFinder":FileImages.revolver_001,
-    "EpaillasVF":FileImages.epaillasvf_001,
-    "PyliansVoidFinder":FileImages.pylians_001,
-    "SVFPopCorn":FileImages.popcorn_001,
-    "PopCorn":FileImages.popcorn_001,
-    "ZobovVF":FileImages.zobov_001,
-    "RevolverZobovVoidFinder":FileImages.revolver_001,
-    "SurveySparkling":FileImages.sparkling_001,
-    "AVISM":FileImages.avism_001,
-    "VersusVoidFinder":FileImages.versus_001,
+    "BoxSparkling": FileImages.sparkling_001,
+    "RevolverVoxelVoidFinder": FileImages.revolver_001,
+    "EpaillasVF": FileImages.epaillasvf_001,
+    "PyliansVoidFinder": FileImages.pylians_001,
+    "SVFPopCorn": FileImages.popcorn_001,
+    "PopCorn": FileImages.popcorn_001,
+    "ZobovVF": FileImages.zobov_001,
+    "RevolverZobovVoidFinder": FileImages.revolver_001,
+    "SurveySparkling": FileImages.sparkling_001,
+    "AVISM": FileImages.avism_001,
+    "VersusVoidFinder": FileImages.versus_001,
 }
 
 # =============================================================================
@@ -86,8 +89,7 @@ VOID_FINDER_MODELS = {
 
 @attr.define
 class VoidFinderABC(ABC):
-    """
-    Abstract base class for finding voids in a given box.
+    """Abstract base class for finding voids in a given box.
 
     This class defines the minimal interface for void finding algorithms.
     It does not manage working directories or file I/O. For algorithms
@@ -102,70 +104,71 @@ class VoidFinderABC(ABC):
     --------
     FileBasedVoidFinderABC : Base class for void finders that work with files
     """
-        # Environment
-    _env:Apptainer | Host | None = attr.field(
-        default=None,
-        alias="environment",
-        validator=validators.attrs_validator)
-    
+
+    # Environment
+    _env: Apptainer | Host | None = attr.field(
+        default=None, alias="environment", validator=validators.attrs_validator
+    )
+
     @property
     def env(self):
         return self._env
-    
+
     def __init_subclass__(cls, **kwargs):
         """Automatically decorate subclass implementations of ``preprocess``.
 
-    This method is called automatically by Python when a new subclass of
-    :class:`VoidFinderABC` is created. If the subclass defines its own
-    ``preprocess`` method, that method is automatically wrapped with the
-    :func:`deepcopy_args` decorator.
+        This method is called automatically by Python when a new subclass of
+        :class:`VoidFinderABC` is created. If the subclass defines its own
+        ``preprocess`` method, that method is automatically wrapped with the
+        :func:`deepcopy_args` decorator.
 
-    The method only checks the attributes defined directly in the subclass
-    through ``cls.__dict__``. Therefore, an inherited ``preprocess`` method is
-    not wrapped again. This prevents the same method from being decorated
-    multiple times along the inheritance hierarchy.
+        The method only checks the attributes defined directly in the subclass
+        through ``cls.__dict__``. Therefore, an inherited ``preprocess``
+        method is
+        not wrapped again. This prevents the same method from being decorated
+        multiple times along the inheritance hierarchy.
 
-    Parameters
-    ----------
-    cls : type
-        The subclass being created. This is the class object itself, not an
-        instance of the class.
-    **kwargs
-        Additional keyword arguments passed during subclass creation. These
-        arguments are forwarded to the parent implementation of
-        ``__init_subclass__``.
+        Parameters
+        ----------
+        cls : type
+            The subclass being created. This is the class object itself, not an
+            instance of the class.
+        **kwargs
+            Additional keyword arguments passed during subclass creation. These
+            arguments are forwarded to the parent implementation of
+            ``__init_subclass__``.
 
-    Notes
-    -----
-    The automatic decoration is equivalent to explicitly writing
+        Notes
+        -----
+        The automatic decoration is equivalent to explicitly writing
 
-    ``@deepcopy_args``
+        ``@deepcopy_args``
 
-    above the ``preprocess`` implementation in every subclass.
+        above the ``preprocess`` implementation in every subclass.
 
-    For example, the following subclass:
+        For example, the following subclass:
 
-    >>> class MyVoidFinder(VoidFinderABC):
-    ...     def preprocess(self, box):
-    ...         return box
+        >>> class MyVoidFinder(VoidFinderABC):
+        ...     def preprocess(self, box):
+        ...         return box
 
-    is automatically transformed so that its ``preprocess`` method behaves
-    as if it had been defined as:
+        is automatically transformed so that its ``preprocess`` method behaves
+        as if it had been defined as:
 
-    >>> class MyVoidFinder(VoidFinderABC):
-    ...     @deepcopy_args
-    ...     def preprocess(self, box):
-    ...         return box
+        >>> class MyVoidFinder(VoidFinderABC):
+        ...     @deepcopy_args
+        ...     def preprocess(self, box):
+        ...         return box
 
-    Only methods defined directly by the subclass are considered. If a
-    subclass does not override ``preprocess``, the inherited implementation
-    is left unchanged.
+        Only methods defined directly by the subclass are considered. If a
+        subclass does not override ``preprocess``, the inherited implementation
+        is left unchanged.
 
-    See Also
-    --------
-    deepcopy_args : Decorator that deep-copies positional and keyword
-        arguments before calling the wrapped function.
-    """
+        See Also
+        --------
+        deepcopy_args : Decorator that deep-copies positional and keyword
+            arguments before calling the wrapped function.
+        """
         super().__init_subclass__(**kwargs)
 
         for name in ("preprocess",):
@@ -185,8 +188,7 @@ class VoidFinderABC(ABC):
                 raise NotImplementedError()
 
     def find(self, box, box_copy=False):
-        """
-        Find voids in the provided box.
+        """Find voids in the provided box.
 
         Parameters
         ----------
@@ -198,10 +200,9 @@ class VoidFinderABC(ABC):
 
         Returns
         -------
-        Voids
-            An instance of the Voids class containing the voids information,
-            including tracers in voids, their centers, and any extra
-            information.
+        VoidsSingle
+            The voids found: centers, the box and the raw finder output in
+            ``extra_`` (tracers in voids as ``extra_.tracers``).
         """
         procesed_box = self.preprocess(box)
         model_find_parameters = self.model_find(procesed_box)
@@ -209,21 +210,18 @@ class VoidFinderABC(ABC):
             model_find_parameters
         )
 
-        voids = Voids(
+        return _voids_single(
             method=type(self).__name__,
             box=procesed_box.copy() if box_copy else procesed_box,
-            tracers_in_voids_=tracers_in_voids,
-            centers_=centers,
-            extra_=extra,
+            tracers_in_voids=tracers_in_voids,
+            centers=centers,
+            extra=extra,
         )
-
-        return voids
 
     @deepcopy_args
     @abstractmethod
     def preprocess(self, box):
-        """
-        Preprocess the input box if needed.
+        """Preprocess the input box if needed.
 
         Parameters
         ----------
@@ -239,8 +237,7 @@ class VoidFinderABC(ABC):
 
     @abstractmethod
     def model_find(self, procesed_box):
-        """
-        Execute the search for voids in the Box.
+        """Execute the search for voids in the Box.
 
         Parameters
         ----------
@@ -256,8 +253,7 @@ class VoidFinderABC(ABC):
 
     @abstractmethod
     def build_voids(self, model_find_parameters):
-        """
-        Build voids from the model find parameters.
+        """Build voids from the model find parameters.
 
         Parameters
         ----------
@@ -278,8 +274,7 @@ class VoidFinderABC(ABC):
 
 @attr.define
 class FileBasedVoidFinderABC(VoidFinderABC):
-    """
-    Abstract base class for file-based void finding algorithms.
+    """Abstract base class for file-based void finding algorithms.
 
     This class extends VoidFinderABC to add working directory management
     and file I/O capabilities. It is designed for algorithms that:
@@ -365,7 +360,6 @@ class FileBasedVoidFinderABC(VoidFinderABC):
         """Returns the working directory path."""
         return self._full_run_workdir
 
-
     def _save_box(self, box, filename="box.pkl"):
         """Save the box (with its cosmology) in the run work directory.
 
@@ -400,10 +394,15 @@ class FileBasedVoidFinderABC(VoidFinderABC):
         with open(self._full_run_workdir / filename, "rb") as f:
             return pickle.load(f)
 
+    def _save_voids(self, voids):
+        """Save ``voids`` as ``<ClassName>.pkl`` in the run work directory."""
+        filename = self._full_run_workdir / f"{type(self).__name__}.pkl"
+        with open(filename, "wb") as f:
+            pickle.dump(voids, f)
+
     @abstractmethod
     def _recover_files(self):
-        """
-        Recover void data from existing files.
+        """Recover void data from existing files.
 
         This method must be implemented by subclasses to handle their
         specific file formats and data structures.
@@ -416,8 +415,7 @@ class FileBasedVoidFinderABC(VoidFinderABC):
 
     # Run_workdir
     def _create_run_work_dir(self):
-        """
-        Create and returns a unique temporary working directory.
+        """Create and returns a unique temporary working directory.
 
         Returns
         -------
@@ -444,22 +442,20 @@ class FileBasedVoidFinderABC(VoidFinderABC):
 
     # Directory Cleaner
     def __del__(self):
-        """
-        Workdir Cleaner.
+        """Workdir Cleaner.
 
         Destructor that cleans up the temporary working directory
         if workdir_clean is True.
         """
         if self._workdir_clean:
-            shutil.rmtree(self._run_work_dir)
+            shutil.rmtree(self._full_run_workdir, ignore_errors=True)
 
     def build_from_existing_files(self, to_pickle=False, **params):
-        """
-        Reconstruct voids from previously saved files.
+        """Reconstruct voids from previously saved files.
 
         This method recovers void data from existing output files generated by
-        a previous void finding run and reconstructs a Voids object. It is
-        particularly useful for:
+        a previous void finding run and reconstructs a VoidsSingle object.
+        It is particularly useful for:
         - Recovering results without re-running the entire void finding process
         - Analyzing results from interrupted or completed runs
         - Sharing results without sharing the original data
@@ -467,7 +463,8 @@ class FileBasedVoidFinderABC(VoidFinderABC):
         Parameters
         ----------
         to_pickle : bool, optional
-            Whether to save the reconstructed Voids object as a pickle file
+            Whether to save the reconstructed VoidsSingle object as a pickle
+            file
             in the working directory. Default is False.
         **params : dict
             Additional parameters passed to the `_recover_files` method.
@@ -476,14 +473,9 @@ class FileBasedVoidFinderABC(VoidFinderABC):
 
         Returns
         -------
-        Voids
-            A Voids object containing the reconstructed void data with the
-            following attributes:
-            - method: Name of the void finding method used
-            - box: The original box data structure
-            - tracers_in_voids_: Information about tracers within voids
-            - centers_: Void center coordinates
-            - extra_: Additional void-related information
+        VoidsSingle
+            The reconstructed voids: ``method``, ``box``, ``centers_`` and
+            ``extra_`` (tracers in voids as ``extra_.tracers``).
 
         Raises
         ------
@@ -500,7 +492,8 @@ class FileBasedVoidFinderABC(VoidFinderABC):
         file formats and data structures.
         - The working directory should contain the output files from a previous
         run of the same void finding method.
-        - When `to_pickle=True`, the method saves the Voids object using the
+        - When `to_pickle=True`, the method saves the VoidsSingle object
+          using the
         naming convention: `{MethodName}.pkl` in the working directory.
 
         Examples
@@ -524,16 +517,15 @@ class FileBasedVoidFinderABC(VoidFinderABC):
         --------
         find : Run the complete void finding process from scratch
         _recover_files : Abstract method for file recovery (subclass-specific)
-        Voids.to_pickle : Save Voids object to pickle file
-        Voids.from_pickle : Load Voids object from pickle file
+        voidfindertk.load_from_pickle : Load the saved VoidsSingle
 
         Implementation Details
         ----------------------
         The method follows this workflow:
         1. Calls `_recover_files(**params)` to load data from files
-        2. Constructs a Voids object with the recovered data
-        3. Optionally saves the Voids object as a pickle file
-        4. Returns the reconstructed Voids object
+        2. Constructs a VoidsSingle object with the recovered data
+        3. Optionally saves the VoidsSingle object as a pickle file
+        4. Returns the reconstructed VoidsSingle object
 
         The `_recover_files` method must return a tuple containing:
         - tracers_in_voids: Tracer information within each void
@@ -543,23 +535,21 @@ class FileBasedVoidFinderABC(VoidFinderABC):
         """
         tracers_in_voids, centers, extra, box = self._recover_files(**params)
 
-        voids = Voids(
+        voids = _voids_single(
             method=type(self).__name__,
             box=box,
-            tracers_in_voids_=tracers_in_voids,
-            centers_=centers,
-            extra_=extra,
+            tracers_in_voids=tracers_in_voids,
+            centers=centers,
+            extra=extra,
         )
         # Save to pickle file when to_pickle is True
         if to_pickle:
-            filename = str(type(self).__name__) + ".pkl"
-            voids.to_pickle(self._full_run_workdir / filename)
+            self._save_voids(voids)
 
         return voids
 
     def find(self, box, box_copy=False, to_pickle=True):
-        """
-        Find voids in the provided box.
+        """Find voids in the provided box.
 
         This method extends the base find() method to add support for
         saving results to pickle files and cleaning up temporary directories.
@@ -572,20 +562,20 @@ class FileBasedVoidFinderABC(VoidFinderABC):
         box_copy : bool, optional
             Whether to copy the box before preprocessing it. Default is False.
         to_pickle : bool, optional
-            Whether to save the Voids object as a pickle file in the working
+            Whether to save the VoidsSingle object as a pickle file in the
+            working
             directory. Default is True.
 
         Returns
         -------
-        Voids
-            An instance of the Voids class containing the voids information,
-            including tracers in voids, their centers, and any extra
-            information.
+        VoidsSingle
+            The voids found: centers, the box and the raw finder output in
+            ``extra_`` (tracers in voids as ``extra_.tracers``).
         """
         if not isinstance(box, Box):
             raise ValueError(
                 f"Input box should be type Box, found {type(box)}"
-                )
+            )
 
         procesed_box = self.preprocess(box)
         # Saved before running so it can be recovered by _load_box
@@ -595,21 +585,19 @@ class FileBasedVoidFinderABC(VoidFinderABC):
             model_find_parameters
         )
 
-        voids = Voids(
+        voids = _voids_single(
             method=type(self).__name__,
             box=procesed_box.copy() if box_copy else procesed_box,
-            tracers_in_voids_=tracers_in_voids,
-            centers_=centers,
-            extra_=extra,
+            tracers_in_voids=tracers_in_voids,
+            centers=centers,
+            extra=extra,
         )
         # Save to pickle file when to_pickle is True
         if to_pickle:
-            filename = str(type(self).__name__) + ".pkl"
-            voids.to_pickle(self._full_run_workdir / filename)
+            self._save_voids(voids)
 
         self.__del__()
         return voids
-
 
 
 @attr.define
@@ -619,7 +607,7 @@ class SurveyVoidFinder(FileBasedVoidFinderABC):
 
         if not (
             isinstance(catalogue, Catalogue) and isinstance(randoms, Catalogue)
-            ):
+        ):
             raise ValueError(
                 f"catalogue and randoms should be class Catalogue found:\
                 {type(catalogue)} and {type(randoms)}"
@@ -632,25 +620,20 @@ class SurveyVoidFinder(FileBasedVoidFinderABC):
         cat_xyz = catalogue_.xyz_
         ran_xyz = randoms_.xyz_
 
-
         disp = _displacement_vector(
-            cat_xyz=cat_xyz, ran_xyz=ran_xyz, voids_xyz=centers)
-        
+            cat_xyz=cat_xyz, ran_xyz=ran_xyz, voids_xyz=centers
+        )
+
         boxsize = _find_boxsize(
             cat_xyz=cat_xyz, ran_xyz=ran_xyz, voids_xyz=centers
         )
 
-        catalogue_._data[["x","y","z"]] = cat_xyz + disp
-        randoms_._data[["x","y","z"]] = ran_xyz + disp
+        catalogue_._data[["x", "y", "z"]] = cat_xyz + disp
+        randoms_._data[["x", "y", "z"]] = ran_xyz + disp
         centers = centers + disp
 
-        box = catalogue_.to_box(
-            size=boxsize, xyz=["x","y","z"]
-        )
-        box_randoms = randoms_.to_box(
-            size=boxsize, xyz=["x","y","z"]
-        )
-
+        box = catalogue_.to_box(size=boxsize, xyz=["x", "y", "z"])
+        box_randoms = randoms_.to_box(size=boxsize, xyz=["x", "y", "z"])
 
         voids = SurveyVoids(
             catalogue=catalogue_,
@@ -661,7 +644,7 @@ class SurveyVoidFinder(FileBasedVoidFinderABC):
             tracers_in_voids_=tracers,
             centers_=centers,
             extra_=extra,
-            displacement_vector=disp
+            displacement_vector=disp,
         )
         # Save to pickle file when to_pickle is True
         if to_pickle:
@@ -675,15 +658,34 @@ class SurveyVoidFinder(FileBasedVoidFinderABC):
 # =============================================================================
 # UTILS
 # =============================================================================
-def _displacement_vector(cat_xyz, ran_xyz, voids_xyz):
+def _voids_single(*, method, box, tracers_in_voids, centers, extra):
+    """Build the ``VoidsSingle`` returned by the box void finders.
 
+    The tracers of each void (``tracers_in_voids``), when the finder gives
+    one entry per void, are stored as ``extra_.tracers``: the default
+    framework reads the ``tracers`` property from there.
+    """
+    extra = dict(extra.to_dict() if hasattr(extra, "to_dict") else extra or {})
+    centers = np.asarray(centers, dtype=float).reshape(-1, 3)
+    if (
+        "tracers" not in extra
+        and tracers_in_voids is not None
+        and len(tracers_in_voids) == len(centers)
+        and len(centers) > 0
+    ):
+        extra["tracers"] = list(tracers_in_voids)
+    return VoidsSingle(method=method, box=box, centers_=centers, extra_=extra)
+
+
+def _displacement_vector(cat_xyz, ran_xyz, voids_xyz):
     """Displace catalogue values to positive values [0, boxsize].
+
     If all values are positive this method does nothing.
 
-    Note:
+    Notes
+    -----
     Displacement is necessary since paircounting assumes [0, boxsize]
     """
-
     xyz = np.vstack((cat_xyz, ran_xyz, voids_xyz))
 
     min_xyz = np.floor(np.min(xyz, axis=0))
@@ -693,11 +695,9 @@ def _displacement_vector(cat_xyz, ran_xyz, voids_xyz):
 
     return disp
 
+
 def _find_boxsize(cat_xyz, ran_xyz, voids_xyz):
-
-    """Find boxsize that contains all data.
-    """
-
+    """Find boxsize that contains all data."""
     xyz = np.vstack((cat_xyz, ran_xyz, voids_xyz))
 
     min_ = np.floor(np.min(xyz))
@@ -705,5 +705,3 @@ def _find_boxsize(cat_xyz, ran_xyz, voids_xyz):
     boxsize = max_ - min_
 
     return boxsize
-
-

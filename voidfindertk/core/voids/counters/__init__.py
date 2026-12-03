@@ -11,7 +11,7 @@
 # DOCS
 # =============================================================================
 
-"""Inicialization for counters"""
+"""Inicialization for counters."""
 
 # =============================================================================
 # IMPORTS
@@ -19,5 +19,4 @@
 
 from .counters import select_counter
 
-__all__=["select_counter"]
-
+__all__ = ["select_counter"]

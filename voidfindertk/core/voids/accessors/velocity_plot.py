@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-# Copyright (c) 2023 - 2024, Bustillos Federico, Gualpa Sebastian, Cabral Juan,
-#                            Paz Dante, Ruiz Andres, Correa Carlos
+# Copyright (c) 2023 - 2025, Bustillos Federico, Gualpa Sebastian, Cabral Juan,
+#                            Paz Dante, Ruiz Andres, Correa Carlos, Alvaro Roy
+#                            Schachner
 # License: MIT
 # Full Text: https://github.com/FeD7791/voidFinderProject/blob/dev/LICENSE.txt
 # All rights reserved.
@@ -13,7 +14,6 @@
 
 
 """Plotting utilities for void velocity profiles."""
-
 
 # =============================================================================
 # IMPORTS
@@ -30,8 +30,7 @@ from ....utils import plot_utils
 
 @attr.define(auto_attribs=True, slots=False)
 class VelocityProfilePlotter:
-    """
-    Plotting utilities for void velocity profiles.
+    """Plotting utilities for void velocity profiles.
 
     This class provides methods to visualize velocity profiles and velocity
     dispersion around cosmological voids. It supports different types of
@@ -80,9 +79,9 @@ class VelocityProfilePlotter:
     _default_kind = "void_velocity_profile"
 
     def differential_profile(
-            self, bins, rv=False, index=None, ax=None, **plot_kws):
-        """
-        Plot differential velocity profile for specified void indices.
+        self, bins, rv=False, index=None, ax=None, **plot_kws
+    ):
+        """Plot differential velocity profile for specified void indices.
 
         Visualizes the radial velocity v(r) as a function of radius for
         individual void indices or multiple indices.
@@ -119,15 +118,19 @@ class VelocityProfilePlotter:
         """
         ax = plt.gca() if ax is None else ax
 
-        plot_kws_ = plot_utils.kwargs_manager(plot_kws, [
-            "xlabel",
-            "ylabel",
-            "title",
-            "grid",
-        ])
+        plot_kws_ = plot_utils.kwargs_manager(
+            plot_kws,
+            [
+                "xlabel",
+                "ylabel",
+                "title",
+                "grid",
+            ],
+        )
 
         plot_kws_.setdefault(
-            "xlabel", r"$R_{v}$" if rv==True else r"$R[Mpc h^{-1}]$")
+            "xlabel", r"$R_{v}$" if rv else r"$R[Mpc h^{-1}]$"
+        )
         plot_kws_.setdefault("ylabel", r"$\delta(r)$")
         plot_kws_.setdefault("title", "Void Density Profile")
         plot_kws_.setdefault("grid", True)
@@ -137,14 +140,9 @@ class VelocityProfilePlotter:
         if index is not None:
             idx_ = plot_utils.idx(idx=index)
             for id in idx_:
-                sns.lineplot(
-                    x=out.radius,
-                    y=out.single[id], ax=ax, **plot_kws)
+                sns.lineplot(x=out.radius, y=out.single[id], ax=ax, **plot_kws)
         else:
-            sns.lineplot(
-                    x=out.radius,
-                    y=out.stacked, ax=ax, **plot_kws)
-
+            sns.lineplot(x=out.radius, y=out.stacked, ax=ax, **plot_kws)
 
         ax.set_title("Velocity profile")
         ax.set_xlabel(self._xaxis)
@@ -156,8 +154,7 @@ class VelocityProfilePlotter:
     def stacked_profile(
         self, bins, range=None, n_batches=None, ax=None, **plot_kws
     ):
-        """
-        Plot stacked velocity profile averaged across multiple batches.
+        """Plot stacked velocity profile averaged across multiple batches.
 
         Computes and visualizes the stacked velocity profile, providing
         an averaged view of velocity patterns around voids.
@@ -213,8 +210,7 @@ class VelocityProfilePlotter:
         range=[0, 1],
         **plot_kws,
     ):
-        """
-        Plot velocity dispersion profile normalized by global dispersion.
+        """Plot velocity dispersion profile normalized by global dispersion.
 
         Visualizes the radial velocity dispersion σ‖(r) normalized by the
         global velocity dispersion σ‖ as a function of radius.

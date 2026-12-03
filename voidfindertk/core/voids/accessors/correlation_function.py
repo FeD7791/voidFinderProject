@@ -22,36 +22,31 @@ import scipy
 from . import vgcf_plot
 from ....utils import format_outputs, validators
 
-
-
 # =============================================================================
 # VOID-GALAXY CROSS CORRELATION FUNCTION
 # =============================================================================
+
 
 def interface(counts, box, void_radius):
     return VoidGalaxyCrossCorrFunc(
         mu_s=counts.mu_s(void_radius=void_radius),
         sigma_pi=counts.sigma_pi(void_radius=void_radius),
-
-
         box_mean_density=box.rho_med_,
         void_radius=void_radius,
-        distance_unit=str(box.x.unit)
-        )
-
-
+        distance_unit=str(box.x.unit),
+    )
 
 
 @attrs.define(repr=False)
 class VoidGalaxyCrossCorrFunc:
 
-    _mu:list = attrs.field()
-    _s:list = attrs.field()
-    _sigma:list = attrs.field()
-    _pi:list = attrs.field()
-    _box_mean_density:float = attrs.field()
-    _void_radius:np.ndarray = attrs.field()
-    _distance_unit:str = attrs.field()
+    _mu: list = attrs.field()
+    _s: list = attrs.field()
+    _sigma: list = attrs.field()
+    _pi: list = attrs.field()
+    _box_mean_density: float = attrs.field()
+    _void_radius: np.ndarray = attrs.field()
+    _distance_unit: str = attrs.field()
 
     # Plot accessor
     plot: "vgcf_plot.VGCFEstimatorPlotter" = attrs.field(
@@ -64,28 +59,33 @@ class VoidGalaxyCrossCorrFunc:
     @property
     def mu(self):
         return self._mu
+
     @property
     def s(self):
         return self._s
+
     @property
     def sigma(self):
         return self._sigma
+
     @property
     def pi(self):
         return self._pi
+
     @property
     def box_mean_density(self):
         return self._box_mean_density
+
     @property
     def void_radius(self):
         return self._void_radius
+
     @property
     def distance_unit(self):
         return self._distance_unit
 
     def __repr__(self):
-        """
-        Return formatted string representation.
+        """Return formatted string representation.
 
         Returns
         -------
@@ -94,7 +94,6 @@ class VoidGalaxyCrossCorrFunc:
         """
         repr = format_outputs.repr(self_class=self)
         return repr
-    
 
     def _index_handler(self, index):
         if index is None:
@@ -102,18 +101,13 @@ class VoidGalaxyCrossCorrFunc:
         else:
             validators.isinstance_of(value=index, obj=Iterable, name="index")
             validators.array_dtype_validator(
-                array=index, dtype=np.integer, name="index")
+                array=index, dtype=np.integer, name="index"
+            )
         return index
 
-
     def xi_mu_s(
-        self,
-        mu_bins,
-        s_bins,
-        rv=False,
-        gaussian_sigma=0.01,
-        index=None
-        ):
+        self, mu_bins, s_bins, rv=False, gaussian_sigma=0.01, index=None
+    ):
 
         # 1. Validate bins are Iterables
         validators.isinstance_of(value=mu_bins, obj=Iterable, name="mu_bins")
@@ -124,7 +118,6 @@ class VoidGalaxyCrossCorrFunc:
 
         void_radius = self._void_radius
 
-
         dd, mu_bins_, s_bins_ = stacked_histogram_2d(
             alpha=mu,
             beta=s,
@@ -133,57 +126,54 @@ class VoidGalaxyCrossCorrFunc:
             a_range=None,
             b_range=None,
         )
-        
+
         # We will use this for latter to return the bins
         mu_bins = mu_bins_[0]
         s_bins = s_bins_[0]
 
         if rv:
-            s_bins_ = s_bins_ * void_radius[:,None]
-
+            s_bins_ = s_bins_ * void_radius[:, None]
 
         # Get Data Random
-        dr = [_dr(
-            map_="mu_s",
-            alpha_bins=mubin,
-            beta_bins=sbin,
-            box_mean_density=self._box_mean_density
-            ) for mubin, sbin in zip(mu_bins_, s_bins_)]
-        
-        xi_single = (np.stack(dd) / np.stack(dr))
+        dr = [
+            _dr(
+                map_="mu_s",
+                alpha_bins=mubin,
+                beta_bins=sbin,
+                box_mean_density=self._box_mean_density,
+            )
+            for mubin, sbin in zip(mu_bins_, s_bins_)
+        ]
+
+        xi_single = np.stack(dd) / np.stack(dr)
         # Filter by index
 
         xi_single = xi_single[self._index_handler(index)]
         xi_stacked = np.mean(xi_single, axis=0)
 
         return format_outputs.Namespace(
-                xi_single=xi_single -1,
-                xi_stacked=scipy.ndimage.gaussian_filter(
-                    xi_stacked -1,
-                    sigma=gaussian_sigma
-                    ),
-                mu_bins=mu_bins, s_bins=s_bins
-            )
-    
+            xi_single=xi_single - 1,
+            xi_stacked=scipy.ndimage.gaussian_filter(
+                xi_stacked - 1, sigma=gaussian_sigma
+            ),
+            mu_bins=mu_bins,
+            s_bins=s_bins,
+        )
+
     def xi_sigma_pi(
-        self,
-        sigma_bins,
-        pi_bins,
-        rv=False,
-        index=None,
-        gaussian_sigma=0.0
-        ):
+        self, sigma_bins, pi_bins, rv=False, index=None, gaussian_sigma=0.0
+    ):
 
         # 1. Validate bins are Iterables
-        validators.isinstance_of(value=sigma_bins, obj=Iterable, name="sigma_bins")
+        validators.isinstance_of(
+            value=sigma_bins, obj=Iterable, name="sigma_bins"
+        )
         validators.isinstance_of(value=pi_bins, obj=Iterable, name="pi_bins")
 
         sigma = self._sigma
         pi = self._pi
 
         void_radius = self._void_radius
-
-
 
         dd, sigma_bins_, pi_bins_ = stacked_histogram_2d(
             alpha=sigma,
@@ -199,44 +189,50 @@ class VoidGalaxyCrossCorrFunc:
         pi_bins = pi_bins_[0]
 
         if rv:
-            sigma_bins_ = sigma_bins_ * void_radius[:,None]
-            pi_bins_ = pi_bins_ * void_radius[:,None]
+            sigma_bins_ = sigma_bins_ * void_radius[:, None]
+            pi_bins_ = pi_bins_ * void_radius[:, None]
 
         # Get Data Random
-        dr = [_dr(
-            map_="sigma_pi",
-            alpha_bins=sigmabin,
-            beta_bins=pibin,
-            box_mean_density=self._box_mean_density
-            ) for sigmabin, pibin in zip(sigma_bins_, pi_bins_)]
-        
-        xi_single = (np.stack(dd) / np.stack(dr))
+        dr = [
+            _dr(
+                map_="sigma_pi",
+                alpha_bins=sigmabin,
+                beta_bins=pibin,
+                box_mean_density=self._box_mean_density,
+            )
+            for sigmabin, pibin in zip(sigma_bins_, pi_bins_)
+        ]
+
+        xi_single = np.stack(dd) / np.stack(dr)
         xi_single = xi_single[self._index_handler(index)]
         xi_stacked = np.mean(xi_single, axis=0)
 
         return format_outputs.Namespace(
-                xi_single=xi_single -1,
-                xi_stacked=scipy.ndimage.gaussian_filter(
-                    xi_stacked -1,
-                    sigma=gaussian_sigma
-                    ),
-                sigma_bins=sigma_bins,
-                pi_bins=pi_bins
-            )
-    
+            xi_single=xi_single - 1,
+            xi_stacked=scipy.ndimage.gaussian_filter(
+                xi_stacked - 1, sigma=gaussian_sigma
+            ),
+            sigma_bins=sigma_bins,
+            pi_bins=pi_bins,
+        )
+
     def xi_s_multipoles(
-        self, n, s_bins, mu_bins, rv=False,
-        gaussian_sigma=0.01, g_sigma_1d=0.1, index=None
+        self,
+        n,
+        s_bins,
+        mu_bins,
+        rv=False,
+        gaussian_sigma=0.01,
+        g_sigma_1d=0.1,
+        index=None,
     ):
-        """
-        Compute the multipoles of xi(s) for scaled-radius bins.
+        """Compute the multipoles of xi(s) for scaled-radius bins.
 
         Returns
         -------
         dict
             Multipole order keys with corresponding xi(s) arrays.
         """
-
         # 1. Validate bins are Iterables
         validators.isinstance_of(value=mu_bins, obj=Iterable, name="mu_bins")
         validators.isinstance_of(value=s_bins, obj=Iterable, name="s_bins")
@@ -246,7 +242,7 @@ class VoidGalaxyCrossCorrFunc:
             s_bins=s_bins,
             rv=rv,
             gaussian_sigma=gaussian_sigma,
-            index=index
+            index=index,
         )
 
         integration_value, s_mids = _xi_s_multipoles(
@@ -259,14 +255,9 @@ class VoidGalaxyCrossCorrFunc:
         return format_outputs.Namespace(xi_s=integration_value, s=s_mids)
 
 
-
-
-
-
 # =============================================================================
 # UTILS
 # =============================================================================
-
 
 
 def _dr(map_, alpha_bins, beta_bins, box_mean_density):
@@ -288,8 +279,6 @@ def _dr(map_, alpha_bins, beta_bins, box_mean_density):
     -------
         dr : numpy.ndarray
     """
-
-
     if map_ == "mu_s":
         mu = alpha_bins[1:] - alpha_bins[:-1]
         rad3 = (beta_bins**3)[1:] - (beta_bins**3)[:-1]
@@ -303,12 +292,12 @@ def _dr(map_, alpha_bins, beta_bins, box_mean_density):
 
     return box_mean_density * dr
 
+
 def _xi_s_multipoles(xi, mu_bin, s_bin, n):
 
     mu_mids = 0.5 * (mu_bin[1:] + mu_bin[:-1])
     dmu = mu_bin[1:] - mu_bin[:-1]
     s_mids = 0.5 * (s_bin[1:] + s_bin[:-1])
-
 
     # Set legendre polinomial of n degree
     pol = scipy.special.legendre(n)
@@ -317,11 +306,11 @@ def _xi_s_multipoles(xi, mu_bin, s_bin, n):
 
     xi_l_s = ((2 * n + 1) / 2) * np.sum(xi_l_s, axis=0)
 
-
     return xi_l_s, s_mids
 
+
 def stacked_histogram_2d(alpha, beta, alpha_bins, beta_bins, a_range, b_range):
-    
+
     if a_range is None and b_range is None:
         range_ = None
     else:
@@ -349,7 +338,8 @@ def histogram2d(alpha, beta, alpha_bins, beta_bins, a_range, b_range, rad):
     # each xy_alpha_beta_counts has a list of (N,2) arrays (alpha, beta):
     # (mu,s) or (sigma, pi)
     # Here N = number of voids
-    """Calculates histogram2d for a given void
+    """Calculates histogram2d for a given void.
+
     Parameters
     ----------
         xy_alpha_beta_counts : list
@@ -388,6 +378,3 @@ def histogram2d(alpha, beta, alpha_bins, beta_bins, a_range, b_range, rad):
 def single_2d_dot_product(arr1, arr2):
     """Perform dot product to two 2D numpy.ndarray rowwise."""
     return np.einsum("ij,ij->i", arr1, arr2)
-
-
-

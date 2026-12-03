@@ -11,18 +11,19 @@
 # DOCS
 # =============================================================================
 
-"""FrameworkInfo: which framework gave a sample its properties, and with
-what settings. Every void sample carries one in its ``framework`` field."""
+"""FrameworkInfo: framework and settings that gave a sample its properties.
+
+Every void sample carries one in its ``framework`` field.
+"""
 
 # =============================================================================
 # IMPORTS
 # =============================================================================
 
-from collections.abc import Mapping
 import json
+from collections.abc import Mapping
 
 import attrs
-
 
 # =============================================================================
 # FRAMEWORK INFO

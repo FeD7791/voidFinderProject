@@ -19,7 +19,7 @@ recursive-include voidfindertk *.h
 recursive-include voidfindertk *.hpp
 recursive-include voidfindertk *.tpp
 recursive-include voidfindertk *.md
-recursive-include voidfindertk *.so
+recursive-exclude voidfindertk *.so
 
 recursive-exclude voidfindertk *.txt
 recursive-exclude voidfindertk *.htm
@@ -39,3 +39,5 @@ recursive-exclude voidfindertk *.pyc
 
 exclude .header-template
 exclude tox.ini
+exclude util_todos.py
+exclude vars.conf

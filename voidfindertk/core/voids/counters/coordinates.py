@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-# Copyright (c) 2023 - 2024, Bustillos Federico, Gualpa Sebastian, Cabral Juan,
-#                            Paz Dante, Ruiz Andres, Correa Carlos
+# Copyright (c) 2023 - 2025, Bustillos Federico, Gualpa Sebastian, Cabral Juan,
+#                            Paz Dante, Ruiz Andres, Correa Carlos, Alvaro Roy
+#                            Schachner
 # License: MIT
 # Full Text: https://github.com/FeD7791/voidFinderProject/blob/dev/LICENSE.txt
 # All rights reserved.
@@ -26,8 +27,7 @@ from . import mapping_abc
 
 @attrs.define(repr=False)
 class MuS(mapping_abc.Mapping):
-    """
-    Mapping implementation for the (μ, s) coordinate system.
+    """Mapping implementation for the (μ, s) coordinate system.
 
     Attributes
     ----------
@@ -47,13 +47,12 @@ class MuS(mapping_abc.Mapping):
 
     _beta_mapping()
         Computes s = r, the Euclidean distance for each tracer.
-
     """
 
     @property
     def mu(self):
         return self._alpha_mapping
-    
+
     @property
     def s(self):
         return self._beta_mapping
@@ -69,7 +68,7 @@ class MuS(mapping_abc.Mapping):
             # xyz.T[2] = z coordinate of (x,y,z)
             # The below expression is then: z/r
             # np.abs(xyz.T[2] / np.linalg.norm(xyz, axis=1))
-            xyz[:,2] / np.linalg.norm(xyz, axis=1)
+            xyz[:, 2] / np.linalg.norm(xyz, axis=1)
             for xyz in self._xyz
         ]
 
@@ -78,11 +77,7 @@ class MuS(mapping_abc.Mapping):
     @property
     def _beta_mapping(self):
         # Use this to map to the s coordinate
-        s = [
-            np.linalg.norm(xyz, axis=1)
-            for xyz in self._xyz
-        ]
-
+        s = [np.linalg.norm(xyz, axis=1) for xyz in self._xyz]
 
         return s
 
@@ -92,44 +87,46 @@ class MuS(mapping_abc.Mapping):
 
 @attrs.define
 class SurveyMuS(MuS):
-    
+
     _los = attrs.field()
-    
+
     def __attrs_post_init__(self):
         if isinstance(self._los, np.ndarray):
-            if self._los.shape[1]!=3:
+            if self._los.shape[1] != 3:
                 raise ValueError(
                     " 'los' parameter should be shape (n_voids, 3) or (1, 3)"
-                    )
-            elif self._los.shape==(1, 3):
-                self._los = np.repeat(self._los[None, :], len(self._xyz), axis=0)
+                )
+            elif self._los.shape == (1, 3):
+                self._los = np.repeat(
+                    self._los[None, :], len(self._xyz), axis=0
+                )
 
-            
-    
     def __repr__(self):
         return super().__repr__()
-    
+
     @property
     def _pi(self):
-        """Tipically los can be the unitary vector pointing towards the void
+        """Project vectors on the line of sight.
+
+        Tipically los can be the unitary vector pointing towards the void
         centre
         """
         pi = [
-            np.sum(xyz*los_, axis=1) for xyz, los_ in zip(self._xyz, self._los)
-            ]
+            np.sum(xyz * los_, axis=1)
+            for xyz, los_ in zip(self._xyz, self._los)
+        ]
         return pi
 
     @property
     def mu(self):
         pi = self._pi
-        mu = [pi_/s_ for pi_,s_ in zip(pi, self.s)]
+        mu = [pi_ / s_ for pi_, s_ in zip(pi, self.s)]
         return mu
 
 
 @attrs.define(repr=False)
 class SigmaPi(mapping_abc.Mapping):
-    """
-    Mapping implementation for the (σ, π) coordinate system.
+    """Mapping implementation for the (σ, π) coordinate system.
 
     Attributes
     ----------
@@ -148,32 +145,27 @@ class SigmaPi(mapping_abc.Mapping):
 
     _beta_mapping()
         Computes π = |z| for each tracer distance vector.
-
     """
 
     @property
     def sigma(self):
         return self._alpha_mapping
-    
+
     @property
     def pi(self):
         return self._beta_mapping
 
-
     @property
     def _alpha_mapping(self):
         # sigma = sqrt(x**2 + y**2)
-        sigma = [
-            np.sqrt(xyz[:,0] ** 2 + xyz[:,1] ** 2)
-            for xyz in self._xyz
-        ]
+        sigma = [np.sqrt(xyz[:, 0] ** 2 + xyz[:, 1] ** 2) for xyz in self._xyz]
 
         return sigma
 
     @property
     def _beta_mapping(self):
         # pi = z
-        pi = [np.abs(xyz[:,2]) for xyz in self._xyz]
+        pi = [np.abs(xyz[:, 2]) for xyz in self._xyz]
 
         return pi
 

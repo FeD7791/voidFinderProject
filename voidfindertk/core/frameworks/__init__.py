@@ -14,7 +14,8 @@
 """Frameworks: the set of strategies that gives voids their properties.
 
 Users apply a framework with ``voids.to_framework(...)``, naming one
-strategy per property (see :data:`STRATEGIES`)."""
+strategy per property (see :data:`STRATEGIES`).
+"""
 
 # =============================================================================
 # IMPORTS

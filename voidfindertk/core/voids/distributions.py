@@ -11,8 +11,9 @@
 # DOCS
 # =============================================================================
 
-"""Distributions of the numeric properties of a void sample
-(``voids.distribution``).
+"""Distributions of the numeric properties of a void sample.
+
+They are reached with ``voids.distribution``.
 
 ``voids.distribution`` has a fixed set of properties: ``centers``,
 ``radius``, ``denv``, ``geometry``, ``tracers`` and ``velocity``. Only the
@@ -66,7 +67,6 @@ from .properties.radius import plots as radius_plots
 from ..binning import BinArray
 from ...utils import format_outputs, validators
 
-
 # =============================================================================
 # BINS
 # =============================================================================
@@ -79,9 +79,12 @@ def _finite_range(prop):
 
 
 def make_bins(prop, bins=None, arange=None, linspace=None):
-    """Bins of the numeric property ``prop`` from exactly one of: the
-    edges (``bins``), a bin width (``arange``) or a number of equal bins
-    (``linspace``); see ``VoidsDistributions.set_bins``."""
+    """Bins of the numeric property ``prop``.
+
+    Bins of the numeric property ``prop`` from exactly one of: the edges
+    (``bins``), a bin width (``arange``) or a number of equal bins
+    (``linspace``); see ``VoidsDistributions.set_bins``.
+    """
     given = [x is not None for x in (bins, arange, linspace)]
     if sum(given) != 1:
         raise ValueError("Give exactly one of: bins, arange or linspace.")
@@ -93,8 +96,10 @@ def make_bins(prop, bins=None, arange=None, linspace=None):
 
 
 def _linspace_bins(prop, n_bins):
-    """``n_bins`` equal bins between min and max; the last edge is just
-    above the max so that it falls in the last bin."""
+    """``n_bins`` equal bins between min and max.
+
+    The last edge is just above the max so that it falls in the last bin.
+    """
     validators.integer_validator(n_bins, name="linspace")
     if n_bins < 1:
         raise ValueError(f"linspace must be >= 1, got {n_bins}")
@@ -112,9 +117,10 @@ def _arange_bins(prop, width):
 
 
 def _log_bins(values, n_bins):
-    """``n_bins`` log-spaced bins between the min and the max of
-    ``values``; the last edge is just above the max so that it falls in the
-    last bin."""
+    """``n_bins`` log-spaced bins between the min and the max of ``values``.
+
+    The last edge is just above the max so that it falls in the last bin.
+    """
     values = np.asarray(values, dtype=float)
     lo, hi = np.nanmin(values), np.nanmax(values)
     return np.geomspace(lo, np.nextafter(hi, np.inf), n_bins + 1)
@@ -240,8 +246,11 @@ def vsf_vef(radius, denv, bins_r, bins_denv, volume):
 
 @attrs.define(repr=False, eq=False)
 class VoidsDistributions:
-    """Distributions of the numeric properties of a void sample
-    (``voids.distribution``); see the module docs."""
+    """Distributions of the numeric properties of a void sample.
+
+    Distributions of the numeric properties of a void sample
+    (``voids.distribution``); see the module docs.
+    """
 
     #: The properties ``voids.distribution`` has (numeric or not).
     NAMES = ("centers", "radius", "denv", "geometry", "tracers", "velocity")
@@ -256,8 +265,11 @@ class VoidsDistributions:
     # PROPERTIES ==============================================================
 
     def _property(self, name):
-        """The property ``name``: the one set here, or that of
-        ``properties_`` (None if neither)."""
+        """The property ``name``, set here or from ``properties_``.
+
+        The property ``name``: the one set here, or that of ``properties_``
+        (None if neither).
+        """
         if name not in self.NAMES:
             raise KeyError(
                 f"{name!r} is not a distribution property: {self.NAMES}."
@@ -279,8 +291,7 @@ class VoidsDistributions:
 
     @property
     def names(self):
-        """Properties with a distribution: numeric, with values (not all
-        NaN)."""
+        """Properties with a distribution: numeric, not all NaN."""
         return [
             name
             for name in self.NAMES
@@ -290,9 +301,11 @@ class VoidsDistributions:
             ).any()
         ]
 
-    def set(self, **properties):
-        """Set the property of a distribution, only here (``properties_``
-        is not changed), e.g. ``set(velocity=Radius(v_modulus))``.
+    def set(self, **properties):  # noqa: A003
+        """Set the property of a distribution, only here.
+
+        Set the property of a distribution, only here (``properties_`` is not
+        changed), e.g. ``set(velocity=Radius(v_modulus))``.
 
         Each name must be one of ``NAMES`` and each value a
         ``NumericPropertiesABC`` with one entry per void. Its bins go back
@@ -317,8 +330,11 @@ class VoidsDistributions:
     # BINS ====================================================================
 
     def _bin(self, name, n_bins=50):
-        """Bins of ``name``: those set with ``set_bins``, or ``n_bins``
-        between its min and max (the max included)."""
+        """Bins of ``name``.
+
+        Bins of ``name``: those set with ``set_bins``, or ``n_bins`` between
+        its min and max (the max included).
+        """
         prop = self._numeric(name)
         if name in self._bins:
             return self._bins[name]
@@ -332,9 +348,12 @@ class VoidsDistributions:
         )
 
     def set_bins(self, name, bins=None, *, arange=None, linspace=None):
-        """Set the bins of ``name``, with exactly one of: the edges
-        (``bins``), a bin width (``arange``) or a number of equal bins
-        between the min and the max (``linspace``)."""
+        """Set the bins of ``name``.
+
+        Set the bins of ``name``, with exactly one of: the edges (``bins``), a
+        bin width (``arange``) or a number of equal bins between the min and
+        the max (``linspace``).
+        """
         self._bins[name] = make_bins(
             self._numeric(name), bins, arange, linspace
         )
@@ -342,14 +361,14 @@ class VoidsDistributions:
     # GENERIC =================================================================
 
     def single(self, name):
-        """``dN / (V dx)`` of ``name``, with its bins (``bins``); see ``d1``."""
-        return d1(
-            self._numeric(name), self._bin(name), self._voids.volume
-        )
+        """``dN / (V dx)`` of ``name`` with its bins; see ``d1``."""
+        return d1(self._numeric(name), self._bin(name), self._voids.volume)
 
     def joint(self, name_x, name_y):
-        """``dN / (V dx dy)`` of two properties, with their bins
-        (``bins``); see ``d2``."""
+        """``dN / (V dx dy)`` of two properties, with their bins (``bins``).
+
+        See ``d2``.
+        """
         return d2(
             self._numeric(name_x),
             self._numeric(name_y),
@@ -361,8 +380,11 @@ class VoidsDistributions:
     # GRID ====================================================================
 
     def _grid_edges(self, name_x, name_y, n):
-        """Edges of each side of the grid: ``n`` equal parts from the min
-        to the max of the property (the max included)."""
+        """Edges of each side of the grid.
+
+        Edges of each side of the grid: ``n`` equal parts from the min to the
+        max of the property (the max included).
+        """
         validators.integer_validator(n, name="n")
         if n < 1:
             raise ValueError(f"n must be >= 1, got {n}")
@@ -406,8 +428,11 @@ class VoidsDistributions:
         return DistributionsPlotter(self)
 
     def _filtered(self, voids, index):
-        """The distributions of ``voids``, the sample filtered by
-        ``index``: what was set here is filtered too."""
+        """Distributions of the sample filtered by ``index``.
+
+        The distributions of ``voids``, the sample filtered by ``index``: what
+        was set here is filtered too.
+        """
         new = VoidsDistributions(voids)
         new._set.update(
             {
@@ -426,8 +451,11 @@ class VoidsDistributions:
 
 @attrs.define(repr=False, eq=False)
 class DistributionsPreset:
-    """Preset distributions (``voids.distribution.preset``), of the
-    properties of ``voids.distribution``."""
+    """Preset distributions (``voids.distribution.preset``).
+
+    Preset distributions (``voids.distribution.preset``), of the properties of
+    ``voids.distribution``.
+    """
 
     _distributions: VoidsDistributions = attrs.field()
 
@@ -451,20 +479,30 @@ class DistributionsPreset:
         )
 
     def denv(self, bins=np.linspace(-1, 1, 20)):
-        """Void environment function, ``dN / (V dDelta_env)``; see
-        ``properties.denv.distribution.vef``."""
+        """Void environment function, ``dN / (V dDelta_env)``.
+
+        See ``properties.denv.distribution.vef``.
+        """
         dist = self._distributions
         return denv_distribution.vef(
             dist._numeric("denv"), bins, dist._voids.volume
         )
 
-    def joint(self, name_x, name_y, bins_radius=None,
-              bins_denv=np.linspace(-1, 1, 20), n_bins_radius=30):
-        """Joint VSF-VEF, ``dN / (V dlog10 R dDelta_env)``: only for
-        ``("radius", "denv")`` or ``("denv", "radius")`` (``name_x`` on the
-        first axis of ``dist``). ``bins_radius=None``: ``n_bins_radius``
-        log-spaced bins between the min and the max radius. See
-        ``vsf_vef``."""
+    def joint(
+        self,
+        name_x,
+        name_y,
+        bins_radius=None,
+        bins_denv=np.linspace(-1, 1, 20),
+        n_bins_radius=30,
+    ):
+        """Joint VSF-VEF, ``dN / (V dlog10 R dDelta_env)``.
+
+        Joint VSF-VEF, ``dN / (V dlog10 R dDelta_env)``: only for ``("radius",
+        "denv")`` or ``("denv", "radius")`` (``name_x`` on the first axis of
+        ``dist``). ``bins_radius=None``: ``n_bins_radius`` log-spaced bins
+        between the min and the max radius. See ``vsf_vef``.
+        """
         if sorted((name_x, name_y)) != ["denv", "radius"]:
             raise ValueError(
                 f"There is no preset joint distribution of {name_x!r} and "
@@ -475,8 +513,11 @@ class DistributionsPreset:
         out = vsf_vef(
             radius,
             dist._numeric("denv"),
-            _log_bins(radius, n_bins_radius) if bins_radius is None
-            else bins_radius,
+            (
+                _log_bins(radius, n_bins_radius)
+                if bins_radius is None
+                else bins_radius
+            ),
             bins_denv,
             dist._voids.volume,
         )
@@ -526,11 +567,21 @@ class DistributionsPlotter:
             profile, name_x, name_y, ax=ax, **plot_kws
         )
 
-    def grid(self, name_x, name_y, n=12, ax=None, labels=False,
-             label_kws=None, **line_kws):
-        """Draw the ``n x n`` cells of ``voids.distribution.grid`` on
-        ``ax`` (default: the current axes, e.g. those of ``joint``). Only
-        the cells are drawn: no map, no colorbar.
+    def grid(
+        self,
+        name_x,
+        name_y,
+        n=12,
+        ax=None,
+        labels=False,
+        label_kws=None,
+        **line_kws,
+    ):
+        """Draw the ``n x n`` cells of ``voids.distribution.grid`` on ``ax``.
+
+        Draw the ``n x n`` cells of ``voids.distribution.grid`` on ``ax``
+        (default: the current axes, e.g. those of ``joint``). Only the cells
+        are drawn: no map, no colorbar.
 
         With ``labels=True`` each cell shows its key (the keys of
         ``voids.distribution.grid``); ``label_kws`` go to ``ax.text`` and
@@ -540,9 +591,7 @@ class DistributionsPlotter:
         -------
         matplotlib.axes.Axes
         """
-        edges_x, edges_y = self._distributions._grid_edges(
-            name_x, name_y, n
-        )
+        edges_x, edges_y = self._distributions._grid_edges(name_x, name_y, n)
         return properties_plot.plot_grid(
             np.asarray(edges_x),
             np.asarray(edges_y),
@@ -555,19 +604,27 @@ class DistributionsPlotter:
 
 @attrs.define(repr=False, eq=False)
 class PresetPlotter:
-    """Plots of the preset distributions
-    (``voids.distribution.plot.preset``)."""
+    """Plots of the preset distributions (``distribution.plot.preset``)."""
 
     _distributions: VoidsDistributions = attrs.field()
 
     def __repr__(self):
         return format_outputs.repr(self_class=self)
 
-    def radius(self, bins=None, n_bins=30, ax=None, shot_noise=False,
-               fit_kws=None, **plot_kws):
-        """Void size function (``bins=None``: ``n_bins`` log-spaced bins);
-        with ``shot_noise=True`` also the fit and the shot-noise radius
-        (``fit_kws``: keywords of the fit)."""
+    def radius(
+        self,
+        bins=None,
+        n_bins=30,
+        ax=None,
+        shot_noise=False,
+        fit_kws=None,
+        **plot_kws,
+    ):
+        """Void size function (``bins=None``: ``n_bins`` log-spaced bins).
+
+        With ``shot_noise=True`` also the fit and the shot-noise radius
+        (``fit_kws``: keywords of the fit).
+        """
         profile = self._distributions.preset.radius(
             bins, n_bins, shot_noise=shot_noise, **(fit_kws or {})
         )
@@ -578,9 +635,16 @@ class PresetPlotter:
         profile = self._distributions.preset.denv(bins)
         return denv_plots.plot_vef(profile, ax=ax, **plot_kws)
 
-    def joint(self, name_x, name_y, bins_radius=None,
-              bins_denv=np.linspace(-1, 1, 20), n_bins_radius=30, ax=None,
-              **plot_kws):
+    def joint(
+        self,
+        name_x,
+        name_y,
+        bins_radius=None,
+        bins_denv=np.linspace(-1, 1, 20),
+        n_bins_radius=30,
+        ax=None,
+        **plot_kws,
+    ):
         """Map of the joint VSF-VEF (``name_x`` on x)."""
         profile = self._distributions.preset.joint(
             name_x, name_y, bins_radius, bins_denv, n_bins_radius

@@ -27,8 +27,7 @@ import numpy as np
 
 
 def estimator_wrapper(estimator, **kwargs):
-    """
-    Wrap an estimator function to accept a single `values` argument.
+    """Wrap an estimator function to accept a single `values` argument.
 
     This wrapper is useful for adapting functions that take additional keyword
     arguments, so they can be used in contexts that require a unary function.
@@ -57,8 +56,7 @@ def estimator_wrapper(estimator, **kwargs):
 
 # Block Jacknife
 def jackknife_1d(matrix, n_batches, estimator):
-    """
-    Perform block jackknife resampling to estimate the covariance.
+    """Perform block jackknife resampling to estimate the covariance.
 
     This function assumes that you have samples on the row of the matrix, and
     that this samples have different values for each bin (columns).
@@ -83,11 +81,9 @@ def jackknife_1d(matrix, n_batches, estimator):
 
     Returns
     -------
-
     cov : ndarray of shape (n_bins, n_bins)
         The covariance matrix estimated from the jackknife resampling.
     """
-
     coef, theta_i_theta_dot = _block(
         matrix=matrix, n_batches=n_batches, estimator=estimator
     )
@@ -178,6 +174,7 @@ def _calculate_theta_i_block(*, batches, estimator):
             a variable. Each array element has shape=(k,n_bins).
         estimator: callable
             A function that symbolizes an estimator. Example: the np.mean.
+
     Returns
     -------
         theta_i_theta_dot: numpy.ndarray , shape(n_batches, n_bins)

@@ -49,7 +49,6 @@ from ..properties.properties_abc import NumericPropertiesABC
 from ...binning import BinArray, BinsScheeme
 from ....utils import format_outputs, validators
 
-
 # =============================================================================
 # VOID STATISTICS
 # =============================================================================
@@ -181,6 +180,7 @@ class VoidStatistics:
 # =============================================================================
 # VOIDS.STATS
 # =============================================================================
+
 
 def void_statistics(
     voids,

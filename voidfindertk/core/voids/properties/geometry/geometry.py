@@ -27,7 +27,6 @@ import numpy as np
 from . import mesh
 from ..properties_abc import PropertiesABC
 
-
 # =============================================================================
 # GEOMETRY
 # =============================================================================
@@ -58,7 +57,6 @@ class Geometry(PropertiesABC):
 
     _property: list = attrs.field(alias="vertices", converter=list)
     faces: list = attrs.field(converter=list)
-
 
     @property
     def vertices(self):
@@ -127,8 +125,11 @@ class Geometry(PropertiesABC):
         return _contains(self, points)
 
     def random(self, n, seed=None):
-        """``n`` uniform random points inside each void (relative to its
-        center): one ``(n, 3)`` array per void."""
+        """``n`` uniform random points inside each void.
+
+        ``n`` uniform random points inside each void (relative to its center):
+        one ``(n, 3)`` array per void.
+        """
         sample = partial(
             mesh.random_points, n=n, rng=np.random.default_rng(seed)
         )
@@ -156,8 +157,10 @@ def _take(rows, index):
 
 
 def _per_void(func, geometry, empty):
-    """``func(vertices, faces)`` for every void; ``empty`` for the voids
-    without a geometry."""
+    """``func(vertices, faces)`` for every void.
+
+    ``empty`` for the voids without a geometry.
+    """
     return [
         empty if len(faces) == 0 else func(vertices, faces)
         for vertices, faces in zip(geometry.vertices, geometry.faces)
@@ -165,11 +168,17 @@ def _per_void(func, geometry, empty):
 
 
 def _contains(geometry, points):
-    """``mesh.convex_contains`` with the points of each void (none are
-    inside a void without a geometry)."""
+    """``mesh.convex_contains`` with the points of each void.
+
+    ``mesh.convex_contains`` with the points of each void (none are inside a
+    void without a geometry).
+    """
     return [
-        np.zeros(len(p), bool) if len(faces) == 0
-        else mesh.convex_contains(vertices, faces, p)
+        (
+            np.zeros(len(p), bool)
+            if len(faces) == 0
+            else mesh.convex_contains(vertices, faces, p)
+        )
         for vertices, faces, p in zip(
             geometry.vertices, geometry.faces, points
         )

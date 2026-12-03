@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-# Copyright (c) 2023 - 2024, Bustillos Federico, Gualpa Sebastian, Cabral Juan,
-#                            Paz Dante, Ruiz Andres, Correa Carlos
+# Copyright (c) 2023 - 2025, Bustillos Federico, Gualpa Sebastian, Cabral Juan,
+#                            Paz Dante, Ruiz Andres, Correa Carlos, Alvaro Roy
+#                            Schachner
 # License: MIT
 # Full Text: https://github.com/FeD7791/voidFinderProject/blob/dev/LICENSE.txt
 # All rights reserved.
@@ -27,15 +28,13 @@ import pandas as pd
 from ..core.voids.counters import counter_tools
 
 
-
 # =============================================================================
 # FILE PARSERS
 # =============================================================================
 def parse_zones_in_void_output(
     *, executable_path, input_file_path, output_file_path
 ):
-    """
-    Parse tracers in zones output using a C library.
+    """Parse tracers in zones output using a C library.
 
     Parameters
     ----------
@@ -65,8 +64,7 @@ def parse_zones_in_void_output(
 def parse_tracers_in_zones_output(
     *, executable_path, input_file_path, output_file_path
 ):
-    """
-    Parse tracers in zones output using a C library.
+    """Parse tracers in zones output using a C library.
 
     Parameters
     ----------
@@ -136,8 +134,7 @@ def _get_tracers_in_zones(*, tracers_in_zones_path):
 
 
 def _get_zones_in_void(zones_in_void_file_path):
-    """
-    Get zones belonging to voids.
+    """Get zones belonging to voids.
 
     Read the output file containing zones in each void and returns an array
     maping zones to the void they belong.
@@ -170,8 +167,7 @@ def _get_zones_in_void(zones_in_void_file_path):
 def get_tracers_in_voids(
     *, tracers_in_zones_path, zones_in_void_path, jozov_output_path
 ):
-    """
-    Construct tracer-to-void assignments and properties from ZOBOV outputs.
+    """Construct tracer-to-void assignments and properties from ZOBOV outputs.
 
     This function combines the three main ZOBOV outputs:
 
@@ -258,14 +254,14 @@ def get_tracers_in_voids(
     # correlated Void#Part
     return properties_dataframe, tinv
 
+
 # =============================================================================
 # CENTERS By Baricentre
 # =============================================================================
 
 
 def _read_volume_file(*, filename):
-    """
-    Read data from the binary volume file and return it as a NumPy array.
+    """Read data from the binary volume file and return it as a NumPy array.
 
     Parameters
     ----------
@@ -302,13 +298,10 @@ def _read_volume_file(*, filename):
     return volumes
 
 
-
-
 def centers_barycentre_method(
     *, tracers_volumes_file_path, tracers_in_voids, box, **kwargs
 ):
-    """
-    Calculate the center by barycentre method of each void.
+    """Calculate the center by barycentre method of each void.
 
     Parameters
     ----------
@@ -323,7 +316,6 @@ def centers_barycentre_method(
     -------
     centers : list
         List of (x,y,z) coordinates of each void center.
-
     """
     # Get volumes
     tracer_volumes = _read_volume_file(filename=tracers_volumes_file_path)

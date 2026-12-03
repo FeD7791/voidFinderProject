@@ -47,7 +47,6 @@ from .properties.velocity import plots as velocity_plots
 from ...utils import format_outputs
 from ...utils.format_outputs import Namespace
 
-
 # =============================================================================
 # PLOTTER
 # =============================================================================

@@ -11,7 +11,9 @@
 # DOCS
 # =============================================================================
 
-"""denv by entropy: the integrated density contrast at the scale of maximum
+"""Environment density (denv) at the scale of maximum entropy.
+
+denv by entropy: the integrated density contrast at the scale of maximum
 entropy.
 
 For every void the integrated density contrast is computed at the scales
@@ -44,14 +46,11 @@ import attrs
 import numpy as np
 
 from scipy.interpolate import CubicSpline
-
 from scipy.stats import entropy as shannon_entropy
-
 
 from .plots import DeltaEnvPlotter
 from ....voids.properties import DeltaEnv
-from .....utils.format_outputs import repr
-
+from .....utils import format_outputs
 
 # =============================================================================
 # STRATEGY
@@ -169,7 +168,7 @@ class EntropyAnalysis:
         )
 
     def __repr__(self) -> str:
-        return repr(self_class=self)
+        return format_outputs.repr(self_class=self)
 
 
 # =============================================================================
@@ -223,8 +222,11 @@ def entropy_analysis(delta_k, radius, k_bins, discretization_bins):
 
 
 def entropy_per_scale(delta_k, discretization_bins):
-    """Shannon entropy of the distribution of the contrast at each scale
-    (column of ``delta_k``), ignoring the all-NaN rows."""
+    """Shannon entropy of the contrast distribution at each scale.
+
+    Shannon entropy of the distribution of the contrast at each scale (column
+    of ``delta_k``), ignoring the all-NaN rows.
+    """
     rows = delta_k[~np.isnan(delta_k).all(axis=1)]
     return np.array(
         [histogram_entropy(column, discretization_bins) for column in rows.T]
@@ -250,16 +252,22 @@ def find_kmax(entropy_k, k_bins):
 
 
 def denv_at_kmax(delta_k, k_bins, kmax):
-    """Contrast of each void at the scale kmax (all NaN if kmax is NaN: no
-    void has a radius)."""
+    """Contrast of each void at the scale kmax.
+
+    Contrast of each void at the scale kmax (all NaN if kmax is NaN: no void
+    has a radius).
+    """
     if np.isnan(kmax):
         return np.full(len(delta_k), np.nan)
     return delta_k[:, np.flatnonzero(k_bins == kmax)[0]]
 
 
 def normalized_profiles(integrated_delta, dist, threshold_radius):
-    """One CubicSpline of the profile in r / R per void (NaN if its radius
-    is not finite)."""
+    """One CubicSpline of the profile in r / R per void.
+
+    One CubicSpline of the profile in r / R per void (NaN if its radius is not
+    finite).
+    """
     profiles = []
     for prof, radius in zip(integrated_delta, threshold_radius):
         dist_norm = np.divide(

@@ -20,18 +20,14 @@
 from abc import ABC
 from collections.abc import Iterable
 
-
 import attrs
 
 import numpy as np
 
 import pandas as pd
 
-
-
 from ...binning import BinArray
-from ....utils import validators, format_outputs
-
+from ....utils import format_outputs, validators
 
 # =============================================================================
 # METHOD
@@ -45,13 +41,15 @@ class PropertiesABC(ABC):
     Any void property has one rule: it is an Iterable of values, that accounts
     for a particular feature of a particular void in the catalogue.
 
-    We restrict ourselves either way to any kind of object available in _SENTINEL
+    We restrict ourselves either way to any kind of object available in
+    _SENTINEL
     which we are able to handle filtering by index.
     """
+
     _property: Iterable = attrs.field()
 
     @property
-    def property(self):
+    def property(self):  # noqa: A003
         return self._property
 
     def __len__(self):
@@ -71,8 +69,10 @@ class PropertiesABC(ABC):
         return attrs.evolve(self, **{field.alias: filtered_property})
 
     def filter_by_index(self, index):
-        """This is the main requisite for this property: you must be able
-        to filter the elements. Here index basically is a list of indices.
+        """Filter the elements by index.
+
+        This is the main requisite for this property: you must be able to
+        filter the elements. Here index basically is a list of indices.
         """
         result = _index_value(value=self._property, index=index)
         if result is _SENTINEL:
@@ -81,16 +81,11 @@ class PropertiesABC(ABC):
                 f"Tipos válidos: {[t.__name__ for t in _TYPE_INDEXERS]}"
             )
         return self._filtered_copy(filtered_property=result)
-    
-    
+
     def update(self, new_property):
         self._property = _update(
-            property1=self._property,
-            property2=new_property._property
-            )
-
-
-
+            property1=self._property, property2=new_property._property
+        )
 
 
 @attrs.define
@@ -102,21 +97,21 @@ class ArrayPropertiesABC(PropertiesABC):
     """
 
     def __attrs_post_init__(self):
-        object.__setattr__(self, '_property', np.asarray(self._property))
+        object.__setattr__(self, "_property", np.asarray(self._property))
 
     def __getattr__(self, name: str):
         """Array attributes and methods: .shape, .mean(), .max(), ..."""
-        prop = object.__getattribute__(self, '_property')
+        prop = object.__getattribute__(self, "_property")
         return getattr(prop, name)
 
     def __array__(self, dtype=None, copy=None) -> np.ndarray:
-        """np.array(prop), np.asarray(prop), np.concatenate([prop, ...])"""
+        """Np.array(prop), np.asarray(prop), np.concatenate([prop, ...])."""
         if dtype is not None:
             return self._property.astype(dtype)
         return self._property
 
     def __array_ufunc__(self, ufunc, method, *inputs, **kwargs):
-        """np.sqrt(prop), prop + 1, prop > 0, ..."""
+        """Np.sqrt(prop), prop + 1, prop > 0, ..."""
         inputs = tuple(
             x._property if isinstance(x, ArrayPropertiesABC) else x
             for x in inputs
@@ -126,8 +121,9 @@ class ArrayPropertiesABC(PropertiesABC):
 
 @attrs.define
 class NumericPropertiesABC(ArrayPropertiesABC):
-    """One number per void (e.g. the radius), with the filters used for
-    stacking: by range and by bins.
+    """One number per void (e.g.
+
+    The radius), with the filters used for stacking: by range and by bins.
     """
 
     def filter_by_range(
@@ -143,7 +139,7 @@ class NumericPropertiesABC(ArrayPropertiesABC):
         self,
         bins: BinArray,
     ) -> list:
-        """Lista de arrays de índices, uno por bin. (n aristas → n-1 bins)"""
+        """Lista de arrays de índices, uno por bin. (n aristas → n-1 bins)."""
         return _indices_by_bins(self._property, bins)
 
     def __repr__(self) -> np.ndarray:
@@ -166,7 +162,7 @@ class VectorPropertiesABC(ArrayPropertiesABC):
         return np.linalg.norm(self._property, axis=1)
 
     def project(self, direction):
-        """Signed component along ``direction``, ``v . n``, shape (n_voids,)."""
+        """Signed component ``v . n`` along ``direction``, (n_voids,)."""
         return np.sum(self._property * _unit(direction), axis=-1)
 
     def cos_angle(self, direction):
@@ -175,14 +171,20 @@ class VectorPropertiesABC(ArrayPropertiesABC):
             return self.project(direction) / self.norm
 
     def filter_by_modulus(self, bins: BinArray, direction=None) -> list:
-        """Index arrays, one per bin of the modulus ``|v|`` or, with
-        ``direction``, of the component ``v . n``."""
+        """Index arrays, one per bin of the velocity modulus or component.
+
+        Index arrays, one per bin of the modulus ``|v|`` or, with
+        ``direction``, of the component ``v . n``.
+        """
         values = self.norm if direction is None else self.project(direction)
         return _indices_by_bins(values, bins)
 
     def filter_by_direction(self, bins: BinArray, direction) -> list:
-        """Index arrays, one per bin of ``mu = cos(angle with direction)``,
-        in [-1, 1]."""
+        """Index arrays, one per bin of ``mu = cos(angle with direction)``.
+
+        Index arrays, one per bin of ``mu = cos(angle with direction)``, in
+        [-1, 1].
+        """
         return _indices_by_bins(self.cos_angle(direction), bins)
 
     def filter_by_bins(self, bins: BinArray) -> list:
@@ -212,7 +214,6 @@ def _indices_by_bins(values, bins):
     all_idx = np.arange(len(values))
     bucket = np.digitize(values, edges)
     return [all_idx[bucket == i] for i in range(1, len(edges))]
-
 
 
 @attrs.define(repr=False, eq=False)
@@ -325,7 +326,7 @@ class GlobalProperties:
         with a new concatenated container instead of modifying it in place.
         """
         update_props = voids.properties_.to_dict
-        self_keys  = set(self.to_dict.keys())
+        self_keys = set(self.to_dict.keys())
         voids_keys = set(update_props.keys())
 
         if self_keys and self_keys != voids_keys:
@@ -343,6 +344,7 @@ class GlobalProperties:
             # Same keys guaranteed: concatenate
             for key, value in update_props.items():
                 getattr(self, key).update(value)
+
 
 # =============================================================================
 # UTILS
@@ -369,11 +371,12 @@ def check_volume(volume):
 # UTILS — reemplaza la función _update actual
 _TYPE_UPDATERS = {
     pd.DataFrame: lambda p1, p2: pd.concat([p1, p2], ignore_index=True),
-    pd.Series:    lambda p1, p2: pd.concat([p1, p2], ignore_index=True),
-    np.ndarray:   lambda p1, p2: np.concatenate([p1, p2]),
-    list:         lambda p1, p2: p1 + p2,
-    tuple:        lambda p1, p2: p1 + p2,
+    pd.Series: lambda p1, p2: pd.concat([p1, p2], ignore_index=True),
+    np.ndarray: lambda p1, p2: np.concatenate([p1, p2]),
+    list: lambda p1, p2: p1 + p2,
+    tuple: lambda p1, p2: p1 + p2,
 }
+
 
 def _update(property1, property2):
     for type_, fn in _TYPE_UPDATERS.items():
@@ -386,6 +389,7 @@ def _update(property1, property2):
 
 
 _SENTINEL = object()  # marcador único para "tipo no reconocido, ignorar"
+
 
 def _index_sequence(value, index):
     """Index a list or tuple with an int, a slice or an iterable of ints.
@@ -400,17 +404,19 @@ def _index_sequence(value, index):
 
 _TYPE_INDEXERS = {
     pd.DataFrame: lambda v, idx: v.iloc[idx].reset_index(drop=True),
-    pd.Series:    lambda v, idx: v.to_numpy()[idx],
-    np.ndarray:   lambda v, idx: v[idx],
-    list:         _index_sequence,
-    tuple:        _index_sequence,  # devuelve tuple si entró tuple
+    pd.Series: lambda v, idx: v.to_numpy()[idx],
+    np.ndarray: lambda v, idx: v[idx],
+    list: _index_sequence,
+    tuple: _index_sequence,  # devuelve tuple si entró tuple
 }
 
+
 def _index_value(value, index):
-    """Indexa *value* según su tipo. Devuelve _SENTINEL si el tipo no es manejable."""
+    """Index *value* by its type.
+
+    Returns _SENTINEL if the type can not be handled.
+    """
     for type_, fn in _TYPE_INDEXERS.items():
         if isinstance(value, type_):
             return fn(value, index)
     return _SENTINEL
-
-

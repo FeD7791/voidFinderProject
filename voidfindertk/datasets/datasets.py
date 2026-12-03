@@ -19,17 +19,15 @@
 import pathlib
 import tempfile
 
-
-from ._get_datasets import _filenames, google_download, FileIDs, file_kwargs
+from ._get_datasets import FileIDs, _filenames, file_kwargs, google_download
 from ..core.voids.periodic import VoidsSingle
 from ..io import read_table
 from ..sparkling import _sparkling_postprocessing as postprocess
 
 
 def sparkling_voids(
-        dataset_id=FileIDs.tracers_sparkling_s,
-        void_id=FileIDs.voids_sparkling_s
-        ):
+    dataset_id=FileIDs.tracers_sparkling_s, void_id=FileIDs.voids_sparkling_s
+):
     """Sparkling voids of a real simulation, as a ``VoidsSingle``.
 
     Downloads the tracers and the Sparkling void table and keeps only the
@@ -49,7 +47,6 @@ def sparkling_voids(
         centers_=table[["x", "y", "z"]].to_numpy(),
         extra_={"radius": table["radius"].to_numpy()},
     )
-
 
 
 def get_dataset(file_id=FileIDs.fiducial_tracers_r, extract=False):

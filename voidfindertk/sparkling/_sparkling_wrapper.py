@@ -24,7 +24,6 @@ import numpy as np
 
 import pandas as pd
 
-
 # =============================================================================
 # FUNCTIONS
 # =============================================================================
@@ -63,7 +62,6 @@ def build_parameter_file(
             Set of void_profiles parameters.
         outher_shell_params : dict
             Set of outher_shell parameters.
-
     """
     sections = [
         global_params,
@@ -102,8 +100,7 @@ def global_parameter_box_params(
     scalepos,
     scalevel,
 ):
-    """
-    Build dictionary of global and box-related simulation parameters.
+    """Build dictionary of global and box-related simulation parameters.
 
     Parameters
     ----------
@@ -146,7 +143,7 @@ def global_parameter_box_params(
         "OMPcores": omp_cores,
         "BoxSize": boxsize,
         "MaxRadiusSearch": maxradiussearch,
-        "MinRadius":minradius,
+        "MinRadius": minradius,
         "ProxyGridSize": proxygridsize,
         "DeltaThreshold": deltathreshold,
         "DeltaSeed": deltaseed,
@@ -168,8 +165,7 @@ def centering_box_params(
     radincrement,
     randomseed,
 ):
-    """
-    Build dictionary of parameters for the box recentering process.
+    """Build dictionary of parameters for the box recentering process.
 
     Parameters
     ----------
@@ -201,8 +197,7 @@ def redshift_box_params(
     omegalambda,
     hubble,
 ):
-    """
-    Build dictionary of redshift-space distortion and cosmological parameters.
+    """Build the redshift-space distortion and cosmological parameters dict.
 
     Parameters
     ----------
@@ -336,8 +331,7 @@ def outher_shell_box_params(
 
 
 def build_tracers_file(box, path):
-    """
-    Save tracer positions and velocities to a file in tab-delimited format.
+    """Save tracer positions and velocities to a file in tab-delimited format.
 
     Parameters
     ----------
@@ -357,55 +351,57 @@ def build_tracers_file(box, path):
     if len(v_xyz) > 0:
         data = np.column_stack((xyz, v_xyz))
     else:
-        data= np.column_stack((xyz, np.zeros((len(xyz), 3))))
+        data = np.column_stack((xyz, np.zeros((len(xyz), 3))))
 
-    np.savetxt(path, data, delimiter="\t", fmt=[
-    "%20.5f", "%20.5f", "%20.5f", "%20.5f", "%20.5f", "%20.5f"])
-
+    np.savetxt(
+        path,
+        data,
+        delimiter="\t",
+        fmt=["%20.5f", "%20.5f", "%20.5f", "%20.5f", "%20.5f", "%20.5f"],
+    )
 
 
 # =============================================================================
 # SURVEY
 # =============================================================================
 
-def build_survey_param_file(input_values:dict, filepath):
+
+def build_survey_param_file(input_values: dict, filepath):
     vars = [
-    "OMPcores",
-    "MaxRadiusSearch",
-    "ProxyGridSize",
-    "DeltaThreshold",
-    "DeltaSeed",
-    "OverlapTol",
-    "SeedingMethod",
-    "SurveyName",
-    "FileGalaxies",
-    "FileRandoms",
-    "FileVoids",
-    "MaskResolution",
-    "WriteVoronoi",
-    "NumRanStop",
-    "RadIncrement",
-    "RandomSeed",
-    "RedshiftMin",
-    "RedshiftMax",
-    "OmegaMatter",
-    "OmegaLambda",
-    "Hubble",
-    "WriteProfiles",
-    "MaxProfileDist",
-    "NumProfileBins",
-    "PathProfiles",
-    "InnerShell",
-    "OuterShell",
+        "OMPcores",
+        "MaxRadiusSearch",
+        "ProxyGridSize",
+        "DeltaThreshold",
+        "DeltaSeed",
+        "OverlapTol",
+        "SeedingMethod",
+        "SurveyName",
+        "FileGalaxies",
+        "FileRandoms",
+        "FileVoids",
+        "MaskResolution",
+        "WriteVoronoi",
+        "NumRanStop",
+        "RadIncrement",
+        "RandomSeed",
+        "RedshiftMin",
+        "RedshiftMax",
+        "OmegaMatter",
+        "OmegaLambda",
+        "Hubble",
+        "WriteProfiles",
+        "MaxProfileDist",
+        "NumProfileBins",
+        "PathProfiles",
+        "InnerShell",
+        "OuterShell",
     ]
 
-    vars_ = {var.lower():var for var in vars}
-    vars_ = {vars_[vals]:input_values[vals] for vals in vars_.keys()}
-
+    vars_ = {var.lower(): var for var in vars}
+    vars_ = {vars_[vals]: input_values[vals] for vals in vars_.keys()}
 
     with open(filepath, "w") as f:
         _write_space_config(file=f, config=vars_)
-
 
 
 def available_survey_vars():
@@ -441,20 +437,21 @@ def available_survey_vars():
     }
 
     return {
-        key:list(map(lambda x:x.lower(), value)) for key,value in survey_columns.items()
-        }
+        key: list(map(lambda x: x.lower(), value))
+        for key, value in survey_columns.items()
+    }
+
 
 def check_survey_vars(tracers, surveyname):
 
     survey_vars = available_survey_vars()[surveyname]
 
     if not (set(survey_vars) <= set(tracers.data.columns)):
-        raise ValueError(
-            f"Missing varaiables required for {surveyname}\
-            got {list(survey_vars)} and required are {list(survey_vars)}"
-            )
-    
+        raise ValueError(f"Missing varaiables required for {surveyname}\
+            got {list(survey_vars)} and required are {list(survey_vars)}")
+
     return tracers
+
 
 def save_survey(survey_df, survey_name, filepath):
 
@@ -482,12 +479,10 @@ def save_survey(survey_df, survey_name, filepath):
 
     elif survey_name == "PATCHY":
         _save_patchy(survey_df=survey_df, filepath=filepath)
-    
+
 
 def _save_patchy(survey_df, filepath):
-    """Save PATCHY survey data in the binary format expected by the void finder."""
-
-
+    """Save PATCHY survey data in the binary format of the void finder."""
     data = survey_df.to_numpy(dtype="float64")
     block_size = 7 * 8  # 7 doubles = 56 bytes
     n = len(data)
@@ -507,19 +502,19 @@ def _save_patchy(survey_df, filepath):
 
 def read_survey_voids(filepath):
     voids_variables = [
-            "Rad",
-            "RA",
-            "DEC",
-            "Redshift",
-            "X",
-            "Y",
-            "Z",
-            "Delta",
-            "Dtype",
-            "Poisson",
-            "Offset",
-            "Class",
-        ]
+        "Rad",
+        "RA",
+        "DEC",
+        "Redshift",
+        "X",
+        "Y",
+        "Z",
+        "Delta",
+        "Dtype",
+        "Poisson",
+        "Offset",
+        "Class",
+    ]
     voids_df = pd.read_csv(
         filepath,
         sep=r"\s+",
@@ -528,28 +523,28 @@ def read_survey_voids(filepath):
     )
     return voids_df
 
-def fix_redshift_limits(
-        cat_redshift:np.ndarray,
-        random_redshift:np.ndarray | None, fix="min"):
-    """captures floor and ceil of redshift values with precision
-    """
-    cat_ran = np.concatenate((
-        cat_redshift, random_redshift
-        )) if random_redshift is not None else cat_redshift
 
-    if fix=="min":
+def fix_redshift_limits(
+    cat_redshift: np.ndarray, random_redshift: np.ndarray | None, fix="min"
+):
+    """Captures floor and ceil of redshift values with precision."""
+    cat_ran = (
+        np.concatenate((cat_redshift, random_redshift))
+        if random_redshift is not None
+        else cat_redshift
+    )
+
+    if fix == "min":
         operation1 = np.min
         operation2 = np.floor
 
-    elif fix=="max":
+    elif fix == "max":
         operation1 = np.max
         operation2 = np.ceil
 
     else:
-        raise ValueError(
-            "fix parameter should be either 'min' or 'max'"
-        )
-    exponent = np.abs(decimal.Decimal(
-        str(operation1(cat_ran))
-        ).as_tuple().exponent)
+        raise ValueError("fix parameter should be either 'min' or 'max'")
+    exponent = np.abs(
+        decimal.Decimal(str(operation1(cat_ran))).as_tuple().exponent
+    )
     return operation2(operation1(cat_ran) * 10**exponent) / 10**exponent

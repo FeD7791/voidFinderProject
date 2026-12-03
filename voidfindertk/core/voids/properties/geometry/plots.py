@@ -27,7 +27,6 @@ from . import mesh
 from ..plot import voids_in_slab
 from .....utils import plot_utils
 
-
 # =============================================================================
 # PLOTS
 # =============================================================================
@@ -35,8 +34,16 @@ from .....utils import plot_utils
 
 @plot_utils.paper_style()
 @plot_utils.slab_axes
-def slice(geometry, centers, min, max, ax=None, direction="z",
-          box_size=None, **polygon_kws):
+def slice(
+    geometry,
+    centers,
+    min,
+    max,
+    ax=None,
+    direction="z",
+    box_size=None,
+    **polygon_kws,
+):
     """Sections of the voids by the plane in the middle of a slab.
 
     The plane is ``p . n = (min + max) / 2``. Only the voids whose center
@@ -92,9 +99,12 @@ def slice(geometry, centers, min, max, ax=None, direction="z",
 
 
 def slab_sections(geometry, centers, min, max, frame):
-    """Sections, in the axes ``(u, w)`` of ``frame`` (box coordinates), of
-    the voids in the slab by its middle plane (one ``(k, 2)`` polygon per
-    void that the plane cuts)."""
+    """Sections of the voids in the slab by its middle plane.
+
+    Sections, in the axes ``(u, w)`` of ``frame`` (box coordinates), of the
+    voids in the slab by its middle plane (one ``(k, 2)`` polygon per void that
+    the plane cuts).
+    """
     s_plane = (min + max) / 2
     sections = []
     for i in voids_in_slab(centers, min, max, frame):
@@ -111,8 +121,11 @@ def slab_sections(geometry, centers, min, max, frame):
 
 
 def periodic_images(polygon, box_size):
-    """The polygon and its copies shifted by the box size on the sides
-    where it leaves ``[0, box_size)`` (up to 4 polygons)."""
+    """The polygon and its periodic copies inside the box.
+
+    The polygon and its copies shifted by the box size on the sides where it
+    leaves ``[0, box_size)`` (up to 4 polygons).
+    """
     shifts_x = _shifts(polygon[:, 0], box_size)
     shifts_y = _shifts(polygon[:, 1], box_size)
     return [polygon + [dx, dy] for dx in shifts_x for dy in shifts_y]

@@ -33,8 +33,7 @@ from ....utils import format_outputs, validators
 
 
 def interface(counts, box, radius):
-    """
-    Return a density profile object based on the specified type.
+    """Return a density profile object based on the specified type.
 
     Parameters
     ----------
@@ -53,24 +52,23 @@ def interface(counts, box, radius):
     density_profile_abc.VoidsDensityProfile
         Instance of a density profile subclass (fixed scale or scaled radius).
     """
-    
-
     return DensityProfile(
         dist=counts.dist,
         box_mean_density=box.rho_med_,
         void_radius=radius,
         rv_dist=counter_tools.void_radius_dist(counts=counts, radius=radius),
-        distance_unit=str(box.x.unit)
+        distance_unit=str(box.x.unit),
     )
+
 
 @attr.define(repr=False)
 class DensityProfile:
 
-    _dist:object = attr.field()
-    _box_mean_density:float = attr.field()
-    _void_radius:np.ndarray = attr.field()
-    _rv_dist:np.ndarray = attr.field()
-    _distance_unit:str = attr.field()
+    _dist: object = attr.field()
+    _box_mean_density: float = attr.field()
+    _void_radius: np.ndarray = attr.field()
+    _rv_dist: np.ndarray = attr.field()
+    _distance_unit: str = attr.field()
 
     # Plot accessor
     plot: "density_plot.VoidsDensityProfilePlotter" = attr.field(
@@ -82,8 +80,7 @@ class DensityProfile:
     )
 
     def __repr__(self):
-        """
-        Return string representation of the density profile.
+        """Return string representation of the density profile.
 
         Returns
         -------
@@ -92,21 +89,19 @@ class DensityProfile:
         """
         repr = format_outputs.repr(self_class=self)
         return repr
-    
+
     def _index_handler(self, index):
         if index is None:
             index = np.arange(0, len(self._dist), 1)
         else:
             validators.isinstance_of(value=index, obj=Iterable, name="index")
             validators.array_dtype_validator(
-                array=index, dtype=np.integer, name="index")
+                array=index, dtype=np.integer, name="index"
+            )
         return index
 
-
-
     def integrated(self, bins, rv=False, index=None, clean_n=5):
-        """
-        Compute the cumulative density profile.
+        """Compute the cumulative density profile.
 
         Parameters
         ----------
@@ -124,13 +119,11 @@ class DensityProfile:
         """
         # validators.isinstance_of(value=bins, obj=Iterable, name="bins")
 
-
         if rv:
             dist = self._rv_dist
         else:
             dist = self._dist
         void_radius = self._void_radius
-
 
         n_tracers_matrix = []
         for d_ in dist:
@@ -138,40 +131,37 @@ class DensityProfile:
             n_tracers_matrix.append(n_tracers)
 
         if rv:
-            volumes = np.array([_volume_1d(bins=bins_*r) for r in void_radius])
+            volumes = np.array(
+                [_volume_1d(bins=bins_ * r) for r in void_radius]
+            )
             volumes = np.cumsum(volumes, axis=1)
         else:
             volumes = _volume_1d(bins=bins_)
             volumes = np.cumsum(volumes)
 
         n_tracers_matrix = np.array(n_tracers_matrix)
-        
+
         sum_n_tracers_matrix = np.cumsum(n_tracers_matrix, axis=1)
 
         mask = sum_n_tracers_matrix < clean_n
 
         single_profiles = sum_n_tracers_matrix / volumes
 
-
         single = single_profiles / self._box_mean_density - 1
 
         single[mask] = -1
 
         single = single[self._index_handler(index)]
-        stacked_profile = np.mean(single_profiles , axis=0)
-
-
+        stacked_profile = np.mean(single_profiles, axis=0)
 
         return format_outputs.Namespace(
             radius=_mids(bins=bins_),
             stacked=stacked_profile / self._box_mean_density - 1,
-            single=single
+            single=single,
         )
-    
-    
+
     def differential(self, bins, rv=False, index=None):
-        """
-        Compute the differential density profile.
+        """Compute the differential density profile.
 
         Parameters
         ----------
@@ -201,10 +191,11 @@ class DensityProfile:
             n_tracers_matrix.append(n_tracers)
 
         if rv:
-            volumes = np.array([_volume_1d(bins=bins_*r) for r in void_radius])
+            volumes = np.array(
+                [_volume_1d(bins=bins_ * r) for r in void_radius]
+            )
         else:
             volumes = _volume_1d(bins=bins_)
-
 
         single_profiles = np.array(n_tracers_matrix) / volumes
         single_profiles = single_profiles[self._index_handler(index)]
@@ -213,15 +204,13 @@ class DensityProfile:
         return format_outputs.Namespace(
             radius=_mids(bins=bins_),
             stacked=stacked_profile / self._box_mean_density - 1,
-            single=single_profiles / self._box_mean_density -1
+            single=single_profiles / self._box_mean_density - 1,
         )
-    
 
 
 # =============================================================================
 # UTILS
 # =============================================================================
-
 
 
 def _volume_1d(*, bins):
@@ -230,12 +219,8 @@ def _volume_1d(*, bins):
     return volumes
 
 
-
 def _mids(*, bins: np.ndarray):
     if len(bins.shape) == 2:
         return (bins[:, 1:] + bins[:, :-1]) / 2
     if len(bins.shape) == 1:
         return (bins[1:] + bins[:-1]) / 2
-
-
-

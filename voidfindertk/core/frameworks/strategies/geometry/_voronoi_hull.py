@@ -11,8 +11,9 @@
 # DOCS
 # =============================================================================
 
-"""Voronoi geometry: each void as the convex hull of the Voronoi cells of
-its tracers.
+"""Voronoi geometry: each void as the hull of its tracers Voronoi cells.
+
+Each void is the convex hull of the Voronoi cells of its tracers.
 
 The Voronoi tessellation is computed per void, not for the whole box: on
 the void tracers plus their neighbours up to the farthest void tracer and a
@@ -49,15 +50,16 @@ from ....voids.counters import counters
 from ....voids.properties import Geometry
 from ....voids.properties.geometry.mesh import convex_hull_mesh
 
-
 # =============================================================================
 # STRATEGY
 # =============================================================================
 
 
 def voronoi_hull(voids, batches=1, *, buffer_separations=3.0, **kwargs):
-    """Geometry: convex hull of the Voronoi cells of the tracers of each
-    void. Uses ``voids.properties_.tracers``.
+    """Geometry: convex hull of the Voronoi cells of the tracers of each void.
+
+    Uses ``voids.properties_.tracers``.
+
 
     Parameters
     ----------
@@ -120,8 +122,11 @@ def _farthest_member(batch, members):
 
 
 def _local_neighbours(batch, reach):
-    """Tracers within ``reach`` (one distance per void) of each center,
-    with positions relative to the center (minimum image)."""
+    """Tracers within ``reach`` of each center, relative to the center.
+
+    Tracers within ``reach`` (one distance per void) of each center, with
+    positions relative to the center (minimum image).
+    """
     counter = counters.select_counter("kdtree_point_bubble")(
         tracers=batch.box, centers=np.asarray(batch.centers_)
     )
@@ -156,8 +161,11 @@ def void_hull(members, index, xyz):
 
 
 def _member_cells(members, index, xyz):
-    """Vertices of the Voronoi cell of each void tracer, or None if there
-    are no void tracers or a cell is open."""
+    """Vertices of the Voronoi cell of each void tracer.
+
+    Vertices of the Voronoi cell of each void tracer, or None if there are no
+    void tracers or a cell is open.
+    """
     if len(members) == 0:
         return None
     rows = np.flatnonzero(np.isin(index, members))

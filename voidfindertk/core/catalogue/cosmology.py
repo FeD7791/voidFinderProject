@@ -20,22 +20,19 @@
 
 from abc import ABC, abstractmethod
 
+from astropy import units as u
+from astropy.cosmology import FLRW, FlatLambdaCDM, LambdaCDM
 
 import attrs
 
-from astropy import units as u
-from astropy.cosmology import FLRW, LambdaCDM, FlatLambdaCDM
 from colossus.cosmology import cosmology
 
-
-
 from ...utils import format_outputs
-
-
 
 # =============================================================================
 # INTERNAL: Abstract base
 # =============================================================================
+
 
 @attrs.define(repr=False)
 class _Cosmology(ABC):
@@ -44,15 +41,15 @@ class _Cosmology(ABC):
     _cosmo: object = attrs.field()
 
     @property
-    def Om0(self):
+    def Om0(self):  # noqa: N802
         return self.omega_matter()
 
     @property
-    def Omrad(self):
+    def Omrad(self):  # noqa: N802
         return self.omega_rad()
 
     @property
-    def Oml(self):
+    def Oml(self):  # noqa: N802
         return self.omega_lambda()
 
     @property
@@ -60,21 +57,26 @@ class _Cosmology(ABC):
         return self.little_h()
 
     @abstractmethod
-    def omega_matter(self): pass
+    def omega_matter(self):
+        pass
 
     @abstractmethod
-    def omega_rad(self): pass
+    def omega_rad(self):
+        pass
 
     @abstractmethod
-    def omega_lambda(self): pass
+    def omega_lambda(self):
+        pass
 
     @abstractmethod
-    def big_h(self, redshift): pass
+    def big_h(self, redshift):
+        pass
 
     H = big_h
 
     @abstractmethod
-    def comoving_distance(self, redshift): pass
+    def comoving_distance(self, redshift):
+        pass
 
     def little_h(self):
         return self.big_h(redshift=0) / 100.0
@@ -92,6 +94,7 @@ class _Cosmology(ABC):
 # =============================================================================
 # INTERNAL: Colossus backend
 # =============================================================================
+
 
 @attrs.define(repr=False)
 class _ColossusCosmology(_Cosmology):
@@ -144,13 +147,14 @@ class _ColossusCosmology(_Cosmology):
         return self._cosmo.ns
 
     @property
-    def Ob0(self) -> float:
+    def Ob0(self) -> float:  # noqa: N802
         return self._cosmo.Ob0
 
 
 # =============================================================================
 # INTERNAL: Astropy backend
 # =============================================================================
+
 
 @attrs.define(repr=False)
 class _AstropyCosmology(_Cosmology):
@@ -167,18 +171,19 @@ class _AstropyCosmology(_Cosmology):
 
     @classmethod
     def from_dict(cls, cosmo_params: dict, **kwargs):
-        """
-        Build an Astropy LambdaCDM from a VFTK-style param dict.
+        """Build an Astropy LambdaCDM from a VFTK-style param dict.
+
         Note: sigma8 and ns are power-spectrum parameters not used by
         Astropy's background cosmology and are silently ignored.
         """
-
-        h0  = cosmo_params["H0"]
+        h0 = cosmo_params["H0"]
         om0 = cosmo_params["Om0"]
         ob0 = cosmo_params.get("Ob0", None)
 
         if "Ode0" in cosmo_params:
-            flrw = LambdaCDM(H0=h0, Om0=om0, Ode0=cosmo_params["Ode0"], Ob0=ob0)
+            flrw = LambdaCDM(
+                H0=h0, Om0=om0, Ode0=cosmo_params["Ode0"], Ob0=ob0
+            )
         else:
             flrw = FlatLambdaCDM(H0=h0, Om0=om0, Ob0=ob0)
 
@@ -216,14 +221,13 @@ class _AstropyCosmology(_Cosmology):
 
 _BACKENDS = {
     "colossus": _ColossusCosmology,
-    "astropy":  _AstropyCosmology,
+    "astropy": _AstropyCosmology,
 }
 
 
 @attrs.define(repr=False)
 class VFTKCosmology:
-    """
-    Unified cosmology interface for VFTK.
+    """Unified cosmology interface for VFTK.
 
     A single object that wraps different cosmological backends (Colossus by
     default, Astropy as an alternative) under an identical API.  The active
@@ -269,7 +273,7 @@ class VFTKCosmology:
     >>> cosmo = VFTKCosmology.from_dict(cosmo_params, backend='astropy')
     >>> cosmo.H(0.5)
     >>> cosmo.rsd_factor(0.5)
-    >>> cosmo.sigma8          # Colossus-only; AttributeError on Astropy backend
+    >>> cosmo.sigma8  # Colossus only; AttributeError with Astropy
     >>> cosmo.backend_name
     'colossus'
     """
@@ -296,8 +300,7 @@ class VFTKCosmology:
         backend: str = "colossus",
         name: str = "custom",
     ):
-        """
-        Create a VFTKCosmology from a parameter dictionary.
+        """Create a VFTKCosmology from a parameter dictionary.
 
         Parameters
         ----------
@@ -344,15 +347,15 @@ class VFTKCosmology:
     # ------------------------------------------------------------------
 
     @property
-    def Om0(self):
+    def Om0(self):  # noqa: N802
         return self._backend.Om0
 
     @property
-    def Omrad(self):
+    def Omrad(self):  # noqa: N802
         return self._backend.Omrad
 
     @property
-    def Oml(self):
+    def Oml(self):  # noqa: N802
         return self._backend.Oml
 
     @property

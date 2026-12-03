@@ -25,7 +25,6 @@ these classes until they are migrated.
 # IMPORTS
 # =============================================================================
 
-from collections.abc import Iterable
 import pickle
 import warnings
 
@@ -53,39 +52,33 @@ from .accessors.cleaner import cleaners
 from .counters import counters
 from .counters.counter_tools import min_image_convention
 from .properties import GlobalProperties
-from ...utils import (
-    Bunch,
-    accabc,
-    format_outputs,
-    plot_utils,
-    validators,
-)
-
+from ...utils import Bunch, accabc, format_outputs, plot_utils, validators
 
 # =============================================================================
 # CORRFUNC
 # =============================================================================
 
+
 @attrs.define
 class CorrFuncPlotter:
-    
+
     _corrfunc = attrs.field()
-    
+
     def _multipole_plotter(self, multipole, ax, **plt_kws):
         ax = plt.gca() if ax is None else ax
         sns.lineplot(x=self._corrfunc.s, y=multipole, ax=ax, **plt_kws)
         return ax
-    
+
     def monopole(self, ax=None, **kwargs):
         return self._multipole_plotter(
             multipole=self._corrfunc._monopole, ax=ax, **kwargs
         )
-        
+
     def dipole(self, ax=None, **kwargs):
         return self._multipole_plotter(
             multipole=self._corrfunc._dipole, ax=ax, **kwargs
         )
-    
+
     def quadrupole(self, ax=None, **kwargs):
         return self._multipole_plotter(
             multipole=self._corrfunc._quadrupole, ax=ax, **kwargs
@@ -94,95 +87,89 @@ class CorrFuncPlotter:
 
 @attrs.define
 class SurveyCorrFunc:
-    
-    _s:np.ndarray = attrs.field()
-    _monopole:np.ndarray = attrs.field()
-    _dipole:np.ndarray = attrs.field()
-    _quadrupole:np.ndarray = attrs.field()
-    
-    plot:CorrFuncPlotter = attrs.field(
-        init=False,
-        default=attrs.Factory(CorrFuncPlotter, takes_self=True)
+
+    _s: np.ndarray = attrs.field()
+    _monopole: np.ndarray = attrs.field()
+    _dipole: np.ndarray = attrs.field()
+    _quadrupole: np.ndarray = attrs.field()
+
+    plot: CorrFuncPlotter = attrs.field(
+        init=False, default=attrs.Factory(CorrFuncPlotter, takes_self=True)
     )
-    
+
     @property
     def s(self):
         return self._s
+
     @property
     def monopole(self):
         return self._monopole
+
     @property
     def dipole(self):
         return self._dipole
+
     @property
     def quadrupole(self):
         return self._quadrupole
-    
+
 
 # =============================================================================
 # LOS Handlers
 # =============================================================================
 
 
-
 @attrs.define
 class LosHandler:
-    _disp_vector:np.ndarray = attrs.define()
-    _voids_centers:np.ndarray = attrs.define()
-    _counts_xyz:list = attrs.define()
-
+    _disp_vector: np.ndarray = attrs.define()
+    _voids_centers: np.ndarray = attrs.define()
+    _counts_xyz: list = attrs.define()
 
     @property
     def disp_vector(self):
         return self._disp_vector
+
     @property
     def voids_centers(self):
         return self._voids_centers
+
     @property
     def counts_xyz(self):
         return self._counts_xyz
 
     @property
     def los_void_center(self):
-        """Returns void centre positions as LOS"""
+        """Returns void centre positions as LOS."""
         old_center_positions = self.voids_centers - self.disp_vector
-        
-        los=(
-            old_center_positions / np.linalg.norm(
-                old_center_positions, axis=1
-                    )[:, None]
+
+        los = (
+            old_center_positions
+            / np.linalg.norm(old_center_positions, axis=1)[:, None]
         )
         return los
 
-    
     @property
     def midpoint(self):
         """Returns midpoint LOS between tracer and void centre."""
-
         void_centers = self.voids_centers - self.disp_vector
-        
+
         los_ = []
         for center, xyz in zip(void_centers, self._counts_xyz):
             los = center + 0.5 * xyz
             los_.append(los / np.linalg.norm(los, axis=1)[:, None])
 
         return los_
-    
+
     def los(self, kind):
         validators.string_options_validator(
-            str_value=kind,
-            str_options=["midpoint", "void_centers"]
-            )
+            str_value=kind, str_options=["midpoint", "void_centers"]
+        )
 
-        if kind=="midpoint":
+        if kind == "midpoint":
             return self.midpoint
-        
-        if kind=="void_centers":
+
+        if kind == "void_centers":
             return self.los_void_center
-
-
-
-
 
 
 # =============================================================================
@@ -191,51 +178,37 @@ class LosHandler:
 
 
 def vgcf_interface(
-        dd_mu:list,
-        dd_s:list,
-        dr_mu:list,
-        dr_s:list,
-        mu_bins:np.ndarray,
-        s_bins:np.ndarray,
-        n_data:int,
-        n_ran:int
-        ):
-    
-    dd_counts = get_counts(
-        mu=dd_mu, s=dd_s, mu_bins=mu_bins, s_bins=s_bins
-        )
-    
-    dr_counts = get_counts(
-        mu=dr_mu, s=dr_s, mu_bins=mu_bins, s_bins=s_bins
-    )
-    
+    dd_mu: list,
+    dd_s: list,
+    dr_mu: list,
+    dr_s: list,
+    mu_bins: np.ndarray,
+    s_bins: np.ndarray,
+    n_data: int,
+    n_ran: int,
+):
+
+    dd_counts = get_counts(mu=dd_mu, s=dd_s, mu_bins=mu_bins, s_bins=s_bins)
+
+    dr_counts = get_counts(mu=dr_mu, s=dr_s, mu_bins=mu_bins, s_bins=s_bins)
+
     s_mu_map = mu_s_correlation_func(
-        dd_counts,
-        dr_counts,
-        n_data=n_data,
-        n_ran=n_ran
-        )
+        dd_counts, dr_counts, n_data=n_data, n_ran=n_ran
+    )
 
     mu_mids = (mu_bins[1:] + mu_bins[:-1]) / 2
 
     s_mids = (s_bins[1:] + s_bins[:-1]) / 2
 
-    
     multipoles = {}
     multipoles["s"] = s_mids
-    for i , name in enumerate(["monopole", "dipole", "quadrupole"]):
+    for i, name in enumerate(["monopole", "dipole", "quadrupole"]):
         multipole, _ = _xi_s_multipoles(
             xi=s_mu_map.T, mu=mu_mids, s=s_mids, n=i
-            )
+        )
         multipoles[name] = multipole
-    
+
     return SurveyCorrFunc(**multipoles)
-
-
-
-
-
-
 
 
 def _xi_s_multipoles(xi, mu, s, n):
@@ -248,33 +221,33 @@ def _xi_s_multipoles(xi, mu, s, n):
         fill_value=None,
     )
 
-    pol =  scipy.special.legendre(n)
+    pol = scipy.special.legendre(n)
 
-    xi_l_s = np.array([
-        (2 * n + 1) / 2
-        * quad(lambda mu_i: xi_interp((mu_i, s_i)) * pol(mu_i), -1, 1)[0]
-        for s_i in s
-    ])
+    xi_l_s = np.array(
+        [
+            (2 * n + 1)
+            / 2
+            * quad(lambda mu_i: xi_interp((mu_i, s_i)) * pol(mu_i), -1, 1)[0]
+            for s_i in s
+        ]
+    )
 
     return xi_l_s, s
 
 
-
-
 def mu_s_correlation_func(dd_counts, dr_counts, n_data, n_ran):
-    
-    """Calculates correlation function as DD/DR -1. The method casts
-    nan elements to zero for interpolation safety in posterior steps.
+    """Calculates correlation function as DD/DR -1.
 
+    The method casts nan elements to zero for interpolation safety in posterior
+    steps.
     """
-    
-    dd = (dd_counts * n_ran)
-    dr = (dr_counts * n_data)
-    
+    dd = dd_counts * n_ran
+    dr = dr_counts * n_data
+
     xi = np.divide(
         dd,
         dr,
-        out=np.full_like(dd_counts, 0., dtype=float),
+        out=np.full_like(dd_counts, 0.0, dtype=float),
         where=dr != 0,
     )
 
@@ -283,20 +256,13 @@ def mu_s_correlation_func(dd_counts, dr_counts, n_data, n_ran):
     return xi
 
 
-
-
-
 def get_counts(mu, s, mu_bins, s_bins):
 
     counts = np.zeros((len(s_bins) - 1, len(mu_bins) - 1))
 
     for s_, mu_ in zip(s, mu):
 
-        hist, _, _ = np.histogram2d(
-            s_,
-            mu_,
-            bins=(s_bins, mu_bins)
-        )
+        hist, _, _ = np.histogram2d(s_, mu_, bins=(s_bins, mu_bins))
 
         counts += hist
     return counts
@@ -324,25 +290,17 @@ def _centers_converter(centers):
 class VoidPlotter(accabc.AccessorABC):
     """Plotter: Plotter object that plots the voids."""
 
-    _voids:object = attrs.field()
-
+    _voids: object = attrs.field()
 
     @property
     def _default_kind(self):
         return "void_size_function"
-    
-
-
-
 
     def __repr__(self) -> str:
         return format_outputs.repr(self_class=self)
 
-
-
     def void(self, index, sphere=False, ax=None, **plot_kws):
-        """
-        Plot a single void and its associated tracers.
+        """Plot a single void and its associated tracers.
 
         Parameters
         ----------
@@ -416,12 +374,10 @@ class VoidPlotter(accabc.AccessorABC):
         ax[1].set_box_aspect([1, 1, 1])
         return ax
 
-
     def void_size_function(
         self, bins, ax=None, shot_noise_radius=False, **kwargs
     ):
-        """
-        Plot the Void Size Function (VSF).
+        """Plot the Void Size Function (VSF).
 
         Parameters
         ----------
@@ -439,7 +395,6 @@ class VoidPlotter(accabc.AccessorABC):
         -------
         ax : matplotlib.axes.Axes
             The axis with the plotted Void Size Function.
-
         """
         # if no axis get the default
         ax = plt.gca() if ax is None else ax
@@ -447,7 +402,7 @@ class VoidPlotter(accabc.AccessorABC):
         unit = self._voids.box.x.unit
 
         plot_kws = format_outputs.kwargs_filter(
-            kwargs=kwargs, filter_values=["label","c"]
+            kwargs=kwargs, filter_values=["label", "c"]
         )
         plot_kws.setdefault("label", "Void Size Function")
         vsf_kws = format_outputs.kwargs_filter(
@@ -502,9 +457,9 @@ class Voids:
     centers_: np.ndarray = attrs.field(converter=_centers_converter)
     extra_: Bunch = attrs.field(converter=lambda e: Bunch("extra", e))
 
-    framework=str = attrs.field(default="No Framework")
+    framework = str = attrs.field(default="No Framework")  # noqa: A003
 
-    properties_:GlobalProperties = attrs.field(factory=GlobalProperties)
+    properties_: GlobalProperties = attrs.field(factory=GlobalProperties)
 
     tracers_in_voids_: tuple = attrs.field(default=[])
     counts_ = attrs.field(default=None)
@@ -515,19 +470,14 @@ class Voids:
         default=attrs.Factory(VoidPlotter, takes_self=True),
     )
 
-
     def __len__(self):
-        """int: Number of voids."""
+        """Int: Number of voids."""
         return len(self.centers_)
 
     # REPR ====================================================================
     def __repr__(self):
         """Representation method."""
-        return (
-            f"<Voids '{self.method}' "
-            f"{len(self)}V, {len(self.box)}T>"
-        )
-
+        return f"<Voids '{self.method}' " f"{len(self)}V, {len(self.box)}T>"
 
     # utilities ===============================================================
     @property
@@ -535,8 +485,14 @@ class Voids:
         props = vars(self.properties_)
         if "radius" in props.keys():
             return self.properties_.radius
-        elif "radius" not in props.keys() and "radius" in self.extra_.to_dict().keys():
-            print("radius not available in properties_ falling back to radius in extra_")
+        elif (
+            "radius" not in props.keys()
+            and "radius" in self.extra_.to_dict().keys()
+        ):
+            print(
+                "radius not available in properties_ falling back to radius "
+                "in extra_"
+            )
             return self.extra_.radius
         else:
             raise ValueError(
@@ -582,23 +538,22 @@ class Voids:
                 else None
             ),
         }
-        
+
         # parameters["properties_"] = format_outputs.Namespace(**_bunch_filter(
         #     bunch_object=self.properties_, index=index
         # ))
         parameters["properties_"] = self.properties_.filter_by_index(
-            index=index)
+            index=index
+        )
 
         parameters["extra_"] = _bunch_filter(
-            bunch_object=self.extra_, index=index)
+            bunch_object=self.extra_, index=index
+        )
 
         return self.copy(**parameters)
 
-
-
     def void_size_function(self, bins=20, shot_noise_radius=False, **kwargs):
-        """
-        Calculate void size function.
+        """Calculate void size function.
 
         Parameters
         ----------
@@ -619,7 +574,6 @@ class Voids:
         ValueError
             If radius parameter is missing from extra data.
         """
-
         rad, v_size_f = vsf.simple_vsf(
             radius=self._get_radius, boxsize=self.box.size, bins=bins
         )
@@ -639,8 +593,7 @@ class Voids:
         cleaner_method="overlap",
         **kwargs,
     ):
-        """
-        Clean voids based on a cleaner method and given radius.
+        """Clean voids based on a cleaner method and given radius.
 
         This method uses the specified cleaner method to clean the voids and
         applies a filtering process based on the given radius.
@@ -663,7 +616,7 @@ class Voids:
         cleaner = cleaners.get_cleaner(cleaner_method=cleaner_method)
         index = cleaner(**kwargs)
         return index
-    
+
     def clean(self, cleaner_method, **cleaner_kwargs):
         cleaner_kwargs.setdefault("center", self.centers_)
         cleaner_kwargs.setdefault("radius", self.properties_.radius)
@@ -671,10 +624,8 @@ class Voids:
         index = self._cleaner(cleaner_method=cleaner_method, **cleaner_kwargs)
         return self.filter_by_index(index=index)
 
-
     def find_radius(self, radius_method="density", **kwargs):
-        """
-        Find the radius of voids using the specified methods.
+        """Find the radius of voids using the specified methods.
 
         This method calculates the effective radius of voids using the
         specified radius method, applies a cleaning process, and returns a new
@@ -700,22 +651,21 @@ class Voids:
             centers=self.centers_,
             box=self.box,
             extra=self.extra_,
-            properties=self.properties_, **kwargs
+            properties=self.properties_,
+            **kwargs,
         )
 
         # Append to properties:
         print("Saved property 'radius' in properties_ with name 'radius' ")
         self.properties_.radius = radius
 
-    
     def vgccf(self):
         print("vgccf registered to properties under name 'vgccf' ")
-        self.properties_.vgccf=correlation_function.interface(
+        self.properties_.vgccf = correlation_function.interface(
             counts=self.counts_.copy(),
             box=self.box,
-            void_radius=self.properties_.radius
-            )
-
+            void_radius=self.properties_.radius,
+        )
 
     def to_pickle(self, filename, **kwargs):
         """Save Void to pickle.
@@ -724,6 +674,7 @@ class Voids:
         ----------
             filename: pathlike object, str.
                 Directory where the object is saved.
+
         Notes
         -----
             filename = path/to/dir/void.pkl
@@ -732,8 +683,7 @@ class Voids:
             pickle.dump(self, f, **kwargs)
 
     def void_density_profile(self):
-        """
-        Calculate void density profile.
+        """Calculate void density profile.
 
         Parameters
         ----------
@@ -754,17 +704,13 @@ class Voids:
             raise AttributeError("Set counts property first.")
 
         return density_profile.interface(
-            counts=self.counts_.copy(),
-            box=self.box,
-            radius=self._get_radius
-
+            counts=self.counts_.copy(), box=self.box, radius=self._get_radius
         )
+
     vdp = void_density_profile
 
-    def void_velocity_profile(
-        self, vel_range=[0.8, 1.2]):
-        """
-        Calculate void density profile.
+    def void_velocity_profile(self, vel_range=[0.8, 1.2]):
+        """Calculate void density profile.
 
         Parameters
         ----------
@@ -783,15 +729,15 @@ class Voids:
         """
         if self.counts_ is None:
             raise AttributeError("Set counts property first.")
-        
-        self.properties_.vvp=velocity_profile.interface(
+
+        self.properties_.vvp = velocity_profile.interface(
             counts=self.counts_.copy(),
             box=self.box,
             range=vel_range,
-            radius=self._get_radius
+            radius=self._get_radius,
         )
-    vvp = void_velocity_profile
 
+    vvp = void_velocity_profile
 
     def perform_nn_search(
         self,
@@ -802,16 +748,13 @@ class Voids:
         min_image_conv=True,
         filter_unique=True,
         nn_search_method="grispy_bubble",
-        **search_method_kwargs
+        **search_method_kwargs,
     ):
-        """nn_search_method=[
-        grispy_bubble,
-        grispy_shell,
-        kdtree_point_bubble,
-        kdtree_tree_bubble,
-        ]"""
+        """Search the tracers around each void.
 
-
+        nn_search_method=[ grispy_bubble, grispy_shell, kdtree_point_bubble,
+        kdtree_tree_bubble, ]
+        """
         # VALIDATORS AND WARNINGS
 
         validators.string_options_validator(
@@ -820,67 +763,64 @@ class Voids:
         validators.string_options_validator(
             str_value=nn_search_method,
             str_options=[
-            "grispy_bubble",
-            "grispy_shell",
-            "kdtree_point_bubble",
-            "kdtree_tree_bubble",
-            ]
+                "grispy_bubble",
+                "grispy_shell",
+                "kdtree_point_bubble",
+                "kdtree_tree_bubble",
+            ],
         )
 
         validators.isinstance_of(
-            value=r_min, obj=(
-                float, int, np.int64, np.float64, np.int32, np.float32
-                ))
+            value=r_min,
+            obj=(float, int, np.int64, np.float64, np.int32, np.float32),
+        )
         validators.isinstance_of(
-            value=r_max, obj=(
-                float, int, np.int64, np.float64, np.int32, np.float32
-                ))
-        
-        if search_type=="scaled_radius":
+            value=r_max,
+            obj=(float, int, np.int64, np.float64, np.int32, np.float32),
+        )
 
-            r_min = r_min*self._get_radius.property
-            r_max = r_max*self._get_radius.property
+        if search_type == "scaled_radius":
 
-
+            r_min = r_min * self._get_radius.property
+            r_max = r_max * self._get_radius.property
 
         # This warning is important cause kdtree_tree_bubble does not work with
         # r values (max_rad) that are not float.
-        if (
-            search_type=="scaled_radius") and (
-                nn_search_method=="kdtree_tree_bubble"):
+        if (search_type == "scaled_radius") and (
+            nn_search_method == "kdtree_tree_bubble"
+        ):
             raise ValueError(
                 "'kdtree_tree_bubble' not available with search_type: \
                 'scaled radius' use 'kdtree_point_bubble' or 'grispy_bubble'\
-                instead")
+                instead"
+            )
 
-        if (search_type == "scaled_radius"
-            ) and (
-                np.any(r_max * self.properties_.radius >= self.box.size / 4)):
+        if (search_type == "scaled_radius") and (
+            np.any(r_max * self.properties_.radius >= self.box.size / 4)
+        ):
             warnings.warn(
-            f"WARNING: max_rad value too high for search_type 'scaled_radius'\
-            computing search for radius bigger/eq than {self.box.size/4}"
+                "WARNING: max_rad value too high for search_type "
+                "'scaled_radius' computing search for radius bigger/eq than "
+                f"{self.box.size / 4}"
             )
 
         # --------------------------------------------------------------------
-        if nn_search_method=="grispy_shell":
+        if nn_search_method == "grispy_shell":
             search_method_kwargs["r_min"] = r_min
             search_method_kwargs["r_max"] = r_max
         else:
             search_method_kwargs["max_rad"] = r_max
 
-        nn_search_method_ = counters.select_counter(
-            name=nn_search_method)
-        counter = nn_search_method_(
-            tracers=self.box, centers=self.centers_)
-        
+        nn_search_method_ = counters.select_counter(name=nn_search_method)
+        counter = nn_search_method_(tracers=self.box, centers=self.centers_)
 
         counts = counter.get_counts(
-                min_image_conv=min_image_conv,
-                radial=True, # Always compute void centric xyz coordinates
-                filter_unique=filter_unique,
-                **search_method_kwargs
-            )
-        print(f"Saved output in counts_ attribute")
+            min_image_conv=min_image_conv,
+            radial=True,  # Always compute void centric xyz coordinates
+            filter_unique=filter_unique,
+            **search_method_kwargs,
+        )
+        print("Saved output in counts_ attribute")
         return self.copy(counts_=counts)
 
     def to_dict(self):
@@ -908,8 +848,6 @@ class Voids:
 
         data = self.to_dict()
 
-
-
         # If there is any parameters that are not in main Void attributes, then
         # they will be added to properties.
         _new_keys = {}
@@ -918,10 +856,9 @@ class Voids:
             if key not in [f.name for f in attrs.fields(type(self))]:
                 _new_keys[key] = value
                 _pop_keys.append(key)
-        
 
-        # In case there are parameters to be added to properties, we update properties
-        properties_={}
+        # If there are parameters to add to properties, update properties
+        properties_ = {}
         if len(_new_keys.keys()) > 0:
             for key in _pop_keys:
                 kwargs.pop(key)
@@ -936,15 +873,15 @@ class Voids:
         return cls(**data)
 
     def grid(
-            self,
-            void_radius_bins,
-            mean_density_bins,
-            mean_dens_void_radius_range=[2,3],
-            mean_dens_n_examination_bins=10,
-            vdp_profile_type="integrated"
-            ):
+        self,
+        void_radius_bins,
+        mean_density_bins,
+        mean_dens_void_radius_range=[2, 3],
+        mean_dens_n_examination_bins=10,
+        vdp_profile_type="integrated",
+    ):
 
-        grid =  environment_analyzer.grid_interface(
+        grid = environment_analyzer.grid_interface(
             void_radius_bins=void_radius_bins,
             mean_density_bins=mean_density_bins,
             catalog_volume=self.box.size**3,
@@ -952,10 +889,10 @@ class Voids:
             void_radius=self.properties_.radius,
             mean_dens_void_radius_range=mean_dens_void_radius_range,
             mean_dens_n_examination_bins=mean_dens_n_examination_bins,
-            profile_type=vdp_profile_type
+            profile_type=vdp_profile_type,
         )
-        print(f"Saved output in properties_ attribute with name 'grid' ")
-        self.properties_.grid=grid
+        print("Saved output in properties_ attribute with name 'grid' ")
+        self.properties_.grid = grid
 
     def voids_velocity(self, void_radius_range=[0.8, 1.2], rv=False):
         """Computes Velocities in all frames.
@@ -965,40 +902,40 @@ class Voids:
         void_radius_range : list, default=[0.8, 1.2]
             Radial range as fractions of void radius for velocity calculation.
         """
-        if len(self.box.v_xyz_)==0:
+        if len(self.box.v_xyz_) == 0:
             raise ValueError("Velocity Property not available!")
-        velocity =  void_velocity.VoidVelocity(
+        velocity = void_velocity.VoidVelocity(
             box=self.box,
             counts=self.counts_,
-            radius=np.array(self._get_radius)
+            radius=np.array(self._get_radius),
         )
         vel = velocity.pipeline(void_radius_range=void_radius_range, rv=rv)
-        self.properties_.velocity=vel
-
-
-
+        self.properties_.velocity = vel
 
     def void_representation(self):
         print(
-            "Void Representation registered to properties under name 'void_repr' ")
-        self.properties_.void_repr=void_representation.voronoi_representation.VoidRepresentation(
-            box=self.box,
-            counts=self.counts_,
-            tracers=self.tracers_in_voids_,
-            centers=self.centers_
+            "Void Representation registered to properties under name "
+            "'void_repr' "
+        )
+        self.properties_.void_repr = (
+            void_representation.voronoi_representation.VoidRepresentation(
+                box=self.box,
+                counts=self.counts_,
+                tracers=self.tracers_in_voids_,
+                centers=self.centers_,
+            )
         )
 
 
 @attrs.define
 class SurveyVoids(Voids):
 
-    box_randoms:object = attrs.field(kw_only=True)
-    displacement_vector:np.ndarray = attrs.field(kw_only=True)
-    catalogue:object = attrs.field(kw_only=True)
-    randoms:object = attrs.field(kw_only=True)
-    counts_ran_:object = attrs.field(kw_only=True, default=None)
-    
-    
+    box_randoms: object = attrs.field(kw_only=True)
+    displacement_vector: np.ndarray = attrs.field(kw_only=True)
+    catalogue: object = attrs.field(kw_only=True)
+    randoms: object = attrs.field(kw_only=True)
+    counts_ran_: object = attrs.field(kw_only=True, default=None)
+
     def filter_by_index(self, index):
         """Filter Voids based on Index."""
         index = np.array(index)
@@ -1027,17 +964,17 @@ class SurveyVoids(Voids):
                 else None
             ),
         }
-        
-        parameters["properties_"] = format_outputs.Namespace(**_bunch_filter(
-            bunch_object=self.properties_, index=index
-        ))
+
+        parameters["properties_"] = format_outputs.Namespace(
+            **_bunch_filter(bunch_object=self.properties_, index=index)
+        )
 
         parameters["extra_"] = _bunch_filter(
-            bunch_object=self.extra_, index=index)
+            bunch_object=self.extra_, index=index
+        )
 
         return self.copy(**parameters)
-    
-    
+
     def perform_nn_search(
         self,
         *,
@@ -1046,29 +983,28 @@ class SurveyVoids(Voids):
         data="catalogue",
         search_type="scaled_radius",
         nn_search_method="grispy_bubble",
-        **search_method_kwargs
-        ):
-        
+        **search_method_kwargs,
+    ):
+
         if data not in ["catalogue", "randoms"]:
             raise ValueError(
                 "Allowed 'data' values are either 'catalogue' or 'randoms'"
-                )
-        
+            )
+
         counts = self._perform_nn_search(
-            box=self.box_randoms if data=="randoms" else self.box,
+            box=self.box_randoms if data == "randoms" else self.box,
             r_min=r_min,
             r_max=r_max,
             search_type=search_type,
             nn_search_method=nn_search_method,
-            **search_method_kwargs
+            **search_method_kwargs,
         )
-        return self.copy(
-            counts_ran_=counts
-            ) if data=="randoms" else self.copy(
-                counts_=counts
-            )
-    
-    
+        return (
+            self.copy(counts_ran_=counts)
+            if data == "randoms"
+            else self.copy(counts_=counts)
+        )
+
     def _perform_nn_search(
         self,
         *,
@@ -1079,9 +1015,8 @@ class SurveyVoids(Voids):
         min_image_conv=True,
         filter_unique=True,
         nn_search_method="grispy_bubble",
-        **search_method_kwargs
+        **search_method_kwargs,
     ):
-
 
         # VALIDATORS AND WARNINGS
 
@@ -1091,90 +1026,85 @@ class SurveyVoids(Voids):
         validators.string_options_validator(
             str_value=nn_search_method,
             str_options=[
-            "grispy_bubble",
-            "grispy_shell",
-            "kdtree_point_bubble",
-            "kdtree_tree_bubble",
-            ]
+                "grispy_bubble",
+                "grispy_shell",
+                "kdtree_point_bubble",
+                "kdtree_tree_bubble",
+            ],
         )
 
-        validators.isinstance_of(
-            value=r_min, obj=(int, float))
-        validators.isinstance_of(
-            value=r_max, obj=(int, float))
-        
-        if search_type=="scaled_radius":
+        validators.isinstance_of(value=r_min, obj=(int, float))
+        validators.isinstance_of(value=r_max, obj=(int, float))
 
-            r_min = r_min*self._get_radius
-            r_max = r_max*self._get_radius
+        if search_type == "scaled_radius":
 
-
+            r_min = r_min * self._get_radius
+            r_max = r_max * self._get_radius
 
         # This warning is important cause kdtree_tree_bubble does not work with
         # r values (max_rad) that are not float.
-        if (
-            search_type=="scaled_radius") and (
-                nn_search_method=="kdtree_tree_bubble"):
+        if (search_type == "scaled_radius") and (
+            nn_search_method == "kdtree_tree_bubble"
+        ):
             raise ValueError(
                 "'kdtree_tree_bubble' not available with search_type: \
                 'scaled radius' use 'kdtree_point_bubble' or 'grispy_bubble'\
-                instead")
+                instead"
+            )
 
-        if (search_type == "scaled_radius"
-            ) and (
-                np.any(r_max * self.properties_.radius >= self.box.size / 4)):
+        if (search_type == "scaled_radius") and (
+            np.any(r_max * self.properties_.radius >= self.box.size / 4)
+        ):
             warnings.warn(
-            f"WARNING: max_rad value too high for search_type 'scaled_radius'\
-            computing search for radius bigger/eq than {self.box.size/4}"
+                "WARNING: max_rad value too high for search_type "
+                "'scaled_radius' computing search for radius bigger/eq than "
+                f"{self.box.size / 4}"
             )
 
         # --------------------------------------------------------------------
-        if nn_search_method=="grispy_shell":
+        if nn_search_method == "grispy_shell":
             search_method_kwargs["r_min"] = r_min
             search_method_kwargs["r_max"] = r_max
         else:
             search_method_kwargs["max_rad"] = r_max
 
-        nn_search_method_ = counters.select_counter(
-            name=nn_search_method)
-        
+        nn_search_method_ = counters.select_counter(name=nn_search_method)
+
         # Add periodicity buffer for the boxes
-        
+
         counter = nn_search_method_(
-            tracers=box.copy(size=self.box.size + 2.*r_max),
-            centers=self.centers_
+            tracers=box.copy(size=self.box.size + 2.0 * r_max),
+            centers=self.centers_,
         )
 
         counts = counter.get_counts(
-                min_image_conv=min_image_conv,
-                radial=True, # Always compute void centric xyz coordinates
-                filter_unique=filter_unique,
-                **search_method_kwargs
-            )
-        
+            min_image_conv=min_image_conv,
+            radial=True,  # Always compute void centric xyz coordinates
+            filter_unique=filter_unique,
+            **search_method_kwargs,
+        )
+
         return counts
-    
-    
-    
+
     def vgcf(self, mu_bins, s_bins, los="void_centers"):
 
-        
         los_handler = LosHandler(
             disp_vector=self.displacement_vector,
             voids_centers=self.centers_,
-            counts_xyz=self.counts_.xyz
+            counts_xyz=self.counts_.xyz,
         )
-        
+
         mus = self.counts_.survey_mu_s(los=los_handler.los(kind=los))
-        
-        
+
         los_handler_ran = LosHandler(
             disp_vector=self.displacement_vector,
             voids_centers=self.centers_,
-            counts_xyz=self.counts_ran_.xyz
+            counts_xyz=self.counts_ran_.xyz,
         )
-        
-        mus_ran= self.counts_ran_.survey_mu_s(los=los_handler_ran.los(kind=los))
+
+        mus_ran = self.counts_ran_.survey_mu_s(
+            los=los_handler_ran.los(kind=los)
+        )
 
         return vgcf_interface(
             dd_mu=mus.mu,
@@ -1184,15 +1114,13 @@ class SurveyVoids(Voids):
             mu_bins=mu_bins,
             s_bins=s_bins,
             n_data=len(self.box),
-            n_ran=len(self.box_randoms)
+            n_ran=len(self.box_randoms),
         )
 
 
 # =============================================================================
 # UTILITIES
 # =============================================================================
-
-
 
 
 def _bunch_filter(bunch_object, index):
@@ -1203,7 +1131,6 @@ def _bunch_filter(bunch_object, index):
         bunch_dict = bunch_object.to_dict
     else:
         raise TypeError("bunch_object must be of type Bunch or Namespace")
-
 
     popkeys = []
     for key, value in bunch_dict.items():
@@ -1220,7 +1147,6 @@ def _bunch_filter(bunch_object, index):
             bunch_dict[key] = np.array(value)[index]
         else:
             popkeys.append(key)
-
 
     if len(popkeys) > 0:
         for key in popkeys:

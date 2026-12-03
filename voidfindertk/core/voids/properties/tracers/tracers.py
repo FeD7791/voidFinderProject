@@ -22,21 +22,19 @@ import attrs
 
 from ..properties_abc import PropertiesABC
 
-
 # =============================================================================
 # METHODS
 # =============================================================================
 
+
 @attrs.define
 class Tracers(PropertiesABC):
-
     """Tracers of each void: one array of indices (into its box) per void.
 
     Plots: ``voids.plot.tracers.slice(min, max)``.
     """
 
-    _property:list = attrs.field(alias="tracers")
-
+    _property: list = attrs.field(alias="tracers")
 
     @property
     def tracers(self):
@@ -44,5 +42,3 @@ class Tracers(PropertiesABC):
 
     def __repr__(self) -> str:
         return super().__repr__()
-
-

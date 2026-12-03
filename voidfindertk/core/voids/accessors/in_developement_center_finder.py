@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-# Copyright (c) 2023 - 2024, Bustillos Federico, Gualpa Sebastian, Cabral Juan,
-#                            Paz Dante, Ruiz Andres, Correa Carlos
+# Copyright (c) 2023 - 2025, Bustillos Federico, Gualpa Sebastian, Cabral Juan,
+#                            Paz Dante, Ruiz Andres, Correa Carlos, Alvaro Roy
+#                            Schachner
 # License: MIT
 # Full Text: https://github.com/FeD7791/voidFinderProject/blob/dev/LICENSE.txt
 # All rights reserved.
@@ -44,8 +45,7 @@ def _get_xyz_tracers_from_indx(*, box, tracers_idx):
 
 
 def _single_center_search(*, tracers, box_size, threshold, n_neighbors, grid):
-    """
-    Estimate the density-weighted center of a region based on tracer positions.
+    """Estimate the density-weighted center of a region from its tracers.
 
     This function calculates the density around each tracer by computing the
     distance to its `n_neighbors` nearest neighbors, and then estimates a

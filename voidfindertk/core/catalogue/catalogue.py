@@ -16,23 +16,22 @@
 # =============================================================================
 # IMPORTS
 # =============================================================================
-from abc import ABC
 import pickle
 import warnings
-
-
-import attrs
+from abc import ABC
 
 from astropy import units as u
 
-import numpy as np
+import attrs
 
-from scipy.interpolate import interp1d
+import numpy as np
 
 import pandas as pd
 
+from scipy.interpolate import interp1d
+
 from .cosmology import VFTKCosmology
-from .plots import CataloguePlotter, BoxPlotter
+from .plots import BoxPlotter, CataloguePlotter
 from ...utils import format_outputs
 
 # =============================================================================
@@ -40,26 +39,21 @@ from ...utils import format_outputs
 # =============================================================================
 
 
-
-
 @attrs.define
 class Catalogue(ABC):
-    _data:pd.DataFrame = attrs.field()
+    _data: pd.DataFrame = attrs.field()
 
-    _name:str = attrs.field()
-    
+    _name: str = attrs.field()
+
     _cosmo: VFTKCosmology = attrs.field()
-    
-    plot:CataloguePlotter = attrs.field(
-        init=False,
-        default=attrs.Factory(CataloguePlotter, takes_self=True)
+
+    plot: CataloguePlotter = attrs.field(
+        init=False, default=attrs.Factory(CataloguePlotter, takes_self=True)
     )
-    
-    
 
     def __repr__(self):
         return format_outputs.repr(self_class=self)
-    
+
     def __len__(self):
         """Length method.
 
@@ -70,28 +64,27 @@ class Catalogue(ABC):
         """
         return len(self._data)
 
-
-
     @property
     def data(self):
         return self._data.copy()
+
     @property
     def cosmo(self):
         return self._cosmo
+
     @property
     def name(self):
         return self._name
 
-    def __repr__(self):
-        return format_outputs.repr(self_class=self)
-    
     def copy(self, **kwargs):
-        
+
         class_dict = attrs.asdict(self, recurse=False)
-        class_dict = {key.strip("_"):value for key,value in class_dict.items()}
-        
+        class_dict = {
+            key.strip("_"): value for key, value in class_dict.items()
+        }
+
         class_dict.update(**kwargs)
-        
+
         cls = type(self)
 
         return cls(**class_dict)
@@ -102,61 +95,55 @@ class Catalogue(ABC):
         variables = ["ra", "dec", "redshift"]
         conversion_variables = ["x", "y", "z"]
 
-        
         if not set(conversion_variables) <= set(self._data.columns):
             if not set(variables) <= set(self._data.columns):
                 raise ValueError(
                     "Missing ra, dec or redshift variables in input data"
                 )
             data_ = _get_xyz_from_ra_dec(
-                    ra=self._data.ra.to_numpy(dtype=np.float64),
-                    dec=self._data.dec.to_numpy(dtype=np.float64),
-                    cosmo=self._cosmo,
-                    redshift=self._data.redshift.to_numpy(dtype=np.float64)
-                    )
+                ra=self._data.ra.to_numpy(dtype=np.float64),
+                dec=self._data.dec.to_numpy(dtype=np.float64),
+                cosmo=self._cosmo,
+                redshift=self._data.redshift.to_numpy(dtype=np.float64),
+            )
         else:
             data_ = self._data[conversion_variables].to_numpy()
-            
+
         return data_
 
-
-        
     def ra_dec_redshift_(self, redshift_max=1.0):
-        
+
         variables = ["x", "y", "z"]
         conversion_variables = ["ra", "dec", "redshift"]
-        
+
         if not set(conversion_variables) <= set(self._data.columns):
             if not set(variables) <= set(self._data.columns):
                 raise ValueError(
                     "Missing ra, dec or redshift variables in input data"
                 )
             data_ = _get_ra_dec_redshift_from_xyz(
-                    x=self._data.x.to_numpy(),
-                    y=self._data.y.to_numpy(),
-                    z=self._data.z.to_numpy(),
-                    cosmo=self._cosmo,
-                    redshift_max=redshift_max
-                )
+                x=self._data.x.to_numpy(),
+                y=self._data.y.to_numpy(),
+                z=self._data.z.to_numpy(),
+                cosmo=self._cosmo,
+                redshift_max=redshift_max,
+            )
         else:
             data_ = self._data[conversion_variables].to_numpy()
-            
+
         return data_
-
-
-
 
     def to_box(
         self,
-        size:float|str,
-        xyz:list=None,
-        v_xyz:list=None,
-        mass:list=None,
-        **extra_kwargs
-        ):
+        size: float | str,
+        xyz: list = None,
+        v_xyz: list = None,
+        mass: list = None,
+        **extra_kwargs,
+    ):
 
         if isinstance(size, str):
-            if size!="infer":
+            if size != "infer":
                 raise ValueError("Not valid size attribute")
 
         extra_ = {}
@@ -164,37 +151,33 @@ class Catalogue(ABC):
             if key in self._data.columns:
                 extra_[key] = self._data[key].to_numpy()
             else:
-                raise ValueError(
-                    f"{key} not available as input parameter!"
-                )
-
+                raise ValueError(f"{key} not available as input parameter!")
 
         return Box(
             size=size,
-            x=self._data[xyz].to_numpy()[:,0],
-            y=self._data[xyz].to_numpy()[:,1],
-            z=self._data[xyz].to_numpy()[:,2],
-
-            vx=self._data[v_xyz].to_numpy(
-
-                )[:,0] if v_xyz is not None else None,
-            vy=self._data[v_xyz].to_numpy(
-
-                )[:,1] if v_xyz is not None else None,
-            vz=self._data[v_xyz].to_numpy(
-
-                )[:,2] if v_xyz is not None else None,
-
+            x=self._data[xyz].to_numpy()[:, 0],
+            y=self._data[xyz].to_numpy()[:, 1],
+            z=self._data[xyz].to_numpy()[:, 2],
+            vx=(
+                self._data[v_xyz].to_numpy()[:, 0]
+                if v_xyz is not None
+                else None
+            ),
+            vy=(
+                self._data[v_xyz].to_numpy()[:, 1]
+                if v_xyz is not None
+                else None
+            ),
+            vz=(
+                self._data[v_xyz].to_numpy()[:, 2]
+                if v_xyz is not None
+                else None
+            ),
             mass=self._data[mass] if mass is not None else None,
-
             cosmo=self._cosmo,
-
             name=self._name,
-
-            extra=(format_outputs.Namespace(**extra_) if extra_ else None)
+            extra=(format_outputs.Namespace(**extra_) if extra_ else None),
         )
-    
-
 
 
 def wrap_to_box(xyz, size, label, what="tracers"):
@@ -256,9 +239,11 @@ def _array_with_unit(unit):
             return value.to_numpy() * unit
         else:
             raise TypeError(
-            f"Value must be a list or an astropy Quantity, got {type(value)}")
-    return converter
+                "Value must be a list or an astropy Quantity, "
+                f"got {type(value)}"
+            )
 
+    return converter
 
 
 @attrs.define
@@ -272,9 +257,9 @@ class Box:
     _z: u = attrs.field(converter=_array_with_unit(u.Mpc))
 
     # optional standard fields
-    _vx: u = attrs.field(converter=_array_with_unit(u.km/u.s))
-    _vy: u = attrs.field(converter=_array_with_unit(u.km/u.s))
-    _vz: u = attrs.field(converter=_array_with_unit(u.km/u.s))
+    _vx: u = attrs.field(converter=_array_with_unit(u.km / u.s))
+    _vy: u = attrs.field(converter=_array_with_unit(u.km / u.s))
+    _vz: u = attrs.field(converter=_array_with_unit(u.km / u.s))
 
     _mass: u = attrs.field(converter=_array_with_unit(u.Msun))
 
@@ -284,10 +269,9 @@ class Box:
 
     # arbitrary extra properties
     _extra: format_outputs.Namespace | None = attrs.field(default=None)
-    
-    plot:BoxPlotter = attrs.field(
-        init=False,
-        default=attrs.Factory(BoxPlotter, takes_self=True)
+
+    plot: BoxPlotter = attrs.field(
+        init=False, default=attrs.Factory(BoxPlotter, takes_self=True)
     )
 
     def __attrs_post_init__(self):
@@ -302,45 +286,57 @@ class Box:
             self._y = wrapped[:, 1] * u.Mpc
             self._z = wrapped[:, 2] * u.Mpc
 
-
     @property
     def size(self):
-        return self._size if isinstance(self._size, float) else self.max_ - self.min_
+        return (
+            self._size
+            if isinstance(self._size, float)
+            else self.max_ - self.min_
+        )
+
     @property
     def x(self):
         return self._x
+
     @property
     def y(self):
         return self._y
+
     @property
     def z(self):
         return self._z
+
     @property
     def vx(self):
         return self._vx
+
     @property
     def vy(self):
         return self._vy
+
     @property
     def vz(self):
         return self._vz
+
     @property
     def mass(self):
         return self._mass
+
     @property
     def extra(self):
         return self._extra
+
     @property
     def cosmo(self):
         return self._cosmo
+
     @property
     def name(self):
         return self._name
 
-    
     def __repr__(self):
         return format_outputs.repr(self_class=self)
-    
+
     def __len__(self):
         """Length method.
 
@@ -352,8 +348,7 @@ class Box:
         return len(self.x)
 
     def __eq__(self, other):
-        """
-        Return True if the two objects are equal, False otherwise.
+        """Return True if the two objects are equal, False otherwise.
 
         Objects are considered equal if their `x`, `y`, `z`, `vx`, `vy`, `vz`,
         and `m` attributes are all equal.
@@ -379,12 +374,10 @@ class Box:
                 np.array_equal(self.mass, other.mass),
             ]
         )
-    
+
     @property
     def arr_(self):
-        """
-        View without units.
-        """
+        """View without units."""
         return format_outputs.Namespace(
             x=self.x.value,
             y=self.y.value,
@@ -394,11 +387,11 @@ class Box:
             vz=[] if self._vz is None else self._vz.value,
             mass=[] if self._mass is None else self._mass.value,
         )
-    
+
     @property
     def rho_med_(self):
         """Mean density."""
-        return self.__len__() / self.size ** 3
+        return self.__len__() / self.size**3
 
     @property
     def xyz_(self):
@@ -409,11 +402,10 @@ class Box:
     def v_xyz_(self):
         """Gets (vx,vy,vz) coordinates."""
         return np.column_stack((self.arr_.vx, self.arr_.vy, self.arr_.vz))
-    
+
     @property
     def min_(self):
-        """
-        Returns the minimun value, in length position of the box.
+        """Returns the minimun value, in length position of the box.
 
         This value is the same for the x,y,z coordinates since all tracers are
         aligned in a box.
@@ -427,8 +419,7 @@ class Box:
 
     @property
     def max_(self):
-        """
-        Returns the maximun value, in length position of the box.
+        """Returns the maximun value, in length position of the box.
 
         This value is the same for the x,y,z coordinates since all tracers are
         aligned in a box.
@@ -439,7 +430,7 @@ class Box:
                 The lenght maximun value of the box.
         """
         return np.max(np.ceil(self.xyz_))
-    
+
     def to_pickle(self, filename, **kwargs):
         """Save Void to pickle.
 
@@ -447,6 +438,7 @@ class Box:
         ----------
             filename: pathlike object, str.
                 Directory where the object is saved.
+
         Notes
         -----
             filename = path/to/dir/void.pkl
@@ -464,7 +456,7 @@ class Box:
         # Get initialized props
         props = attrs.asdict(self, filter=lambda a, _: a.init, recurse=False)
         return {k.lstrip("_"): v for k, v in props.items()}
-    
+
     def copy(self, **kwargs):
         """Perform a deep copy of the class Box.
 
@@ -482,7 +474,7 @@ class Box:
         data = self.to_dict()
         data.update(kwargs)
         return cls(**data)
-    
+
     def get_slice(self, axis: str, axis_range: tuple, square_range: tuple):
         """Get a (x,y,z) slice of the box.
 
@@ -534,20 +526,25 @@ class Box:
             params.update({"vx": vx, "vy": vy, "vz": vz})
 
         return self.copy(**params)
-    
 
     def rsd(self, redshift, mpc_h=True):
 
-        if mpc_h==True:
-            z_ = self.arr_.z+ self.cosmo.rsd_factor_mpc_h(
-                redshift=redshift).value*self.arr_.vz
+        if mpc_h:
+            z_ = (
+                self.arr_.z
+                + self.cosmo.rsd_factor_mpc_h(redshift=redshift).value
+                * self.arr_.vz
+            )
         else:
-            z_ = self.arr_.z+ self.cosmo.rsd_factor(
-                redshift=redshift).value*self.arr_.vz
+            z_ = (
+                self.arr_.z
+                + self.cosmo.rsd_factor(redshift=redshift).value * self.arr_.vz
+            )
 
         z_ = _add_z_shifted_periodicity(
-            z_shifted=z_, min_=self.min_, max_=self.max_, boxsize=self.size)
-        
+            z_shifted=z_, min_=self.min_, max_=self.max_, boxsize=self.size
+        )
+
         return self.copy(z=z_, name="box_rsd")
 
 
@@ -570,9 +567,7 @@ def _add_z_shifted_periodicity(z_shifted, min_, max_, boxsize):
     return z_shifted_p
 
 
-
 def _get_xyz_from_ra_dec(ra, dec, cosmo, redshift):
-
 
     ra = np.deg2rad(ra)
     dec = np.deg2rad(dec)
@@ -583,11 +578,10 @@ def _get_xyz_from_ra_dec(ra, dec, cosmo, redshift):
     y = chi * np.cos(dec) * np.sin(ra)
     z = chi * np.sin(dec)
 
-    return np.column_stack((x,y,z))
+    return np.column_stack((x, y, z))
 
 
-def _get_ra_dec_redshift_from_xyz(*, x, y ,z, cosmo, redshift_max=1.0):
-
+def _get_ra_dec_redshift_from_xyz(*, x, y, z, cosmo, redshift_max=1.0):
 
     # ------------------------------------------------------------
     # 1. Comoving distance chi [Mpc/h]
@@ -611,9 +605,7 @@ def _get_ra_dec_redshift_from_xyz(*, x, y ,z, cosmo, redshift_max=1.0):
     # 3. DEC
     # ------------------------------------------------------------
 
-    dec = np.arcsin(
-        np.clip(xyz[:, 2] / chi, -1.0, 1.0)
-    )
+    dec = np.arcsin(np.clip(xyz[:, 2] / chi, -1.0, 1.0))
 
     dec = np.rad2deg(dec)
 
@@ -624,7 +616,6 @@ def _get_ra_dec_redshift_from_xyz(*, x, y ,z, cosmo, redshift_max=1.0):
     # Redshift range sufficiently large
     z_grid = np.linspace(0.0, redshift_max, 10000)
 
-
     # Astropy gives Mpc, multiply by h -> Mpc/h
     chi_grid = cosmo.comoving_distance(z_grid) * cosmo.h
 
@@ -634,7 +625,6 @@ def _get_ra_dec_redshift_from_xyz(*, x, y ,z, cosmo, redshift_max=1.0):
         kind="cubic",
         bounds_error=True,
     )
-        
 
     redshift = chi_to_z(chi)
 

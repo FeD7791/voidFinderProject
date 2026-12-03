@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-# Copyright (c) 2023 - 2024, Bustillos Federico, Gualpa Sebastian, Cabral Juan,
-#                            Paz Dante, Ruiz Andres, Correa Carlos
+# Copyright (c) 2023 - 2025, Bustillos Federico, Gualpa Sebastian, Cabral Juan,
+#                            Paz Dante, Ruiz Andres, Correa Carlos, Alvaro Roy
+#                            Schachner
 # License: MIT
 # Full Text: https://github.com/FeD7791/voidFinderProject/blob/dev/LICENSE.txt
 # All rights reserved.
@@ -16,39 +17,36 @@
 # IMPORTS
 # =============================================================================
 from collections.abc import Iterable
-from typing import get_args, get_origin, Union
+from typing import Union, get_args, get_origin
 
 import numpy as np
 
 from ..environments import environment_abc
-
 
 # =============================================================================
 # VALIDATORS
 # =============================================================================
 
 
-def string_options_validator(str_value, str_options:list | tuple):
+def string_options_validator(str_value, str_options: list | tuple):
     if str_value not in str_options:
         raise ValueError(
             f"Unexpected input variable, allowed values are: {str_options}"
         )
 
-def input_params_validator(params:list, required_params:list):
+
+def input_params_validator(params: list, required_params: list):
     for param in required_params:
         if param not in params:
             raise ValueError(f"Missing required parameter: {param}")
 
+
 def array_dtype_validator(array, dtype=np.integer, name=False):
     array_ = np.array(array)
-    if not np.issubdtype(array_.dtype, dtype) :
+    if not np.issubdtype(array_.dtype, dtype):
         raise ValueError(
-            f"Array {name if name else ' '} not of type {str(dtype.__name__)}")
-
-
-
-
-
+            f"Array {name if name else ' '} not of type {str(dtype.__name__)}"
+        )
 
 
 # def attrs_validator():
@@ -76,7 +74,6 @@ def array_dtype_validator(array, dtype=np.integer, name=False):
 #             )
 
 #     return _generic_attrs_validator
-    
 
 
 # Después: directamente la función con la firma correcta
@@ -98,10 +95,6 @@ def attrs_validator(instance, attribute, value):
         )
 
 
-
-
-
-
 # def string_options_validator(str_value, str_options, regex=r'^.+$'):
 #     if not isinstance(str_value, str):
 #         raise ValueError(f"{str_value} is not str type.")
@@ -110,8 +103,6 @@ def attrs_validator(instance, attribute, value):
 #         # Only reached if both checks above passed
 #         if not re.fullmatch(regex, str_value):
 #             raise ValueError("Incorrect input pattern!")
-
-
 
 
 def isinstance_of(value, obj, name=False):
@@ -137,7 +128,8 @@ def is_iterable(obj, length=2):
         and len(obj) == length
     ):
         raise ValueError(f"The input is not an iterable of len {length}")
-    
+
+
 def is_iterable_of_min_size(obj, min_size=2):
     """Checks if the object is an iterable of at least ``min_size`` items."""
     if not (
@@ -164,8 +156,7 @@ def integer_validator(value, name=False):
 
 
 def environment_validator(environment):
-    """
-    Validate that the input is an instance of `EnvironmentABC`.
+    """Validate that the input is an instance of `EnvironmentABC`.
 
     Parameters
     ----------

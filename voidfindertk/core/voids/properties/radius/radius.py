@@ -14,7 +14,6 @@
 
 """Radius property calculator."""
 
-
 # =============================================================================
 # IMPORTS
 # =============================================================================
@@ -26,11 +25,10 @@ import numpy as np
 
 from ..properties_abc import NumericPropertiesABC
 
-
-
 # =============================================================================
 # METHODS
 # =============================================================================
+
 
 @attrs.define
 class Radius(NumericPropertiesABC):
@@ -41,11 +39,11 @@ class Radius(NumericPropertiesABC):
     ``radius.distribution.vsf(radius, bins, volume)``.
     """
 
-    _property:np.ndarray = attrs.field(alias="radius", converter=np.array)
+    _property: np.ndarray = attrs.field(alias="radius", converter=np.array)
 
     @property
     def radius(self):
         return self._property
-    
+
     def __repr__(self) -> str:
         return super().__repr__()

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-# Copyright (c) 2023 - 2024, Bustillos Federico, Gualpa Sebastian, Cabral Juan,
-#                            Paz Dante, Ruiz Andres, Correa Carlos
+# Copyright (c) 2023 - 2025, Bustillos Federico, Gualpa Sebastian, Cabral Juan,
+#                            Paz Dante, Ruiz Andres, Correa Carlos, Alvaro Roy
+#                            Schachner
 # License: MIT
 # Full Text: https://github.com/FeD7791/voidFinderProject/blob/dev/LICENSE.txt
 # All rights reserved.
@@ -20,15 +21,13 @@ void finder."""
 import pathlib
 import tempfile
 
-
 import attr
-
-import numpy as np
 
 import matplotlib.pyplot as plt
 
-import pandas as pd
+import numpy as np
 
+import pandas as pd
 
 from . import _pc_postprocessing, _pc_wrapper
 from ..core.voids.survey import Voids
@@ -36,16 +35,14 @@ from ..environments import Apptainer, FileImages
 from ..svf_popcorn import FileNames, SVFPopCorn, _svf_pc_wrapper
 from ..utils import validators
 
-
-
 # =============================================================================
 # VFINDER
 # =============================================================================
 
+
 @attr.define
 class PopCorn(SVFPopCorn):  # TODO : Change names
-    """
-    A class to represent a popcorn void finder.
+    """A class to represent a popcorn void finder.
 
     Attributes
     ----------
@@ -79,7 +76,6 @@ class PopCorn(SVFPopCorn):  # TODO : Change names
         If True runs ``pvf.cleanpop``, which removes intersecting popcorn
         voids (keeping the one grown from the largest root sphere) and
         writes the PopFile. Otherwise the voids are read from the RawpopFile.
-
     """
 
     _shot_noise_threshold = attr.field(
@@ -138,8 +134,7 @@ class PopCorn(SVFPopCorn):  # TODO : Change names
         return model_find_parameters
 
     def build_voids(self, model_find_parameters):
-        """
-        Build voids in the model based on provided parameters.
+        """Build voids in the model based on provided parameters.
 
         Parameters
         ----------
@@ -153,9 +148,10 @@ class PopCorn(SVFPopCorn):  # TODO : Change names
             regarding the files directory and effective radii.
         """
         tracers, popcorn_centers, extra, _ = self._recover_files(
-            box=model_find_parameters["box"])
+            box=model_find_parameters["box"]
+        )
         return tracers, popcorn_centers, extra
-    
+
     def _recover_files(self, **params):
 
         box = self._load_box() if "box" not in params.keys() else params["box"]
@@ -171,10 +167,10 @@ class PopCorn(SVFPopCorn):  # TODO : Change names
         # Sort voids and spheres ascending in index
         voids.sort_values(by=["id"], inplace=True)
         spheres.sort_values(by=["id"], inplace=True)
-        voids.to_csv(
-            self._full_run_workdir / FileNames.POPTABLE, index=False)
+        voids.to_csv(self._full_run_workdir / FileNames.POPTABLE, index=False)
         spheres.to_csv(
-            self._full_run_workdir / FileNames.POPSPHERESTABLE, index=False)
+            self._full_run_workdir / FileNames.POPSPHERESTABLE, index=False
+        )
 
         # Get Tracers
         tracers = voids.tracers
@@ -191,26 +187,23 @@ class PopCorn(SVFPopCorn):  # TODO : Change names
         return tracers, popcorn_centers, extra, box
 
 
-
-
-
 def spherical_to_popcorn(
-        voids:Voids,
-        workdir=None,
-        integrated_density=-0.8,
-        shot_noise_threshold="infer",
-        clean_duplicates=True,
-        host=None
-        ):
+    voids: Voids,
+    workdir=None,
+    integrated_density=-0.8,
+    shot_noise_threshold="infer",
+    clean_duplicates=True,
+    host=None,
+):
 
     validators.isinstance_of(value=voids, obj=Voids)
 
-
     if shot_noise_threshold == "infer":
 
-        sh_n_rad = 10**(
-            voids.vsf(bins=30, shot_noise_radius=True)).shot_noise_rad
-        
+        sh_n_rad = (
+            10 ** (voids.vsf(bins=30, shot_noise_radius=True)).shot_noise_rad
+        )
+
         if workdir is not None:
             voids.plot.vsf(bins=30, shot_noise_radius=True)
             plt.savefig(workdir / "vsf.jpg")
@@ -236,7 +229,7 @@ def spherical_to_popcorn(
                 integrated_density=integrated_density,
                 shot_noise_threshold=sh_n_rad,
                 clean_duplicates=clean_duplicates,
-                host=host
+                host=host,
             )
     elif isinstance(workdir, str | pathlib.Path):
 
@@ -244,18 +237,18 @@ def spherical_to_popcorn(
         workdir.mkdir(parents=True, exist_ok=True)
 
         voids = _spherical_to_popcorn_core(
-                voids=voids,
-                workdir=workdir,
-                integrated_density=integrated_density,
-                shot_noise_threshold=sh_n_rad,
-                clean_duplicates=clean_duplicates,
-                host=host
-            )
-        
+            voids=voids,
+            workdir=workdir,
+            integrated_density=integrated_density,
+            shot_noise_threshold=sh_n_rad,
+            clean_duplicates=clean_duplicates,
+            host=host,
+        )
+
         filename = "popcorn.pkl"
         voids.to_pickle(workdir / filename)
 
-    else: 
+    else:
         raise ValueError(
             "workdir must be either None, a string, or a pathlib.Path object."
         )
@@ -263,24 +256,20 @@ def spherical_to_popcorn(
     return voids
 
 
-
 def _spherical_to_popcorn_core(
-        *,
-        voids,
-        workdir,
-        integrated_density,
-        shot_noise_threshold,
-        clean_duplicates,
-        host
-        ):
-
-
+    *,
+    voids,
+    workdir,
+    integrated_density,
+    shot_noise_threshold,
+    clean_duplicates,
+    host,
+):
 
     if not (workdir / FileNames.TRSFILE).is_file():
         _pc_postprocessing.build_tracers_file_from_voids(
-        voids=voids, filename=workdir / FileNames.TRSFILE
+            voids=voids, filename=workdir / FileNames.TRSFILE
         )
-
 
     if not (workdir / FileNames.SPHFILE).is_file():
 
@@ -291,16 +280,17 @@ def _spherical_to_popcorn_core(
             df = pd.read_csv(workdir / FileNames.SPHERICALVOIDSTABLE)
 
             _pc_postprocessing.build_popcorn_spheres_file_from_voids(
-                voids=voids, filename=workdir / FileNames.SPHFILE,
-                delta=df.density_contrast.to_numpy()
+                voids=voids,
+                filename=workdir / FileNames.SPHFILE,
+                delta=df.density_contrast.to_numpy(),
             )
 
         else:
             _pc_postprocessing.build_popcorn_spheres_file_from_voids(
-                voids=voids, filename=workdir / FileNames.SPHFILE,
-                delta=integrated_density
+                voids=voids,
+                filename=workdir / FileNames.SPHFILE,
+                delta=integrated_density,
             )
-
 
     # Create config file on Workdir
     if (workdir / FileNames.CONFIG).is_file():
@@ -324,7 +314,7 @@ def _spherical_to_popcorn_core(
             densth=str(integrated_density),
             minradius=str(shot_noise_threshold),
             maxradius=str(200),
-            path=str(workdir / FileNames.CONFIG)
+            path=str(workdir / FileNames.CONFIG),
         )
 
     _run_popcorn(
@@ -350,10 +340,9 @@ def _spherical_to_popcorn_core(
     return voids
 
 
-
 def _run_popcorn(
-        *, env, workdir, clean_duplicates, num_procs=None, omp_threads=None
-        ):
+    *, env, workdir, clean_duplicates, num_procs=None, omp_threads=None
+):
     """Run ``pvf.popcorn`` and, if ``clean_duplicates``, ``pvf.cleanpop``.
 
     ``pvf.popcorn`` writes the RawpopFile and ``pvf.cleanpop`` (OpenMP only,
@@ -377,7 +366,7 @@ def _run_popcorn(
 
 
 def _popcorn_file(*, workdir, clean_duplicates):
-    """PopFile if the intersections were cleaned, RawpopFile otherwise."""
+    """Return PopFile if the intersections were cleaned, else RawpopFile."""
     if clean_duplicates:
         return workdir / FileNames.POPFILE
     return workdir / FileNames.RAWPOPFILE

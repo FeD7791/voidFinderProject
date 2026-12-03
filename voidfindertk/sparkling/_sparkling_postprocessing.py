@@ -21,12 +21,13 @@ import numpy as np
 
 import pandas as pd
 
-from ..utils import format_outputs
 from ..core.catalogue import Box
+from ..utils import format_outputs
 
 # =============================================================================
 # FUNCTIONS
 # =============================================================================
+
 
 def tracers_to_box(path):
     data = np.loadtxt(path, delimiter="\t")
@@ -44,8 +45,7 @@ def tracers_to_box(path):
 
 
 def read_output(path):
-    """
-    Read a Sparkling void catalogue output file into a DataFrame.
+    """Read a Sparkling void catalogue output file into a DataFrame.
 
     Parameters
     ----------
@@ -95,6 +95,7 @@ def _read_profile(path):
     ----------
         path : pathlike
             Path to the file.
+
     Returns
     -------
         numpy.ndarray , shape (4,30)

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-# Copyright (c) 2023 - 2024, Bustillos Federico, Gualpa Sebastian, Cabral Juan,
-#                            Paz Dante, Ruiz Andres, Correa Carlos
+# Copyright (c) 2023 - 2025, Bustillos Federico, Gualpa Sebastian, Cabral Juan,
+#                            Paz Dante, Ruiz Andres, Correa Carlos, Alvaro Roy
+#                            Schachner
 # License: MIT
 # Full Text: https://github.com/FeD7791/voidFinderProject/blob/dev/LICENSE.txt
 # All rights reserved.
@@ -37,8 +38,7 @@ from ..core import FileBasedVoidFinderABC
 
 @attr.define(frozen=True)
 class Names:
-    """
-    Holds Names to suffix inputs for files created using ZOBOV.
+    """Holds Names to suffix inputs for files created using ZOBOV.
 
     Parameters
     ----------
@@ -54,8 +54,7 @@ class Names:
 
 @attr.define(frozen=True)
 class _Files:
-    """
-    Names of the Box parsed to raw files.
+    """Names of the Box parsed to raw files.
 
     These files are parsed and saved with the same names (see write_input
     module in _wrapper).
@@ -120,8 +119,7 @@ class _Paths:
 
 @attr.define
 class ZobovVF(FileBasedVoidFinderABC):
-    """
-    ZobovVF class for running ZOBOV Void Finder.
+    """ZobovVF class for running ZOBOV Void Finder.
 
     This class provides methods to preprocess data and execute the ZOBOV
     Void Finder algorithm on a given data box.
@@ -231,8 +229,7 @@ class ZobovVF(FileBasedVoidFinderABC):
     # INTERNAL ================================================================
 
     def preprocess(self, box):
-        """
-        Preprocess the data contained in the Box object.
+        """Preprocess the data contained in the Box object.
 
         Placeholder method for data preprocessing.
 
@@ -246,14 +243,11 @@ class ZobovVF(FileBasedVoidFinderABC):
         object
             Preprocessed data.
         """
-        self._boxsize=box.size
+        self._boxsize = box.size
         return box
 
-
-
     def model_find(self, box):
-        """
-        Execute the ZOBOV Void Finder algorithm on a given Box object.
+        """Execute the ZOBOV Void Finder algorithm on a given Box object.
 
         This method runs the ZOBOV pipeline in the following sequence:
 
@@ -369,8 +363,7 @@ class ZobovVF(FileBasedVoidFinderABC):
         }
 
     def build_voids(self, model_find_parameters):
-        """
-        Build void objects and associated data products from ZOBOV outputs.
+        """Build void objects and associated data products from ZOBOV outputs.
 
         This method parses the raw outputs of ZOBOV (particles-in-zones,
         zones-in-voids, void properties) into structured Python objects.
@@ -398,7 +391,6 @@ class ZobovVF(FileBasedVoidFinderABC):
                 - ``"properties"`` : pandas.DataFrame of void properties
                 (from JOZOV output).
                 - ``"volumes"`` : numpy.ndarray of void volumes.
-
         """
         # Get box
         box = model_find_parameters["box"]
@@ -459,8 +451,7 @@ class ZobovVF(FileBasedVoidFinderABC):
         )
 
     def _recover_files(self, **params):
-        """
-        Recover void results from previously generated ZOBOV output files.
+        """Recover void results from previously generated ZOBOV output files.
 
         This is a convenience wrapper that reuses the :meth:`build_voids`
         routine to reconstruct void tracers, centers, and properties
@@ -490,7 +481,6 @@ class ZobovVF(FileBasedVoidFinderABC):
             model_find_parameters={"box": box}
         )
         return tracers_in_voids, centers, extra, box
-
 
     def run_jozov(self):
         jozov_params = [

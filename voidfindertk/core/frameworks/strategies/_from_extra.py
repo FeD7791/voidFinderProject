@@ -30,16 +30,17 @@ Usage::
 
 from ..default_framework import make_property, values_from_extra
 
-
 # =============================================================================
 # STRATEGY
 # =============================================================================
 
 
 def from_extra(voids, batches=1, *, property_name, **kwargs):
-    """The property read, by name, from the void finder output ``extra_``
-    of each catalogue (e.g. ``extra_.radius``); missing entries are "not
-    available". ``geometry`` is never given by finders.
+    """Read the property, by name, from the void finder output ``extra_``.
+
+    The property read, by name, from the void finder output ``extra_`` of each
+    catalogue (e.g. ``extra_.radius``); missing entries are "not available".
+    ``geometry`` is never given by finders.
 
     Parameters
     ----------

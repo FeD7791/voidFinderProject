@@ -13,7 +13,6 @@
 
 """Environment density contrast property (``denv``)."""
 
-
 # =============================================================================
 # IMPORTS
 # =============================================================================
@@ -26,10 +25,10 @@ import numpy as np
 
 from ..properties_abc import NumericPropertiesABC
 
-
 # =============================================================================
 # METHOD
 # =============================================================================
+
 
 @attrs.define
 class DeltaEnv(NumericPropertiesABC):
@@ -51,7 +50,7 @@ class DeltaEnv(NumericPropertiesABC):
     ``denv.distribution.vef(denv, bins, volume)``.
     """
 
-    _property:np.ndarray = attrs.field(alias="denv")
+    _property: np.ndarray = attrs.field(alias="denv")
     entropy_analysis: object = attrs.field(default=None)
 
     @property
@@ -62,6 +61,6 @@ class DeltaEnv(NumericPropertiesABC):
         """Concatenate; the result has no single entropy analysis."""
         super().update(new_property)
         self.entropy_analysis = None
-    
+
     def __repr__(self) -> str:
         return super().__repr__()

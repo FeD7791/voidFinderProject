@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-# Copyright (c) 2023 - 2024, Bustillos Federico, Gualpa Sebastian, Cabral Juan,
-#                            Paz Dante, Ruiz andres, Correa Carlos
+# Copyright (c) 2023 - 2025, Bustillos Federico, Gualpa Sebastian, Cabral Juan,
+#                            Paz Dante, Ruiz Andres, Correa Carlos, Alvaro Roy
+#                            Schachner
 # License: MIT
 # Full Text: https://github.com/FeD7791/voidFinderProject/blob/dev/LICENSE.txt
-# all rights reserved.
+# All rights reserved.
 
 # =============================================================================
 # DOCS
@@ -22,9 +23,8 @@ shot-noise radius where they intersect.
 # IMPORTS
 # =============================================================================
 
-from functools import wraps
 import warnings
-
+from functools import wraps
 
 import numpy as np
 
@@ -33,7 +33,6 @@ from scipy.optimize import curve_fit, minimize_scalar
 from ..properties_abc import check_volume
 from ....binning import BinArray
 from .....utils import format_outputs
-
 
 # =============================================================================
 # SHOT NOISE RADIUS
@@ -45,7 +44,11 @@ from .....utils import format_outputs
 #: too few bins for the initial estimates (IndexError), invalid values
 #: (ValueError) or a singular system (LinAlgError).
 _FIT_ERRORS = (
-    RuntimeError, TypeError, IndexError, ValueError, np.linalg.LinAlgError
+    RuntimeError,
+    TypeError,
+    IndexError,
+    ValueError,
+    np.linalg.LinAlgError,
 )
 
 
@@ -126,9 +129,10 @@ def with_shot_noise(func):
 def find_shot_noise_radius(
     vsf, radius, n_top=0, n_tail=5, remove_first_n=0, tol=0.01
 ):
-    """
-    Computes the shot-noise radius by fitting a power-law + Schechter model
-    to the void size function (VSF) and finding their intersection.
+    """Compute the shot-noise radius from the void size function.
+
+    Computes the shot-noise radius by fitting a power-law + Schechter model to
+    the void size function (VSF) and finding their intersection.
 
     Parameters
     ----------
@@ -201,8 +205,7 @@ def find_shot_noise_radius(
 
 # SCHECHTER FUNCTION
 def _schechter_radius(log10r, n_star, r_star, alpha):
-    """
-    Schechter-like function for void radius distribution in log-space.
+    """Schechter-like function for void radius distribution in log-space.
 
     Parameters
     ----------
@@ -233,9 +236,7 @@ def _schechter_radius(log10r, n_star, r_star, alpha):
 
 
 def _schechter_initial_estimation(rad, vsf, n_tail=5):
-    """
-    Estimate initial parameters (n_star, r_star, alpha) for the Schechter
-    function.
+    """Estimate initial Schechter parameters (n_star, r_star, alpha).
 
     Parameters
     ----------
@@ -278,8 +279,7 @@ def _schechter_initial_estimation(rad, vsf, n_tail=5):
 
 # POWER LaW
 def _power_law(logr, a, alpha):
-    """
-    Power-law function in log-space.
+    """Power-law function in log-space.
 
     Parameters
     ----------
@@ -295,7 +295,6 @@ def _power_law(logr, a, alpha):
     log10_pw : array_like
         Log10 of the power-law evaluated at `logr`.
     """
-
     x = 10**logr
 
     pw_law = a * (x**alpha)
@@ -303,9 +302,10 @@ def _power_law(logr, a, alpha):
 
 
 def _power_law_initial_estimation(rad, vsf, n=4):
-    """
-    Provides an initial estimation for power-law parameters
-    using selected points from the VSF.
+    """Initial estimation of the power-law parameters from the VSF.
+
+    Provides an initial estimation for power-law parameters using selected
+    points from the VSF.
 
     Parameters
     ----------
@@ -339,9 +339,10 @@ def _power_law_initial_estimation(rad, vsf, n=4):
 
 
 def _shot_noise_radius_estimation(rad_, vsf_, r_thresh, n_tail, n_top):
-    """
-    Fits a power-law and Schechter function to the VSF
-    separated by the threshold radius.
+    """Fit a power-law and a Schechter function to the VSF.
+
+    Fits a power-law and Schechter function to the VSF separated by the
+    threshold radius.
 
     Parameters
     ----------
@@ -360,7 +361,6 @@ def _shot_noise_radius_estimation(rad_, vsf_, r_thresh, n_tail, n_top):
         - pwl_popt, pwl_pcov : parameters and covariance of power-law fit
         - sch_popt, sch_pcov : parameters and covariance of Schechter fit
     """
-
     a_, alpha_ = _power_law_initial_estimation(rad=rad_, vsf=vsf_, n=n_top)
 
     schechter_initial_params = _schechter_initial_estimation(
@@ -393,8 +393,7 @@ def _shot_noise_radius_estimation(rad_, vsf_, r_thresh, n_tail, n_top):
 
 
 def _shot_noise_radius_estimation_error(rad_, vsf_, r_thresh, n_top, n_tail):
-    """
-    Computes an error metric for the shot-noise radius estimation.
+    """Computes an error metric for the shot-noise radius estimation.
 
     Parameters
     ----------
@@ -425,7 +424,8 @@ def _shot_noise_radius_estimation_error(rad_, vsf_, r_thresh, n_top, n_tail):
 def _pwr_law_schechter_intersection(
     rad, delta, a, alpha_pwr, n_star, r_star, alpha_sch, tol
 ):
-    """
+    """Approximate intersection of a power-law and a Schechter function.
+
     Computes the approximate intersection between a power-law and a Schechter
     function.
 
@@ -490,8 +490,7 @@ def _pwr_law_schechter_intersection(
 
 
 def _diff_pwr_law_schechter(x, a, alpha_pwr, n_star, r_star, alpha_sch):
-    """
-    Difference between a power-law and a Schechter function at given radii.
+    """Difference between a power-law and a Schechter function at given radii.
 
     Parameters
     ----------
@@ -564,7 +563,8 @@ def _vsf(hist_counts, volume_catalog, radial_bins):
     radial_bins = BinArray(radial_bins)
     edges = radial_bins.values
     vsf = hist_counts / (
-        volume_catalog * (np.log10(edges[1:]) - np.log10(edges[:-1])))
+        volume_catalog * (np.log10(edges[1:]) - np.log10(edges[:-1]))
+    )
     error = vsf / np.sqrt(hist_counts)
     error_neg = np.log10(vsf) - np.log10(vsf - error)
     error_pos = np.log10(vsf + error) - np.log10(vsf)

@@ -28,7 +28,6 @@ import numpy as np
 
 from scipy.spatial import ConvexHull
 
-
 # =============================================================================
 # BUILD
 # =============================================================================
@@ -90,8 +89,10 @@ def mesh_volume(vertices, faces):
 
 
 def principal_axes(vertices, faces):
-    """Semi-axes and directions of the ellipsoid with the same second
-    moments as the solid enclosed by the mesh (exact, no sampling).
+    """Semi-axes and directions of the equivalent ellipsoid of the mesh.
+
+    Semi-axes and directions of the ellipsoid with the same second moments as
+    the solid enclosed by the mesh (exact, no sampling).
 
     Returns
     -------
@@ -106,8 +107,9 @@ def principal_axes(vertices, faces):
     centroid = (volumes[:, None] * total).sum(axis=0) / (4 * volume)
     # Second moment of a tetrahedron (0, a, b, c):
     # V / 20 * (a a^T + b b^T + c c^T + s s^T), with s = a + b + c.
-    outer = sum(np.einsum("i,ij,ik->jk", volumes, p, p)
-                for p in (a, b, c, total))
+    outer = sum(
+        np.einsum("i,ij,ik->jk", volumes, p, p) for p in (a, b, c, total)
+    )
     covariance = outer / (20 * volume) - np.outer(centroid, centroid)
     eigenvalues, eigenvectors = np.linalg.eigh(covariance)
     order = np.argsort(eigenvalues)[::-1]

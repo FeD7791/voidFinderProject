@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-# Copyright (c) 2023 - 2024, Bustillos Federico, Gualpa Sebastian, Cabral Juan,
-#                            Paz Dante, Ruiz Andres, Correa Carlos
+# Copyright (c) 2023 - 2025, Bustillos Federico, Gualpa Sebastian, Cabral Juan,
+#                            Paz Dante, Ruiz Andres, Correa Carlos, Alvaro Roy
+#                            Schachner
 # License: MIT
 # Full Text: https://github.com/FeD7791/voidFinderProject/blob/dev/LICENSE.txt
 # All rights reserved.
@@ -56,7 +57,6 @@ class AccessorABC(abc.ABC):
     The last two considerations are that 'kind', cannot be a private method and
     that all subclasses of the method and that all AccessorABC subclasses have
     to redefine '_default_kind'.
-
     """
 
     #: Default method to execute.
@@ -68,7 +68,7 @@ class AccessorABC(abc.ABC):
             raise TypeError(f"{cls!r} must define a _default_kind")
 
     def __call__(self, kind=None, **kwargs):
-        """x.__call__() <==> x()."""
+        """X.__call__() <==> x()."""
         kind = self._default_kind if kind is None else kind
 
         if kind.startswith("_"):

@@ -25,7 +25,6 @@ import numpy as np
 from ..plot import voids_in_slab
 from .....utils import plot_utils
 
-
 # =============================================================================
 # PLOTS
 # =============================================================================
@@ -72,7 +71,6 @@ def slice(centers, min, max, ax=None, direction="z", **scatter_kws):
 
 
 def slab_centers(centers, min, max, frame):
-    """Centers in the slab, in the axes ``(u, w)`` of ``frame``,
-    shape (n, 2)."""
+    """Centers in the slab, in the ``(u, w)`` axes of ``frame``, (n, 2)."""
     centers = np.asarray(centers)
     return centers[voids_in_slab(centers, min, max, frame)] @ frame[:2].T

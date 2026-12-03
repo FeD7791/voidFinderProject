@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-# Copyright (c) 2023 - 2024, Bustillos Federico, Gualpa Sebastian, Cabral Juan,
-#                            Paz Dante, Ruiz Andres, Correa Carlos
+# Copyright (c) 2023 - 2025, Bustillos Federico, Gualpa Sebastian, Cabral Juan,
+#                            Paz Dante, Ruiz Andres, Correa Carlos, Alvaro Roy
+#                            Schachner
 # License: MIT
 # Full Text: https://github.com/FeD7791/voidFinderProject/blob/dev/LICENSE.txt
 # All rights reserved.
@@ -30,7 +31,6 @@ from scipy.interpolate import griddata
 
 from . import format_outputs, validators
 
-
 # =============================================================================
 # STYLE
 # =============================================================================
@@ -53,17 +53,19 @@ def set_paper_rc():
     ``matplotlib.rc_context()`` around your code to keep it local (as
     :func:`paper_style` does).
     """
-    mpl.rcParams.update({
-        "font.size": 10,
-        "axes.labelsize": 12,
-        "xtick.labelsize": 10,
-        "ytick.labelsize": 10,
-        "legend.fontsize": 9,
-    })
+    mpl.rcParams.update(
+        {
+            "font.size": 10,
+            "axes.labelsize": 12,
+            "xtick.labelsize": 10,
+            "ytick.labelsize": 10,
+            "legend.fontsize": 9,
+        }
+    )
 
 
 def paper_style(label=None):
-    """Decorate a plotting function that returns an ``Axes``.
+    r"""Decorate a plotting function that returns an ``Axes``.
 
     The decorated function:
 
@@ -96,6 +98,7 @@ def paper_style(label=None):
     >>> my_plot(ax)                 # with the default label
     >>> my_plot(ax, text="custom")  # replace the label
     """
+
     def decorator(method):
         @functools.wraps(method)
         def wrapper(*args, text=label, **kwargs):
@@ -106,16 +109,34 @@ def paper_style(label=None):
                 ax.yaxis.label.set_size(mpl.rcParams["axes.labelsize"])
                 ax.minorticks_on()
                 ax.tick_params(
-                    axis="both", which="major", direction="in",
-                    length=5, width=1.0, top=True, right=True,
-                    labelsize=mpl.rcParams["xtick.labelsize"])
+                    axis="both",
+                    which="major",
+                    direction="in",
+                    length=5,
+                    width=1.0,
+                    top=True,
+                    right=True,
+                    labelsize=mpl.rcParams["xtick.labelsize"],
+                )
                 ax.tick_params(
-                    axis="both", which="minor", direction="in",
-                    length=2.5, width=0.8, top=True, right=True)
+                    axis="both",
+                    which="minor",
+                    direction="in",
+                    length=2.5,
+                    width=0.8,
+                    top=True,
+                    right=True,
+                )
                 if text:
                     ax.text(
-                        0.97, 0.97, text, transform=ax.transAxes,
-                        ha="right", va="top", fontsize=12)
+                        0.97,
+                        0.97,
+                        text,
+                        transform=ax.transAxes,
+                        ha="right",
+                        va="top",
+                        fontsize=12,
+                    )
                 interactive = mpl.is_interactive()
             # rc_context reverts every rcParam, also "interactive". IPython
             # turns it on when the first figure of the session is created,
@@ -123,7 +144,9 @@ def paper_style(label=None):
             # figure is shown automatically in a notebook.
             mpl.interactive(interactive)
             return ax
+
         return wrapper
+
     return decorator
 
 
@@ -132,12 +155,12 @@ def paper_style(label=None):
 # =============================================================================
 
 
-def kwargs_manager(plot_kws:dict, removed_keywords:list):
+def kwargs_manager(plot_kws: dict, removed_keywords: list):
     """Removes keywords from plot_kws and returns them in a new dictionary."""
     new_dict = {}
     for key in removed_keywords:
         if key in plot_kws:
-            new_dict = new_dict | {key : plot_kws.pop(key)}
+            new_dict = new_dict | {key: plot_kws.pop(key)}
     return new_dict
 
 
@@ -175,7 +198,7 @@ def vgcf_xi_map_plot_input_handler(plot_kws: dict):
 
 
 def colorbar_levels(vmin, vmax, center, levels):
-    """Returns colorbar norm"""
+    """Returns colorbar norm."""
     validators.integer_validator(levels, name="levels")
     if vmin is None or vmax is None or center is None:
         norm = None
@@ -207,18 +230,21 @@ def set_axes_equal(ax):
 
 
 def plot_sphere(x, y, z, r, alpha=0.5, ax=None, color="blue"):
-    """
+    """Plot a 3D sphere centered at (x, y, z) with radius r.
+
     Plot a 3D sphere centered at (x, y, z) with radius r and given \
     transparency.
 
-    Parameters:
+    Parameters
+    ----------
     - x, y, z: float — Center coordinates of the sphere
     - r: float — Radius of the sphere
     - alpha: float — Transparency (0 to 1)
     - ax: matplotlib 3D Axes — Optional; if None, a new figure is created
     - color: str — Sphere color
 
-    Returns:
+    Returns
+    -------
     - ax: The matplotlib 3D Axes with the plotted sphere
     """
     # Sphere surface parameterization
@@ -357,8 +383,10 @@ def slab_labels(direction):
 
 
 def slab_axes(method):
-    """Decorate a slab plot (a function with a ``direction`` argument that
-    returns an ``Axes``).
+    """Decorate a slab plot.
+
+    Decorate a slab plot (a function with a ``direction`` argument that returns
+    an ``Axes``).
 
     After plotting, the axes get the labels of :func:`slab_labels` and an
     equal aspect ratio. The decorated function accepts the extra keywords

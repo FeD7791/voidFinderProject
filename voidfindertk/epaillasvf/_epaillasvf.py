@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-# Copyright (c) 2023 - 2024, Bustillos Federico, Gualpa Sebastian, Cabral Juan,
-#                            Paz Dante, Ruiz Andres, Correa Carlos
+# Copyright (c) 2023 - 2025, Bustillos Federico, Gualpa Sebastian, Cabral Juan,
+#                            Paz Dante, Ruiz Andres, Correa Carlos, Alvaro Roy
+#                            Schachner
 # License: MIT
 # Full Text: https://github.com/FeD7791/voidFinderProject/blob/dev/LICENSE.txt
-# All rights reserved
+# All rights reserved.
 
 
 # =============================================================================
@@ -20,11 +21,9 @@ import numpy as np
 
 import pandas as pd
 
+from ._epaillasvf_wrapper import build_params
 from ..core.finders import FileBasedVoidFinderABC
 from ..utils import validators
-
-from ._epaillasvf_wrapper import build_params
-
 
 
 # =============================================================================
@@ -33,15 +32,14 @@ from ._epaillasvf_wrapper import build_params
 @attrs.define
 class Filenames:
 
-    tracers_filename="tracers.dat"
-    params_filename="params.yaml"
-    voids_filename="voids.dat"
+    tracers_filename = "tracers.dat"
+    params_filename = "params.yaml"
+    voids_filename = "voids.dat"
+
 
 @attrs.define
 class EpaillasVF(FileBasedVoidFinderABC):
-
-    """
-    Epaillas spherical void finder.
+    """Epaillas spherical void finder.
 
     Interface to the Epaillas void finder for identifying spherical voids
     in a periodic cosmological volume. The parameters correspond to the
@@ -115,96 +113,111 @@ class EpaillasVF(FileBasedVoidFinderABC):
         an appropriate value automatically.
     """
 
-    _tracers_filename:str = attrs.field(init=False)
+    _tracers_filename: str = attrs.field(init=False)
 
-    _tracers_fileformat:str = attrs.field(init=False, default="ascii")
+    _tracers_fileformat: str = attrs.field(init=False, default="ascii")
 
-    _handle:str = attrs.field(
-        validator=validators.attrs_validator, default="epaillasvf_run")
+    _handle: str = attrs.field(
+        validator=validators.attrs_validator, default="epaillasvf_run"
+    )
 
-    _density_threshold:float = attrs.field(
-        validator=validators.attrs_validator, default=0.2)
+    _density_threshold: float = attrs.field(
+        validator=validators.attrs_validator, default=0.2
+    )
 
-    _box_size:float = attrs.field(init=False)
+    _box_size: float = attrs.field(init=False)
 
-    _seeds_method:str = attrs.field(
-        validator=validators.attrs_validator, default="delaunay")
+    _seeds_method: str = attrs.field(
+        validator=validators.attrs_validator, default="delaunay"
+    )
 
-    _nseeds:int| None = attrs.field(
-        validator=validators.attrs_validator, default=None)
+    _nseeds: int | None = attrs.field(
+        validator=validators.attrs_validator, default=None
+    )
 
-    _rvoid_max:np.float32 | float | np.float64 | int = attrs.field(
-        validator=validators.attrs_validator,
-        default=100.,
-        converter=float
-        )
+    _rvoid_max: np.float32 | float | np.float64 | int = attrs.field(
+        validator=validators.attrs_validator, default=100.0, converter=float
+    )
 
-    _nthreads:int = attrs.field(
-        validator=validators.attrs_validator, default=1)
+    _nthreads: int = attrs.field(
+        validator=validators.attrs_validator, default=1
+    )
 
-    _use_weights:bool = attrs.field(
-        validator=validators.attrs_validator, default=False)
+    _use_weights: bool = attrs.field(
+        validator=validators.attrs_validator, default=False
+    )
 
-    _nshifts:int = attrs.field(
-        validator=validators.attrs_validator, default=5)
+    _nshifts: int = attrs.field(
+        validator=validators.attrs_validator, default=5
+    )
 
-    _overlap_factor:float = attrs.field(
-        validator=validators.attrs_validator, default=0.5)
+    _overlap_factor: float = attrs.field(
+        validator=validators.attrs_validator, default=0.5
+    )
 
-    _ngrid:int | None = attrs.field(
-        validator=validators.attrs_validator, default=None)
-
-
+    _ngrid: int | None = attrs.field(
+        validator=validators.attrs_validator, default=None
+    )
 
     @property
     def tracers_filename(self):
         return self._tracers_filename
+
     @property
     def tracers_fileformat(self):
         return self._tracers_fileformat
+
     @property
     def handle(self):
         return self._handle
+
     @property
     def density_threshold(self):
         return self._density_threshold
+
     @property
     def boxsize(self):
         return self._box_size
+
     @property
     def seeds_method(self):
         return self._seeds_method
+
     @property
     def nseeds(self):
         return self._nseeds
+
     @property
     def rvoid_max(self):
         return self._rvoid_max
+
     @property
     def nthreads(self):
         return self._nthreads
+
     @property
     def use_weights(self):
         return self._use_weights
+
     @property
     def nshifts(self):
         return self._nshifts
+
     @property
     def overlap_factor(self):
         return self._overlap_factor
+
     @property
     def ngrid(self):
         return self._ngrid
 
     def __attrs_post_init__(self):
-
         """Post init Method."""
         # Use postinit of abc to set workdir
         super().__attrs_post_init__()
 
     def __del__(self):
         return super().__del__()
-    
 
     def preprocess(self, box):
         self._box_size = box.size
@@ -219,39 +232,40 @@ class EpaillasVF(FileBasedVoidFinderABC):
 
         np.savetxt(
             self._full_run_workdir / Filenames.tracers_filename,
-            xyz_w, fmt="%.5e"
-            )
-        
+            xyz_w,
+            fmt="%.5e",
+        )
+
         self._tracers_filename = (
-            self._full_run_workdir / Filenames.tracers_filename)
+            self._full_run_workdir / Filenames.tracers_filename
+        )
         return box
-    
+
     def model_find(self, box):
 
         params = build_params(input_params=attrs.asdict(self))
 
-        args=[
-                "--path",
-                str(self._full_run_workdir / Filenames.params_filename),
-                "--params",
-                json.dumps(params),# Employ json to easily reconstruct the dict
-                "--voids_filename",
-                str(Filenames.voids_filename)
-            ]
-
+        args = [
+            "--path",
+            str(self._full_run_workdir / Filenames.params_filename),
+            "--params",
+            json.dumps(params),  # Employ json to easily reconstruct the dict
+            "--voids_filename",
+            str(Filenames.voids_filename),
+        ]
 
         # The script is copied to the run work directory, the only directory
         # bound inside the Apptainer container.
         script = self._full_run_workdir / "_run.py"
-        shutil.copy(pathlib.Path(__file__).parent.absolute() / "_run.py", script)
-
-        self._env.python(
-            exe=str(script),
-            args=args,
-            working_dir=self._full_run_workdir
+        shutil.copy(
+            pathlib.Path(__file__).parent.absolute() / "_run.py", script
         )
 
-        return {"box":box}
+        self._env.python(
+            exe=str(script), args=args, working_dir=self._full_run_workdir
+        )
+
+        return {"box": box}
 
     def _recover_files(self, box=None):
 
@@ -261,25 +275,25 @@ class EpaillasVF(FileBasedVoidFinderABC):
         voids = np.loadtxt(self._full_run_workdir / Filenames.voids_filename)
 
         voids_ = {
-            "x":voids[:, 0],
-            "y":voids[:, 1],
-            "z":voids[:, 2],
-            "radius":voids[:, 3],
-            "n_tracers":voids[:, 4],
-            "integrated_delta":voids[:, 5]
+            "x": voids[:, 0],
+            "y": voids[:, 1],
+            "z": voids[:, 2],
+            "radius": voids[:, 3],
+            "n_tracers": voids[:, 4],
+            "integrated_delta": voids[:, 5],
         }
 
         properties = pd.DataFrame(voids_, columns=columns)
 
         extra = {
-            "properties":properties,
-            "radius":properties.radius.to_numpy()
+            "properties": properties,
+            "radius": properties.radius.to_numpy(),
         }
 
-        centers = properties[["x","y","z"]].to_numpy()
+        centers = properties[["x", "y", "z"]].to_numpy()
 
         return [], centers, extra, box
-    
+
     def build_voids(self, model_find_parameters):
         tracers, centers, extra, _ = self._recover_files(box=None)
 

@@ -25,26 +25,24 @@ import numpy as np
 
 from voidfindertk.core.voids.counters import select_counter
 
-
 # =============================================================================
 # UTILS
 # =============================================================================
 
+
 def find_tracers_on_radius_based_void(
-        *,void_radius, counter_method, box, centers):
+    *, void_radius, counter_method, box, centers
+):
     method = select_counter(name=counter_method)
-    counter = method(
-        tracers=box,
-        centers=centers
-    )
+    counter = method(tracers=box, centers=centers)
 
     print("Searching for tracers within voids...")
     counts = counter.get_counts(
         max_rad=void_radius,
         min_image_conv=True,
         radial=False,
-        filter_unique=True
-        )
+        filter_unique=True,
+    )
     index = counts.index
 
     del counts
@@ -69,6 +67,7 @@ def compute_density_on_spherical_voids(tracers, radius):
     v_ = [sphere_factor * r**3 for r in radius]
 
     return np.array([n / v for n, v in zip(n_, v_)]) - 1
+
 
 def group_tracers_by_label(labels, void_ids):
     """Indices of the tracers of each void from a label per tracer.

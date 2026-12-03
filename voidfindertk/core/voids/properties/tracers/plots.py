@@ -25,7 +25,6 @@ import numpy as np
 from ..plot import voids_in_slab
 from .....utils import plot_utils
 
-
 # =============================================================================
 # PLOTS
 # =============================================================================
@@ -33,8 +32,9 @@ from .....utils import plot_utils
 
 @plot_utils.paper_style()
 @plot_utils.slab_axes
-def slice(tracers, centers, box, min, max, ax=None, direction="z",
-          **scatter_kws):
+def slice(
+    tracers, centers, box, min, max, ax=None, direction="z", **scatter_kws
+):
     """Tracers of the voids in a slab, in the axes of its plane.
 
     Only the tracers of the voids whose center lies in the slab are
@@ -79,8 +79,10 @@ def slice(tracers, centers, box, min, max, ax=None, direction="z",
 
 
 def slab_tracers(tracers, centers, xyz, min, max, frame):
-    """Tracers of the voids in the slab that lie in it, in the axes
-    ``(u, w)`` of ``frame``.
+    """Tracers of the voids in the slab, in the ``(u, w)`` axes of ``frame``.
+
+    Tracers of the voids in the slab that lie in it, in the axes ``(u, w)`` of
+    ``frame``.
 
     Parameters
     ----------

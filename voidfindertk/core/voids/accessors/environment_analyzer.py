@@ -16,26 +16,23 @@
 # =============================================================================
 # IMPORTS
 # =============================================================================
+import itertools
 from abc import ABC
 from collections.abc import Iterable
-import itertools
-
-
 
 import attrs
 
-import numpy as  np
+import numpy as np
 
 from scipy.ndimage import gaussian_filter
-
 
 from . import env_plot
 from ....utils import format_outputs
 
-
 # =============================================================================
 # INTERFACE
 # =============================================================================
+
 
 def grid_interface(
     # Input grid
@@ -45,16 +42,15 @@ def grid_interface(
     catalog_volume,
     vdp,
     void_radius,
-    mean_dens_void_radius_range=[2,3],
+    mean_dens_void_radius_range=[2, 3],
     mean_dens_n_examination_bins=10,
     profile_type="integrated",
-
 ):
     void_mean_density = vdp.set_mean_density(
         n_examination_bins=mean_dens_n_examination_bins,
         rv_range=mean_dens_void_radius_range,
-        profile_type=profile_type
-        )
+        profile_type=profile_type,
+    )
 
     grid_builder = GridSetter(
         void_mean_density=void_mean_density,
@@ -62,20 +58,23 @@ def grid_interface(
     )
 
     return grid_builder.get_analysis_grid(
-            void_radius_bins=void_radius_bins,
-            mean_density_bins=mean_density_bins, catalog_volume=catalog_volume)
+        void_radius_bins=void_radius_bins,
+        mean_density_bins=mean_density_bins,
+        catalog_volume=catalog_volume,
+    )
+
 
 # =============================================================================
 # ENVIRONMENT ANALYZER
 # =============================================================================
 
 
-
 @attrs.define(repr=False)
 class RadiusDensityGrid:
-    """
-    Two-dimensional grid describing void populations as a function of
-    void radius and integrated mean density.
+    """Grid of the void population in void radius and mean density.
+
+    Two-dimensional grid describing void populations as a function of void
+    radius and integrated mean density.
 
     This class stores the binning configuration, index mappings between
     voids and grid cells, and utilities to query regions of the grid or
@@ -114,15 +113,16 @@ class RadiusDensityGrid:
     plot : RadiusDensityGridPlotter
         Plotting interface attached to the grid.
     """
-    _void_radius_index:list = attrs.define()
-    _mean_density_index:list = attrs.define()
-    _void_radius_references:list = attrs.define()
-    _mean_density_references:list = attrs.define()
-    _void_radius_bins:np.ndarray = attrs.define()
-    _mean_density_bins:np.ndarray = attrs.define()
-    _void_radius:np.ndarray = attrs.define()
-    _void_mean_density:np.ndarray = attrs.define()
-    _catalog_volume:float = attrs.define()
+
+    _void_radius_index: list = attrs.define()
+    _mean_density_index: list = attrs.define()
+    _void_radius_references: list = attrs.define()
+    _mean_density_references: list = attrs.define()
+    _void_radius_bins: np.ndarray = attrs.define()
+    _mean_density_bins: np.ndarray = attrs.define()
+    _void_radius: np.ndarray = attrs.define()
+    _void_mean_density: np.ndarray = attrs.define()
+    _catalog_volume: float = attrs.define()
 
     plot: "env_plot.RadiusDensityGridPlotter" = attrs.field(
         init=False,
@@ -135,33 +135,37 @@ class RadiusDensityGrid:
     @property
     def void_radius_index(self):
         return self._void_radius_index
+
     @property
     def mean_density_index(self):
         return self._mean_density_index
+
     @property
     def void_radius_references(self):
         return self._void_radius_references
+
     @property
     def mean_density_references(self):
         return self._mean_density_references
+
     @property
     def void_radius_bins(self):
         return self._void_radius_bins
+
     @property
     def mean_density_bins(self):
         return self._mean_density_bins
+
     @property
     def void_radius(self):
         return self._void_radius
+
     @property
     def void_mean_density(self):
         return self._void_mean_density
 
-
-
     def __repr__(self) -> str:
         return format_outputs.repr(self_class=self)
-
 
     def get_index(self, radius_bins, delta_bins, n_min_elements=20):
         combinations = _build_combinations(radius_bins, delta_bins)
@@ -172,18 +176,16 @@ class RadiusDensityGrid:
                 radius_arr=self._void_radius,
                 dens_arr=self._void_mean_density,
                 radius_range=comb[0],
-                density_range=comb[1]
-                )
+                density_range=comb[1],
+            )
             indexes.append(index)
-        
+
         len_idx = list(map(len, indexes))
-        item_index = np.where(np.array(len_idx)>=n_min_elements)[0]
+        item_index = np.where(np.array(len_idx) >= n_min_elements)[0]
         return [indexes[i] for i in item_index]
-        
 
     def env_map(self):
-        """
-        Compute a smoothed 2D environment map in radius-density space.
+        """Compute a smoothed 2D environment map in radius-density space.
 
         The map is constructed as a normalized 2D histogram of void radius
         versus integrated mean density and optionally smoothed with a
@@ -209,30 +211,33 @@ class RadiusDensityGrid:
             dens_bins : ndarray
                 Density bin edges.
         """
-
-
-        radial_bins_diff = (np.log10(self._void_radius_bins[1:]) - np.log10(self._void_radius_bins[:-1]))
-        volume_bins = np.outer(radial_bins_diff, np.diff(self._mean_density_bins))
+        radial_bins_diff = np.log10(self._void_radius_bins[1:]) - np.log10(
+            self._void_radius_bins[:-1]
+        )
+        volume_bins = np.outer(
+            radial_bins_diff, np.diff(self._mean_density_bins)
+        )
 
         hist2d, _, _ = np.histogram2d(
             self._void_radius,
             self._void_mean_density,
-            bins=[self._void_radius_bins, self._mean_density_bins])
+            bins=[self._void_radius_bins, self._mean_density_bins],
+        )
 
-        env_map=hist2d / (self._catalog_volume * volume_bins)
+        env_map = hist2d / (self._catalog_volume * volume_bins)
         env_map = np.where(env_map > 0.0, np.log10(env_map), np.nan)
 
         return format_outputs.Namespace(
             env_map=env_map,
             rad_bins=self._void_radius_bins,
-            dens_bins=self._mean_density_bins
+            dens_bins=self._mean_density_bins,
         )
-
 
 
 @attrs.define
 class GridSetter:
-    """
+    """Builder of a RadiusDensityGrid from raw void properties.
+
     Builder class used to construct a RadiusDensityGrid from raw void
     properties.
 
@@ -244,24 +249,25 @@ class GridSetter:
     _void_mean_density : ndarray, shape (n_voids,)
         Array of integrated mean density values.
     """
-    _void_radius:np.ndarray = attrs.field()
-    _void_mean_density:np.ndarray = attrs.field()
+
+    _void_radius: np.ndarray = attrs.field()
+    _void_mean_density: np.ndarray = attrs.field()
 
     @property
     def void_radius(self):
         return self._void_radius
+
     @property
     def void_mean_density(self):
         return self._void_mean_density
-    
+
     def __repr__(self) -> str:
         return format_outputs.repr(self_class=self)
 
     def get_analysis_grid(
-            self, void_radius_bins, mean_density_bins, catalog_volume
-            ):
-        """
-        Construct a RadiusDensityGrid from user-defined binning schemes.
+        self, void_radius_bins, mean_density_bins, catalog_volume
+    ):
+        """Construct a RadiusDensityGrid from user-defined binning schemes.
 
         Parameters
         ----------
@@ -279,30 +285,30 @@ class GridSetter:
             Fully constructed grid object containing bin definitions,
             references, and void index mappings.
         """
-
         void_radius_bins = self._void_radius_bins(void_radius_bins)
         mean_density_bins = self._void_mean_density_bins(mean_density_bins)
 
-        # Search void indexes based on my parameter values and their bins scheme.
+        # Search void indexes from the parameter values and their bins.
         void_radius_params = find_index(
-            parameter_bins=void_radius_bins,
-            parameter_values=self._void_radius
-            )
+            parameter_bins=void_radius_bins, parameter_values=self._void_radius
+        )
         mean_density_params = find_index(
             parameter_bins=mean_density_bins,
-            parameter_values=self._void_mean_density
+            parameter_values=self._void_mean_density,
         )
 
         # Build References
-        void_radius_references = [str( (float(round(x[0], 1)), float(round(x[1],1))) ) for x in void_radius_params.bin_ranges]
+        void_radius_references = [
+            str((float(round(x[0], 1)), float(round(x[1], 1))))
+            for x in void_radius_params.bin_ranges
+        ]
 
         for n in np.arange(1, 10, 1):
 
             mean_density_references = [
-                str( (
-                    float(round(x[0], n)),
-                    float(round(x[1], n)))
-                    )  for x in mean_density_params.bin_ranges]
+                str((float(round(x[0], n)), float(round(x[1], n))))
+                for x in mean_density_params.bin_ranges
+            ]
             # We keep adding decimal digits up to 10 until we have unique
             # elements
             intervals_num = [
@@ -322,46 +328,39 @@ class GridSetter:
             mean_density_bins=mean_density_bins,
             void_radius=self._void_radius,
             void_mean_density=self._void_mean_density,
-            catalog_volume=catalog_volume
+            catalog_volume=catalog_volume,
         )
-
-
 
     def _void_radius_bins(self, void_radius_bins):
         if isinstance(void_radius_bins, int):
             return np.linspace(
                 self._void_radius.min(),
                 self._void_radius.max(),
-                void_radius_bins)
+                void_radius_bins,
+            )
         elif isinstance(void_radius_bins, Iterable):
             return void_radius_bins
         else:
-            raise ValueError(
-                "void_radius_bins must be int or iterable."
-            )
+            raise ValueError("void_radius_bins must be int or iterable.")
 
     def _void_mean_density_bins(self, mean_density_bins):
         if isinstance(mean_density_bins, int):
             return np.linspace(
                 self._void_mean_density.min(),
                 self._void_mean_density.max(),
-                mean_density_bins)
+                mean_density_bins,
+            )
         elif isinstance(mean_density_bins, Iterable):
             return mean_density_bins
         else:
-            raise ValueError(
-                "void_radius_bins must be int or iterable."
-            )
-        
-
+            raise ValueError("void_radius_bins must be int or iterable.")
 
 
 @attrs.define
 class GridProfile(ABC):
+    """Base class for stacked void profiles on a radius-density grid.
 
-    """
-    Base class for stacked void profiles evaluated on a
-    radius-density grid.
+    Base class for stacked void profiles evaluated on a radius-density grid.
 
     This class combines individual void profiles with grid selections
     to generate averaged profiles in specific regions of parameter
@@ -383,20 +382,18 @@ class GridProfile(ABC):
     plot : GridProfilePlotter
         Plotting interface for visualization.
     """
-    _grid:RadiusDensityGrid = attrs.field()
-    _bins:np.ndarray = attrs.field()
-    _profile:np.ndarray = attrs.field()
 
+    _grid: RadiusDensityGrid = attrs.field()
+    _bins: np.ndarray = attrs.field()
+    _profile: np.ndarray = attrs.field()
 
     @property
     def grid(self):
         return self._grid
+
     @property
     def bins(self):
         return self._bins
-    @property
-    def profile(self):
-        return self._profile
 
     plot: "env_plot.GridProfilePlotter" = attrs.field(
         init=False,
@@ -406,16 +403,8 @@ class GridProfile(ABC):
         ),
     )
 
-    
-    def _get_profiles(
-            self,
-            single_profiles,
-            params,
-            sigma
-            ):
-        
-        """
-        Retrieve grid parameters corresponding to selected ranges.
+    def _get_profiles(self, single_profiles, params, sigma):
+        """Retrieve grid parameters corresponding to selected ranges.
 
         Parameters
         ----------
@@ -437,60 +426,58 @@ class GridProfile(ABC):
             matrix.append(np.mean(single_profiles[idx], axis=0))
 
         return format_outputs.Namespace(
-        profiles=apply_smoothing(matrices=matrix, sigma=sigma),
-        radial_bins=self._bins,
-        grid_radius_mids=params.radius_mids,
-        grid_mean_dens_mids=params.mean_density_mids
+            profiles=apply_smoothing(matrices=matrix, sigma=sigma),
+            radial_bins=self._bins,
+            grid_radius_mids=params.radius_mids,
+            grid_mean_dens_mids=params.mean_density_mids,
         )
-    
+
     def profile(
         self,
         mean_density_range,
         void_radius_range,
         n_min_elements,
         sigma=0.6,
+    ):
+        """Stacked profiles on a grid of mean density and void radius.
 
-        ):
-        """For a given mean_density_range and void_radius_range computes
-        the profiles based on that grid binning by stacking voids on those
-        grid spaces to build the desired profile.
+        For a given mean_density_range and void_radius_range computes the
+        profiles based on that grid binning by stacking voids on those grid
+        spaces to build the desired profile.
         """
-
         params = self._grid.get_index(
-                radius_range=void_radius_range,
-                delta_range=mean_density_range,
-                n_min_elements=n_min_elements
-                )
+            radius_range=void_radius_range,
+            delta_range=mean_density_range,
+            n_min_elements=n_min_elements,
+        )
 
         return self._get_profiles(
-            single_profiles=self._profile,
-            params=params,
-            sigma=sigma
-            )
-
+            single_profiles=self._profile, params=params, sigma=sigma
+        )
 
 
 # =============================================================================
 # UTILS
 # =============================================================================
 def _build_combinations(radius_bins, delta_bins):
-    """radius: list of radius values
-    delta: list of delta values
-    """
+    """Radius: list of radius values delta: list of delta values."""
     radius = radius_bins
     delta = delta_bins
 
-
     list_of_tuples_of_radius = np.array(list(zip(radius[:-1], radius[1:])))
     list_of_tuples_of_delta = np.array(list(zip(delta[:-1], delta[1:])))
-    combinations = [(x, y) for x, y in itertools.product(
-        list_of_tuples_of_radius,
-        list_of_tuples_of_delta
-        )]
+    combinations = [
+        (x, y)
+        for x, y in itertools.product(
+            list_of_tuples_of_radius, list_of_tuples_of_delta
+        )
+    ]
     return combinations
 
+
 def _filter_based_on_density_and_radius(
-        radius_arr, dens_arr, radius_range, density_range):
+    radius_arr, dens_arr, radius_range, density_range
+):
     radius = radius_range
     density = density_range
 
@@ -501,12 +488,10 @@ def _filter_based_on_density_and_radius(
     return idx
 
 
-
-
-
 def _arr_filter(arr, min_, max_):
     index = np.where((arr >= min_) & (arr <= max_))[0]
     return index
+
 
 def find_index(parameter_bins, parameter_values):
     """Gets indexes based on bins for parameter_values.
@@ -517,6 +502,7 @@ def find_index(parameter_bins, parameter_values):
             Bins for values
         parameter_values:np.ndarray, shape=(n_values,)
             Values to be binned.
+
     Returns
     -------
         SimpleNamespace with:
@@ -524,6 +510,7 @@ def find_index(parameter_bins, parameter_values):
                 List of index arrays for each bin.
             bin_ranges : list
                 List of bin ranges as tuples.
+
     Notes
     -----
         Indexes here are void indexes in the original catalog.
@@ -531,33 +518,31 @@ def find_index(parameter_bins, parameter_values):
     index = []
     bin_ranges = []
     for bin_range in [
-        (r1, r2) for r1,r2 in zip(parameter_bins[:-1], parameter_bins[1:])
-        
-        ]:
+        (r1, r2) for r1, r2 in zip(parameter_bins[:-1], parameter_bins[1:])
+    ]:
         idx = _arr_filter(
             arr=parameter_values, min_=bin_range[0], max_=bin_range[1]
-            )
+        )
         index.append(idx)
         bin_ranges.append(bin_range)
-    if len(index)==0:
-            raise ValueError("Analysis parameters caused void empty profiles")
+    if len(index) == 0:
+        raise ValueError("Analysis parameters caused void empty profiles")
 
-    return format_outputs.Namespace(
-        index=index,
-        bin_ranges=bin_ranges
-    )
+    return format_outputs.Namespace(index=index, bin_ranges=bin_ranges)
 
 
 def _get_mids_on_index(arr, index):
     arr_ = _mids(arr=arr)
-    return arr_[index] if len(arr_)>1 else arr_[0]
+    return arr_[index] if len(arr_) > 1 else arr_[0]
+
 
 def _mids(arr):
-    return (arr[:-1] + arr[1:]) / 2 if len(arr)>2 else [(arr[0] + arr[1]) / 2]
+    return (
+        (arr[:-1] + arr[1:]) / 2 if len(arr) > 2 else [(arr[0] + arr[1]) / 2]
+    )
 
 
 def _filter_index(*, index, item_index):
-
 
     index_ = []
     for idx in item_index:
@@ -573,7 +558,7 @@ def index_list_array_handler(index):
         return [index]
     else:
         raise ValueError("index must be list or numpy.ndarray")
-    
+
 
 def apply_smoothing(matrices, sigma=0.6):
     matrices = np.array(matrices).T

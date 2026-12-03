@@ -93,8 +93,7 @@ class Host(EnvironmentABC):
 
     @process_log
     def run(self, exe, *, args=None, env=None, working_dir=None):
-        """
-        Run a single process on the host system.
+        """Run a single process on the host system.
 
         Parameters
         ----------
@@ -114,8 +113,9 @@ class Host(EnvironmentABC):
         exe_realpath = str(self._base / exe) if self._base else exe
         args = args if args else []
 
-        subprocess.run([
-            exe_realpath, *args], env=env, cwd=working_dir, check=True)
+        subprocess.run(
+            [exe_realpath, *args], env=env, cwd=working_dir, check=True
+        )
 
     @process_log
     def mpirun(
@@ -128,8 +128,7 @@ class Host(EnvironmentABC):
         env=None,
         working_dir=None,
     ):
-        """
-        Run an MPI-enabled executable on the host system.
+        """Run an MPI-enabled executable on the host system.
 
         Parameters
         ----------
@@ -165,19 +164,16 @@ class Host(EnvironmentABC):
             ["mpirun", "-np", str(num_procs), exe_realpath, *args],
             env=subenv,
             cwd=working_dir,
-            check=True
+            check=True,
         )
 
-
     # @process_log
-    def python(
-        self,
-        exe,
-        *,
-        args=None, env=None, working_dir=None
-    ):
+    def python(self, exe, *, args=None, env=None, working_dir=None):
         exe_realpath = str(self._base / exe) if self._base is not None else exe
         args = args if args else []
-        subprocess.run([
-            self._python_env / "python", exe_realpath, *args
-            ], env=env, cwd=working_dir, check=True)
+        subprocess.run(
+            [self._python_env / "python", exe_realpath, *args],
+            env=env,
+            cwd=working_dir,
+            check=True,
+        )

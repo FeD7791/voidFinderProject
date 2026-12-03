@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-# Copyright (c) 2023 - 2024, Bustillos Federico, Gualpa Sebastian, Cabral Juan,
-#                            Paz Dante, Ruiz Andres, Correa Carlos
+# Copyright (c) 2023 - 2025, Bustillos Federico, Gualpa Sebastian, Cabral Juan,
+#                            Paz Dante, Ruiz Andres, Correa Carlos, Alvaro Roy
+#                            Schachner
 # License: MIT
 # Full Text: https://github.com/FeD7791/voidFinderProject/blob/dev/LICENSE.txt
 # All rights reserved.
@@ -30,15 +31,14 @@ save_ensemble, read_ensemble
     how the classes are defined.
 """
 
-
 # =============================================================================
 # IMPORTS
 # =============================================================================
 import importlib
 import json
 import os
-import pickle
 import pathlib
+import pickle
 
 import attrs
 
@@ -46,11 +46,10 @@ import numpy as np
 
 import pandas as pd
 
-
 from .core import catalogue
 from .core.catalogue import VFTKCosmology
-from .core.voids.periodic import MemberInfo, VoidsEnsemble, VoidsSingle
 from .core.voids.framework_info import FrameworkInfo
+from .core.voids.periodic import MemberInfo, VoidsEnsemble, VoidsSingle
 from .core.voids.properties import GlobalProperties
 from .core.voids.properties.properties_abc import PropertiesABC
 from .utils import validators
@@ -97,47 +96,32 @@ def load_from_pickle(filename):
         return pickle.load(f)
 
 
-
 def read_table(
-        path_or_buffer:pathlib.Path | str | pd.DataFrame,
-        name:str,
-        cosmo:catalogue.cosmology.VFTKCosmology,
-        **kwargs):
+    path_or_buffer: pathlib.Path | str | pd.DataFrame,
+    name: str,
+    cosmo: catalogue.cosmology.VFTKCosmology,
+    **kwargs,
+):
 
     kwargs.setdefault("sep", r"\s+")
     validators.isinstance_of(
         value=path_or_buffer,
         obj=pathlib.Path | str | pd.DataFrame,
-        name="path_or_buffer"
+        name="path_or_buffer",
     )
+    validators.isinstance_of(value=name, obj=str, name="name")
     validators.isinstance_of(
-        value=name,
-        obj=str,
-        name="name"
+        value=cosmo, obj=catalogue.cosmology.VFTKCosmology, name="cosmo"
     )
-    validators.isinstance_of(
-        value=cosmo,
-        obj=catalogue.cosmology.VFTKCosmology,
-        name="cosmo"
-    )
-
 
     # handle DataFrame input
     if isinstance(path_or_buffer, pd.DataFrame):
         data = path_or_buffer.copy()
-        return catalogue.Catalogue(
-            data=data,
-            cosmo=cosmo,
-            name=name
-            )
+        return catalogue.Catalogue(data=data, cosmo=cosmo, name=name)
 
     else:
         data = pd.read_table(path_or_buffer, **kwargs, header=None)
-        return catalogue.Catalogue(
-            data=data,
-            cosmo=cosmo,
-            name=name
-            )
+        return catalogue.Catalogue(data=data, cosmo=cosmo, name=name)
 
 
 # =============================================================================
@@ -412,9 +396,9 @@ def raw_ensemble(tracers, centers, *, box_size, cosmo, **source_kwargs):
         )
     sources = [
         RawSource(
-            tracers=t, centers=c, box_size=L, cosmo=cosmo, **source_kwargs
+            tracers=t, centers=c, box_size=size, cosmo=cosmo, **source_kwargs
         )
-        for t, c, L in zip(tracers, centers, box_size)
+        for t, c, size in zip(tracers, centers, box_size)
     ]
     return VoidsEnsemble.from_sources(sources)
 
@@ -600,7 +584,8 @@ def _object_to_manifest(obj, prefix, arrays, label):
                 ([0], np.cumsum([len(r) for r in rows]))
             ).astype(np.int64)
             meta["ragged"][key] = {
-                "values": values_key, "offsets": offsets_key,
+                "values": values_key,
+                "offsets": offsets_key,
             }
         elif attrs.has(type(value)):
             meta["objects"][key] = _object_to_manifest(
@@ -636,7 +621,8 @@ def _object_from_manifest(meta, arrays, base=None):
     for key, ref in meta.get("ragged", {}).items():
         values, offsets = arrays[ref["values"]], arrays[ref["offsets"]]
         kwargs[key] = [
-            values[offsets[i]:offsets[i + 1]] for i in range(len(offsets) - 1)
+            values[offsets[i] : offsets[i + 1]]
+            for i in range(len(offsets) - 1)
         ]
     for key, nested in meta.get("objects", {}).items():
         kwargs[key] = _object_from_manifest(nested, arrays)

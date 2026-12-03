@@ -39,7 +39,6 @@ from ..voids.properties import (
 )
 from ..voids.properties.geometry import empty_geometry
 
-
 # =============================================================================
 # HELPERS
 # =============================================================================
@@ -80,8 +79,11 @@ def values_from_extra(name, extra, n_voids):
 
 
 def make_property(name, values):
-    """Build property ``name`` from its raw values (``geometry``: always
-    "not available", the finders do not give it)."""
+    """Build property ``name`` from its raw values.
+
+    Build property ``name`` from its raw values (``geometry``: always "not
+    available", the finders do not give it).
+    """
     if name == "radius":
         return Radius(radius=values)
     if name == "denv":

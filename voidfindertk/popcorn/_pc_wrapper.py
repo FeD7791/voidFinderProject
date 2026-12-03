@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-# Copyright (c) 2023 - 2024, Bustillos Federico, Gualpa Sebastian, Cabral Juan,
-#                            Paz Dante, Ruiz Andres, Correa Carlos
+# Copyright (c) 2023 - 2025, Bustillos Federico, Gualpa Sebastian, Cabral Juan,
+#                            Paz Dante, Ruiz Andres, Correa Carlos, Alvaro Roy
+#                            Schachner
 # License: MIT
 # Full Text: https://github.com/FeD7791/voidFinderProject/blob/dev/LICENSE.txt
 # All rights reserved.
@@ -28,8 +29,7 @@ utilities."""
 
 
 def read_and_modify_config(*, config_file_path, parameter, new_value):
-    """
-    Modify a specified parameter in a configuration file.
+    """Modify a specified parameter in a configuration file.
 
     The configuration file is made of ``Key=value`` lines (keys are case
     insensitive). Section headers of old configuration files
@@ -61,7 +61,8 @@ def read_and_modify_config(*, config_file_path, parameter, new_value):
     matches = [key for key in config if key.upper() == parameter.upper()]
     if not matches:
         raise KeyError(
-            f"Parameter '{parameter}' not found in {config_file_path}.")
+            f"Parameter '{parameter}' not found in {config_file_path}."
+        )
     config[matches[0]] = new_value
 
     with open(config_file_path, "w") as configfile:

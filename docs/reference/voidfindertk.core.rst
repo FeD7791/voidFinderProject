@@ -13,7 +13,6 @@ Submodules
    :maxdepth: 4
 
    voidfindertk.core.box
-   voidfindertk.core.center_finder
    voidfindertk.core.cleaners
    voidfindertk.core.plot_acc
    voidfindertk.core.radius_finder

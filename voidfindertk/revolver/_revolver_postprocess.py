@@ -20,7 +20,6 @@
 
 import pandas as pd
 
-
 # =============================================================================
 # POSTPROCESS
 # =============================================================================
@@ -33,7 +32,13 @@ def get_revolver_properties(properties_filepath):
         skiprows=2,
         names=[
             "id",
-            "x", "y", "z", "radius",
-            "delta_min", "delta_avg", "lambda_v", "dens_ratio"]
+            "x",
+            "y",
+            "z",
+            "radius",
+            "delta_min",
+            "delta_avg",
+            "lambda_v",
+            "dens_ratio",
+        ],
     )
-

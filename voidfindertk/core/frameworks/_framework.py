@@ -48,7 +48,6 @@ import attrs
 
 import numpy as np
 
-
 from .strategies import _from_extra, _not_available
 from .strategies.denv import _entropy
 from .strategies.geometry import _sphere, _voronoi_hull
@@ -56,10 +55,9 @@ from .strategies.radius import _integrated_delta
 from .strategies.tracers import _radius_tracers
 from .strategies.velocity import _shell_velocity
 from ..binning import BinArray, BinsScheeme
-from ..voids.properties import GlobalProperties
 from ..voids.framework_info import FrameworkInfo
+from ..voids.properties import GlobalProperties
 from ...utils import validators
-
 
 # =============================================================================
 # CONTEXT
@@ -183,8 +181,11 @@ def framework(
     }
     base = select_preset(preset)
     names = {
-        prop: name if name is not None
-        else base["strategies"].get(prop, "not_available")
+        prop: (
+            name
+            if name is not None
+            else base["strategies"].get(prop, "not_available")
+        )
         for prop, name in given.items()
     }
     settings = {**base["settings"], **kwargs}
@@ -196,8 +197,10 @@ def framework(
 
 
 def select_preset(name):
-    """The preset called ``name``; no preset (``None``) has no strategies
-    and no settings."""
+    """The preset called ``name``.
+
+    No preset (``None``) has no strategies and no settings.
+    """
     if name is None:
         return {"strategies": {}, "settings": {}}
     if name not in PRESETS:
@@ -320,8 +323,11 @@ def framework_info(strategies, kwargs):
 
 
 def strategy_settings(strategy, prop, kwargs):
-    """Settings a strategy used: its keyword-only parameters, with the value
-    given in ``kwargs`` (or ``property_name``) or else its default."""
+    """Settings used by a strategy: its keyword-only parameters.
+
+    Settings a strategy used: its keyword-only parameters, with the value given
+    in ``kwargs`` (or ``property_name``) or else its default.
+    """
     given = {**kwargs, "property_name": prop}
     return {
         name: _to_json(given.get(name, param.default))

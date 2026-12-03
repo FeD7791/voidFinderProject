@@ -30,7 +30,6 @@ from . import _wrapper as wrapper
 from ..core.finders import FileBasedVoidFinderABC
 from ..utils import validators
 
-
 # =============================================================================
 # CONSTANTS
 # =============================================================================
@@ -412,7 +411,8 @@ class AVISM(FileBasedVoidFinderABC):
                 )
             self._h = float(box.cosmo.h) if self._h is None else self._h
             self._omega_m = (
-                float(box.cosmo.Om0) if self._omega_m is None
+                float(box.cosmo.Om0)
+                if self._omega_m is None
                 else self._omega_m
             )
 
@@ -510,9 +510,7 @@ class AVISM(FileBasedVoidFinderABC):
             marca = postprocess.read_map(
                 self.map_path, details, fields=("marca",)
             )["marca"][0]
-            xyz = wrapper.to_avism_coordinates(
-                box.xyz_, self._origin, lado0
-            )
+            xyz = wrapper.to_avism_coordinates(box.xyz_, self._origin, lado0)
             tracers_in_voids = postprocess.tracers_in_voids_from_marca(
                 xyz, marca, main["id"].to_numpy(), lado0
             )

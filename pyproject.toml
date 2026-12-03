@@ -46,9 +46,6 @@ dependencies = [
     # oop lib
     "attrs",
 
-    # interaction with CLI
-    "sh",
-
     # astronomy tools
     "astropy",
     "grispy",
@@ -59,23 +56,14 @@ dependencies = [
     "seaborn",
     "pyvista",
 
-    # io
-    "pyyaml",
-
     # Multiprocessing
     "joblib",
-
-    # Makefile
-    "py-make",
 
     # Apptainer utilities
     "platformdirs",
     "tqdm",
 
-    # Stats
-    "psutil",
-
-    # Tests
+    # Downloads (datasets and images)
     "gdown"
 
 ]

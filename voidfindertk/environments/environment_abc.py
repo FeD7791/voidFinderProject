@@ -19,7 +19,6 @@
 
 from abc import ABC, abstractmethod
 
-
 # =============================================================================
 # ENVIRONMENT INTERFACE
 # =============================================================================
@@ -55,10 +54,5 @@ class EnvironmentABC(ABC):
         raise NotImplementedError()
 
     @abstractmethod
-    def python(
-        self,
-        exe,
-        *,
-        args=None, env=None, working_dir=None
-    ):
+    def python(self, exe, *, args=None, env=None, working_dir=None):
         raise NotImplementedError()

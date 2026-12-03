@@ -29,7 +29,6 @@ import attrs
 
 import numpy as np
 
-
 # =============================================================================
 # VOID SUMS
 # =============================================================================
@@ -93,17 +92,29 @@ class VoidSums:
         if bins_scheeme.radial_bins is not None:
             # velocities=False is an optimisation for counts-only callers;
             # by default the velocity sums follow the box (see docstring).
-            data.update(_radial_sums(
-                voids, counts, void_ids, bins_scheeme.radial_bins, velocities
-            ))
+            data.update(
+                _radial_sums(
+                    voids,
+                    counts,
+                    void_ids,
+                    bins_scheeme.radial_bins,
+                    velocities,
+                )
+            )
         if bins_scheeme.mu_s_bins is not None:
             data["n_tracers_mu_s"] = _map_counts(
-                counts.mu, counts.s, void_ids, len(counts.dist),
+                counts.mu,
+                counts.s,
+                void_ids,
+                len(counts.dist),
                 bins_scheeme.mu_s_bins,
             )
         if bins_scheeme.sigma_pi_bins is not None:
             data["n_tracers_sigma_pi"] = _map_counts(
-                counts.sigma, counts.pi, void_ids, len(counts.dist),
+                counts.sigma,
+                counts.pi,
+                void_ids,
+                len(counts.dist),
                 bins_scheeme.sigma_pi_bins,
             )
         return cls(data=data)
@@ -112,10 +123,12 @@ class VoidSums:
     def concatenate(cls, parts):
         """Join the sums of consecutive batches (rows in order)."""
         parts = list(parts)
-        return cls(data={
-            k: np.concatenate([p.data[k] for p in parts])
-            for k in parts[0].data
-        })
+        return cls(
+            data={
+                k: np.concatenate([p.data[k] for p in parts])
+                for k in parts[0].data
+            }
+        )
 
     def group(self, indexes):
         """Sums of groups of voids.
@@ -180,8 +193,10 @@ def _velocity_sums(voids, counts, void_ids, hist):
 
 
 def _tracer_velocities(voids, counts, void_ids):
-    """Velocity of every tracer in both frames, and whether its void has a
-    known velocity.
+    """Velocity of every tracer in both frames.
+
+    Velocity of every tracer in both frames, and whether its void has a known
+    velocity.
 
     Returns
     -------
@@ -227,8 +242,12 @@ def _velocity_weights(v, r_hat):
 def _map_counts(x, y, void_ids, n_voids, bins):
     """2D counts of every void, e.g. in (mu, s) cells."""
     return _per_void_hist2d(
-        void_ids, n_voids, _flat(x), _flat(y),
-        np.asarray(bins[0]), np.asarray(bins[1]),
+        void_ids,
+        n_voids,
+        _flat(x),
+        _flat(y),
+        np.asarray(bins[0]),
+        np.asarray(bins[1]),
     )
 
 

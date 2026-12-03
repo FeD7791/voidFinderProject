@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-# Copyright (c) 2023 - 2024, Bustillos Federico, Gualpa Sebastian, Cabral Juan,
-#                            Paz Dante, Ruiz Andres, Correa Carlos
+# Copyright (c) 2023 - 2025, Bustillos Federico, Gualpa Sebastian, Cabral Juan,
+#                            Paz Dante, Ruiz Andres, Correa Carlos, Alvaro Roy
+#                            Schachner
 # License: MIT
 # Full Text: https://github.com/FeD7791/voidFinderProject/blob/dev/LICENSE.txt
 # All rights reserved.
@@ -25,7 +26,6 @@ import attrs
 import grispy as gsp
 
 import numpy as np
-
 
 # =============================================================================
 # INTERFACE
@@ -105,8 +105,7 @@ class EffectiveRadiusErrors:
 
 @attrs.define(frozen=True, slots=True, repr=False)
 class _EffectiveRadius(Sequence):
-    """
-    A dataclass representing the effective radius calculation results.
+    """A dataclass representing the effective radius calculation results.
 
     Parameters
     ----------
@@ -176,8 +175,7 @@ class _EffectiveRadius(Sequence):
         return len(self.errors)
 
     def __getitem__(self, slicer):
-        """
-        Return a subset of the dataclass.
+        """Return a subset of the dataclass.
 
         Parameters
         ----------
@@ -188,7 +186,6 @@ class _EffectiveRadius(Sequence):
         -------
         tuple
             The subset of the dataclass.
-
         """
         return (
             self.errors.__getitem__(slicer),
@@ -219,9 +216,10 @@ def _sigle_void_eradius(idx, n_neighbors, crit_density, distance, nn):
     tuple
         A tuple containing:
         (error_code, effective_radius, void_tracers, void_density).
-
     """
-    import ipdb; ipdb.set_trace()
+    import ipdb
+
+    ipdb.set_trace()
     # Find density values for n_nat particles at radius d
     n_nat = np.arange(1, n_neighbors + 1, dtype=np.float32)
     density_n_nat_d = (3 * n_nat) / (4 * np.pi * distance**3)
@@ -370,7 +368,7 @@ def spherical_density_mapping(centers, box, *, delta, n_neighbors, n_cells):
 
     # This is the density below which all voids should be
     # to be considered an underdensity
-    crit_density = (1 + delta) * (len(box) / (box.size ** 3))
+    crit_density = (1 + delta) * (len(box) / (box.size**3))
     # Find the effective radius for each center
     for idx, distance in enumerate(distances):
         verror, vradius, vtracers, vdensity = _sigle_void_eradius(
@@ -401,9 +399,11 @@ def spherical_density_mapping(centers, box, *, delta, n_neighbors, n_cells):
 
 
 def _spherical_density_radius_mapping(centers, box, **kwargs):
-    """
-    Wrapp for the `spherical_density_mapping` function. Restricts the \
-    keyword arguments to "delta", "n_neighbors", and "n_cells".
+    """Wrapp for the `spherical_density_mapping` function.
+
+    Restricts the keyword arguments to "delta", "n_neighbors" and
+    "n_cells".
+
 
     Parameters
     ----------
@@ -435,7 +435,6 @@ def _spherical_density_radius_mapping(centers, box, **kwargs):
     This interface is necesary to deal with several other kwargs arguments that
     are part of some other process while using the Void class. So this
     interface will filter the necesary kwargs arguments.
-
     """
     sph_dens_kwargs = {}
     kwargs.setdefault("delta", -0.9)
@@ -474,7 +473,7 @@ def _extra_effective_radius(extra, **kwargs):
 
 
 def _volume_effective_radius(**kwargs):
-    
+
     if "volume" in vars(kwargs["properties"]).keys():
         volume = np.array(kwargs["properties"].volume)
 

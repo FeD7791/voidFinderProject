@@ -62,13 +62,12 @@ class Namespace(types.SimpleNamespace):
     @property
     def to_dict(self):
         return vars(self)
-    
-    def save_to_txt(self, filename="namespace.txt", fmt="%.6f"):
-        """
-        Save numeric attributes to a text file with headers.
 
-        Parameters:
-        -----------
+    def save_to_txt(self, filename="namespace.txt", fmt="%.6f"):
+        """Save numeric attributes to a text file with headers.
+
+        Parameters
+        ----------
         filename : str
             The output file path.
         fmt : str
@@ -87,8 +86,11 @@ class Namespace(types.SimpleNamespace):
                 print(f"Skipping attribute '{key}' since is not a numpy array")
         arr = np.column_stack(values)
         header = " ".join(keys)
-        np.savetxt(filename, arr, fmt=fmt, header=header, delimiter=',')
-        print(f"Namespace numeric attributes saved as text with headers in '{filename}'")
+        np.savetxt(filename, arr, fmt=fmt, header=header, delimiter=",")
+        print(
+            "Namespace numeric attributes saved as text with headers in "
+            f"'{filename}'"
+        )
 
 
 def repr(self_class):
@@ -111,6 +113,3 @@ def repr(self_class):
     ]
 
     return f"<{cls_name} properties={props} methods={methods}>"
-
-
-

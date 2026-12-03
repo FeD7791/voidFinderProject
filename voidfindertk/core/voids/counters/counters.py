@@ -28,16 +28,13 @@ from scipy.spatial import cKDTree
 from . import counter_abc
 from .counter_tools import min_image_convention
 
-
-
 # =============================================================================
 # COUNTERS INTERFACE
 # =============================================================================
 
 
 def select_counter(name: str):
-    """
-    Return the counter class associated with the given name.
+    """Return the counter class associated with the given name.
 
     Parameters
     ----------
@@ -101,7 +98,6 @@ def _grispy_shell_counter_interface(
         box=box, r_min=r_min, r_max=r_max, centers=centers, **grispy_kwargs
     )
 
-
     xyz = _apply_min_image_conv_and_find_xyz(
         box=box,
         min_image_conv=min_image_conv,
@@ -126,7 +122,13 @@ def _grispy_shell_counter(*, box, r_min, r_max, centers, **grispy_kwargs):
 class KDTreePointCounter(counter_abc.Counter):
 
     def _perform_counts(
-    self, *, max_rad, min_image_conv, radial, filter_unique, **ckdtree_kwargs
+        self,
+        *,
+        max_rad,
+        min_image_conv,
+        radial,
+        filter_unique,
+        **ckdtree_kwargs,
     ):
         xyz, dist, index = _kdtree_bubble_counter_interface(
             box=self._tracers,
@@ -134,7 +136,7 @@ class KDTreePointCounter(counter_abc.Counter):
             max_rad=max_rad,
             min_image_conv=min_image_conv,
             search_kind="point",
-            **ckdtree_kwargs
+            **ckdtree_kwargs,
         )
 
         xyz_ = (
@@ -149,18 +151,24 @@ class KDTreePointCounter(counter_abc.Counter):
             raise ValueError(
                 "Problem with _transform_to_void_frame in counters module"
             )
-        
+
         if filter_unique:
             xyz_, dist, index = _filter_unique(xyz_, dist, index)
 
         return (xyz_, dist, index)
-    
+
 
 @attrs.define
 class KDTreeTreeCounter(counter_abc.Counter):
 
     def _perform_counts(
-    self, *, max_rad, min_image_conv, radial, filter_unique, **ckdtree_kwargs
+        self,
+        *,
+        max_rad,
+        min_image_conv,
+        radial,
+        filter_unique,
+        **ckdtree_kwargs,
     ):
         xyz, dist, index = _kdtree_bubble_counter_interface(
             box=self._tracers,
@@ -168,7 +176,7 @@ class KDTreeTreeCounter(counter_abc.Counter):
             max_rad=max_rad,
             min_image_conv=min_image_conv,
             search_kind="tree",
-            **ckdtree_kwargs
+            **ckdtree_kwargs,
         )
 
         xyz_ = (
@@ -183,19 +191,24 @@ class KDTreeTreeCounter(counter_abc.Counter):
             raise ValueError(
                 "Problem with _transform_to_void_frame in counters module"
             )
-        
+
         if filter_unique:
             xyz_, dist, index = _filter_unique(xyz_, dist, index)
 
         return (xyz_, dist, index)
 
 
-
 @attrs.define
 class GrispyBubbleCounter(counter_abc.Counter):
 
     def _perform_counts(
-        self, *, max_rad, min_image_conv, radial, filter_unique, **grispy_kwargs
+        self,
+        *,
+        max_rad,
+        min_image_conv,
+        radial,
+        filter_unique,
+        **grispy_kwargs,
     ):
         xyz, dist, index = _grispy_bubble_counter_interface(
             box=self._tracers,
@@ -217,7 +230,7 @@ class GrispyBubbleCounter(counter_abc.Counter):
             raise ValueError(
                 "Problem with _transform_to_void_frame in counters module"
             )
-        
+
         if filter_unique:
             xyz_, dist, index = _filter_unique(xyz_, dist, index)
 
@@ -233,12 +246,15 @@ class GrispyBubbleCounter(counter_abc.Counter):
 # KDTree METHODS
 # =============================================================================
 
+
 def _kdtree_query_ball_tree(
-        centers, tracers, boxsize, max_rad, **ckdtree_kwargs):
+    centers, tracers, boxsize, max_rad, **ckdtree_kwargs
+):
     centers_tree = cKDTree(centers, boxsize=boxsize)
     tracers_tree = cKDTree(tracers, boxsize=boxsize)
     index = centers_tree.query_ball_tree(
-        tracers_tree, r=max_rad, **ckdtree_kwargs)
+        tracers_tree, r=max_rad, **ckdtree_kwargs
+    )
     """kdtree search using ball tree.
     Note:
     - This method does not allow for paralell search
@@ -246,28 +262,34 @@ def _kdtree_query_ball_tree(
     """
     return index
 
+
 def _kdtree_query_ball_point(
-    centers, tracers, boxsize, max_rad, **ckdtree_kwargs):
-    """kdtree search using ball point query.
-    Note:
+    centers, tracers, boxsize, max_rad, **ckdtree_kwargs
+):
+    """Kdtree search using ball point query.
+
+    Notes
+    -----
     - This method allows for paralell search
     - This method allows both max_rad:float and max_rad: np.ndarray
     """
     tracers_tree = cKDTree(tracers, boxsize=boxsize)
-    index = tracers_tree.query_ball_point(
-        centers, r=max_rad, **ckdtree_kwargs)
+    index = tracers_tree.query_ball_point(centers, r=max_rad, **ckdtree_kwargs)
     return index
 
+
 def _kdtree_search_kind_interface(kind):
-    if kind=="tree":
+    if kind == "tree":
         return _kdtree_query_ball_tree
-    if kind=="point":
+    if kind == "point":
         return _kdtree_query_ball_point
     else:
         raise ValueError("kdtree method not implemented")
 
+
 def _kdtree_bubble_counter_interface(
-    *, box, centers, max_rad, min_image_conv, search_kind, **ckdtree_kwargs):
+    *, box, centers, max_rad, min_image_conv, search_kind, **ckdtree_kwargs
+):
 
     _kdtree_method = _kdtree_search_kind_interface(kind=search_kind)
     index = _kdtree_method(
@@ -275,7 +297,7 @@ def _kdtree_bubble_counter_interface(
         tracers=box.xyz_,
         boxsize=box.size,
         max_rad=max_rad,
-        **ckdtree_kwargs
+        **ckdtree_kwargs,
     )
 
     # Cast index elements to integer numpy arrays. A void without neighbours
@@ -284,18 +306,18 @@ def _kdtree_bubble_counter_interface(
 
     # Apply min image conv if needed
     xyz = _apply_min_image_conv_and_find_xyz(
-    box=box,
-    min_image_conv=min_image_conv,
-    centers=centers,
-    index=index,
+        box=box,
+        min_image_conv=min_image_conv,
+        centers=centers,
+        index=index,
     )
 
     # Compute distances
     # This are the distances relative to the void centers.
     # TODO: This should be moved to the section of counts wrapper.
     dist = [
-        np.linalg.norm(xyz_i, axis=1) for xyz_i in _transform_to_void_frame
-        (xyz=xyz, centers=centers)
+        np.linalg.norm(xyz_i, axis=1)
+        for xyz_i in _transform_to_void_frame(xyz=xyz, centers=centers)
     ]
     return xyz, dist, index
 
@@ -303,6 +325,7 @@ def _kdtree_bubble_counter_interface(
 # =============================================================================
 # GRISPY METHODS
 # =============================================================================
+
 
 def _grispy_bubble_counter_interface(
     *, box, centers, max_rad, min_image_conv, **grispy_kwargs
@@ -328,13 +351,11 @@ def _grispy_bubble_counter_interface(
             List of the tracers within a radial distance of max_rad from the
             void center for each input void.
     """
-
     # Perform grispy serach
 
     dist, index = _grispy_bubble_counter(
         box=box, centers=centers, max_rad=max_rad, grispy_kwargs=grispy_kwargs
     )
-
 
     xyz = _apply_min_image_conv_and_find_xyz(
         box=box,
@@ -347,7 +368,8 @@ def _grispy_bubble_counter_interface(
 
 
 def _grispy_bubble_counter(box, centers, max_rad, **grispy_kwargs):
-    """
+    """Find the tracers up to a given distance from each void center.
+
     Given a box of tracers and void centers this function will find the tracers
     up to a given distance from a center
 
@@ -380,11 +402,10 @@ def _grispy_bubble_counter(box, centers, max_rad, **grispy_kwargs):
     return dist, index
 
 
-
-
 # =============================================================================
 # UTILS
 # =============================================================================
+
 
 def get_grispy_grid_from_box(box, **grispy_kwargs):
     """Gets a periodical grispy grid from box."""
@@ -410,10 +431,11 @@ def get_grispy_grid_from_box(box, **grispy_kwargs):
     return grid
 
 
-
 def _transform_to_void_frame(xyz, centers):
-    """Performs the transformation coordinates (x,y,z) - (x_c, y_c, z_c) \
-    where _c means center coordinates.
+    """Transform coordinates (x, y, z) to (x - x_c, y - y_c, z - z_c).
+
+    Performs the transformation coordinates (x,y,z) - (x_c, y_c, z_c) where
+    _c means center coordinates.
     """
     radial_vectors = []
     for x, c in zip(xyz, centers):
@@ -423,6 +445,7 @@ def _transform_to_void_frame(xyz, centers):
         radial_vectors.append(c_)
 
     return radial_vectors
+
 
 def _filter_unique(xyz, dist, index):
     """Filters elements to avoid double counting.
@@ -439,7 +462,7 @@ def _filter_unique(xyz, dist, index):
     xyz_ = []
     dist_ = []
 
-    for id_,x_,d_ in zip(index, xyz, dist):
+    for id_, x_, d_ in zip(index, xyz, dist):
 
         id = np.unique(id_, return_index=True)[1]
 
@@ -450,10 +473,7 @@ def _filter_unique(xyz, dist, index):
     return xyz_, dist_, index_
 
 
-
-def _apply_min_image_conv_and_find_xyz(
-    *, box, min_image_conv, centers, index
-):
+def _apply_min_image_conv_and_find_xyz(*, box, min_image_conv, centers, index):
     # box.xyz_ builds a new (n_tracers, 3) array on every access: once.
     tracers_xyz = box.xyz_
     xyz = [tracers_xyz[idx] for idx in index]
@@ -462,9 +482,7 @@ def _apply_min_image_conv_and_find_xyz(
     if min_image_conv:
         boxsize = box.size
         xyz_ = [
-            min_image_convention(
-                arr=arr, box_length=boxsize, ref=center
-            )
+            min_image_convention(arr=arr, box_length=boxsize, ref=center)
             for arr, center in zip(xyz, centers)
         ]
     else:
@@ -476,6 +494,7 @@ def _apply_min_image_conv_and_find_xyz(
         )
 
     return xyz_
+
 
 _COUNTER_REGISTRY = {
     "grispy_bubble": GrispyBubbleCounter,

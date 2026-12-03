@@ -54,7 +54,6 @@ import numpy as np
 
 from ....utils.plot_utils import PROPERTY_LABELS, paper_style
 
-
 # =============================================================================
 # AXIS LABELS
 # =============================================================================
@@ -71,6 +70,7 @@ _PROPERTY_LABELS = PROPERTY_LABELS
 # =============================================================================
 # PLOTS
 # =============================================================================
+
 
 @attrs.define
 class ProfilePlots:
@@ -146,7 +146,6 @@ class ProfilePlots:
 
     _stacked_profiles = attrs.field()
 
-
     def _cbar_1d(self, profile, mids, index=None, ax=None, **plot_kws):
         """Curves of ``profile`` against ``mids`` (``_cbar_1d_interface``)."""
         return _cbar_1d_interface(
@@ -155,7 +154,8 @@ class ProfilePlots:
             property_binning=self._stacked_profiles.property_binning,
             index=index,
             ax=ax,
-            **plot_kws)
+            **plot_kws,
+        )
 
     def _cbar_2d(self, profile, mids, ax=None, levels=10, label=None):
         """Contour map of a stacked profile.
@@ -173,7 +173,8 @@ class ProfilePlots:
         )
 
     def _preamble_interface(
-            self, profile, xlabel, ylabel, kind="1d", bins=None, **plot_kws):
+        self, profile, xlabel, ylabel, kind="1d", bins=None, **plot_kws
+    ):
         """Common path of the profile methods.
 
         Picks the x bins (radial by default), sets the property label on the
@@ -182,10 +183,10 @@ class ProfilePlots:
         """
         bins = (
             self._stacked_profiles.bins_scheeme.radial_bins.mids
-            if bins is None else bins
+            if bins is None
+            else bins
         )
-        prop_label = _PROPERTY_LABELS.get(
-            self._stacked_profiles.property_name)
+        prop_label = _PROPERTY_LABELS.get(self._stacked_profiles.property_name)
         if kind == "1d":
             plot_kws.setdefault("colorbar_label", prop_label)
             if plot_kws.get("normalize") and xlabel == _R_LABEL:
@@ -213,10 +214,12 @@ class ProfilePlots:
         """
         plot_kws.setdefault("xlabel", _R_LABEL)
         plot_kws.setdefault(
-            "ylabel", r"Integrated density contrast, $\Delta(r)$")
+            "ylabel", r"Integrated density contrast, $\Delta(r)$"
+        )
         profile = self._stacked_profiles.integrated_density
         return self._preamble_interface(
-            profile=profile, kind=kind, ax=ax, **plot_kws)
+            profile=profile, kind=kind, ax=ax, **plot_kws
+        )
 
     @paper_style(r"$\delta(r)$")
     def diff_density(self, kind="1d", ax=None, **plot_kws):
@@ -233,7 +236,8 @@ class ProfilePlots:
         plot_kws.setdefault("ylabel", r"Density contrast, $\delta(r)$")
         profile = self._stacked_profiles.diff_density
         return self._preamble_interface(
-            profile=profile, kind=kind, ax=ax, **plot_kws)
+            profile=profile, kind=kind, ax=ax, **plot_kws
+        )
 
     @paper_style(r"$v_r^{\rm obs}$")
     def obs_frame_radial_velocity(self, kind="1d", ax=None, **plot_kws):
@@ -248,10 +252,12 @@ class ProfilePlots:
         """
         plot_kws.setdefault("xlabel", _R_LABEL)
         plot_kws.setdefault(
-            "ylabel", r"Radial velocity, $v_r^{\rm obs}$ [km/s]")
+            "ylabel", r"Radial velocity, $v_r^{\rm obs}$ [km/s]"
+        )
         profile = self._stacked_profiles.obs_frame_radial_velocity
         return self._preamble_interface(
-            profile=profile, kind=kind, ax=ax, **plot_kws)
+            profile=profile, kind=kind, ax=ax, **plot_kws
+        )
 
     @paper_style(r"$v_r^{\rm void}$")
     def void_frame_radial_velocity(self, kind="1d", ax=None, **plot_kws):
@@ -266,14 +272,15 @@ class ProfilePlots:
         """
         plot_kws.setdefault("xlabel", _R_LABEL)
         plot_kws.setdefault(
-            "ylabel", r"Radial velocity, $v_r^{\rm void}$ [km/s]")
+            "ylabel", r"Radial velocity, $v_r^{\rm void}$ [km/s]"
+        )
         profile = self._stacked_profiles.void_frame_radial_velocity
         return self._preamble_interface(
-            profile=profile, kind=kind, ax=ax, **plot_kws)
+            profile=profile, kind=kind, ax=ax, **plot_kws
+        )
 
     @paper_style(r"$\sigma_z^{\rm void}$")
-    def void_frame_velocity_z_dispersion(
-            self, kind="1d", ax=None, **plot_kws):
+    def void_frame_velocity_z_dispersion(self, kind="1d", ax=None, **plot_kws):
         r"""Plot the z velocity dispersion, void frame, $\sigma_z^{\rm void}$.
 
         The x axis uses the radial bins, ``r``. See :class:`ProfilePlots`
@@ -285,14 +292,15 @@ class ProfilePlots:
         """
         plot_kws.setdefault("xlabel", _R_LABEL)
         plot_kws.setdefault(
-            "ylabel", r"Velocity dispersion, $\sigma_z^{\rm void}$ [km/s]")
+            "ylabel", r"Velocity dispersion, $\sigma_z^{\rm void}$ [km/s]"
+        )
         profile = self._stacked_profiles.void_frame_velocity_z_dispersion
         return self._preamble_interface(
-            profile=profile, kind=kind, ax=ax, **plot_kws)
+            profile=profile, kind=kind, ax=ax, **plot_kws
+        )
 
     @paper_style(r"$\sigma_z^{\rm obs}$")
-    def obs_frame_velocity_z_dispersion(
-            self, kind="1d", ax=None, **plot_kws):
+    def obs_frame_velocity_z_dispersion(self, kind="1d", ax=None, **plot_kws):
         r"""Plot the z velocity dispersion, obs. frame, $\sigma_z^{\rm obs}$.
 
         The x axis uses the radial bins, ``r``. See :class:`ProfilePlots`
@@ -304,10 +312,12 @@ class ProfilePlots:
         """
         plot_kws.setdefault("xlabel", _R_LABEL)
         plot_kws.setdefault(
-            "ylabel", r"Velocity dispersion, $\sigma_z^{\rm obs}$ [km/s]")
+            "ylabel", r"Velocity dispersion, $\sigma_z^{\rm obs}$ [km/s]"
+        )
         profile = self._stacked_profiles.obs_frame_velocity_z_dispersion
         return self._preamble_interface(
-            profile=profile, kind=kind, ax=ax, **plot_kws)
+            profile=profile, kind=kind, ax=ax, **plot_kws
+        )
 
     @paper_style(r"$\xi_0(s)$")
     def monopole_moment(self, kind="1d", ax=None, **plot_kws):
@@ -330,7 +340,9 @@ class ProfilePlots:
             profile=profile,
             kind=kind,
             bins=self._stacked_profiles.bins_scheeme.mu_s_bins[1].mids,
-            ax=ax, **plot_kws)
+            ax=ax,
+            **plot_kws,
+        )
 
     @paper_style(r"$\xi_1(s)$")
     def dipole_moment(self, kind="1d", ax=None, **plot_kws):
@@ -353,7 +365,9 @@ class ProfilePlots:
             profile=profile,
             kind=kind,
             bins=self._stacked_profiles.bins_scheeme.mu_s_bins[1].mids,
-            ax=ax, **plot_kws)
+            ax=ax,
+            **plot_kws,
+        )
 
     @paper_style(r"$\xi_2(s)$")
     def quadrupole_moment(self, kind="1d", ax=None, **plot_kws):
@@ -376,7 +390,9 @@ class ProfilePlots:
             profile=profile,
             kind=kind,
             bins=self._stacked_profiles.bins_scheeme.mu_s_bins[1].mids,
-            ax=ax, **plot_kws)
+            ax=ax,
+            **plot_kws,
+        )
 
     @paper_style()
     def xi_sigma_pi_map(self, index=None, ax=None, **plt_kws):
@@ -408,11 +424,11 @@ class ProfilePlots:
         matplotlib.axes.Axes
         """
         plt_kws.setdefault(
-            "xlabel", r"Perpendicular distance, $\sigma$ [Mpc/h]")
+            "xlabel", r"Perpendicular distance, $\sigma$ [Mpc/h]"
+        )
         plt_kws.setdefault("ylabel", r"Parallel distance, $\pi$ [Mpc/h]")
         sigma_bins = self._stacked_profiles.bins_scheeme.sigma_pi_bins[0]
         pi_bins = self._stacked_profiles.bins_scheeme.sigma_pi_bins[1]
-
 
         plt_kws.setdefault("levels", 10)
         plt_kws.setdefault("xlim", None)
@@ -421,23 +437,18 @@ class ProfilePlots:
         plt_kws.setdefault("vmax", 1)
 
         xi = self._stacked_profiles.xi_sigma_pi_map
-        norm = Normalize(
-            vmin=plt_kws["vmin"],
-            vmax=plt_kws["vmax"]
-            )
-        
-        plt_kws.update({
-            "levels": np.linspace(
-                plt_kws["vmin"],
-                plt_kws["vmax"],
-                plt_kws["levels"],
-            )
-        })
+        norm = Normalize(vmin=plt_kws["vmin"], vmax=plt_kws["vmax"])
 
+        plt_kws.update(
+            {
+                "levels": np.linspace(
+                    plt_kws["vmin"],
+                    plt_kws["vmax"],
+                    plt_kws["levels"],
+                )
+            }
+        )
 
-
-
-            
         ax_ = _correlation_interface(
             xi=xi[_group_index(xi, index)].T,
             ax=ax,
@@ -446,16 +457,15 @@ class ProfilePlots:
             kind="symmetric",
             label=r"$\xi(\sigma, \pi)$",
             norm=norm,
-            **plt_kws
+            **plt_kws,
         )
         ax_.set_xlim(plt_kws["xlim"])
         ax_.set_ylim(plt_kws["ylim"])
         ax_.set_xlabel(plt_kws["xlabel"])
         ax_.set_ylabel(plt_kws["ylabel"])
 
-        
         return ax_
-    
+
     @paper_style()
     def xi_mu_s_map(self, index=None, ax=None, **plt_kws):
         r"""Plot the correlation map $\xi(\mu, s)$ of one stacked group.
@@ -487,31 +497,26 @@ class ProfilePlots:
         mu_bins = self._stacked_profiles.bins_scheeme.mu_s_bins[0]
         s_bins = self._stacked_profiles.bins_scheeme.mu_s_bins[1]
 
-
         plt_kws.setdefault("levels", 10)
         plt_kws.setdefault("xlim", None)
         plt_kws.setdefault("ylim", None)
         plt_kws.setdefault("vmin", -1)
         plt_kws.setdefault("vmax", 1)
 
-
         xi = self._stacked_profiles.xi_mu_s_map
 
-        norm = Normalize(
-            vmin=plt_kws["vmin"],
-            vmax=plt_kws["vmax"]
-            )
-        
-        plt_kws.update({
-            "levels": np.linspace(
-                plt_kws["vmin"],
-                plt_kws["vmax"],
-                plt_kws["levels"],
-            )
-        })
+        norm = Normalize(vmin=plt_kws["vmin"], vmax=plt_kws["vmax"])
 
+        plt_kws.update(
+            {
+                "levels": np.linspace(
+                    plt_kws["vmin"],
+                    plt_kws["vmax"],
+                    plt_kws["levels"],
+                )
+            }
+        )
 
-            
         ax_ = _correlation_interface(
             xi=xi[_group_index(xi, index)].T,
             ax=ax,
@@ -520,7 +525,7 @@ class ProfilePlots:
             label=r"$\xi(\mu, s)$",
             kind=None,
             norm=norm,
-            **plt_kws
+            **plt_kws,
         )
 
         ax_.set_xlim(plt_kws["xlim"])
@@ -528,8 +533,6 @@ class ProfilePlots:
         ax_.set_xlabel(plt_kws["xlabel"])
         ax_.set_ylabel(plt_kws["ylabel"])
 
-
-            
         return ax_
 
 
@@ -551,7 +554,8 @@ def _group_index(xi, index):
 
 
 def _cbar_1d_interface(
-        profile, mids, property_binning, index=None, ax=None, **plot_kws):
+    profile, mids, property_binning, index=None, ax=None, **plot_kws
+):
     """Draw the rows of ``profile`` against ``mids``.
 
     With ``property_binning`` (stacked profiles) each row is coloured by its
@@ -580,7 +584,8 @@ def _cbar_1d_interface(
         colorbar_label=colorbar_label,
         mids=mids,
         normalize=normalize,
-        **plot_kws)
+        **plot_kws,
+    )
 
 
 def _colorbar_plot(
@@ -592,35 +597,39 @@ def _colorbar_plot(
     colorbar_label,
     mids,
     normalize,
-    **plot_kws
-    ):
-        """Draw one curve per selected row, coloured by its property bin.
+    **plot_kws,
+):
+    """Draw one curve per selected row, coloured by its property bin.
 
-        The colour scale spans the centres of all property bins, so a subset
-        of ``index`` keeps the same colours. With ``normalize`` the x values
-        of each curve are divided by the centre of its bin.
-        """
-        prop_mids = property_binning.mids
+    The colour scale spans the centres of all property bins, so a subset
+    of ``index`` keeps the same colours. With ``normalize`` the x values
+    of each curve are divided by the centre of its bin.
+    """
+    prop_mids = property_binning.mids
 
-        # 1. Get cmap
-        cmap = plt.get_cmap(cmap)
+    # 1. Get cmap
+    cmap = plt.get_cmap(cmap)
 
-        # 2. Build Normalization
-        norm = plt.Normalize(vmin=min(prop_mids), vmax=max(prop_mids))
+    # 2. Build Normalization
+    norm = plt.Normalize(vmin=min(prop_mids), vmax=max(prop_mids))
 
-        # 3. Plot profiles
-        for idx in index:
-            ax.plot(
-                mids / prop_mids[idx] if normalize else mids,
-                profile[idx], color=cmap(norm(prop_mids[idx])), **plot_kws)
+    # 3. Plot profiles
+    for idx in index:
+        ax.plot(
+            mids / prop_mids[idx] if normalize else mids,
+            profile[idx],
+            color=cmap(norm(prop_mids[idx])),
+            **plot_kws,
+        )
 
-        # 4. Colorbar
-        sm = plt.cm.ScalarMappable(cmap=cmap, norm=norm)
-        sm.set_array([])
-        ax.figure.colorbar(sm, ax=ax, label=colorbar_label)
+    # 4. Colorbar
+    sm = plt.cm.ScalarMappable(cmap=cmap, norm=norm)
+    sm.set_array([])
+    ax.figure.colorbar(sm, ax=ax, label=colorbar_label)
 
-        # 5 Return values
-        return ax
+    # 5 Return values
+    return ax
+
 
 # =============================================================================
 # CORRELATION UTILS
@@ -628,29 +637,20 @@ def _colorbar_plot(
 
 
 def _correlation_interface(
-    xi,
-    ax,
-    levels,
-    label,
-    a_bins,
-    b_bins,
-    kind,
-    norm,
-    **plt_kws
-    ):
+    xi, ax, levels, label, a_bins, b_bins, kind, norm, **plt_kws
+):
     """Call ``_correlation_maps`` with the centres of two ``BinArray``."""
     return _correlation_maps(
-            a_mids=a_bins.mids,
-            b_mids=b_bins.mids,
-            xi=xi,
-            levels=levels,
-            ax=ax,
-            label=label,
-            kind=kind,
-            norm=norm,
-            **plt_kws
+        a_mids=a_bins.mids,
+        b_mids=b_bins.mids,
+        xi=xi,
+        levels=levels,
+        ax=ax,
+        label=label,
+        kind=kind,
+        norm=norm,
+        **plt_kws,
     )
-
 
 
 def _correlation_maps(
@@ -662,7 +662,7 @@ def _correlation_maps(
     label=r"$\xi(\mu, s)$",
     kind="symmetric",
     norm=None,
-    **plt_kws
+    **plt_kws,
 ):
     """Filled contour map of ``xi`` with contour lines and a colorbar.
 
@@ -674,11 +674,10 @@ def _correlation_maps(
 
     x, y = np.meshgrid(a_mids, b_mids)
 
-
-    if kind=="symmetric":
+    if kind == "symmetric":
         x, y = np.meshgrid(
-        np.concatenate((-a_mids[::-1], a_mids)),
-        np.concatenate((-b_mids[::-1], b_mids)),
+            np.concatenate((-a_mids[::-1], a_mids)),
+            np.concatenate((-b_mids[::-1], b_mids)),
         )
         z = _xi_full(xi=xi)
     else:
@@ -687,7 +686,6 @@ def _correlation_maps(
     cf = ax.contourf(x, y, z, levels=levels, cmap="RdBu_r", norm=norm)
     cs = ax.contour(x, y, z)
 
-
     ax.clabel(cs, inline=True, fontsize=8, colors="black")
     cbar = ax.figure.colorbar(cf, ax=ax)
     cbar.set_label(label)
@@ -695,25 +693,24 @@ def _correlation_maps(
     return ax
 
 
-
 def _xi_full(xi):
     """Mirror a quarter map on both axes into the full map."""
     xi_full = np.hstack(
-            (  # Mirror now along the y axis
-                np.flip(
-                    # Stack the two 1/4s row-wise (Vertical stack)
-                    np.vstack(
-                        (
-                            # mirroring 1/4 from IV quadrant to I quadrant
-                            # This is mirroring along the x axis
-                            np.flip(xi, axis=0),
-                            # Original 1/4 in the IV quadrant
-                            xi,
-                        )
-                    ),
-                    axis=1,
+        (  # Mirror now along the y axis
+            np.flip(
+                # Stack the two 1/4s row-wise (Vertical stack)
+                np.vstack(
+                    (
+                        # mirroring 1/4 from IV quadrant to I quadrant
+                        # This is mirroring along the x axis
+                        np.flip(xi, axis=0),
+                        # Original 1/4 in the IV quadrant
+                        xi,
+                    )
                 ),
-                np.vstack((np.flip(xi, axis=0), xi)),
-            )
+                axis=1,
+            ),
+            np.vstack((np.flip(xi, axis=0), xi)),
         )
+    )
     return xi_full

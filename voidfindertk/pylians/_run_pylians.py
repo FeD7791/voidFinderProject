@@ -22,54 +22,51 @@ Notes
     None of the libraries used in this script should be outside of that scope.
 """
 
- 
 # =============================================================================
 # IMPORTS
 # =============================================================================
 
-import pathlib
-import configparser
 import argparse
+import configparser
+import pathlib
 import pickle
 
-
-import MAS_library as masl
+import MAS_library as masl  # noqa: N813
 
 import numpy as np
 
 import void_library as vl
-
 
 # =============================================================================
 # SCRIPT
 # =============================================================================
 
 FILENAMES = {
-    "void_positions":"void_positions.txt",
-    "void_input_radius":"void_input_radius.txt",
-    "void_output_radius":"void_output_radius.txt",
-    "config_file":"config.ini",
-    "xyz_arr_filename":"xyz.txt",
-    "pylians_voids":"pylians_voids.pkl"
-    }
+    "void_positions": "void_positions.txt",
+    "void_input_radius": "void_input_radius.txt",
+    "void_output_radius": "void_output_radius.txt",
+    "config_file": "config.ini",
+    "xyz_arr_filename": "xyz.txt",
+    "pylians_voids": "pylians_voids.pkl",
+}
 
-def save_files(pylians_vf_void:object, output_dir:pathlib.Path):
+
+def save_files(pylians_vf_void: object, output_dir: pathlib.Path):
 
     position = pylians_vf_void.void_pos
     radius = pylians_vf_void.void_radius
 
     np.savetxt(output_dir / FILENAMES["void_positions"], position)
-    np.savetxt(output_dir /   FILENAMES["void_output_radius"], radius)
+    np.savetxt(output_dir / FILENAMES["void_output_radius"], radius)
 
 
 def build_grid(
-        *,
-        xyz:np.ndarray,
-        boxsize=float,
-        grid_voxels=int,
-        mass_assigment_scheme:str,
-        ):
-
+    *,
+    xyz: np.ndarray,
+    boxsize=float,
+    grid_voxels=int,
+    mass_assigment_scheme: str,
+):
 
     # define 3D density field
     delta = np.zeros((grid_voxels, grid_voxels, grid_voxels), dtype=np.float32)
@@ -80,10 +77,11 @@ def build_grid(
         delta,
         boxsize,
         mass_assigment_scheme,
-        verbose=True
-        )
+        verbose=True,
+    )
 
-    # at this point, delta contains the effective number of particles in each voxel
+    # at this point, delta contains the effective number of particles in
+    # each voxel
     # now compute overdensity and density constrast
     delta /= np.mean(delta, dtype=np.float32)
     delta -= 1.0
@@ -109,37 +107,30 @@ def run_pylians_void_finder(input_files_dir):
     xyz = np.loadtxt(input_files_dir / FILENAMES["xyz_arr_filename"])
     radius = np.loadtxt(input_files_dir / FILENAMES["void_input_radius"])
 
-
     grid = build_grid(
         xyz=xyz,
         boxsize=boxsize,
         grid_voxels=grid_voxels,
-        mass_assigment_scheme=mas
-        )
-
-    voids = vl.void_finder(
-            grid,
-            boxsize,
-            threshold,
-            radius.astype(np.float32),
-            threads1,
-            threads2,
-            void_field
-            )
-    
-    save_files(
-        pylians_vf_void=voids,
-        output_dir=input_files_dir
+        mass_assigment_scheme=mas,
     )
 
-    if void_field==True:
+    voids = vl.void_finder(
+        grid,
+        boxsize,
+        threshold,
+        radius.astype(np.float32),
+        threads1,
+        threads2,
+        void_field,
+    )
+
+    save_files(pylians_vf_void=voids, output_dir=input_files_dir)
+
+    if void_field:
         with open(
-            file=input_files_dir / FILENAMES["pylians_voids"], mode="wb") as file:
+            file=input_files_dir / FILENAMES["pylians_voids"], mode="wb"
+        ) as file:
             pickle.dump(obj=voids, file=file)
-
-
-
-
 
 
 def main():
@@ -153,7 +144,7 @@ def main():
         "--input-dir",
         required=True,
         type=pathlib.Path,
-        help="Directory containing input files"
+        help="Directory containing input files",
     )
     # This will read the arguments passed by the terminal.
     args = parser.parse_args()

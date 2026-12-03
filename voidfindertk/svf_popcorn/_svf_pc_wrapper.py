@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-# Copyright (c) 2023 - 2024, Bustillos Federico, Gualpa Sebastian, Cabral Juan,
-#                            Paz Dante, Ruiz Andres, Correa Carlos
+# Copyright (c) 2023 - 2025, Bustillos Federico, Gualpa Sebastian, Cabral Juan,
+#                            Paz Dante, Ruiz Andres, Correa Carlos, Alvaro Roy
+#                            Schachner
 # License: MIT
 # Full Text: https://github.com/FeD7791/voidFinderProject/blob/dev/LICENSE.txt
 # All rights reserved.
@@ -17,7 +18,6 @@ utilities."""
 # IMPORTS
 # =============================================================================
 import numpy as np
-
 
 # =============================================================================
 # DOCS
@@ -40,8 +40,7 @@ def config_file_maker(
     # Directory path to place the file
     path,
 ):
-    """
-    Builds configuration file with void run parameters.
+    """Builds configuration file with void run parameters.
 
     Generates the configuration file (``Key=value`` lines) with the
     parameters to run the Popcorn void finder executables (``pvf.svf``,
@@ -99,8 +98,7 @@ def config_file_maker(
 
 
 def popcorn_svf_input_data_builder(*, box, file_path):
-    """
-    Generates input file from box in the desired file path.
+    """Generates input file from box in the desired file path.
 
     Parameters
     ----------
@@ -110,7 +108,6 @@ def popcorn_svf_input_data_builder(*, box, file_path):
         File path to place the generated input file.
     """
     xyz = box.xyz_
-
 
     xyz_m = np.column_stack((xyz, np.ones(len(box))))
 
@@ -122,5 +119,12 @@ def popcorn_svf_input_data_builder(*, box, file_path):
         file_path,
         xyz_m,
         fmt=[
-    "%20.5f", "%20.5f", "%20.5f", "%20.5f", "%20.5f", "%20.5f", "%20.5f"],
-        )
+            "%20.5f",
+            "%20.5f",
+            "%20.5f",
+            "%20.5f",
+            "%20.5f",
+            "%20.5f",
+            "%20.5f",
+        ],
+    )

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-# Copyright (c) 2023 - 2024, Bustillos Federico, Gualpa Sebastian, Cabral Juan,
-#                            Paz Dante, Ruiz Andres, Correa Carlos
+# Copyright (c) 2023 - 2025, Bustillos Federico, Gualpa Sebastian, Cabral Juan,
+#                            Paz Dante, Ruiz Andres, Correa Carlos, Alvaro Roy
+#                            Schachner
 # License: MIT
 # Full Text: https://github.com/FeD7791/voidFinderProject/blob/dev/LICENSE.txt
 # All rights reserved.
@@ -15,11 +16,9 @@
 """Module that holds functions and methods that are used to run SVF Popcorn \
 void finder."""
 
-
 # =============================================================================
 # IMPORTS
 # =============================================================================
-
 
 
 import attr
@@ -32,11 +31,8 @@ from ..core import FileBasedVoidFinderABC
 from ..utils import validators
 
 
-
-
 class FileNames:
-    """
-    A class to hold the file names used in the Popcorn void finder project.
+    """A class to hold the file names used in the Popcorn void finder project.
 
     Attributes
     ----------
@@ -60,8 +56,6 @@ class FileNames:
     POPTABLE = "poptable.dat"
     POPSPHERESTABLE = "popspherestable.dat"
     SPHERICALVOIDSTABLE = "sphericalvoidstable.dat"
-
-
 
 
 @attr.define
@@ -149,8 +143,7 @@ class SVFPopCorn(FileBasedVoidFinderABC):
     # Directory Creator
 
     def preprocess(self, box):
-        """
-        Placeholder for preprocessing the box object.
+        """Placeholder for preprocessing the box object.
 
         Parameters
         ----------
@@ -176,8 +169,7 @@ class SVFPopCorn(FileBasedVoidFinderABC):
         return box
 
     def model_find(self, box):
-        """
-        Performs Void Finding with PopCorn Void Finder.
+        """Performs Void Finding with PopCorn Void Finder.
 
         Runs the POPCORN void finder by creating the input file and the
         vars.conf parameter file and then running the binary using command line
@@ -200,7 +192,6 @@ class SVFPopCorn(FileBasedVoidFinderABC):
         file are needed. The input tracer file is built using the Box Object.
         The configuration file is built using the parameters of the class.
         """
-
         # Create config file on Workdir
         _svf_pc_wrapper.config_file_maker(
             # Files
@@ -241,8 +232,7 @@ class SVFPopCorn(FileBasedVoidFinderABC):
         return {"box": box}
 
     def build_voids(self, model_find_parameters):
-        """
-        Postprocess outputs from PopCorn Void Finder output files.
+        """Postprocess outputs from PopCorn Void Finder output files.
 
         Postprocesses the outputs of the POPCORN (spherical) void finder to get
         the list of tracers inside each void (if any) and properties found by
@@ -267,7 +257,6 @@ class SVFPopCorn(FileBasedVoidFinderABC):
                 directory paths.
         """
         # Retrieve box from box object
-        box = model_find_parameters["box"]
 
         # Get void Properties
         properties = _svf_pc_postprocessing.get_void_properties(
@@ -276,8 +265,8 @@ class SVFPopCorn(FileBasedVoidFinderABC):
             )
         )
         properties.to_csv(
-            self._full_run_workdir / FileNames.SPHERICALVOIDSTABLE, index=False)
-
+            self._full_run_workdir / FileNames.SPHERICALVOIDSTABLE, index=False
+        )
 
         centers = np.array(properties[["x", "y", "z"]])
 
@@ -288,7 +277,7 @@ class SVFPopCorn(FileBasedVoidFinderABC):
             "radius": np.array(properties["r"]),
             "volume": (4 / 3) * np.pi * np.array(properties["r"]) ** 3,
             "properties": properties,
-            "delta":delta,
+            "delta": delta,
         }
         return None, centers, extra
 
@@ -298,5 +287,5 @@ class SVFPopCorn(FileBasedVoidFinderABC):
         tracers_in_voids, centers, extra = self.build_voids(
             model_find_parameters={"box": box}
         )
-        
+
         return tracers_in_voids, centers, extra, box

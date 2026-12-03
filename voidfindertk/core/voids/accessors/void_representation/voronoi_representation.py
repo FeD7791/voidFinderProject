@@ -13,20 +13,21 @@
 
 """Voronoi representation of voids in 2D space."""
 
-
 # =============================================================================
 # IMPORTS
 # =============================================================================
 import warnings
 from collections.abc import Iterable
-
-import attrs
-from scipy.spatial import Voronoi, ConvexHull
-import pyvista as pv
-import numpy as np
 from types import SimpleNamespace
 
-from . import plot_voronoi
+import attrs
+
+import numpy as np
+
+import pyvista as pv
+
+from scipy.spatial import ConvexHull, Voronoi
+
 from .....utils import format_outputs
 
 
@@ -35,78 +36,76 @@ from .....utils import format_outputs
 # =============================================================================
 @attrs.define(auto_attribs=True, slots=False)
 class VoidRepresentation:
-    _box:object = attrs.field()
-    _counts:object = attrs.field()
-    _tracers:list = attrs.field()
-    _centers:np.ndarray = attrs.field()
-
-    plot: plot_voronoi.VoronoiPlotter = attrs.field(
-        init=False,
-        default=attrs.Factory(plot_voronoi.VoronoiPlotter, takes_self=True),
-    )
+    _box: object = attrs.field()
+    _counts: object = attrs.field()
+    _tracers: list = attrs.field()
+    _centers: np.ndarray = attrs.field()
 
     @property
     def box(self):
         return self._box
+
     @property
     def counts(self):
         return self._counts
+
     @property
     def tracers(self):
         return self._tracers
+
     @property
     def centers(self):
         return self._centers
 
-
     def __attrs_post_init__(self):
-        if len(self._tracers)==0:
+        if len(self._tracers) == 0:
             warnings.warn(
                 "There are no void tracers! Voronoi methods wont work without\
-                    void tracers!")
-        if len(self._tracers)>0:
+                    void tracers!"
+            )
+        if len(self._tracers) > 0:
             min_n_trac = np.min(list(map(len, self._tracers)))
             if min_n_trac == 0:
                 warnings.warn(
-                "There are no void tracers! Voronoi methods wont work without\
-                    void tracers!")
+                    "There are no void tracers! Voronoi methods wont work "
+                    "without void tracers!"
+                )
 
     def __repr__(self):
         return format_outputs.repr(self_class=self)
-    
+
     def flag(self, index):
-        tracers=[]
-        centers=[]
+        tracers = []
+        centers = []
         for idx in index:
             tracers.append(self._tracers[idx])
             centers.append(self._centers[idx])
         return _flag_builder(tracers, self._box, centers)
-    
+
     def filter_voids(self, z_range):
-        """Filters voids that are within a z_range"""
+        """Filters voids that are within a z_range."""
         min_box = self._box.min_
         max_box = self._box.max_
         index = self._filter_voids(
             max_region=[max_box, max_box, z_range[1]],
-            min_region=[min_box, min_box, z_range[0]]
-            )
+            min_region=[min_box, min_box, z_range[0]],
+        )
         return index
-    
+
     def _filter_voids(self, min_region, max_region):
         filter_out = _filter_tracers(
-            xyz=self._centers,
-            mins=min_region,
-            maxs=max_region
+            xyz=self._centers, mins=min_region, maxs=max_region
         )
         return filter_out.index
-    
 
-    def index_manager(self, void_index:Iterable, z_range:list):
-        """
-        Filter void indices according to a redshift range and an index \
+    def index_manager(self, void_index: Iterable, z_range: list):
+        """Filter void indices by a redshift range and an index rule.
+
+        Filter void indices according to a redshift range and an index
         selection rule.
 
-        This method returns the indices of voids within the specified `z_range`,
+        This method returns the indices of voids within the specified
+        `z_range`,
         optionally filtered according to the values provided in `void_index`.
 
         The filtering behavior is:
@@ -156,7 +155,6 @@ class VoidRepresentation:
         ``self.filter_voids(z_range=z_range)``. The selection rules described
         above are applied afterward to produce the final set of indices.
         """
-
         # index_ contains indexes of voids within z_range
         index_ = self.filter_voids(z_range=z_range)
 
@@ -173,7 +171,7 @@ class VoidRepresentation:
             if len(void_index_) > 0:
                 # If there are effectively negative values, then we will
                 # remove this values from the set of indexes.
-                index = (-1)*np.array(void_index_)
+                index = (-1) * np.array(void_index_)
                 filtered_indexes = index_[~np.isin(index_, index)]
                 return list(filtered_indexes)
             else:
@@ -185,10 +183,7 @@ class VoidRepresentation:
         else:
             raise ValueError("Wrong void_index value!")
 
-
-
     def build_void_box(self, index, n_neighbors):
-
         """Builds box of tracers around a particular void of index."""
         if self._counts.xyz[index].shape[0] < len(self._tracers[index]):
             warnings.warn(
@@ -197,11 +192,11 @@ class VoidRepresentation:
             )
         else:
             void_box = _build_void_box(
-            counts=self._counts,
-            void_idx=index,
-            n_neighbors=n_neighbors,
-            n_tracers=len(self._tracers[index]),
-            centers=self._centers,
+                counts=self._counts,
+                void_idx=index,
+                n_neighbors=n_neighbors,
+                n_tracers=len(self._tracers[index]),
+                centers=self._centers,
             )
             # void_box = _build_void_box(
             # counts=self._counts,
@@ -212,76 +207,69 @@ class VoidRepresentation:
             # tracers_idx=self._tracers[index]
             # )
         return void_box
-    
-    def single_intersection_with_plane(
-            self, n_neighbors, index, z_plane:float):
 
+    def single_intersection_with_plane(
+        self, n_neighbors, index, z_plane: float
+    ):
 
         void_box = self.build_void_box(index=index, n_neighbors=n_neighbors)
 
         min_ = np.floor(np.min(void_box.box_void_xyz))
         max_ = np.ceil(np.max(void_box.box_void_xyz))
 
-
         vertices_2d = intersection_with_plane(
             void_box_xyz=void_box.box_void_xyz,
             void_box_bounds=(min_, max_, min_, max_, min_, max_),
             z_plane=z_plane,
-            void_tracers_indexes=void_box.void_tracers_index
-            )
+            void_tracers_indexes=void_box.void_tracers_index,
+        )
 
-            
         return vertices_2d
-
-
-
 
     def single_shadow_voronoi(self, n_neighbors, index):
 
         void_box = self.build_void_box(index=index, n_neighbors=n_neighbors)
 
         vertices_2d = shadow_voronoi_projection(
-                void_box_xyz=void_box.box_void_xyz,
-                void_tracer_indexes=void_box.void_tracers_index
-                )
+            void_box_xyz=void_box.box_void_xyz,
+            void_tracer_indexes=void_box.void_tracers_index,
+        )
         return vertices_2d
-
-
-
-
-
-
-
-
-
 
 
 # =============================================================================
 # INTERFACE
 # =============================================================================
 
+
 def interface(box, counts, tracers, centers):
     return VoidRepresentation(
-        box=box,
-        counts=counts,
-        tracers=tracers,
-        centers=centers
+        box=box, counts=counts, tracers=tracers, centers=centers
     )
+
 
 # =============================================================================
 # PIPELINES
 # =============================================================================
 
-def intersection_with_plane(void_box_xyz, void_box_bounds, z_plane, void_tracers_indexes):
-    """Pipeline for calculating the intersection of Voronoi cells with a plane
-    at a given z-coordinate.
+
+def intersection_with_plane(
+    void_box_xyz, void_box_bounds, z_plane, void_tracers_indexes
+):
+    """Intersection of the Voronoi cells with a plane at a given z.
+
+    Pipeline for calculating the intersection of Voronoi cells with a plane at
+    a given z-coordinate.
     """
     vertices = _get_3d_voronoi_vertices(
-        points=void_box_xyz, void_tracers_indexes=void_tracers_indexes)
+        points=void_box_xyz, void_tracers_indexes=void_tracers_indexes
+    )
 
     meshes = _convex_hull_3d_pyvista_mesh(vertices)
 
-    section_2d = _mesh_slice(meshes=meshes, bounds=void_box_bounds, z_plane=z_plane)
+    section_2d = _mesh_slice(
+        meshes=meshes, bounds=void_box_bounds, z_plane=z_plane
+    )
 
     ordered = [_order_polygon(pts) for pts in section_2d]
 
@@ -289,8 +277,7 @@ def intersection_with_plane(void_box_xyz, void_box_bounds, z_plane, void_tracers
 
 
 def shadow_voronoi_projection(void_box_xyz, void_tracer_indexes):
-    """Calculates the convex hull of a set of 3D vertices projected onto the\
-    XY plane.
+    """Convex hull of a set of 3D vertices projected onto the XY plane.
 
     Parameters
     ----------
@@ -313,12 +300,11 @@ def shadow_voronoi_projection(void_box_xyz, void_tracer_indexes):
     """
     # 1. Get 3D Voronoi vertices
     vertices = _get_3d_voronoi_vertices(
-        points=void_box_xyz, void_tracers_indexes=void_tracer_indexes)
+        points=void_box_xyz, void_tracers_indexes=void_tracer_indexes
+    )
 
     # 2. stack ALL vertices
-    all_vertices = np.vstack(
-        [v for v in vertices if v is not None]
-    )
+    all_vertices = np.vstack([v for v in vertices if v is not None])
 
     # 3. project to plane (normal = z)
     pts2d = all_vertices[:, :2]
@@ -335,9 +321,9 @@ def shadow_voronoi_projection(void_box_xyz, void_tracer_indexes):
 # METHODS
 # =============================================================================
 
+
 def _order_polygon(points2d):
-    """
-    Order 2D polygon vertices by polar angle around their centroid.
+    """Order 2D polygon vertices by polar angle around their centroid.
 
     This function takes an unordered set of 2D points assumed to form
     a convex polygon and returns them ordered along the polygon boundary.
@@ -357,8 +343,7 @@ def _order_polygon(points2d):
         centroid (typically counterclockwise ordering).
     """
     c = points2d.mean(axis=0)
-    angles = np.arctan2(points2d[:,1]-c[1],
-                        points2d[:,0]-c[0])
+    angles = np.arctan2(points2d[:, 1] - c[1], points2d[:, 0] - c[0])
     return points2d[np.argsort(angles)]
 
 
@@ -370,15 +355,12 @@ def _filter_tracers(xyz, mins, maxs):
 
     filtered = xyz[boolean_mask]
     index = np.where(boolean_mask)[0]
-    return SimpleNamespace(
-        xyz=filtered,
-        index=index
-    )
+    return SimpleNamespace(xyz=filtered, index=index)
 
 
 def _flag_builder(tracers_index, box, centers):
 
-    threshold_lenght = 0.5*box.size
+    threshold_lenght = 0.5 * box.size
 
     flag = []
 
@@ -400,8 +382,9 @@ def _build_void_box(counts, void_idx, n_neighbors, n_tracers, centers):
 
     # Build void box as the n_neighbors plus the tracers within void
 
-    void_box_idx = np.argsort(
-        counts.dist[void_idx])[:(n_tracers + n_neighbors)]
+    void_box_idx = np.argsort(counts.dist[void_idx])[
+        : (n_tracers + n_neighbors)
+    ]
     void_box = counts.xyz[void_idx][void_box_idx] + centers[void_idx]
 
     # void_tracers_idx are indexes regarding to void_box_idx, you know they
@@ -412,8 +395,9 @@ def _build_void_box(counts, void_idx, n_neighbors, n_tracers, centers):
     )
 
 
-
-# def _build_void_box(counts, void_idx, n_neighbors, tracers_xyz, centers, tracers_idx):
+# def _build_void_box(
+#     counts, void_idx, n_neighbors, tracers_xyz, centers, tracers_idx
+# ):
 
 #     # n_tracers here are the tracers that are within the void
 #     # n_neighbors are the additional neighbors that you want to include
@@ -445,12 +429,10 @@ def _build_void_box(counts, void_idx, n_neighbors, n_tracers, centers):
 #     )
 
 
-
-
 def _get_3d_voronoi_vertices(points, void_tracers_indexes):
+    """Compute the Voronoi vertices of the cells of the void tracers.
 
-    """
-    Computes voronoi vertices for the voronoi cells associated to the void\
+    Computes voronoi vertices for the voronoi cells associated to the void
     tracers.
 
     Parameters
@@ -472,7 +454,6 @@ def _get_3d_voronoi_vertices(points, void_tracers_indexes):
         (K, 3) containing the coordinates of the Voronoi vertices for the
         corresponding void tracer, or None if the Voronoi cell is unbounded.
     """
-
     # 1. Compute the Voronoi diagram for the given points, which includes the
     # void tracers.
     vor = Voronoi(points)
@@ -482,22 +463,20 @@ def _get_3d_voronoi_vertices(points, void_tracers_indexes):
 
         region = vor.regions[region_index]
 
-    
         # Remove vertices at infinity (indicated by -1) and empty regions
         if -1 in region or len(region) == 0:
             vertices.append(None)
         else:
             vertices.append(vor.vertices[region])
 
-    
     return vertices
 
 
+def _convex_hull_3d_pyvista_mesh(vertices: list):
+    """Convex hull of a set of 3D vertices as PyVista meshes.
 
-def _convex_hull_3d_pyvista_mesh(vertices:list):
-
-    """Calculates the convex hull of a set of 3D vertices and returns a list\
-    of PyVista PolyData meshes.
+    Calculates the convex hull of a set of 3D vertices and returns a list of
+    PyVista PolyData meshes.
 
     Parameters
     ----------
@@ -514,7 +493,6 @@ def _convex_hull_3d_pyvista_mesh(vertices:list):
         (where vertices is None) are skipped and not included in the output
         list.
     """
-
     cells = []
     for vertex in vertices:
 
@@ -538,10 +516,7 @@ def _convex_hull_3d_pyvista_mesh(vertices:list):
     return cells
 
 
-
-
-def _mesh_slice(meshes:list, bounds:tuple, z_plane:float):
-
+def _mesh_slice(meshes: list, bounds: tuple, z_plane: float):
     """Transform pyvista meshes into 2D sections at a given z-plane.
 
     Parameters
@@ -559,7 +534,6 @@ def _mesh_slice(meshes:list, bounds:tuple, z_plane:float):
     list of np.ndarray
         List of 2D point arrays for each Voronoi cell section.
     """
-
     section_2d_points = []
     for mesh in meshes:
         if mesh is None:
@@ -570,12 +544,8 @@ def _mesh_slice(meshes:list, bounds:tuple, z_plane:float):
         if mesh.n_points == 0:
             continue
 
-        section = mesh.slice(
-            origin=(0, 0, z_plane),
-            normal=(0, 0, 1)
-        )
+        section = mesh.slice(origin=(0, 0, z_plane), normal=(0, 0, 1))
         if section.n_points >= 3:
             section_2d_points.append(section.points[:, :2])
 
     return section_2d_points
-

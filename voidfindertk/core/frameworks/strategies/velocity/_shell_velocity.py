@@ -11,8 +11,7 @@
 # DOCS
 # =============================================================================
 
-"""Void velocity: mean velocity of the tracers in a shell around the
-void.
+"""Void velocity: mean velocity of the tracers in a shell around the void.
 
 The shell is given in units of the void radius, ``(k_min, k_max)``: a
 tracer at distance ``d`` from the center belongs to it when
@@ -42,19 +41,17 @@ import numpy as np
 
 from ....voids.properties import Velocity
 
-
 # =============================================================================
 # STRATEGY
 # =============================================================================
 
 
-def shell_velocity(
-    voids, batches=1, *, radius_range=(0.8, 1.2), **kwargs
-):
-    """Velocity: mean velocity of the tracers in the shell
-    ``(k_min * R, k_max * R]`` around each void (NaN if the radius is NaN or
-    the shell is empty). Uses ``voids.properties_.radius``; needs tracer
-    velocities in the boxes.
+def shell_velocity(voids, batches=1, *, radius_range=(0.8, 1.2), **kwargs):
+    """Velocity: mean velocity of the tracers in a shell around each void.
+
+    Velocity: mean velocity of the tracers in the shell ``(k_min * R, k_max *
+    R]`` around each void (NaN if the radius is NaN or the shell is empty).
+    Uses ``voids.properties_.radius``; needs tracer velocities in the boxes.
 
     Parameters
     ----------
@@ -92,8 +89,10 @@ def shell_velocity(
 
 
 def mean_shell_velocity(voids, batches, r_min, r_max):
-    """Mean velocity of the tracers in the shell ``(r_min R, r_max R]`` of
-    each void, one ``(3,)`` array per void.
+    """Mean velocity of the tracers in the shell of each void.
+
+    Mean velocity of the tracers in the shell ``(r_min R, r_max R]`` of each
+    void, one ``(3,)`` array per void.
 
     All the voids must have a valid radius.
     """

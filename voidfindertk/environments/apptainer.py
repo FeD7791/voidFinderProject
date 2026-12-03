@@ -17,15 +17,13 @@
 # IMPORTS
 # =============================================================================
 
+import pathlib
 import shutil
 import subprocess
 import warnings
-import pathlib
 from typing import ClassVar
 
-
 import attrs
-
 
 from .environment_abc import EnvironmentABC
 
@@ -37,30 +35,32 @@ from .environment_abc import EnvironmentABC
 @attrs.define()
 class Apptainer(EnvironmentABC):
 
-    _image:object = attrs.field() # SingleImage Object
+    _image: object = attrs.field()  # SingleImage Object
 
-    _container_base:str | pathlib.Path = attrs.field(default=None)
-    _app_prefix:str | pathlib.Path = attrs.field(default=None)
-    _python_env:str | pathlib.Path = attrs.field(default=None)
+    _container_base: str | pathlib.Path = attrs.field(default=None)
+    _app_prefix: str | pathlib.Path = attrs.field(default=None)
+    _python_env: str | pathlib.Path = attrs.field(default=None)
     _APPTAINER_EXE: ClassVar[str] = "apptainer"
-
 
     @property
     def container_base(self):
         return self._container_base
+
     @property
     def app_prefix(self):
         return self._app_prefix
+
     @property
     def python_env(self):
         return self._python_env
+
     @property
-    def APPTAINER_EXE(self):
+    def APPTAINER_EXE(self):  # noqa: N802
         return self._APPTAINER_EXE
+
     @property
     def image(self):
         return self._image
-    
 
     def __attrs_post_init__(self):
         if not shutil.which(Apptainer._APPTAINER_EXE):
@@ -71,24 +71,20 @@ class Apptainer(EnvironmentABC):
         self._container_base = pathlib.Path(self._image.filepath)
 
         self._app_prefix = (
-        pathlib.Path(
-        self._image.container_exe_path
-        ) if self._image.container_exe_path is not None else None
+            pathlib.Path(self._image.container_exe_path)
+            if self._image.container_exe_path is not None
+            else None
         )
 
         self._python_env = (
-        pathlib.Path(
-            self._image.container_python_path
-        ) if self._image.container_python_path is not None else None
-            )
+            pathlib.Path(self._image.container_python_path)
+            if self._image.container_python_path is not None
+            else None
+        )
 
     def run(self, exe, *, args=None, env=None, working_dir=None):
 
-        exe_realpath = (
-            f"{self._app_prefix}/{exe}"
-            if self._app_prefix
-            else exe
-        )
+        exe_realpath = f"{self._app_prefix}/{exe}" if self._app_prefix else exe
 
         args = args if args else []
 
@@ -112,15 +108,19 @@ class Apptainer(EnvironmentABC):
             env=env,
             cwd=working_dir,
             check=True,
-    )
-        
-    def mpirun(self, exe, mpi=("mpirun", "-np", "2"), *, args=None, env=None, working_dir=None):
-
-        exe_realpath = (
-            f"{self._app_prefix}/{exe}"
-            if self._app_prefix
-            else exe
         )
+
+    def mpirun(
+        self,
+        exe,
+        mpi=("mpirun", "-np", "2"),
+        *,
+        args=None,
+        env=None,
+        working_dir=None,
+    ):
+
+        exe_realpath = f"{self._app_prefix}/{exe}" if self._app_prefix else exe
 
         args = args if args else []
 
@@ -145,9 +145,7 @@ class Apptainer(EnvironmentABC):
             env=env,
             cwd=working_dir,
             check=True,
-    )
-
-
+        )
 
     def python(
         self,

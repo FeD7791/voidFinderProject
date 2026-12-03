@@ -38,16 +38,17 @@ import numpy as np
 
 from ....voids.properties import Radius
 
-
 # =============================================================================
 # STRATEGY
 # =============================================================================
 
 
 def integrated_delta(voids, batches=1, *, r_max, delta=-0.8, **kwargs):
-    """Radius: largest distance at which the integrated density contrast of
-    the void is still below ``delta``, searched up to ``r_max`` (NaN if it
-    never is).
+    """Radius where the integrated density contrast reaches ``delta``.
+
+    Radius: largest distance at which the integrated density contrast of the
+    void is still below ``delta``, searched up to ``r_max`` (NaN if it never
+    is).
 
     Parameters
     ----------

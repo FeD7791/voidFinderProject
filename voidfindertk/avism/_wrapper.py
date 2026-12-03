@@ -116,11 +116,33 @@ which density field to use -> 0: all, 1: DM, 2: gas -------------------------->
 
 #: Parameters the template needs.
 CONFIG_KEYS = (
-    "first", "last", "every", "ncx", "ncy", "ncz", "levmin", "levmax",
-    "h", "omega_m", "lado0", "flag_period", "nvoid_max", "dens_thre",
-    "dens_thre2", "grad_thre", "div_thre", "rmin", "rmin_sub", "flag_data",
-    "flag_survey", "partired", "flag_vel_available", "flag_vel_interp",
-    "flag_dens_interp", "kneighbours", "flag_write_cubes",
+    "first",
+    "last",
+    "every",
+    "ncx",
+    "ncy",
+    "ncz",
+    "levmin",
+    "levmax",
+    "h",
+    "omega_m",
+    "lado0",
+    "flag_period",
+    "nvoid_max",
+    "dens_thre",
+    "dens_thre2",
+    "grad_thre",
+    "div_thre",
+    "rmin",
+    "rmin_sub",
+    "flag_data",
+    "flag_survey",
+    "partired",
+    "flag_vel_available",
+    "flag_vel_interp",
+    "flag_dens_interp",
+    "kneighbours",
+    "flag_write_cubes",
 )
 
 

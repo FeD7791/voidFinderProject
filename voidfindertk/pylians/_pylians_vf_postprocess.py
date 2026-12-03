@@ -18,23 +18,18 @@
 # =============================================================================
 
 import pathlib
- 
 
 
 import numpy as np
-
-
-
 
 # =============================================================================
 # POSTPROCESS
 # =============================================================================
 
-def load_radius(input_file_name:pathlib.Path):
+
+def load_radius(input_file_name: pathlib.Path):
     return np.loadtxt(input_file_name, ndmin=1)
 
-def load_positions(input_file_name:pathlib.Path):
+
+def load_positions(input_file_name: pathlib.Path):
     return np.loadtxt(input_file_name, ndmin=2)
-
-
-

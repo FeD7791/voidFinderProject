@@ -37,7 +37,6 @@ from .properties import GlobalProperties
 from .stats import void_statistics
 from ..frameworks import _framework
 
-
 # =============================================================================
 # ABSTRACT BASE
 # =============================================================================
@@ -82,8 +81,10 @@ class VoidsABC(ABC):
     # ``_check_properties`` in ``__attrs_post_init__``.
     @property
     def properties_(self) -> GlobalProperties:
-        """Per-void properties, one entry per void (for an ensemble,
-        concatenated in member order).
+        """Per-void properties, one entry per void.
+
+        Per-void properties, one entry per void (for an ensemble, concatenated
+        in member order).
 
         You may register new properties here, e.g.
         ``voids.properties_.radius = Radius(...)``; they must have
@@ -92,8 +93,11 @@ class VoidsABC(ABC):
         return self._properties
 
     def _check_properties(self):
-        """``properties_`` is a ``GlobalProperties`` with one entry per
-        void (or empty)."""
+        """Check ``properties_``: one entry per void (or empty).
+
+        ``properties_`` is a ``GlobalProperties`` with one entry per void (or
+        empty).
+        """
         if not isinstance(self._properties, GlobalProperties):
             raise TypeError(
                 "properties_ must be a GlobalProperties, "
@@ -143,8 +147,11 @@ class VoidsABC(ABC):
     # ---- accessors -----------------------------------------------------
     @property
     def plot(self) -> VoidsPlotter:
-        """Plots by property: ``voids.plot.<property>`` (see ``plots.py``),
-        e.g. ``voids.plot.geometry.slice(min, max)``."""
+        """Plots by property: ``voids.plot.<property>``.
+
+        Plots by property: ``voids.plot.<property>`` (see ``plots.py``), e.g.
+        ``voids.plot.geometry.slice(min, max)``.
+        """
         return VoidsPlotter(self)
 
     def stats(
@@ -210,13 +217,16 @@ class VoidsABC(ABC):
         """
 
     @abstractmethod
-    def batches(self, n: int) -> Iterator["VoidsSingle"]:
+    def batches(self, n: int) -> Iterator["VoidsSingle"]:  # noqa: F821
         """Yield ``VoidsSingle`` pieces, each one with its own box."""
 
     @abstractmethod
     def n_batches(self, n: int) -> int:
-        """How many batches ``batches(n)`` yields, without loading anything
-        (e.g. to show progress)."""
+        """Number of batches yielded by ``batches(n)``.
+
+        How many batches ``batches(n)`` yields, without loading anything (e.g.
+        to show progress).
+        """
 
     def search_batches(
         self, n: int, *, r_min, r_max, **nn_search_kwargs

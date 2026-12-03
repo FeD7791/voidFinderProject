@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-# Copyright (c) 2023 - 2024, Bustillos Federico, Gualpa Sebastian, Cabral Juan,
-#                            Paz Dante, Ruiz Andres, Correa Carlos
+# Copyright (c) 2023 - 2025, Bustillos Federico, Gualpa Sebastian, Cabral Juan,
+#                            Paz Dante, Ruiz Andres, Correa Carlos, Alvaro Roy
+#                            Schachner
 # License: MIT
 # Full Text: https://github.com/FeD7791/voidFinderProject/blob/dev/LICENSE.txt
 # All rights reserved.
@@ -10,18 +11,15 @@
 # IMPORTS
 # =============================================================================
 
-from abc import ABC, abstractmethod
 import pickle
-
+from abc import ABC, abstractmethod
 
 import attrs
 
 import numpy as np
 
-
-from ....utils import format_outputs
 from . import coordinates
-
+from ....utils import format_outputs
 
 # =============================================================================
 # COUNTERS
@@ -49,11 +47,8 @@ class Counter(ABC):
     def get_counts(self, **kwargs):
         """Standarized output for all counters."""
         xyz, dist, index = self._perform_counts(**kwargs)
-        
-        return CountsWrapper(
-            xyz=xyz, dist=dist, index=index
-        )
 
+        return CountsWrapper(xyz=xyz, dist=dist, index=index)
 
 
 @attrs.define(repr=False)
@@ -73,26 +68,22 @@ class CountsWrapper:
         n_voids_xyz = len(self._xyz)
         n_voids_dist = len(self._dist)
 
-
         n_tracers_index = np.array(list(map(len, self._index)))
         n_tracers_xyz = np.array(list(map(len, self._xyz)))
         n_tracers_dist = np.array(list(map(len, self._dist)))
 
-
-        if len(set([n_voids_index, n_voids_xyz, n_voids_dist]))>1:
+        if len(set([n_voids_index, n_voids_xyz, n_voids_dist])) > 1:
             raise ValueError("xyz, dist, and index must have the same number \
                             of elements")
-        if not np.all(
-            n_tracers_xyz==n_tracers_index
-            ) or not np.all(n_tracers_xyz==n_tracers_dist):
+        if not np.all(n_tracers_xyz == n_tracers_index) or not np.all(
+            n_tracers_xyz == n_tracers_dist
+        ):
             raise ValueError("xyz, dist and index should have the same number\
                 of tracers")
-
 
         self._mu_s_ = coordinates.MuS(xyz=self._xyz)
         self._sigma_pi_ = coordinates.SigmaPi(xyz=self._xyz)
 
-    
     def __len__(self):
         return len(self._index)
 
@@ -107,23 +98,23 @@ class CountsWrapper:
     @property
     def index(self):
         return self._index
-    
+
     @property
     def mu(self):
         return self._mu_s_.mu
-    
-    @property 
+
+    @property
     def s(self):
         return self._mu_s_.s
-    
+
     @property
     def sigma(self):
         return self._sigma_pi_.sigma
-    
+
     @property
     def pi(self):
         return self._sigma_pi_.pi
-    
+
     def to_dict(self):
         """Transform the class Void to a dictionary.
 
@@ -133,12 +124,10 @@ class CountsWrapper:
         """
         return attrs.asdict(self, filter=lambda a, _: a.init, recurse=False)
 
-    
     def to_rv_dist(self, radius):
         n_tracers = list(map(len, self.index))
         void_ids = np.repeat(
-            np.arange(len(self.index)),
-            [len(idx) for idx in self.index]
+            np.arange(len(self.index)), [len(idx) for idx in self.index]
         )
         rv_dist = np.concatenate(self._dist) / radius[void_ids]
         rv_xyz = np.vstack(self._xyz) / radius[void_ids][:, None]
@@ -148,35 +137,27 @@ class CountsWrapper:
         rv_dist = np.split(rv_dist, n_tracers_cumsum_)
         rv_xyz = np.split(rv_xyz, n_tracers_cumsum_)
 
-        return self.copy(**{
-            "xyz":rv_xyz,
-            "dist":rv_dist,
-        })
-    
+        return self.copy(
+            **{
+                "xyz": rv_xyz,
+                "dist": rv_dist,
+            }
+        )
 
     def filter_by_index(self, index):
         xyz_ = [self._xyz[i] for i in index]
         dist_ = [self._dist[i] for i in index]
         index_ = [self._index[i] for i in index]
 
-        return self.copy(**{
-                "xyz":xyz_,
-                "dist":dist_,
-                "index":index_
-            })
+        return self.copy(**{"xyz": xyz_, "dist": dist_, "index": index_})
 
-    
     def copy(self, **kwargs):
         cls = type(self)
-        data = {
-            "xyz":self._xyz,
-            "dist":self._dist,
-            "index":self._index
-        }
+        data = {"xyz": self._xyz, "dist": self._dist, "index": self._index}
 
         data.update(kwargs)
         return cls(**data)
-    
+
     def to_pickle(self, filename, **kwargs):
         """Save Counts to pickle.
 
@@ -184,6 +165,7 @@ class CountsWrapper:
         ----------
             filename: pathlike object, str.
                 Directory where the object is saved.
+
         Notes
         -----
             filename = path/to/dir/counts.pkl
@@ -193,10 +175,6 @@ class CountsWrapper:
 
     def __repr__(self) -> str:
         return format_outputs.repr(self_class=self)
-    
+
     def survey_mu_s(self, los):
-        return coordinates.SurveyMuS(
-            xyz=self._xyz, los=los
-        )
-
-
+        return coordinates.SurveyMuS(xyz=self._xyz, los=los)

@@ -34,9 +34,8 @@ returns :class:`Profiles` objects, and each one can plot itself::
 # IMPORTS
 # =============================================================================
 
-from functools import wraps
 import pickle
-
+from functools import wraps
 
 import attrs
 
@@ -44,11 +43,9 @@ import numpy as np
 
 import scipy
 
-
-from ...binning import BinArray
 from ._plots import ProfilePlots
+from ...binning import BinArray
 from ....utils import format_outputs
-
 
 # =============================================================================
 # PROFILES FROM SUMS
@@ -99,9 +96,17 @@ def compute_profiles(
     vf_n_tracers = sums.get("vf_n_tracers")
 
     def velocity_sums(frame):
-        return [sums.get(f"{frame}_{name}") for name in (
-            "sum_vx", "sum_vy", "sum_vz", "sum_vx_2", "sum_vy_2", "sum_vz_2"
-        )]
+        return [
+            sums.get(f"{frame}_{name}")
+            for name in (
+                "sum_vx",
+                "sum_vy",
+                "sum_vz",
+                "sum_vx_2",
+                "sum_vy_2",
+                "sum_vz_2",
+            )
+        ]
 
     with np.errstate(divide="ignore", invalid="ignore"):
         vf_disp = _velocity_dispersion_profile(
@@ -133,34 +138,44 @@ def compute_profiles(
         }
 
         if maps:
-            xi_mu_s = _finite_or_zero(_xi_map(
-                n_voids, sums.get("n_tracers_mu_s"),
-                bins_scheeme.mu_s_volume, catalog_mean_dens,
-            ))
-            xi_sigma_pi = _finite_or_zero(_xi_map(
-                n_voids, sums.get("n_tracers_sigma_pi"),
-                bins_scheeme.sigma_pi_volume, catalog_mean_dens,
-            ))
-            profiles.update({
-                "xi_mu_s_map": xi_mu_s,
-                "xi_sigma_pi_map": xi_sigma_pi,
-                "monopole_moment": _xi_multipoles(
-                    0, xi_mu_s, bins_scheeme.mu_s_bins
-                ),
-                "dipole_moment": _xi_multipoles(
-                    1, xi_mu_s, bins_scheeme.mu_s_bins
-                ),
-                "quadrupole_moment": _xi_multipoles(
-                    2, xi_mu_s, bins_scheeme.mu_s_bins
-                ),
-            })
+            xi_mu_s = _finite_or_zero(
+                _xi_map(
+                    n_voids,
+                    sums.get("n_tracers_mu_s"),
+                    bins_scheeme.mu_s_volume,
+                    catalog_mean_dens,
+                )
+            )
+            xi_sigma_pi = _finite_or_zero(
+                _xi_map(
+                    n_voids,
+                    sums.get("n_tracers_sigma_pi"),
+                    bins_scheeme.sigma_pi_volume,
+                    catalog_mean_dens,
+                )
+            )
+            profiles.update(
+                {
+                    "xi_mu_s_map": xi_mu_s,
+                    "xi_sigma_pi_map": xi_sigma_pi,
+                    "monopole_moment": _xi_multipoles(
+                        0, xi_mu_s, bins_scheeme.mu_s_bins
+                    ),
+                    "dipole_moment": _xi_multipoles(
+                        1, xi_mu_s, bins_scheeme.mu_s_bins
+                    ),
+                    "quadrupole_moment": _xi_multipoles(
+                        2, xi_mu_s, bins_scheeme.mu_s_bins
+                    ),
+                }
+            )
 
     return Profiles(
         bins_scheeme=bins_scheeme,
         property_binning=property_binning,
         property_name=property_name,
-        **profiles
-        )
+        **profiles,
+    )
 
 
 # =============================================================================
@@ -180,6 +195,7 @@ def _none_arguments_helper(elements):
 
 def none_cheking(func):
     """Return None when any argument is None."""
+
     @wraps(func)
     def wrapper(*args, **kwargs):
         if any(x is None for x in _none_arguments_helper(elements=args)):
@@ -189,6 +205,7 @@ def none_cheking(func):
         ):
             return None
         return func(*args, **kwargs)
+
     return wrapper
 
 
@@ -204,7 +221,8 @@ def _integrated_density_profile(n_tracers, volume, catalog_mean_dens, n_voids):
 
 @none_cheking
 def _differential_density_profile(
-        n_tracers, volume, catalog_mean_dens, n_voids):
+    n_tracers, volume, catalog_mean_dens, n_voids
+):
     rho = n_tracers / volume
     return (rho / n_voids[:, None]) / catalog_mean_dens - 1
 
@@ -216,10 +234,11 @@ def _radial_velocity_profile(n_tracers, sum_radial_v):
 
 @none_cheking
 def _velocity_dispersion_profile(
-        n_tracers, sum_vx, sum_vy, sum_vz, sum_vx_2, sum_vy_2, sum_vz_2):
-    dispersion_x = np.sqrt(sum_vx_2 / n_tracers - (sum_vx / n_tracers)**2)
-    dispersion_y = np.sqrt(sum_vy_2 / n_tracers - (sum_vy / n_tracers)**2)
-    dispersion_z = np.sqrt(sum_vz_2 / n_tracers - (sum_vz / n_tracers)**2)
+    n_tracers, sum_vx, sum_vy, sum_vz, sum_vx_2, sum_vy_2, sum_vz_2
+):
+    dispersion_x = np.sqrt(sum_vx_2 / n_tracers - (sum_vx / n_tracers) ** 2)
+    dispersion_y = np.sqrt(sum_vy_2 / n_tracers - (sum_vy / n_tracers) ** 2)
+    dispersion_z = np.sqrt(sum_vz_2 / n_tracers - (sum_vz / n_tracers) ** 2)
     return dispersion_x, dispersion_y, dispersion_z
 
 
@@ -325,101 +344,105 @@ class Profiles:
     _property_binning = attrs.field(default=None)
     _property_name = attrs.field(default=None)
 
-
-
     @property
-    def integrated_density(void_stacking):
+    def integrated_density(self):
         """Integrated density contrast, shape (n, n_r)."""
-        return void_stacking._integrated_density
+        return self._integrated_density
+
     @property
-    def diff_density(void_stacking):
+    def diff_density(self):
         """Differential density contrast, shape (n, n_r)."""
-        return void_stacking._diff_density
+        return self._diff_density
 
     @property
-    def obs_frame_radial_velocity(void_stacking):
+    def obs_frame_radial_velocity(self):
         """Mean radial velocity, observer frame, (n, n_r)."""
-        return void_stacking._obs_frame_radial_velocity
+        return self._obs_frame_radial_velocity
+
     @property
-    def void_frame_radial_velocity(void_stacking):
+    def void_frame_radial_velocity(self):
         """Mean radial velocity, void frame, (n, n_r)."""
-        return void_stacking._void_frame_radial_velocity
-
-
-    @property
-    def obs_frame_velocity_x_dispersion(void_stacking):
-        """x velocity dispersion, observer frame."""
-        return void_stacking._obs_frame_velocity_x_dispersion
-    @property
-    def obs_frame_velocity_y_dispersion(void_stacking):
-        """y velocity dispersion, observer frame."""
-        return void_stacking._obs_frame_velocity_y_dispersion
-    @property
-    def obs_frame_velocity_z_dispersion(void_stacking):
-        """z velocity dispersion, observer frame."""
-        return void_stacking._obs_frame_velocity_z_dispersion
-
+        return self._void_frame_radial_velocity
 
     @property
-    def void_frame_velocity_x_dispersion(void_stacking):
-        """x velocity dispersion, void frame."""
-        return void_stacking._void_frame_velocity_x_dispersion
-    @property
-    def void_frame_velocity_y_dispersion(void_stacking):
-        """y velocity dispersion, void frame."""
-        return void_stacking._void_frame_velocity_y_dispersion
-    @property
-    def void_frame_velocity_z_dispersion(void_stacking):
-        """z velocity dispersion, void frame."""
-        return void_stacking._void_frame_velocity_z_dispersion
-    
+    def obs_frame_velocity_x_dispersion(self):
+        """X velocity dispersion, observer frame."""
+        return self._obs_frame_velocity_x_dispersion
 
     @property
-    def monopole_moment(void_stacking):
+    def obs_frame_velocity_y_dispersion(self):
+        """Y velocity dispersion, observer frame."""
+        return self._obs_frame_velocity_y_dispersion
+
+    @property
+    def obs_frame_velocity_z_dispersion(self):
+        """Z velocity dispersion, observer frame."""
+        return self._obs_frame_velocity_z_dispersion
+
+    @property
+    def void_frame_velocity_x_dispersion(self):
+        """X velocity dispersion, void frame."""
+        return self._void_frame_velocity_x_dispersion
+
+    @property
+    def void_frame_velocity_y_dispersion(self):
+        """Y velocity dispersion, void frame."""
+        return self._void_frame_velocity_y_dispersion
+
+    @property
+    def void_frame_velocity_z_dispersion(self):
+        """Z velocity dispersion, void frame."""
+        return self._void_frame_velocity_z_dispersion
+
+    @property
+    def monopole_moment(self):
         """Monopole of xi(mu, s), shape (n, n_s). Stacked only."""
-        return void_stacking._monopole_moment
+        return self._monopole_moment
+
     @property
-    def dipole_moment(void_stacking):
+    def dipole_moment(self):
         """Dipole of xi(mu, s), shape (n, n_s). Stacked only."""
-        return void_stacking._dipole_moment
+        return self._dipole_moment
+
     @property
-    def quadrupole_moment(void_stacking):
+    def quadrupole_moment(self):
         """Quadrupole of xi(mu, s), shape (n, n_s). Stacked only."""
-        return void_stacking._quadrupole_moment
-    
+        return self._quadrupole_moment
 
     @property
-    def xi_mu_s_map(void_stacking):
+    def xi_mu_s_map(self):
         """Correlation map xi(mu, s), (n, n_mu, n_s). Stacked only."""
-        return void_stacking._xi_mu_s_map
+        return self._xi_mu_s_map
+
     @property
-    def xi_sigma_pi_map(void_stacking):
+    def xi_sigma_pi_map(self):
         """Correlation map xi(sigma, pi), (n, n_sigma, n_pi)."""
-        return void_stacking._xi_sigma_pi_map
+        return self._xi_sigma_pi_map
 
     @property
-    def bins_scheeme(void_stacking):
+    def bins_scheeme(self):
         """Bins of every profile (BinsScheeme)."""
-        return void_stacking._bins_scheeme
-    @property
-    def property_binning(void_stacking):
-        """Bins of the stacking property, or None."""
-        return void_stacking._property_binning
-    @property
-    def property_name(void_stacking):
-        """Name of the stacking property, or None."""
-        return void_stacking._property_name
+        return self._bins_scheeme
 
+    @property
+    def property_binning(self):
+        """Bins of the stacking property, or None."""
+        return self._property_binning
+
+    @property
+    def property_name(self):
+        """Name of the stacking property, or None."""
+        return self._property_name
 
     plot: "ProfilePlots" = attrs.field(
         init=False,
         default=attrs.Factory(ProfilePlots, takes_self=True),
     )
 
-    def __repr__(void_stacking):
-        return format_outputs.repr(self_class=void_stacking)
+    def __repr__(self):
+        return format_outputs.repr(self_class=self)
 
-    def to_pickle(void_stacking, filename, **kwargs):
+    def to_pickle(self, filename, **kwargs):
         """Save the profiles to a pickle file.
 
         Parameters
@@ -430,4 +453,4 @@ class Profiles:
             Passed to ``pickle.dump``.
         """
         with open(filename, "wb") as f:
-            pickle.dump(void_stacking, f, **kwargs)
+            pickle.dump(self, f, **kwargs)

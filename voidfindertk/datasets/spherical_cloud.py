@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-# Copyright (c) 2023 - 2024, Bustillos Federico, Gualpa Sebastian, Cabral Juan,
-#                            Paz Dante, Ruiz Andres, Correa Carlos
+# Copyright (c) 2023 - 2025, Bustillos Federico, Gualpa Sebastian, Cabral Juan,
+#                            Paz Dante, Ruiz Andres, Correa Carlos, Alvaro Roy
+#                            Schachner
 # License: MIT
 # Full Text: https://github.com/FeD7791/voidFinderProject/blob/dev/LICENSE.txt
 # All rights reserved.
@@ -22,8 +23,7 @@ import numpy as np
 
 
 def _dens_gen(*, seed=2, center, rad, n_points):
-    """
-    Generate random points uniformly distributed within a spherical volume.
+    """Generate random points uniformly distributed within a spherical volume.
 
     Parameters
     ----------
@@ -47,7 +47,6 @@ def _dens_gen(*, seed=2, center, rad, n_points):
     -----
     The generated points are uniformly distributed in a spherical shell with
     the specified radius and centered at the provided coordinates.
-
     """
     # generate_random_tracers_on_spherical_volume
     rng = np.random.default_rng(seed=seed)
@@ -70,8 +69,7 @@ def build_cloud(
     lmax=1000,
     n_points=100**3,
 ):
-    """
-    Builds a cloud of n_points , where: lmin < x,y,z < lmax.
+    """Builds a cloud of n_points , where: lmin < x,y,z < lmax.
 
     Parameters
     ----------
@@ -88,7 +86,6 @@ def build_cloud(
     -------
         cloud: array
             Array of n_points with x,y,z coordinates between lmin and lmax
-
     """
     rng = np.random.default_rng(seed=seed)
     # Create point cloud xyz
@@ -97,8 +94,7 @@ def build_cloud(
 
 
 def add_mass_to_cloud(*, cloud, seed=2, log_mass_min=10, log_mass_max=12):
-    """
-    Adds log of mass to a cloud of tracers.
+    """Adds log of mass to a cloud of tracers.
 
     Parameters
     ----------

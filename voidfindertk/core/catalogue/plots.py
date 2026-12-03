@@ -1,39 +1,48 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+# Copyright (c) 2023 - 2025, Bustillos Federico, Gualpa Sebastian, Cabral Juan,
+#                            Paz Dante, Ruiz Andres, Correa Carlos, Alvaro Roy
+#                            Schachner
+# License: MIT
+# Full Text: https://github.com/FeD7791/voidFinderProject/blob/dev/LICENSE.txt
+# All rights reserved.
+
+import attrs
+
 import matplotlib.pyplot as plt
 
 import numpy as np
-
-import attrs
 
 from ...utils import plot_utils
 
 
 @attrs.define
 class CataloguePlotter:
-    _catalogue:object = attrs.field()
-    
-    def slice(self, min, max, ax=None, direction="z", **plt_kws):
+    _catalogue: object = attrs.field()
+
+    def slice(self, min, max, ax=None, direction="z", **plt_kws):  # noqa: A003
         return _plot_slice(
             xyz=self._catalogue.xyz_,
             min=min,
             max=max,
             ax=ax,
             direction=direction,
-            **plt_kws
+            **plt_kws,
         )
 
 
 @attrs.define
 class BoxPlotter:
-    _box:object = attrs.field()
-    
-    def slice(self, min, max, ax=None, direction="z", **plt_kws):
+    _box: object = attrs.field()
+
+    def slice(self, min, max, ax=None, direction="z", **plt_kws):  # noqa: A003
         return _plot_slice(
             xyz=self._box.xyz_,
             min=min,
             max=max,
             ax=ax,
             direction=direction,
-            **plt_kws
+            **plt_kws,
         )
 
 

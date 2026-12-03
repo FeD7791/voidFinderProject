@@ -17,4 +17,3 @@ Submodules
    voidfindertk.utils.bunch
    voidfindertk.utils.context_managers
    voidfindertk.utils.install_assistant
-   voidfindertk.utils.make_workdir
