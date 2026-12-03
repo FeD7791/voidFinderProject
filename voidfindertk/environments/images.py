@@ -181,7 +181,7 @@ class FileImages:
     versus_001 = SingleImage(
         name="versus",
         version="0.0.1",
-        id="PENDING_DRIVE_ID",
+        id="1zKO01y1xXmCBzLHxRFY3xer1Gkd8RNJ3",
         sha256="63369c5e88bdddfde1d6946abf30de1c9d0df1dd8a42b93f9eba872f9acd038f",  # noqa: E501
         container_python_path="/opt/python/bin/",
     )
