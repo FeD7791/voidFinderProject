@@ -71,7 +71,6 @@ dependencies = [
     # Apptainer utilities
     "platformdirs",
     "tqdm",
-    "requests",
 
     # Stats
     "psutil",

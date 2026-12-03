@@ -10,6 +10,7 @@
 # IMPORTS
 # =============================================================================
 
+import hashlib
 import pathlib
 from types import SimpleNamespace
 import warnings
@@ -22,8 +23,6 @@ import gdown
 from platformdirs import user_cache_dir
 
 
-from .images_manager import _sig_check
-
 
 # =============================================================================
 # UTILS
@@ -34,6 +33,15 @@ def google_download(output_filepath, file_id):
     output_filepath = str(output_filepath)
     gdown.download(
         id=file_id, output=output_filepath, quiet=False)
+
+
+def sha256sum(filepath, buffer_size=65536):
+    """sha256 hex digest of a file."""
+    hash_ = hashlib.sha256()
+    with open(filepath, "rb") as f:
+        for data in iter(lambda: f.read(buffer_size), b""):
+            hash_.update(data)
+    return hash_.hexdigest()
 
 
 # =============================================================================
@@ -88,11 +96,15 @@ class SingleImage:
 
 
     def _sig_check(self, raise_on_failure=True):
-        return _sig_check(
-            filename=self._filepath,
-            sig=self._sha256,
-            raise_on_failure=raise_on_failure
-        )
+        """Check the sha256 of the image file."""
+        file_sum = sha256sum(self._filepath)
+        if file_sum != self._sha256 and raise_on_failure:
+            raise RuntimeError(
+                f"sha256 check failure for '{self._filepath}'\n"
+                f"\texpected sum: '{self._sha256}'\n"
+                f"\tcomputed sum: '{file_sum}'"
+            )
+        return file_sum == self._sha256
 
     def _fetch_image(self):
         google_download(
