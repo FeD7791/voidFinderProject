@@ -32,6 +32,8 @@ catalogues: everything is written against the common interface of both.
    frameworks
    statistics
    workflow
+   adapting_void_finder
+   adapting_void_finder_es
 
 Runnable notebooks
 ------------------
