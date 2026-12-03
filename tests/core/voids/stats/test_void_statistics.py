@@ -44,37 +44,36 @@ from voidfindertk.core.voids.properties import (
 from voidfindertk.core.voids.properties.properties_abc import (
     NumericPropertiesABC,
 )
-from voidfindertk.core.voids.stats import (
-    VoidStatistics,
-    VoidStatisticsResult,
-)
+from voidfindertk.core.voids.stats import VoidStatistics, VoidStatisticsResult
+from voidfindertk.core.voids.stats._sums import VoidSums, _bin_index
 from voidfindertk.core.voids.stats.profiles import _xi_multipoles
-from voidfindertk.core.voids.stats._sums import (
-    VoidSums,
-    _bin_index,
-)
-
 
 # =============================================================================
 # CONSTANTS  — keep the synthetic dataset tiny so the NN search is fast
 # =============================================================================
 
 _SEED = 42
-_BOX_SIZE = 500.0          # Mpc
-_N_TRACERS = 5_000         # tracers in the box
-_N_VOIDS = 30              # synthetic void centers
-_R_MIN = 15.0              # Mpc — minimum void radius in the fixture
-_R_MAX = 50.0              # Mpc — maximum void radius in the fixture
+_BOX_SIZE = 500.0  # Mpc
+_N_TRACERS = 5_000  # tracers in the box
+_N_VOIDS = 30  # synthetic void centers
+_R_MIN = 15.0  # Mpc — minimum void radius in the fixture
+_R_MAX = 50.0  # Mpc — maximum void radius in the fixture
 
 # Radial bins go up to 80 Mpc, well above _R_MAX, so every void has
 # at least a few shells with tracers inside.
 _RADIAL_BINS = BinArray(np.arange(0, 80, 10))
-_MU_S_BINS = (BinArray(np.linspace(-1, 1, 6)), BinArray(np.linspace(0, 80, 10)))
-_SIGMA_PI_BINS = (BinArray(np.linspace(0, 80, 10)), BinArray(np.linspace(0, 80, 10)))
+_MU_S_BINS = (
+    BinArray(np.linspace(-1, 1, 6)),
+    BinArray(np.linspace(0, 80, 10)),
+)
+_SIGMA_PI_BINS = (
+    BinArray(np.linspace(0, 80, 10)),
+    BinArray(np.linspace(0, 80, 10)),
+)
 
 # Property bins must cover [_R_MIN, _R_MAX] and [-1, 0] for denv
-_RADIUS_PROP_BINS = BinArray(np.array([10.0, 30.0, 55.0]))   # 2 bins
-_DENV_PROP_BINS = BinArray(np.linspace(-1.0, 0.1, 5))        # 4 bins
+_RADIUS_PROP_BINS = BinArray(np.array([10.0, 30.0, 55.0]))  # 2 bins
+_DENV_PROP_BINS = BinArray(np.linspace(-1.0, 0.1, 5))  # 4 bins
 
 
 # =============================================================================
@@ -97,7 +96,9 @@ def _make_voids(
     vels = rng.uniform(-220, 220, (n_tracers, 3)) if velocities else None
     box = Box(
         size=_BOX_SIZE,
-        x=coords[:, 0], y=coords[:, 1], z=coords[:, 2],
+        x=coords[:, 0],
+        y=coords[:, 1],
+        z=coords[:, 2],
         vx=None if vels is None else vels[:, 0],
         vy=None if vels is None else vels[:, 1],
         vz=None if vels is None else vels[:, 2],
@@ -105,7 +106,7 @@ def _make_voids(
     )
     centers = rng.uniform(60, _BOX_SIZE - 60, (n_voids, 3))
     props = GlobalProperties()
-    vol = _BOX_SIZE ** 3
+    _BOX_SIZE**3
     props.radius = Radius(rng.uniform(_R_MIN, _R_MAX, n_voids))
     props.denv = DeltaEnv(rng.uniform(-1.0, 0.0, n_voids))
     return VoidsSingle(
@@ -215,13 +216,10 @@ class TestVoidsStats:
 
     def test_default_radial_bins_single_and_stacked(self, synthetic_voids):
         out = synthetic_voids.stats()
-        assert set(out.to_dict) == {
-            "single", "stacked", "radius_denv"
-        }
+        assert set(out.to_dict) == {"single", "stacked", "radius_denv"}
         assert list(out.radius_denv) == list(range(1, 12 * 12 + 1))
         np.testing.assert_array_equal(
-            out.stacked.radius.bins_scheeme.radial_bins,
-            np.linspace(0, 60, 31)
+            out.stacked.radius.bins_scheeme.radial_bins, np.linspace(0, 60, 31)
         )
         mu, s = out.stacked.radius.bins_scheeme.mu_s_bins
         np.testing.assert_array_equal(mu, np.linspace(-1, 1, 20))
@@ -230,12 +228,12 @@ class TestVoidsStats:
         np.testing.assert_array_equal(sigma, np.linspace(0, 60, 31))
         np.testing.assert_array_equal(pi, np.linspace(0, 60, 31))
         assert out.single.integrated_density is not None
-        assert out.single.integrated_density.shape == (
-            _N_VOIDS, 30
-        )
+        assert out.single.integrated_density.shape == (_N_VOIDS, 30)
         bins = synthetic_voids.distribution.bins
         assert set(out.stacked.to_dict) == {"radius", "denv"}
-        assert len(out.stacked.radius.integrated_density) == len(bins.radius) - 1
+        assert (
+            len(out.stacked.radius.integrated_density) == len(bins.radius) - 1
+        )
 
     def test_matches_void_statistics(self, synthetic_voids, bins):
         out = synthetic_voids.stats(
@@ -256,8 +254,9 @@ class TestVoidsStats:
     def test_stacked_uses_the_set_properties(self):
         voids = _make_voids(n_voids=10)
         voids.distribution.set(velocity=Radius(np.linspace(1, 2, 10)))
-        out = voids.stats(radial_bins=[0, 10, 20],
-                          mu_s_bins=None, sigma_pi_bins=None)
+        out = voids.stats(
+            radial_bins=[0, 10, 20], mu_s_bins=None, sigma_pi_bins=None
+        )
         assert set(out.stacked.to_dict) == {"radius", "denv", "velocity"}
 
     def test_false_leaves_the_maps_out(self):
@@ -268,12 +267,13 @@ class TestVoidsStats:
         assert out.stacked.radius.bins_scheeme.sigma_pi_bins is None
 
     def test_grid_stacks_each_cell(self, synthetic_voids):
-        out = synthetic_voids.stats(radial_bins=[0, 10, 20, 40],
-                                    mu_s_bins=None, sigma_pi_bins=None)
+        out = synthetic_voids.stats(
+            radial_bins=[0, 10, 20, 40], mu_s_bins=None, sigma_pi_bins=None
+        )
         cells = synthetic_voids.distribution.grid("radius", "denv")
-        ref = VoidStatistics(
-            BinsScheeme(radial_bins=[0, 10, 20, 40])
-        )(synthetic_voids)
+        ref = VoidStatistics(BinsScheeme(radial_bins=[0, 10, 20, 40]))(
+            synthetic_voids
+        )
         assert list(out.radius_denv) == list(cells)
         for key in (1, 50, 144):
             np.testing.assert_allclose(
@@ -285,8 +285,9 @@ class TestVoidsStats:
     def test_one_grid_per_pair_of_distribution_properties(self):
         voids = _make_voids(n_voids=12)
         voids.distribution.set(velocity=Radius(np.linspace(1, 2, 12)))
-        out = voids.stats(radial_bins=[0, 10, 20],
-                          mu_s_bins=None, sigma_pi_bins=None)
+        out = voids.stats(
+            radial_bins=[0, 10, 20], mu_s_bins=None, sigma_pi_bins=None
+        )
         grids = set(out.to_dict) - {"single", "stacked"}
         assert grids == {"radius_denv", "radius_velocity", "denv_velocity"}
 
@@ -294,10 +295,15 @@ class TestVoidsStats:
         voids = _make_voids(n_voids=5)
         props = GlobalProperties()
         props.radius = voids.properties_.radius
-        voids = VoidsSingle(method="synthetic", box=voids.box,
-                            centers_=voids.centers_, properties_=props)
-        out = voids.stats(radial_bins=[0, 10, 20],
-                          mu_s_bins=None, sigma_pi_bins=None)
+        voids = VoidsSingle(
+            method="synthetic",
+            box=voids.box,
+            centers_=voids.centers_,
+            properties_=props,
+        )
+        out = voids.stats(
+            radial_bins=[0, 10, 20], mu_s_bins=None, sigma_pi_bins=None
+        )
         assert voids.distribution.names == ["radius"]
         assert set(out.to_dict) == {"single", "stacked"}
 
@@ -310,8 +316,10 @@ class TestVoidsStats:
 
     def test_works_on_an_ensemble(self):
         ens = VoidsEnsemble.from_sources(
-            [_Source(_make_voids(seed=1, n_voids=4)),
-             _Source(_make_voids(seed=2, n_voids=6))]
+            [
+                _Source(_make_voids(seed=1, n_voids=4)),
+                _Source(_make_voids(seed=2, n_voids=6)),
+            ]
         )
         out = ens.stats(radial_bins=[0, 10, 20])
         assert out.single.integrated_density.shape == (10, 2)
@@ -319,8 +327,14 @@ class TestVoidsStats:
     @pytest.mark.parametrize(
         "kwargs, error",
         [
-            ({"radial_bins": None, "mu_s_bins": None,
-              "sigma_pi_bins": None}, ValueError),
+            (
+                {
+                    "radial_bins": None,
+                    "mu_s_bins": None,
+                    "sigma_pi_bins": None,
+                },
+                ValueError,
+            ),
             ({"radial_bins": [10.0]}, ValueError),
         ],
     )
@@ -346,7 +360,8 @@ class TestVoidSums:
 
     def test_from_counts_matches_np_histogram(self, bins, synthetic_voids):
         counts = synthetic_voids.nn_search(
-            r_min=0.0, r_max=VoidStatistics(bins).max_scale,
+            r_min=0.0,
+            r_max=VoidStatistics(bins).max_scale,
             search_type="fixed_scale",
         )
         sums = VoidSums.from_counts(synthetic_voids, counts, bins)
@@ -358,7 +373,8 @@ class TestVoidSums:
             np.testing.assert_array_equal(
                 sums["n_tracers_mu_s"][i],
                 np.histogram2d(
-                    counts.mu[i], counts.s[i],
+                    counts.mu[i],
+                    counts.s[i],
                     bins=[np.asarray(b) for b in _MU_S_BINS],
                 )[0],
             )
@@ -378,7 +394,9 @@ class TestVoidSums:
         n_voids, grouped = stats.sums.group(idx)
         np.testing.assert_array_equal(n_voids, [3, 0])
         for key, matrix in stats.sums.data.items():
-            np.testing.assert_array_equal(grouped[key][0], matrix[idx[0]].sum(0))
+            np.testing.assert_array_equal(
+                grouped[key][0], matrix[idx[0]].sum(0)
+            )
             assert not grouped[key][1].any()
 
     def test_concatenate(self, stats):
@@ -403,7 +421,9 @@ class TestVoidStatistics:
         assert VoidStatistics(bins_scheeme=bins).bins_scheeme is bins
 
     def test_max_scale_covers_all_bins(self, bins):
-        assert VoidStatistics(bins).max_scale == pytest.approx(np.hypot(80, 80))
+        assert VoidStatistics(bins).max_scale == pytest.approx(
+            np.hypot(80, 80)
+        )
         radial = BinsScheeme(radial_bins=_RADIAL_BINS)
         assert VoidStatistics(radial).max_scale == 70.0
 
@@ -419,18 +439,33 @@ class TestVoidStatistics:
         assert stats.mean_density == synthetic_voids.mean_density
         np.testing.assert_array_equal(stats.catalogue_id, np.zeros(_N_VOIDS))
         velocity_sums = {
-            f"{frame}_{n}" for frame in ("obs", "vf") for n in (
-                "sum_vx", "sum_vy", "sum_vz", "sum_vx_2", "sum_vy_2",
-                "sum_vz_2", "sum_rad_v",
+            f"{frame}_{n}"
+            for frame in ("obs", "vf")
+            for n in (
+                "sum_vx",
+                "sum_vy",
+                "sum_vz",
+                "sum_vx_2",
+                "sum_vy_2",
+                "sum_vz_2",
+                "sum_rad_v",
             )
         }
-        assert set(stats.sums.data) == {
-            "n_tracers", "n_tracers_mu_s", "n_tracers_sigma_pi",
-            "vf_n_tracers",
-        } | velocity_sums  # box has velocities: both frames
+        assert (
+            set(stats.sums.data)
+            == {
+                "n_tracers",
+                "n_tracers_mu_s",
+                "n_tracers_sigma_pi",
+                "vf_n_tracers",
+            }
+            | velocity_sums
+        )  # box has velocities: both frames
         assert "VoidStatisticsResult" in repr(stats)
 
-    def test_batches_do_not_change_the_result(self, bins, stats, synthetic_voids):
+    def test_batches_do_not_change_the_result(
+        self, bins, stats, synthetic_voids
+    ):
         one = VoidStatistics(bins)(synthetic_voids, batches=1)
         for key in stats.sums.data:
             np.testing.assert_array_equal(one.sums[key], stats.sums[key])
@@ -529,9 +564,7 @@ class TestProfiles:
     def test_stacked_after_adding_a_property(self, bins):
         voids = _make_voids(n_voids=10)
         result = VoidStatistics(bins)(voids)
-        voids.properties_.ellipticity = Radius(
-            np.linspace(0, 1, 10)
-        )
+        voids.properties_.ellipticity = Radius(np.linspace(0, 1, 10))
         out = result.stacked({"ellipticity": [0.0, 0.5, 1.0]})
         assert len(out.ellipticity.integrated_density) == 2
 
@@ -540,10 +573,12 @@ class TestProfiles:
         result = VoidStatistics(bins)(voids)
         voids.properties_.velocity = Velocity(np.ones((10, 3)))
         with pytest.raises(TypeError):
-            result.stacked({
-                "radius": _RADIUS_PROP_BINS,
-                "velocity": [0.0, 1.0, 2.0],
-            })
+            result.stacked(
+                {
+                    "radius": _RADIUS_PROP_BINS,
+                    "velocity": [0.0, 1.0, 2.0],
+                }
+            )
 
 
 # =============================================================================
@@ -561,21 +596,31 @@ class TestMultipoles:
 
     @pytest.mark.parametrize(
         "mu_edges",
-        [np.linspace(-1, 1, 11), np.linspace(-1, 1, 21),
-         np.array([-1.0, -0.8, -0.1, 0.0, 0.5, 1.0])],
+        [
+            np.linspace(-1, 1, 11),
+            np.linspace(-1, 1, 21),
+            np.array([-1.0, -0.8, -0.1, 0.0, 0.5, 1.0]),
+        ],
     )
     def test_empty_region(self, mu_edges):
         s_edges = np.linspace(0, 10, 4)
         xi = np.full((2, len(mu_edges) - 1, len(s_edges) - 1), -1.0)
         bins = (BinArray(mu_edges), BinArray(s_edges))
         np.testing.assert_allclose(_xi_multipoles(0, xi, bins), -1.0)
-        np.testing.assert_allclose(_xi_multipoles(1, xi, bins), 0.0, atol=1e-12)
-        np.testing.assert_allclose(_xi_multipoles(2, xi, bins), 0.0, atol=1e-12)
+        np.testing.assert_allclose(
+            _xi_multipoles(1, xi, bins), 0.0, atol=1e-12
+        )
+        np.testing.assert_allclose(
+            _xi_multipoles(2, xi, bins), 0.0, atol=1e-12
+        )
 
     @pytest.mark.parametrize(
         "mu_edges",
-        [np.array([-1.0, 0.0, 1.0]), np.linspace(-1, 1, 9),
-         np.array([-1.0, -0.3, 0.0, 0.4, 1.0])],
+        [
+            np.array([-1.0, 0.0, 1.0]),
+            np.linspace(-1, 1, 9),
+            np.array([-1.0, -0.3, 0.0, 0.4, 1.0]),
+        ],
     )
     def test_piecewise_constant_xi_is_exact(self, mu_edges):
         # xi(mu) = sign(mu): xi_0 = 0, xi_1 = 3/2, xi_2 = 0, whatever the
@@ -583,9 +628,13 @@ class TestMultipoles:
         mids = 0.5 * (mu_edges[1:] + mu_edges[:-1])
         xi = np.sign(mids)[None, :, None]
         bins = (BinArray(mu_edges), BinArray([0.0, 1.0]))
-        np.testing.assert_allclose(_xi_multipoles(0, xi, bins), 0.0, atol=1e-12)
+        np.testing.assert_allclose(
+            _xi_multipoles(0, xi, bins), 0.0, atol=1e-12
+        )
         np.testing.assert_allclose(_xi_multipoles(1, xi, bins), 1.5)
-        np.testing.assert_allclose(_xi_multipoles(2, xi, bins), 0.0, atol=1e-12)
+        np.testing.assert_allclose(
+            _xi_multipoles(2, xi, bins), 0.0, atol=1e-12
+        )
 
     def test_converges_to_legendre_coefficients(self):
         # xi(mu) = a + b P1 + c P2 sampled as bin averages: fine bins recover
@@ -670,7 +719,8 @@ class TestVelocities:
             )
             shift = np.histogram(dist, edges, weights=r_hat @ v_void[i])[0]
             np.testing.assert_allclose(
-                sums["vf_sum_rad_v"][i], sums["obs_sum_rad_v"][i] - shift,
+                sums["vf_sum_rad_v"][i],
+                sums["obs_sum_rad_v"][i] - shift,
                 atol=1e-8,
             )
 
@@ -735,18 +785,24 @@ class TestVelocities:
         xyz = rng.uniform(0, size, (100_000, 3))
         centers = np.array([[100.0, 100.0, 100.0], [5.0, 195.0, 100.0]])
         v_void = np.array([[0.0, 0.0, 0.0], [300.0, -200.0, 50.0]])
-        rel = np.stack([(xyz - c + size / 2) % size - size / 2
-                        for c in centers])
+        rel = np.stack(
+            [(xyz - c + size / 2) % size - size / 2 for c in centers]
+        )
         near = np.argmin(np.linalg.norm(rel, axis=2), axis=0)
         rel = rel[near, np.arange(len(xyz))]
         dist = np.linalg.norm(rel, axis=1)
-        vel = (
-            ((amplitude + hubble * dist) / dist)[:, None] * rel
-            + v_void[near]
-        )
+        vel = ((amplitude + hubble * dist) / dist)[:, None] * rel + v_void[
+            near
+        ]
         box = Box(
-            size=size, x=xyz[:, 0], y=xyz[:, 1], z=xyz[:, 2],
-            vx=vel[:, 0], vy=vel[:, 1], vz=vel[:, 2], mass=None,
+            size=size,
+            x=xyz[:, 0],
+            y=xyz[:, 1],
+            z=xyz[:, 2],
+            vx=vel[:, 0],
+            vy=vel[:, 1],
+            vz=vel[:, 2],
+            mass=None,
         )
         props = GlobalProperties()
         props.radius = Radius(np.full(2, 10.0))
@@ -759,7 +815,7 @@ class TestVelocities:
             voids
         )
         # mean distance of uniform tracers in each shell
-        mean_r = 0.75 * np.diff(edges ** 4) / np.diff(edges ** 3)
+        mean_r = 0.75 * np.diff(edges**4) / np.diff(edges**3)
         np.testing.assert_allclose(
             result.single().void_frame_radial_velocity,
             np.tile(amplitude + hubble * mean_r, (2, 1)),
@@ -781,9 +837,9 @@ class TestVelocities:
             members.append(voids)
         ensemble = VoidsEnsemble.from_sources([_Source(m) for m in members])
         result = VoidStatistics(radial)(ensemble)
-        expected = np.concatenate([
-            VoidStatistics(radial)(m).sums["vf_sum_vx"] for m in members
-        ])
+        expected = np.concatenate(
+            [VoidStatistics(radial)(m).sums["vf_sum_vx"] for m in members]
+        )
         np.testing.assert_allclose(result.sums["vf_sum_vx"], expected)
 
 
@@ -801,12 +857,12 @@ class TestEnsemble:
 
         assert len(result) == 16
         np.testing.assert_array_equal(result.catalogue_id, [0] * 8 + [1] * 8)
-        assert result.volume == 2 * _BOX_SIZE ** 3
+        assert result.volume == 2 * _BOX_SIZE**3
         assert result.n_tracers == 2 * _N_TRACERS
         for key in result.sums.data:
-            expected = np.concatenate([
-                VoidStatistics(bins)(m).sums[key] for m in members
-            ])
+            expected = np.concatenate(
+                [VoidStatistics(bins)(m).sums[key] for m in members]
+            )
             np.testing.assert_array_equal(result.sums[key], expected)
 
     def test_stack_by_catalogue(self, bins):
@@ -933,7 +989,7 @@ def test_full_workflow_with_real_sparkling_catalog(sparkling_voids):
     Marks: 'integration' — skip with  pytest -m 'not integration'
     """
     legacy = sparkling_voids()
-    vol = legacy.box.size ** 3
+    vol = legacy.box.size**3
 
     props = GlobalProperties()
     props.radius = Radius(radius=legacy.extra_.radius)
@@ -941,7 +997,9 @@ def test_full_workflow_with_real_sparkling_catalog(sparkling_voids):
         denv=np.random.default_rng(_SEED).uniform(-1, 0, len(legacy)),
     )
     voids = VoidsSingle(
-        method=legacy.method, box=legacy.box, centers_=legacy.centers_,
+        method=legacy.method,
+        box=legacy.box,
+        centers_=legacy.centers_,
         properties_=props,
     )
     voids = voids.filter_by_index(

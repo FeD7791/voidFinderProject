@@ -19,25 +19,21 @@
 
 import itertools
 
-import matplotlib
+import matplotlib.pyplot as plt
 
-matplotlib.use("Agg")
+import numpy as np
 
-import matplotlib.pyplot as plt  # noqa: E402
+import pytest
 
-import numpy as np  # noqa: E402
+from scipy.spatial import Voronoi
 
-import pytest  # noqa: E402
-
-from scipy.spatial import Voronoi  # noqa: E402
-
-from voidfindertk.core.catalogue import Box  # noqa: E402
-from voidfindertk.core.frameworks.strategies.geometry import (  # noqa: E402
+from voidfindertk.core.catalogue import Box
+from voidfindertk.core.frameworks.strategies.geometry import (
     sphere_geometry,
     voronoi_hull,
 )
-from voidfindertk.core.voids.periodic import VoidsSingle  # noqa: E402
-from voidfindertk.core.voids.properties import (  # noqa: E402
+from voidfindertk.core.voids.periodic import VoidsSingle
+from voidfindertk.core.voids.properties import (
     GlobalProperties,
     Tracers,
 )
@@ -53,7 +49,6 @@ from voidfindertk.core.voids.properties.geometry.plots import (
 )
 from voidfindertk.core.voids.properties.plot import voids_in_slab
 from voidfindertk.utils.plot_utils import slab_frame
-
 
 # =============================================================================
 # HELPERS
@@ -163,7 +158,9 @@ class TestGeometry:
         points = [np.array([[0.5, 0, 0], [2, 0, 0]])] * 3
         inside = geometry.contains(points)
         assert [m.tolist() for m in inside] == [
-            [True, False], [False, False], [True, True]
+            [True, False],
+            [False, False],
+            [True, True],
         ]
         samples = geometry.random(50, seed=0)
         assert [s.shape for s in samples] == [(50, 3), (0, 3), (50, 3)]
@@ -200,9 +197,7 @@ class TestSlices:
         vertices, faces = sphere_geometry([10.0], n_points=2000)
         section = mesh.mesh_slice(vertices[0], faces[0], height)
         radius = np.linalg.norm(section, axis=1)
-        np.testing.assert_allclose(
-            radius, np.sqrt(100 - height ** 2), rtol=0.02
-        )
+        np.testing.assert_allclose(radius, np.sqrt(100 - height**2), rtol=0.02)
 
     def test_cube_section_and_no_section(self):
         vertices, faces = cube_mesh(side=2.0)
@@ -211,8 +206,9 @@ class TestSlices:
         assert mesh.mesh_slice(vertices, faces, 1.5).shape == (0, 2)
 
     def test_voids_in_slab_by_center(self):
-        centers = np.array([[0, 0, 99.9], [0, 0, 100], [0, 0, 109.9],
-                            [0, 0, 110]])
+        centers = np.array(
+            [[0, 0, 99.9], [0, 0, 100], [0, 0, 109.9], [0, 0, 110]]
+        )
         np.testing.assert_array_equal(
             voids_in_slab(centers, 100, 110, slab_frame("z")), [1, 2]
         )
@@ -267,7 +263,12 @@ class TestSlices:
         centers = np.array([[50.0, 0.0, 0.0]]) + 105.0 * n
         fig, ax = plt.subplots()
         geometry_plots.slice(
-            geometry, centers, 100, 110, ax=ax, direction=(0, 1, 1),
+            geometry,
+            centers,
+            100,
+            110,
+            ax=ax,
+            direction=(0, 1, 1),
             box_size=100.0,
         )
         (patch,) = ax.patches  # no periodic copies
@@ -298,8 +299,14 @@ def _voids_with_member_tracers(seed=5, size=40.0, n_tracers=2000):
         members.append(np.flatnonzero(np.linalg.norm(d, axis=1) < 6))
     members.append(np.empty(0, dtype=np.int64))
     box = Box(
-        size=size, x=xyz[:, 0], y=xyz[:, 1], z=xyz[:, 2],
-        vx=None, vy=None, vz=None, mass=None,
+        size=size,
+        x=xyz[:, 0],
+        y=xyz[:, 1],
+        z=xyz[:, 2],
+        vx=None,
+        vy=None,
+        vz=None,
+        mass=None,
     )
     props = GlobalProperties()
     props.tracers = Tracers(tracers=members)

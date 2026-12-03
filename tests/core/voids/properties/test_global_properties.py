@@ -30,7 +30,6 @@ from voidfindertk.core.voids.properties import (
     Tracers,
 )
 
-
 # =============================================================================
 # CONSTANTS
 # =============================================================================
@@ -109,8 +108,12 @@ class TestGlobalProperties:
         new = GlobalProperties(props.to_dict)
         assert set(new.to_dict) == {"radius", "denv", "tracers"}
         with pytest.raises(ValueError):
-            GlobalProperties({"radius": Radius(radius=[1.0]),
-                              "denv": DeltaEnv(denv=[0.0, 1.0])})
+            GlobalProperties(
+                {
+                    "radius": Radius(radius=[1.0]),
+                    "denv": DeltaEnv(denv=[0.0, 1.0]),
+                }
+            )
 
     def test_missing_property_is_an_attribute_error(self, props):
         with pytest.raises(AttributeError):

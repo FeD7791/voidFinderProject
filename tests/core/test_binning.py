@@ -23,7 +23,6 @@ import pytest
 
 from voidfindertk.core.binning import BinArray, BinsScheeme
 
-
 # =============================================================================
 # CONSTANTS
 # =============================================================================
@@ -53,14 +52,10 @@ class TestBinArray:
         assert len(BinArray()) == 0
 
     def test_mids(self):
-        np.testing.assert_allclose(
-            BinArray(_R).mids, 0.5 * (_R[1:] + _R[:-1])
-        )
+        np.testing.assert_allclose(BinArray(_R).mids, 0.5 * (_R[1:] + _R[:-1]))
 
     def test_mids_with_list_values(self):
-        np.testing.assert_allclose(
-            BinArray([0.0, 1.0, 3.0]).mids, [0.5, 2.0]
-        )
+        np.testing.assert_allclose(BinArray([0.0, 1.0, 3.0]).mids, [0.5, 2.0])
 
     def test_diff(self):
         np.testing.assert_allclose(BinArray(_R).diff, np.diff(_R))
@@ -192,14 +187,18 @@ def _expected_radial():
 
 
 def _expected_mu_s():
-    return (2 / 3) * np.pi * np.outer(
-        _MU[1:] - _MU[:-1], _S[1:] ** 3 - _S[:-1] ** 3
+    return (
+        (2 / 3)
+        * np.pi
+        * np.outer(_MU[1:] - _MU[:-1], _S[1:] ** 3 - _S[:-1] ** 3)
     )
 
 
 def _expected_sigma_pi():
-    return 2 * np.pi * np.outer(
-        _SIGMA[1:] ** 2 - _SIGMA[:-1] ** 2, _PI[1:] - _PI[:-1]
+    return (
+        2
+        * np.pi
+        * np.outer(_SIGMA[1:] ** 2 - _SIGMA[:-1] ** 2, _PI[1:] - _PI[:-1])
     )
 
 

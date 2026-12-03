@@ -29,7 +29,6 @@ from voidfindertk.core.voids.properties.denv.distribution import _vef, vef
 from voidfindertk.core.voids.properties.denv.plots import plot_vef
 from voidfindertk.utils.format_outputs import Namespace
 
-
 # =============================================================================
 # CONSTANTS
 # =============================================================================
@@ -81,8 +80,12 @@ class TestVEFComputation:
 
         vef = counts / (VOLUME * np.diff(EDGES))
         np.testing.assert_allclose(out.vef, np.log10(vef))
-        np.testing.assert_allclose(out.err_pos, np.log10(1 + 1 / np.sqrt(counts)))
-        np.testing.assert_allclose(out.err_neg, -np.log10(1 - 1 / np.sqrt(counts)))
+        np.testing.assert_allclose(
+            out.err_pos, np.log10(1 + 1 / np.sqrt(counts))
+        )
+        np.testing.assert_allclose(
+            out.err_neg, -np.log10(1 - 1 / np.sqrt(counts))
+        )
         np.testing.assert_allclose(out.bins, BinArray(EDGES).mids)
 
     def test_drops_invalid_bins(self):

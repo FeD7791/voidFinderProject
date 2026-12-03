@@ -41,7 +41,6 @@ from voidfindertk.core.voids.properties.radius.distribution import (
 from voidfindertk.core.voids.properties.radius.plots import plot_vsf
 from voidfindertk.utils.format_outputs import Namespace
 
-
 # =============================================================================
 # CONSTANTS
 # =============================================================================
@@ -123,7 +122,9 @@ class TestRadius:
         )
 
     def test_filter_by_range_is_inclusive(self, radius):
-        np.testing.assert_array_equal(radius.filter_by_range((5, 9)), [1, 2, 3])
+        np.testing.assert_array_equal(
+            radius.filter_by_range((5, 9)), [1, 2, 3]
+        )
 
     def test_filter_by_bins(self, radius):
         idx = radius.filter_by_bins(BinArray([0, 6, 10, 20]))
@@ -250,8 +251,12 @@ class TestVSF:
 
     @pytest.mark.parametrize(
         "volume, error",
-        [(0.0, ValueError), (-1.0, ValueError), ("1", TypeError),
-         (True, TypeError)],
+        [
+            (0.0, ValueError),
+            (-1.0, ValueError),
+            ("1", TypeError),
+            (True, TypeError),
+        ],
     )
     def test_volume_is_validated(self, volume, error):
         with pytest.raises(error):
@@ -311,7 +316,9 @@ class TestShotNoise:
     def test_a_fit_that_fails_returns_the_vsf_with_none(self, radius, bins):
         plain = vsf(radius, bins, VOLUME)
         with np.errstate(divide="ignore", invalid="ignore"):
-            with pytest.warns(UserWarning, match="Shot-noise radius not found"):
+            with pytest.warns(
+                UserWarning, match="Shot-noise radius not found"
+            ):
                 out = vsf(radius, bins, VOLUME, shot_noise=True)
 
         np.testing.assert_array_equal(out.vsf, plain.vsf)
@@ -407,7 +414,9 @@ def test_radius_to_vsf_plot_workflow(make_void_distances):
 
     # 1) radius from the integrated density contrast
     rad = integrated_delta_radius(
-        distances=[make_void_distances(r, n_tracers=3000) for r in true_radius],
+        distances=[
+            make_void_distances(r, n_tracers=3000) for r in true_radius
+        ],
         delta_threshold=-0.9,
         mean_dens=1.0,
     )

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-# Copyright (c) 2023 - 2024, Bustillos Federico, Gualpa Sebastian, Cabral Juan,
-#                            Paz Dante, Ruiz Andres, Correa Carlos
+# Copyright (c) 2023 - 2025, Bustillos Federico, Gualpa Sebastian, Cabral Juan,
+#                            Paz Dante, Ruiz Andres, Correa Carlos, Alvaro Roy
+#                            Schachner
 # License: MIT
 # Full Text: https://github.com/FeD7791/voidFinderProject/blob/dev/LICENSE.txt
 # All rights reserved.
@@ -15,6 +16,7 @@ import pathlib
 import tempfile
 
 import numpy as np
+
 import pandas as pd
 
 from voidfindertk.popcorn import _pc_postprocessing
@@ -25,9 +27,12 @@ from voidfindertk.popcorn import _pc_postprocessing
 
 # popfile
 
-POPFILE = pathlib.Path(
-    os.path.abspath(__file__)
-    ).parent.parent / "mock_data" / "popcorn" / "popfile.dat"
+POPFILE = (
+    pathlib.Path(os.path.abspath(__file__)).parent.parent
+    / "mock_data"
+    / "popcorn"
+    / "popfile.dat"
+)
 
 
 # Alvaro POPCORN Reader
@@ -164,7 +169,8 @@ def _get_format(path):
             read_mem = _read_mem_std
         case _:
             raise Exception(
-                f"Invalid popcorn format with {toks} toks. in first line")
+                f"Invalid popcorn format with {toks} toks. in first line"
+            )
 
     return fmt, read_header, read_mem
 
@@ -214,23 +220,34 @@ def read_popcorns(path):
 
     return popcorns, spheres, tracers
 
+
 # Interface
+
 
 def alvaro_popreader_to_dataframe(filename):
     popcorns, spheres, tracers = read_popcorns(path=filename)
     popcorn_labels = [
-        "root_id", "vol", "dens", "nspheres", "sphere0", "ntracers", "tracer0"]
+        "root_id",
+        "vol",
+        "dens",
+        "nspheres",
+        "sphere0",
+        "ntracers",
+        "tracer0",
+    ]
     spheres_labels = ["x", "y", "z", "r", "acc_vol", "acc_dens"]
 
     spheres_df = pd.DataFrame(dict(zip(spheres_labels, np.array(spheres).T)))
-    popcorns_dataframe = pd.DataFrame(dict(zip(popcorn_labels,np.array(popcorns).T)))
+    popcorns_dataframe = pd.DataFrame(
+        dict(zip(popcorn_labels, np.array(popcorns).T))
+    )
     return spheres_df, popcorns_dataframe, tracers
-
 
 
 # =============================================================================
 # TESTS
 # =============================================================================
+
 
 def test_get_properties_alvaro_comparison():
     spheres, voids, tracers = alvaro_popreader_to_dataframe(filename=POPFILE)
@@ -238,19 +255,34 @@ def test_get_properties_alvaro_comparison():
 
     # Voids
     assert np.array_equal(vds.id.to_numpy(), voids.root_id.to_numpy(dtype=int))
-    assert np.allclose(vds.volume.to_numpy(dtype=float), voids.vol.to_numpy(dtype=float))
-    assert np.allclose(vds.delta.to_numpy(dtype=float), voids.dens.to_numpy(dtype=float))
-    assert np.array_equal(vds.n_part.to_numpy(), voids.ntracers.to_numpy(dtype=int))
-    assert np.array_equal(vds.n_mem.to_numpy(), voids.nspheres.to_numpy(dtype=int))
+    assert np.allclose(
+        vds.volume.to_numpy(dtype=float), voids.vol.to_numpy(dtype=float)
+    )
+    assert np.allclose(
+        vds.delta.to_numpy(dtype=float), voids.dens.to_numpy(dtype=float)
+    )
+    assert np.array_equal(
+        vds.n_part.to_numpy(), voids.ntracers.to_numpy(dtype=int)
+    )
+    assert np.array_equal(
+        vds.n_mem.to_numpy(), voids.nspheres.to_numpy(dtype=int)
+    )
     assert np.array_equal(np.concatenate(vds.tracers.to_list()), tracers)
 
     # Spheres
-    assert np.allclose(sph[['x','y','z','radius']].to_numpy(dtype=float), spheres[['x','y','z','r']].to_numpy(dtype=float))
-    assert np.allclose(sph.volume.to_numpy(dtype=float), spheres.acc_vol.to_numpy(dtype=float))
-    assert np.allclose(sph.delta.to_numpy(dtype=float), spheres.acc_dens.to_numpy(dtype=float))
+    assert np.allclose(
+        sph[["x", "y", "z", "radius"]].to_numpy(dtype=float),
+        spheres[["x", "y", "z", "r"]].to_numpy(dtype=float),
+    )
+    assert np.allclose(
+        sph.volume.to_numpy(dtype=float), spheres.acc_vol.to_numpy(dtype=float)
+    )
+    assert np.allclose(
+        sph.delta.to_numpy(dtype=float), spheres.acc_dens.to_numpy(dtype=float)
+    )
 
     # Test centers range (mock box of size 100)
-    centers = sph[['x','y','z']].to_numpy(dtype=float)
+    centers = sph[["x", "y", "z"]].to_numpy(dtype=float)
     assert centers.min() >= 0
     assert centers.max() <= 100
 

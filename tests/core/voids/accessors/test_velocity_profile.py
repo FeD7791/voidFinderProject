@@ -32,11 +32,11 @@ from voidfindertk.io import load_from_pickle
 THIS_FILE_PATH = pathlib.Path(os.path.abspath(__file__))
 
 PATH = (
-        THIS_FILE_PATH.parent.parent.parent.parent
-        / "mock_data"
-        / "voids_for_statistics"
-        / "BoxSparkling.pkl"
-    )
+    THIS_FILE_PATH.parent.parent.parent.parent
+    / "mock_data"
+    / "voids_for_statistics"
+    / "BoxSparkling.pkl"
+)
 
 
 def test_velocity_profile_stacked_profile_fixed_scale():
@@ -46,7 +46,6 @@ def test_velocity_profile_stacked_profile_fixed_scale():
     computed value tested with another application.
     """
     rad = [10**1.45, 10**1.7]
-
 
     voids = load_from_pickle(filename=PATH)
 
@@ -66,11 +65,11 @@ def test_velocity_profile_stacked_profile_fixed_scale():
 
     # 3. Get profiles
     out = vvp.stacked_profile(
-        bins=np.linspace(0,100,51), n_batches=10, rv=False
-        )
+        bins=np.linspace(0, 100, 51), n_batches=10, rv=False
+    )
     out2 = vvp2.stacked_profile(
-        bins=np.linspace(0,100,51), n_batches=10, rv=False
-        )
+        bins=np.linspace(0, 100, 51), n_batches=10, rv=False
+    )
 
     assert np.allclose(
         out.profile,
@@ -275,12 +274,8 @@ def test_velocity_dispersion_fixed_scale():
     # Void Velocity Profile with bulk velocity
     bulk_vvp = voids0_.void_velocity_profile(vel_range=None)
 
-    p_ = vvp.velocity_dispersion(
-        bins=np.linspace(0,100,51)
-        )
-    p_bulk = bulk_vvp.velocity_dispersion(
-        bins=np.linspace(0,100,51)
-        )
+    p_ = vvp.velocity_dispersion(bins=np.linspace(0, 100, 51))
+    p_bulk = bulk_vvp.velocity_dispersion(bins=np.linspace(0, 100, 51))
     # net mean velocity dispersion
     mean_net = [
         212.59529511,
@@ -722,7 +717,7 @@ def test_velocity_dispersion_fixed_scale():
 
 
 # def test_differential_profile():
-    #sparkling profiles wrong think later
+# sparkling profiles wrong think later
 #     voids = load_from_pickle(filename=PATH)
 #     counts = voids.perform_nn_search(max_rad=100, search_type="fixed_scale")
 #     voids_ = voids.copy(counts_=counts)
@@ -735,4 +730,4 @@ def test_velocity_dispersion_fixed_scale():
 #             voids.extra_.velocity_profile.velocity_profile[i]
 #             )
 
-#     values = [np.allclose(p1,p2) for p1,p2 in zip(-out.profile, voids.extra_.velocity_profile.velocity_profile)]
+#     values = [np.allclose(p1,p2) for p1,p2 in zip(-out.profile, voids.extra_.velocity_profile.velocity_profile)]  # noqa: E501

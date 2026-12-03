@@ -20,34 +20,25 @@ and the generic recipes (``distributions.d1``, ``d2``, ``vsf_vef``)."""
 
 import inspect
 
-import matplotlib
+import matplotlib.pyplot as plt
 
-matplotlib.use("Agg")
+import numpy as np
 
-import matplotlib.pyplot as plt  # noqa: E402
+import pytest
 
-import numpy as np  # noqa: E402
-
-import pytest  # noqa: E402
-
-from voidfindertk.core.binning import BinArray  # noqa: E402
-from voidfindertk.core.catalogue import Box  # noqa: E402
-from voidfindertk.core.voids import VoidsDistributions  # noqa: E402
-from voidfindertk.core.voids.periodic import VoidsSingle  # noqa: E402
-from voidfindertk.core.voids.properties import (  # noqa: E402
+from voidfindertk.core.binning import BinArray
+from voidfindertk.core.catalogue import Box
+from voidfindertk.core.voids import VoidsDistributions
+from voidfindertk.core.voids import distributions as generic
+from voidfindertk.core.voids.periodic import VoidsSingle
+from voidfindertk.core.voids.properties import (
     DeltaEnv,
     GlobalProperties,
     Radius,
     Tracers,
 )
-from voidfindertk.core.voids import distributions as generic  # noqa: E402
-from voidfindertk.core.voids.properties.denv.distribution import (  # noqa: E402
-    vef,
-)
-from voidfindertk.core.voids.properties.radius.distribution import (  # noqa: E402
-    vsf,
-)
-
+from voidfindertk.core.voids.properties.denv.distribution import vef
+from voidfindertk.core.voids.properties.radius.distribution import vsf
 
 # =============================================================================
 # FIXTURES
@@ -62,17 +53,21 @@ def voids():
     rng = np.random.default_rng(1)
     xyz = rng.uniform(0, L_BOX, size=(20, 3))
     box = Box(
-        size=L_BOX, x=xyz[:, 0], y=xyz[:, 1], z=xyz[:, 2],
-        vx=None, vy=None, vz=None, mass=None,
+        size=L_BOX,
+        x=xyz[:, 0],
+        y=xyz[:, 1],
+        z=xyz[:, 2],
+        vx=None,
+        vy=None,
+        vz=None,
+        mass=None,
     )
     props = GlobalProperties()
     props.radius = Radius(radius=rng.uniform(5.0, 25.0, N_VOIDS))
     props.denv = DeltaEnv(denv=rng.uniform(-1.0, 0.5, N_VOIDS))
     props.tracers = Tracers(tracers=[[0]] * N_VOIDS)
     centers = rng.uniform(0, L_BOX, size=(N_VOIDS, 3))
-    yield VoidsSingle(
-        method="t", box=box, centers_=centers, properties_=props
-    )
+    yield VoidsSingle(method="t", box=box, centers_=centers, properties_=props)
     plt.close("all")
 
 
@@ -116,7 +111,9 @@ class TestGenericRecipes:
         r = [2.0, 2.0, 20.0]
         d = [0.1, 0.1, 0.1]
         out = generic.vsf_vef(r, d, [1, 10, 100], [0, 0.5], volume=1.0)
-        np.testing.assert_allclose(out.dist[:, 0], np.log10([2 / 0.5, 1 / 0.5]))
+        np.testing.assert_allclose(
+            out.dist[:, 0], np.log10([2 / 0.5, 1 / 0.5])
+        )
 
     def test_d2_marginal_over_y_is_the_vsf_counts(self):
         rng = np.random.default_rng(3)
@@ -155,8 +152,11 @@ class TestVoidsDistributions:
 
     @pytest.mark.parametrize(
         "name, error",
-        [("tracers", TypeError), ("velocity", TypeError),
-         ("ellipticity", KeyError)],
+        [
+            ("tracers", TypeError),
+            ("velocity", TypeError),
+            ("ellipticity", KeyError),
+        ],
     )
     def test_only_numeric_properties(self, voids, name, error):
         with pytest.raises(error):
@@ -275,7 +275,8 @@ class TestGeneric:
     def test_single_and_joint(self, voids):
         out = voids.distribution.single("radius")
         expected = generic.d1(
-            voids.properties_.radius, voids.distribution.bins.radius,
+            voids.properties_.radius,
+            voids.distribution.bins.radius,
             voids.volume,
         )
         np.testing.assert_allclose(out.dist, expected.dist)
@@ -307,8 +308,9 @@ class TestPreset:
         np.testing.assert_array_equal(out.edges, np.linspace(-1, 1, 20))
         np.testing.assert_allclose(
             out.vef,
-            vef(voids.properties_.denv, np.linspace(-1, 1, 20),
-                voids.volume).vef,
+            vef(
+                voids.properties_.denv, np.linspace(-1, 1, 20), voids.volume
+            ).vef,
         )
 
     def test_joint_is_the_vsf_vef_in_both_orders(self, voids):
@@ -321,8 +323,8 @@ class TestPreset:
         np.testing.assert_array_equal(rd.edges_y, np.linspace(-1, 1, 20))
 
     @pytest.mark.parametrize(
-        "pair", [("radius", "radius"), ("radius", "velocity"),
-                 ("denv", "tracers")],
+        "pair",
+        [("radius", "radius"), ("radius", "velocity"), ("denv", "tracers")],
     )
     def test_joint_of_other_pairs_is_an_error(self, voids, pair):
         with pytest.raises(ValueError):
@@ -433,8 +435,11 @@ class TestPlots:
         assert "Delta" in ax.get_xlabel() and "R_V" in ax.get_ylabel()
 
     def test_no_bins_arguments_in_the_generic_plots(self, voids):
-        for method in (voids.distribution.single, voids.distribution.joint,
-                       voids.distribution.plot.single,
-                       voids.distribution.plot.joint):
+        for method in (
+            voids.distribution.single,
+            voids.distribution.joint,
+            voids.distribution.plot.single,
+            voids.distribution.plot.joint,
+        ):
             params = inspect.signature(method).parameters
             assert not {"bins", "bins_x", "bins_y"} & set(params)

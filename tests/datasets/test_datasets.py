@@ -18,14 +18,13 @@
 # =============================================================================
 
 import pathlib
-from unittest.mock import MagicMock, call, patch
+from unittest.mock import MagicMock, patch
 
 import pytest
 
 from voidfindertk.core.catalogue.cosmology import VFTKCosmology
 from voidfindertk.datasets._get_datasets import FileIDs, file_kwargs
 from voidfindertk.datasets.datasets import get_dataset, sparkling_voids
-
 
 # =============================================================================
 # CONSTANTS — paths used to patch names where they are imported, not defined
@@ -107,7 +106,8 @@ class TestFileKwargs:
         assert kwargs["workdir"] is None
 
     @pytest.mark.parametrize(
-        "key", ["omp_cores", "maxradiussearch", "deltathreshold", "writeprofiles"]
+        "key",
+        ["omp_cores", "maxradiussearch", "deltathreshold", "writeprofiles"],
     )
     def test_voids_sparkling_has_box_sparkling_keys(self, key):
         """All BoxSparkling constructor keys must be present."""
@@ -130,29 +130,44 @@ class TestGetDataset:
 
     def test_calls_google_download_exactly_once(self):
         """get_dataset fetches a single file; no extra downloads allowed."""
-        with patch(_PATCH_DOWNLOAD) as mock_dl, patch(_PATCH_READ_TABLE) as mock_rt:
+        with (
+            patch(_PATCH_DOWNLOAD) as mock_dl,
+            patch(_PATCH_READ_TABLE) as mock_rt,
+        ):
             mock_rt.return_value = MagicMock()
             get_dataset()
             assert mock_dl.call_count == 1
 
     def test_default_file_id_is_fiducial_tracers(self):
-        """With no arguments, get_dataset must use FileIDs.fiducial_tracers_r."""
-        with patch(_PATCH_DOWNLOAD) as mock_dl, patch(_PATCH_READ_TABLE) as mock_rt:
+        """Without arguments get_dataset uses FileIDs.fiducial_tracers_r."""
+        with (
+            patch(_PATCH_DOWNLOAD) as mock_dl,
+            patch(_PATCH_READ_TABLE) as mock_rt,
+        ):
             mock_rt.return_value = MagicMock()
             get_dataset()
-            assert mock_dl.call_args.kwargs["file_id"] == FileIDs.fiducial_tracers_r
+            assert (
+                mock_dl.call_args.kwargs["file_id"]
+                == FileIDs.fiducial_tracers_r
+            )
 
     @pytest.mark.parametrize("file_id", [FileIDs.fiducial_tracers_r])
     def test_explicit_file_id_forwarded_to_download(self, file_id):
         """The file_id passed by the caller must reach google_download."""
-        with patch(_PATCH_DOWNLOAD) as mock_dl, patch(_PATCH_READ_TABLE) as mock_rt:
+        with (
+            patch(_PATCH_DOWNLOAD) as mock_dl,
+            patch(_PATCH_READ_TABLE) as mock_rt,
+        ):
             mock_rt.return_value = MagicMock()
             get_dataset(file_id=file_id)
             assert mock_dl.call_args.kwargs["file_id"] == file_id
 
     def test_output_filepath_passed_to_download_is_path(self):
         """google_download must receive a pathlib.Path, not a plain string."""
-        with patch(_PATCH_DOWNLOAD) as mock_dl, patch(_PATCH_READ_TABLE) as mock_rt:
+        with (
+            patch(_PATCH_DOWNLOAD) as mock_dl,
+            patch(_PATCH_READ_TABLE) as mock_rt,
+        ):
             mock_rt.return_value = MagicMock()
             get_dataset()
             assert isinstance(
@@ -180,9 +195,10 @@ class TestGetDataset:
         def _capture(**kwargs):
             captured["path"] = kwargs["output_filepath"]
 
-        with patch(_PATCH_DOWNLOAD, side_effect=_capture), patch(
-            _PATCH_READ_TABLE
-        ) as mock_rt:
+        with (
+            patch(_PATCH_DOWNLOAD, side_effect=_capture),
+            patch(_PATCH_READ_TABLE) as mock_rt,
+        ):
             mock_rt.return_value = MagicMock()
             get_dataset()
 
@@ -197,8 +213,9 @@ class TestGetDataset:
             captured_path["p"] = path
             return MagicMock()
 
-        with patch(_PATCH_DOWNLOAD), patch(
-            _PATCH_READ_TABLE, side_effect=_capture_rt
+        with (
+            patch(_PATCH_DOWNLOAD),
+            patch(_PATCH_READ_TABLE, side_effect=_capture_rt),
         ):
             get_dataset()
 
@@ -225,9 +242,10 @@ class TestSparklingVoids:
 
     def test_calls_google_download_twice(self):
         """sparkling_voids must download tracers file and voids file."""
-        with patch(_PATCH_DOWNLOAD) as mock_dl, patch(
-            _PATCH_BOX_SPARKLING
-        ) as mock_sp:
+        with (
+            patch(_PATCH_DOWNLOAD) as mock_dl,
+            patch(_PATCH_BOX_SPARKLING) as mock_sp,
+        ):
             mock_sp.return_value.build_from_existing_files.return_value = (
                 MagicMock()
             )
@@ -236,9 +254,10 @@ class TestSparklingVoids:
 
     def test_first_download_uses_tracers_dataset_id(self):
         """The first call to google_download must use the tracers file ID."""
-        with patch(_PATCH_DOWNLOAD) as mock_dl, patch(
-            _PATCH_BOX_SPARKLING
-        ) as mock_sp:
+        with (
+            patch(_PATCH_DOWNLOAD) as mock_dl,
+            patch(_PATCH_BOX_SPARKLING) as mock_sp,
+        ):
             mock_sp.return_value.build_from_existing_files.return_value = (
                 MagicMock()
             )
@@ -248,9 +267,10 @@ class TestSparklingVoids:
 
     def test_second_download_uses_voids_void_id(self):
         """The second call to google_download must use the voids file ID."""
-        with patch(_PATCH_DOWNLOAD) as mock_dl, patch(
-            _PATCH_BOX_SPARKLING
-        ) as mock_sp:
+        with (
+            patch(_PATCH_DOWNLOAD) as mock_dl,
+            patch(_PATCH_BOX_SPARKLING) as mock_sp,
+        ):
             mock_sp.return_value.build_from_existing_files.return_value = (
                 MagicMock()
             )
@@ -261,9 +281,10 @@ class TestSparklingVoids:
     def test_both_downloads_use_the_same_workdir(self):
         """Tracers and voids must land in the same directory so that
         BoxSparkling can find both files."""
-        with patch(_PATCH_DOWNLOAD) as mock_dl, patch(
-            _PATCH_BOX_SPARKLING
-        ) as mock_sp:
+        with (
+            patch(_PATCH_DOWNLOAD) as mock_dl,
+            patch(_PATCH_BOX_SPARKLING) as mock_sp,
+        ):
             mock_sp.return_value.build_from_existing_files.return_value = (
                 MagicMock()
             )
@@ -274,9 +295,10 @@ class TestSparklingVoids:
 
     def test_download_output_filepath_is_pathlib_path(self):
         """output_filepath must be a pathlib.Path for both downloads."""
-        with patch(_PATCH_DOWNLOAD) as mock_dl, patch(
-            _PATCH_BOX_SPARKLING
-        ) as mock_sp:
+        with (
+            patch(_PATCH_DOWNLOAD) as mock_dl,
+            patch(_PATCH_BOX_SPARKLING) as mock_sp,
+        ):
             mock_sp.return_value.build_from_existing_files.return_value = (
                 MagicMock()
             )
@@ -288,9 +310,10 @@ class TestSparklingVoids:
         """The directory name used for downloads must equal run_work_dir
         from file_kwargs (i.e. 'sparkling_s')."""
         expected_name = file_kwargs(FileIDs.voids_sparkling_s)["run_work_dir"]
-        with patch(_PATCH_DOWNLOAD) as mock_dl, patch(
-            _PATCH_BOX_SPARKLING
-        ) as mock_sp:
+        with (
+            patch(_PATCH_DOWNLOAD) as mock_dl,
+            patch(_PATCH_BOX_SPARKLING) as mock_sp,
+        ):
             mock_sp.return_value.build_from_existing_files.return_value = (
                 MagicMock()
             )
@@ -306,17 +329,18 @@ class TestSparklingVoids:
         def _check(**kwargs):
             dirs_at_call_time.append(kwargs["output_filepath"].exists())
 
-        with patch(_PATCH_DOWNLOAD, side_effect=_check), patch(
-            _PATCH_BOX_SPARKLING
-        ) as mock_sp:
+        with (
+            patch(_PATCH_DOWNLOAD, side_effect=_check),
+            patch(_PATCH_BOX_SPARKLING) as mock_sp,
+        ):
             mock_sp.return_value.build_from_existing_files.return_value = (
                 MagicMock()
             )
             sparkling_voids()
 
-        assert all(dirs_at_call_time), (
-            "workdir must exist before google_download is called"
-        )
+        assert all(
+            dirs_at_call_time
+        ), "workdir must exist before google_download is called"
 
     # ------------------------------------------------------------------
     # BoxSparkling usage
@@ -371,7 +395,9 @@ class TestSparklingVoids:
         build_from_existing_files without modification."""
         sentinel = MagicMock(name="voids_sentinel")
         with patch(_PATCH_DOWNLOAD), patch(_PATCH_BOX_SPARKLING) as mock_sp:
-            mock_sp.return_value.build_from_existing_files.return_value = sentinel
+            mock_sp.return_value.build_from_existing_files.return_value = (
+                sentinel
+            )
             result = sparkling_voids()
         assert result is sentinel
 
@@ -388,9 +414,10 @@ class TestSparklingVoids:
             # workdir = tempdir/sparkling_s; .parent = tempdir
             captured["tempdir"] = kwargs["output_filepath"].parent
 
-        with patch(_PATCH_DOWNLOAD, side_effect=_capture), patch(
-            _PATCH_BOX_SPARKLING
-        ) as mock_sp:
+        with (
+            patch(_PATCH_DOWNLOAD, side_effect=_capture),
+            patch(_PATCH_BOX_SPARKLING) as mock_sp,
+        ):
             mock_sp.return_value.build_from_existing_files.return_value = (
                 MagicMock()
             )
@@ -410,9 +437,10 @@ class TestSparklingVoids:
     )
     def test_custom_ids_propagated_to_downloads(self, dataset_id, void_id):
         """Explicit dataset_id/void_id must reach google_download in order."""
-        with patch(_PATCH_DOWNLOAD) as mock_dl, patch(
-            _PATCH_BOX_SPARKLING
-        ) as mock_sp:
+        with (
+            patch(_PATCH_DOWNLOAD) as mock_dl,
+            patch(_PATCH_BOX_SPARKLING) as mock_sp,
+        ):
             mock_sp.return_value.build_from_existing_files.return_value = (
                 MagicMock()
             )

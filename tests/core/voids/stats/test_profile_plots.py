@@ -20,31 +20,27 @@
 import pickle
 
 import matplotlib
+import matplotlib.pyplot as plt
 
-matplotlib.use("Agg")
+import numpy as np
 
-import matplotlib.pyplot as plt  # noqa: E402
+import pytest
 
-import numpy as np  # noqa: E402
-
-import pytest  # noqa: E402
-
-from voidfindertk.core.binning import (  # noqa: E402
+from voidfindertk.core.binning import (
     BinArray,
     BinsScheeme,
 )
-from voidfindertk.core.catalogue.catalogue import Box  # noqa: E402
-from voidfindertk.core.voids.periodic import VoidsSingle  # noqa: E402
-from voidfindertk.core.voids.properties import (  # noqa: E402
+from voidfindertk.core.catalogue.catalogue import Box
+from voidfindertk.core.voids.periodic import VoidsSingle
+from voidfindertk.core.voids.properties import (
     DeltaEnv,
     GlobalProperties,
     Radius,
 )
-from voidfindertk.core.voids.stats import VoidStatistics  # noqa: E402
-from voidfindertk.core.voids.stats._plots import ProfilePlots  # noqa: E402
-from voidfindertk.core.voids.stats.profiles import Profiles  # noqa: E402
-from voidfindertk.utils.plot_utils import paper_style  # noqa: E402
-
+from voidfindertk.core.voids.stats import VoidStatistics
+from voidfindertk.core.voids.stats._plots import ProfilePlots
+from voidfindertk.core.voids.stats.profiles import Profiles
+from voidfindertk.utils.plot_utils import paper_style
 
 # =============================================================================
 # FIXTURES
@@ -54,7 +50,8 @@ _N_VOIDS = 12
 _RADIAL_BINS = BinArray(np.arange(0, 80, 10))
 _MU_S_BINS = (BinArray(np.linspace(-1, 1, 6)), BinArray(np.linspace(0, 80, 9)))
 _SIGMA_PI_BINS = (
-    BinArray(np.linspace(0, 80, 10)), BinArray(np.linspace(0, 80, 10))
+    BinArray(np.linspace(0, 80, 10)),
+    BinArray(np.linspace(0, 80, 10)),
 )
 _DENV_BINS = BinArray(np.linspace(-1.0, 0.0, 4))  # 3 groups
 _PROFILES = [
@@ -78,8 +75,12 @@ def result():
     vels = rng.uniform(-200, 200, (3_000, 3))
     box = Box(
         size=size,
-        x=coords[:, 0], y=coords[:, 1], z=coords[:, 2],
-        vx=vels[:, 0], vy=vels[:, 1], vz=vels[:, 2],
+        x=coords[:, 0],
+        y=coords[:, 1],
+        z=coords[:, 2],
+        vx=vels[:, 0],
+        vy=vels[:, 1],
+        vz=vels[:, 2],
         mass=np.ones(3_000),
     )
     props = GlobalProperties()
@@ -195,8 +196,7 @@ class TestCbar1D:
         )
 
     def test_stacked_normalize_divides_x(self, stacked):
-        ax = stacked.plot.integrated_density(index=[1], normalize=True
-        )
+        ax = stacked.plot.integrated_density(index=[1], normalize=True)
         np.testing.assert_allclose(
             ax.lines[0].get_xdata(),
             _RADIAL_BINS.mids / _DENV_BINS.mids[1],
@@ -224,9 +224,7 @@ class TestCbar1D:
     )
     def test_moments_use_s_mids(self, stacked, name):
         ax = getattr(stacked.plot, name)()
-        np.testing.assert_allclose(
-            ax.lines[0].get_xdata(), _MU_S_BINS[1].mids
-        )
+        np.testing.assert_allclose(ax.lines[0].get_xdata(), _MU_S_BINS[1].mids)
 
     def test_uses_given_ax(self, stacked):
         _, ax = plt.subplots()
@@ -366,7 +364,10 @@ class TestAxisLabels:
         assert ax.get_xlabel() == r"Distance, $r$ [Mpc/h]"
         assert ax.get_ylabel() == r"Integrated density contrast, $\Delta(r)$"
         # colorbar takes the stacking property
-        assert ax.figure.axes[1].get_ylabel() == r"Environment, $\Delta_{\rm env}$"
+        assert (
+            ax.figure.axes[1].get_ylabel()
+            == r"Environment, $\Delta_{\rm env}$"
+        )
 
     def test_moments_use_s_label(self, stacked):
         ax = stacked.plot.dipole_moment()
@@ -377,7 +378,9 @@ class TestAxisLabels:
         ax = stacked.plot.diff_density(kind="2d")
         assert ax.get_xlabel() == r"Distance, $r$ [Mpc/h]"
         assert ax.get_ylabel() == r"Environment, $\Delta_{\rm env}$"
-        assert ax.figure.axes[1].get_ylabel() == r"Density contrast, $\delta(r)$"
+        assert (
+            ax.figure.axes[1].get_ylabel() == r"Density contrast, $\delta(r)$"
+        )
 
     def test_normalize_changes_xlabel(self, stacked):
         ax = stacked.plot.integrated_density(normalize=True)

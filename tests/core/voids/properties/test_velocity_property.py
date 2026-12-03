@@ -23,7 +23,6 @@ import pytest
 from voidfindertk.core.binning import BinArray
 from voidfindertk.core.voids.properties import Velocity
 
-
 # =============================================================================
 # TESTS
 # =============================================================================

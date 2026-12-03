@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-# Copyright (c) 2023 - 2024, Bustillos Federico, Gualpa Sebastian, Cabral Juan,
-#                            Paz Dante, Ruiz Andres, Correa Carlos
+# Copyright (c) 2023 - 2025, Bustillos Federico, Gualpa Sebastian, Cabral Juan,
+#                            Paz Dante, Ruiz Andres, Correa Carlos, Alvaro Roy
+#                            Schachner
 # License: MIT
 # Full Text: https://github.com/FeD7791/voidFinderProject/blob/dev/LICENSE.txt
 # All rights reserved.
@@ -18,24 +19,20 @@
 
 import os
 import pathlib
-import shutil
-import tempfile
 from unittest import mock
 
 
 import numpy as np
 
-import pytest
 
 import sh
 
 
-from voidfindertk.svf_popcorn import FileNames, _svf_pc_wrapper
+from voidfindertk.svf_popcorn import _svf_pc_wrapper
 
 # =============================================================================
 # TEST WRAPPER APPTAINER
 # =============================================================================
-
 
 
 # =============================================================================
@@ -140,6 +137,3 @@ def test_popcorn_svf_input_data_builder(mkbox):
     mock_df_instance.to_csv.assert_called_once_with(
         mock_file_path, sep=" ", index=False, header=False
     )
-
-
-

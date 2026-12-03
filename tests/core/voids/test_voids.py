@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-# Copyright (c) 2023 - 2024, Bustillos Federico, Gualpa Sebastian, Cabral Juan,
-#                            Paz Dante, Ruiz Andres, Correa Carlos
+# Copyright (c) 2023 - 2025, Bustillos Federico, Gualpa Sebastian, Cabral Juan,
+#                            Paz Dante, Ruiz Andres, Correa Carlos, Alvaro Roy
+#                            Schachner
 # License: MIT
 # Full Text: https://github.com/FeD7791/voidFinderProject/blob/dev/LICENSE.txt
 # All rights reserved.
@@ -29,10 +30,10 @@ import pytest
 from voidfindertk.core.voids.survey import Voids
 from voidfindertk.datasets import spherical_cloud
 
-
 # =============================================================================
 # TESTS
 # =============================================================================
+
 
 def test_voids_register_pattern_on_extra(sparkling_voids):
     """Here we test
@@ -49,19 +50,24 @@ def test_voids_register_pattern_on_extra(sparkling_voids):
     sparkling_voids.vdp()
 
     sparkling_voids.grid()
-    import ipdb;ipdb.set_trace()
+    import ipdb
+
+    ipdb.set_trace()
 
     sparkling_voids = sparkling_voids.filter_by_index(index=[0, 1, 2])
 
-
-
     sparkling_voids.vdp()
-    sparkling_voids = sparkling_voids.copy(volume=np.arange(len(sparkling_voids)))
+    sparkling_voids = sparkling_voids.copy(
+        volume=np.arange(len(sparkling_voids))
+    )
 
-    assert len(sparkling_voids)==3
+    assert len(sparkling_voids) == 3
 
-    assert list(sparkling_voids.extra_.to_dict().keys())==['radius', 'volume', 'properties']
-
+    assert list(sparkling_voids.extra_.to_dict().keys()) == [
+        "radius",
+        "volume",
+        "properties",
+    ]
 
 
 @pytest.mark.parametrize("param", ["radius", "volume"])
@@ -173,7 +179,7 @@ def test_voids_create_new_instance(
         "tracers_in_voids_": tuple(idx),
         "centers_": centers,
         "extra_": {"radius": rad * np.ones(len(centers))},
-        "counts_": vds.counts_
+        "counts_": vds.counts_,
     }
     vds._create_new_instance(parameters=parameters)
 
@@ -188,8 +194,7 @@ def test_void_galaxy_corr(generic_void_builder):
 
     vgcf = voids.void_galaxy_corr(profile_type="fixed_scale")
 
-    xi_sigma_pi = vgcf.xi_sigma_pi(
-        sigma_bins=sigma_bins, pi_bins=pi_bins)
+    xi_sigma_pi = vgcf.xi_sigma_pi(sigma_bins=sigma_bins, pi_bins=pi_bins)
     xi_mu_s = vgcf.xi_mu_s(mu_bins=mu_bins, s_bins=s_bins)
 
     assert xi_sigma_pi.xi.shape == (7, 8)
@@ -206,12 +211,14 @@ def test_find_centers(generic_void_builder):
 
 def test_voids_chain_methods(generic_void_builder):
     rad = 30.0
-    
+
     vds = generic_void_builder(rad=rad)
 
     vds.find_centers()
 
-    vds.find_radius_and_clean(radius_method="density", delta=-0.9, cleaner_method=None)
+    vds.find_radius_and_clean(
+        radius_method="density", delta=-0.9, cleaner_method=None
+    )
     vds3 = vds.find_radius_and_clean(eventual_parameter="param")
     vds3.find_radius_and_clean(rad_min_max=[0.0, 20.0])
     # This should work for any eventual parameter a radius finder and cleaner

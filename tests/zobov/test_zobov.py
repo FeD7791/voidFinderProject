@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-# Copyright (c) 2023 - 2024, Bustillos Federico, Gualpa Sebastian, Cabral Juan,
-#                            Paz Dante, Ruiz Andres, Correa Carlos
+# Copyright (c) 2023 - 2025, Bustillos Federico, Gualpa Sebastian, Cabral Juan,
+#                            Paz Dante, Ruiz Andres, Correa Carlos, Alvaro Roy
+#                            Schachner
 # License: MIT
 # Full Text: https://github.com/FeD7791/voidFinderProject/blob/dev/LICENSE.txt
 # All rights reserved.
@@ -19,8 +20,6 @@ import os
 import pathlib
 import shutil
 import tempfile
-from unittest import mock
-
 
 import numpy as np
 
@@ -28,10 +27,8 @@ import pandas as pd
 
 import pytest
 
-
 from voidfindertk.datasets import spherical_cloud
 from voidfindertk.zobov import ZobovVF
-
 
 # =============================================================================
 # APPTAINER TESTS
@@ -68,7 +65,8 @@ def test_zobov_apptainer(build_box_with_eq_voids):
 
 @pytest.mark.skipif(
     not shutil.which("apptainer"),
-    reason="Zobov SIF image not found, skipping test.",)
+    reason="Zobov SIF image not found, skipping test.",
+)
 def test_zobov_build_from_existing_files(build_box_with_eq_voids):
     workdir = pathlib.Path(os.path.abspath(__file__))
     cloud = spherical_cloud.build_cloud(lmin=0, lmax=1000, n_points=100**2)
@@ -92,7 +90,7 @@ def test_zobov_build_from_existing_files(build_box_with_eq_voids):
 
 
 def test_zobov_initialization(mkbox):
-    box = mkbox(seed=50)
+    box = mkbox(seed=50)  # noqa: F841
 
     with tempfile.TemporaryDirectory() as tempdir:
         zobov = ZobovVF(workdir=tempdir)
@@ -208,14 +206,15 @@ def test_zobov_initialization(mkbox):
 
 #     assert tinv == tuple(mock_tinv)
 #     # assert np.all(
-#     #     mocks2["get_center_method"]("core_particle").return_value == centers
+#     #     mocks2["get_center_method"]("core_particle").return_value == centers  # noqa: E501
 #     # )
 #     assert extra == extra_
 
 
 @pytest.mark.skipif(
     not shutil.which("apptainer"),
-    reason="Zobov SIF image not found, skipping test.",)
+    reason="Zobov SIF image not found, skipping test.",
+)
 def test_zobov_working_example(build_box_with_eq_voids):
     delta = -0.8
     cloud = spherical_cloud.build_cloud(lmin=0, lmax=1000)
@@ -226,3 +225,51 @@ def test_zobov_working_example(build_box_with_eq_voids):
         workdir_clean=True,
     )
     model.find(box=box)
+
+
+# =============================================================================
+# OUTPUT TYPE
+# =============================================================================
+
+
+def _empty_sphere_box():
+    """200 Mpc box with an empty sphere of radius 25 at the centre."""
+    import numpy as np
+
+    from voidfindertk.core.catalogue import Box
+
+    rng = np.random.default_rng(0)
+    xyz = rng.uniform(0, 200, (30_000, 3))
+    xyz = xyz[np.linalg.norm(xyz - 100.0, axis=1) > 25]
+    return Box(
+        size=200.0,
+        x=xyz[:, 0],
+        y=xyz[:, 1],
+        z=xyz[:, 2],
+        vx=None,
+        vy=None,
+        vz=None,
+        mass=None,
+    )
+
+
+def test_find_returns_voids_single(tmp_path):
+    """The search returns a VoidsSingle, the toolkit voids class."""
+    import shutil
+
+    import pytest
+
+    from voidfindertk.core.voids.periodic import VoidsSingle
+    from voidfindertk.environments import FileImages
+    from voidfindertk.zobov import ZobovVF
+
+    if shutil.which("apptainer") is None:
+        pytest.skip("Apptainer not available")
+    if not FileImages.zobov_001.filepath.is_file():
+        pytest.skip("zobov_001 image not available")
+
+    voids = ZobovVF(workdir=tmp_path).find(_empty_sphere_box())
+
+    assert isinstance(voids, VoidsSingle)
+    assert len(voids) > 0
+    assert len(voids.properties_.tracers.tracers) == len(voids)

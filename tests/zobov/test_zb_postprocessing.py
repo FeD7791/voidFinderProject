@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-# Copyright (c) 2023 - 2024, Bustillos Federico, Gualpa Sebastian, Cabral Juan,
-#                            Paz Dante, Ruiz Andres, Correa Carlos
+# Copyright (c) 2023 - 2025, Bustillos Federico, Gualpa Sebastian, Cabral Juan,
+#                            Paz Dante, Ruiz Andres, Correa Carlos, Alvaro Roy
+#                            Schachner
 # License: MIT
 # Full Text: https://github.com/FeD7791/voidFinderProject/blob/dev/LICENSE.txt
 # All rights reserved.
@@ -31,9 +32,8 @@ import numpy as np
 
 import pandas as pd
 
-import pytest
 
-from voidfindertk.zobov import _zb_postprocessing, _zb_wrapper
+from voidfindertk.zobov import _zb_postprocessing
 
 # =============================================================================
 # GLOBAL VARIABLES
@@ -41,7 +41,10 @@ from voidfindertk.zobov import _zb_postprocessing, _zb_wrapper
 
 _THIS_FILE_PATH = pathlib.Path(os.path.abspath(__file__))
 _ZOBOV_DIR_PATH = _THIS_FILE_PATH.parent.parent / "mock_data" / "zobov"
-_ZOBOV_APPTAINER_FILES_PATH = _THIS_FILE_PATH.parent.parent / "mock_data" / "zobov_apptainer_files"
+_ZOBOV_APPTAINER_FILES_PATH = (
+    _THIS_FILE_PATH.parent.parent / "mock_data" / "zobov_apptainer_files"
+)
+
 
 class _Paths:
     part_vs_zone = _ZOBOV_DIR_PATH / "part_vs_zone_ascii.txt"
@@ -64,15 +67,13 @@ with tempfile.TemporaryDirectory():
     _, tracers_in_voids = _zb_postprocessing.get_tracers_in_voids(
         tracers_in_zones_path=_Paths.part_vs_zone,
         zones_in_void_path=_Paths.zones_vs_voids,
-        jozov_output_path=_Paths.output
+        jozov_output_path=_Paths.output,
     )
 
     zones = _zb_postprocessing._get_zones_in_void(
         zones_in_void_file_path=_Paths.zones_vs_voids
     )
-    volumes = _zb_postprocessing._read_volume_file(
-        filename=_Paths.volumes
-    )
+    volumes = _zb_postprocessing._read_volume_file(filename=_Paths.volumes)
 
     zobov_parameters = SimpleNamespace(
         tracers_in_zones=tracers_in_zones,
@@ -174,7 +175,6 @@ def test_get_tracers_in_voids():
     assert np.all(number_tracers_in_void == df_n_tracers_in_void)
 
 
-
 def test_read_volume_file():
     # The volumes are from the voronoi cells, there were 700070 tracers
     # then volumes should have 700070 elements.
@@ -183,13 +183,18 @@ def test_read_volume_file():
     # Check that volumes add up
 
     # This volumes are obtained adding up tracers on voids voronoi cell
-    void_volumes = np.sort([np.sum(zobov_parameters.volumes[tracers]) for tracers in zobov_parameters.tracers_in_voids])
+    void_volumes = np.sort(
+        [
+            np.sum(zobov_parameters.volumes[tracers])
+            for tracers in zobov_parameters.tracers_in_voids
+        ]
+    )
     # This are the volumes reported by the zobov output
     output_volumes = np.sort(zobov_parameters.properties.VoidVol.to_numpy())
 
-
     assert volumes.shape == (700070,)
     assert np.allclose(void_volumes, output_volumes, atol=1e-5)
+
 
 # def test_centers_barycentre_method():
 

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-# Copyright (c) 2023 - 2024, Bustillos Federico, Gualpa Sebastian, Cabral Juan,
-#                            Paz Dante, Ruiz Andres, Correa Carlos
+# Copyright (c) 2023 - 2025, Bustillos Federico, Gualpa Sebastian, Cabral Juan,
+#                            Paz Dante, Ruiz Andres, Correa Carlos, Alvaro Roy
+#                            Schachner
 # License: MIT
 # Full Text: https://github.com/FeD7791/voidFinderProject/blob/dev/LICENSE.txt
 # All rights reserved.
@@ -23,7 +24,6 @@ import pytest
 
 from voidfindertk.core.voids.accessors import radius_finder
 from voidfindertk.datasets import spherical_cloud
-
 
 # =============================================================================
 # TESTS
@@ -168,7 +168,7 @@ def test_kind1_effective_radius(build_box_with_eq_voids, build_box_from_cloud):
     # Get box from cloud2
     b2 = build_box_from_cloud(cloud=cloud2)
     # Threshold
-    rho_threshold = ((len(b2) / b2.size ** 3)) * (1 + delta)
+    rho_threshold = ((len(b2) / b2.size**3)) * (1 + delta)
 
     # perform search
     eff_rad_obj = radius_finder.spherical_density_mapping(

@@ -30,7 +30,8 @@ from voidfindertk.sparkling import _sparkling_postprocessing
 
 FILE_PATH = (
     pathlib.Path(os.path.abspath(__file__)).parent.parent
-    / "mock_data" / "sparkling"
+    / "mock_data"
+    / "sparkling"
 )
 
 

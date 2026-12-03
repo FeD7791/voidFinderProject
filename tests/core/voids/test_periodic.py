@@ -29,6 +29,7 @@ import pandas as pd
 import pytest
 
 from voidfindertk.core.catalogue import Box
+from voidfindertk.core.voids.framework_info import FrameworkInfo
 from voidfindertk.core.voids.periodic import (
     MemberInfo,
     VoidsEnsemble,
@@ -36,11 +37,9 @@ from voidfindertk.core.voids.periodic import (
     nn_search,
 )
 from voidfindertk.core.voids.properties import GlobalProperties, Radius
-from voidfindertk.core.voids.framework_info import FrameworkInfo
 from voidfindertk.core.voids.voids_abc import VoidsABC
 from voidfindertk.utils import Bunch
 from voidfindertk.utils.format_outputs import Namespace
-
 
 # =============================================================================
 # HELPERS
@@ -51,21 +50,29 @@ def make_box(size=100.0, n_tracers=2000, seed=0):
     rng = np.random.default_rng(seed)
     x, y, z = rng.uniform(0, size, (3, n_tracers))
     return Box(
-        size=float(size), x=x, y=y, z=z,
-        vx=None, vy=None, vz=None, mass=None,
+        size=float(size),
+        x=x,
+        y=y,
+        z=z,
+        vx=None,
+        vy=None,
+        vz=None,
+        mass=None,
     )
 
 
 def make_single(
-    size=100.0, n_tracers=2000, n_voids=10, seed=0, with_radius=True,
+    size=100.0,
+    n_tracers=2000,
+    n_voids=10,
+    seed=0,
+    with_radius=True,
     method="test",
 ):
     rng = np.random.default_rng(seed + 1000)
     props = GlobalProperties()
     if with_radius:
-        props.radius = Radius(
-            radius=rng.uniform(5, 10, n_voids)
-        )
+        props.radius = Radius(radius=rng.uniform(5, 10, n_voids))
     return VoidsSingle(
         method=method,
         box=make_box(size, n_tracers, seed),
@@ -172,8 +179,11 @@ def test_nn_search_validation(kwargs, error):
 def test_nn_search_fixed_scale_matches_brute_force():
     voids = make_single()
     counts = nn_search(
-        voids.centers_, voids.box,
-        r_min=0.0, r_max=12.0, search_type="fixed_scale",
+        voids.centers_,
+        voids.box,
+        r_min=0.0,
+        r_max=12.0,
+        search_type="fixed_scale",
     )
     expected = brute_force_counts(
         voids.centers_, voids.box.xyz_, voids.box.size, 12.0
@@ -185,8 +195,12 @@ def test_nn_search_scaled_radius_matches_brute_force():
     voids = make_single()
     radius = radius_of(voids)
     counts = nn_search(
-        voids.centers_, voids.box,
-        r_min=0.0, r_max=2.0, radius=radius, search_type="scaled_radius",
+        voids.centers_,
+        voids.box,
+        r_min=0.0,
+        r_max=2.0,
+        radius=radius,
+        search_type="scaled_radius",
     )
     expected = brute_force_counts(
         voids.centers_, voids.box.xyz_, voids.box.size, 2.0 * radius
@@ -202,8 +216,12 @@ def test_nn_search_voids_without_neighbours(method):
     # Sparse box: with r_max = 10 some voids have no tracer around them.
     voids = make_single(n_tracers=200, n_voids=20)
     counts = nn_search(
-        voids.centers_, voids.box, r_min=0.0, r_max=10.0,
-        search_type="fixed_scale", nn_search_method=method,
+        voids.centers_,
+        voids.box,
+        r_min=0.0,
+        r_max=10.0,
+        search_type="fixed_scale",
+        nn_search_method=method,
     )
     expected = brute_force_counts(
         voids.centers_, voids.box.xyz_, voids.box.size, 10.0
@@ -259,7 +277,9 @@ def test_single_centers_outside_box_are_shifted(bad, expected):
     np.testing.assert_array_equal(voids.centers_[0], [1.0, 2.0, 3.0])
     # Same neighbours as the original center (periodic box).
     counts = voids.nn_search(
-        r_min=0.0, r_max=10.0, search_type="fixed_scale",
+        r_min=0.0,
+        r_max=10.0,
+        search_type="fixed_scale",
         nn_search_method="kdtree_tree_bubble",
     )
     ref = brute_force_counts(centers, voids.box.xyz_, 100.0, 10.0)
@@ -484,13 +504,14 @@ def test_ensemble_from_sources_errors():
     with pytest.raises(TypeError):
         VoidsEnsemble.from_sources([FakeSource("not voids")])
     other = make_single(seed=2)
-    other.properties_.ellipticity = Radius(
-        radius=np.ones(len(other))
-    )
+    other.properties_.ellipticity = Radius(radius=np.ones(len(other)))
     with pytest.raises(ValueError):
-        VoidsEnsemble.from_sources([
-            FakeSource(make_single(seed=1)), FakeSource(other),
-        ])
+        VoidsEnsemble.from_sources(
+            [
+                FakeSource(make_single(seed=1)),
+                FakeSource(other),
+            ]
+        )
 
 
 def test_ensemble_constructor_validation(ensemble):
@@ -576,9 +597,7 @@ def test_ensemble_load_member(ensemble_parts, ensemble):
     out = ensemble.filter_by_index([7, 6, 0])
     member = out.load_member(1)
     assert isinstance(member, VoidsSingle)
-    np.testing.assert_array_equal(
-        member.centers_, singles[1].centers_[[1, 0]]
-    )
+    np.testing.assert_array_equal(member.centers_, singles[1].centers_[[1, 0]])
     np.testing.assert_array_equal(
         radius_of(member), radius_of(singles[1])[[1, 0]]
     )
@@ -599,9 +618,7 @@ def test_ensemble_property_length_checked_on_assignment():
     # of the wrong length is rejected as soon as it is registered.
     ensemble = VoidsEnsemble.from_sources([FakeSource(make_single())])
     with pytest.raises(ValueError):
-        ensemble.properties_.denv = Radius(
-            radius=np.ones(3)
-        )
+        ensemble.properties_.denv = Radius(radius=np.ones(3))
 
 
 def test_ensemble_batches(ensemble_parts, ensemble):
@@ -663,11 +680,11 @@ def test_single_n_batches():
 @pytest.mark.parametrize("n", [1, 2, 5])
 def test_ensemble_n_batches_loads_nothing(ensemble_parts, ensemble, n):
     _, sources = ensemble_parts
-    filtered = ensemble.filter_by_index([0, 1, 14])     # member 1 empty
+    filtered = ensemble.filter_by_index([0, 1, 14])  # member 1 empty
     for sample in (ensemble, filtered):
         loads = [s.loads for s in sources]
         expected = sample.n_batches(n)
-        assert [s.loads for s in sources] == loads      # nothing loaded
+        assert [s.loads for s in sources] == loads  # nothing loaded
         assert expected == len(list(sample.batches(n)))
     with pytest.raises(ValueError):
         ensemble.n_batches(0)
@@ -714,10 +731,12 @@ def test_search_batches_ensemble_order_and_boxes(ensemble_parts, ensemble):
     )
     # each batch is searched in its own member's box
     n_found = np.concatenate([[len(d) for d in c.dist] for _, c in pairs])
-    expected = np.concatenate([
-        brute_force_counts(s.centers_, s.box.xyz_, s.box.size, 12.0)
-        for s in singles
-    ])
+    expected = np.concatenate(
+        [
+            brute_force_counts(s.centers_, s.box.xyz_, s.box.size, 12.0)
+            for s in singles
+        ]
+    )
     np.testing.assert_array_equal(n_found, expected)
 
 
@@ -725,12 +744,14 @@ def test_search_batches_ensemble_scaled_radius(ensemble_parts, ensemble):
     singles, _ = ensemble_parts
     pairs = ensemble.search_batches(2, r_min=0.0, r_max=1.5)  # scaled
     n_found = np.concatenate([[len(d) for d in c.dist] for _, c in pairs])
-    expected = np.concatenate([
-        brute_force_counts(
-            s.centers_, s.box.xyz_, s.box.size, 1.5 * radius_of(s)
-        )
-        for s in singles
-    ])
+    expected = np.concatenate(
+        [
+            brute_force_counts(
+                s.centers_, s.box.xyz_, s.box.size, 1.5 * radius_of(s)
+            )
+            for s in singles
+        ]
+    )
     np.testing.assert_array_equal(n_found, expected)
 
 
@@ -738,20 +759,23 @@ def test_search_batches_filtered_ensemble(ensemble_parts, ensemble):
     singles, _ = ensemble_parts
     out = ensemble.filter_by_index([12, 3, 0])
     pairs = list(
-        out.search_batches(
-            4, r_min=0.0, r_max=12.0, search_type="fixed_scale"
-        )
+        out.search_batches(4, r_min=0.0, r_max=12.0, search_type="fixed_scale")
     )
     n_found = np.concatenate([[len(d) for d in c.dist] for _, c in pairs])
     member0, member2 = singles[0], singles[2]
-    expected = np.concatenate([
-        brute_force_counts(
-            member0.centers_[[3, 0]], member0.box.xyz_, member0.box.size, 12.0
-        ),
-        brute_force_counts(
-            member2.centers_[[2]], member2.box.xyz_, member2.box.size, 12.0
-        ),
-    ])
+    expected = np.concatenate(
+        [
+            brute_force_counts(
+                member0.centers_[[3, 0]],
+                member0.box.xyz_,
+                member0.box.size,
+                12.0,
+            ),
+            brute_force_counts(
+                member2.centers_[[2]], member2.box.xyz_, member2.box.size, 12.0
+            ),
+        ]
+    )
     np.testing.assert_array_equal(n_found, expected)
 
 

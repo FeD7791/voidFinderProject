@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-# Copyright (c) 2023 - 2024, Bustillos Federico, Gualpa Sebastian, Cabral Juan,
-#                            Paz Dante, Ruiz Andres, Correa Carlos
+# Copyright (c) 2023 - 2025, Bustillos Federico, Gualpa Sebastian, Cabral Juan,
+#                            Paz Dante, Ruiz Andres, Correa Carlos, Alvaro Roy
+#                            Schachner
 # License: MIT
 # Full Text: https://github.com/FeD7791/voidFinderProject/blob/dev/LICENSE.txt
 # All rights reserved.
@@ -16,11 +17,15 @@ from unittest import mock
 import pytest
 
 
-from voidfindertk.zobov._zb_wrapper import generate_division_combinations , write_input
+from voidfindertk.zobov._zb_wrapper import (
+    generate_division_combinations,
+    write_input,
+)
 
 # =============================================================================
 # TESTS
 # =============================================================================
+
 
 def test_generate_division_combinations_valid_input():
     """Test that all 3D combinations are correctly generated."""
@@ -31,7 +36,7 @@ def test_generate_division_combinations_valid_input():
     # Check that output matches itertools.product behavior
     assert result == expected
     # Check the number of combinations: numdiv^3
-    assert len(result) == numdiv ** 3
+    assert len(result) == numdiv**3
     # Check that all tuples are length 3
     assert all(len(t) == 3 for t in result)
 
@@ -78,4 +83,3 @@ def test_write_input():
         str(params["raw_file_path"]).encode("utf-8"),
         str(params["txt_file_path"]).encode("utf-8"),
     )
-

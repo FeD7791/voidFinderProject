@@ -18,28 +18,23 @@ tracers."""
 # IMPORTS
 # =============================================================================
 
-import matplotlib
+import matplotlib.pyplot as plt
 
-matplotlib.use("Agg")
+import numpy as np
 
-import matplotlib.pyplot as plt  # noqa: E402
+import pytest
 
-import numpy as np  # noqa: E402
-
-import pytest  # noqa: E402
-
-from voidfindertk.core.catalogue import Box  # noqa: E402
-from voidfindertk.core.voids.periodic import VoidsSingle  # noqa: E402
-from voidfindertk.core.voids.properties import (  # noqa: E402
+from voidfindertk.core.catalogue import Box
+from voidfindertk.core.voids.periodic import VoidsSingle
+from voidfindertk.core.voids.properties import (
     Centers,
     GlobalProperties,
     Tracers,
 )
-from voidfindertk.core.voids.properties.tracers.plots import (  # noqa: E402
+from voidfindertk.core.voids.properties.tracers.plots import (
     slab_tracers,
 )
-from voidfindertk.utils.plot_utils import slab_frame  # noqa: E402
-
+from voidfindertk.utils.plot_utils import slab_frame
 
 # =============================================================================
 # FIXTURES
@@ -49,21 +44,33 @@ from voidfindertk.utils.plot_utils import slab_frame  # noqa: E402
 @pytest.fixture
 def voids():
     """Three voids: two in the slab (100, 110), one outside."""
-    xyz = np.array([
-        [10.0, 10.0, 105.0],   # 0: void 0, in slab
-        [12.0, 10.0, 130.0],   # 1: void 0, out of slab
-        [50.0, 50.0, 101.0],   # 2: void 1, in slab
-        [80.0, 80.0, 102.0],   # 3: void 2 (center out of slab), in slab
-        [1.0, 1.0, 1.0],       # 4: not a void tracer
-    ])
+    xyz = np.array(
+        [
+            [10.0, 10.0, 105.0],  # 0: void 0, in slab
+            [12.0, 10.0, 130.0],  # 1: void 0, out of slab
+            [50.0, 50.0, 101.0],  # 2: void 1, in slab
+            [80.0, 80.0, 102.0],  # 3: void 2 (center out of slab), in slab
+            [1.0, 1.0, 1.0],  # 4: not a void tracer
+        ]
+    )
     box = Box(
-        size=200.0, x=xyz[:, 0], y=xyz[:, 1], z=xyz[:, 2],
-        vx=None, vy=None, vz=None, mass=None,
+        size=200.0,
+        x=xyz[:, 0],
+        y=xyz[:, 1],
+        z=xyz[:, 2],
+        vx=None,
+        vy=None,
+        vz=None,
+        mass=None,
     )
     props = GlobalProperties()
-    props.tracers = Tracers(tracers=[
-        np.array([0, 1]), np.array([2]), np.array([3]),
-    ])
+    props.tracers = Tracers(
+        tracers=[
+            np.array([0, 1]),
+            np.array([2]),
+            np.array([3]),
+        ]
+    )
     centers = [[10.0, 10.0, 104.0], [50.0, 50.0, 109.0], [80.0, 80.0, 60.0]]
     return VoidsSingle(
         method="t", box=box, centers_=centers, properties_=props
@@ -105,7 +112,11 @@ def test_centers_plot_slice(voids):
 
 def test_slab_tracers(voids):
     xy = slab_tracers(
-        voids.properties_.tracers, voids.centers_, voids.box.xyz_, 100, 110,
+        voids.properties_.tracers,
+        voids.centers_,
+        voids.box.xyz_,
+        100,
+        110,
         slab_frame("z"),
     )
     # void 0: tracer 0 (tracer 1 is out of the slab); void 1: tracer 2;

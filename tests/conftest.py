@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-# Copyright (c) 2023 - 2024, Bustillos Federico, Gualpa Sebastian, Cabral Juan,
-#                            Paz Dante, Ruiz Andres, Correa Carlos
+# Copyright (c) 2023 - 2025, Bustillos Federico, Gualpa Sebastian, Cabral Juan,
+#                            Paz Dante, Ruiz Andres, Correa Carlos, Alvaro Roy
+#                            Schachner
 # License: MIT
 # Full Text: https://github.com/FeD7791/voidFinderProject/blob/dev/LICENSE.txt
 # All rights reserved.
@@ -16,20 +17,19 @@
 # IMPORTS
 # =============================================================================
 
-import io
 import gc
+import io
 import os
 import pathlib
 import tempfile
 
-
-
 import attr
-
 
 import grispy as gsp
 
 import joblib
+
+import matplotlib
 
 import numpy as np
 
@@ -39,16 +39,17 @@ import pytest
 
 from scipy.spatial.distance import cdist
 
-
-
+from voidfindertk import datasets
 from voidfindertk.core.catalogue.catalogue import Box
 from voidfindertk.core.voids.survey import Voids
-from voidfindertk import datasets
 from voidfindertk.datasets import spherical_cloud
 from voidfindertk.io import read_table
 from voidfindertk.sparkling import BoxSparkling
 from voidfindertk.zobov import ZobovVF
 from voidfindertk.zobov._zobov import _Paths
+
+# Non interactive backend for every plot test
+matplotlib.use("Agg")
 
 # =============================================================================
 # CONSTANTS
@@ -62,14 +63,11 @@ MOCK_DATA = PATH / "mock_data"
 # IGNORED TESTS
 # =============================================================================
 
-# These tests under core/voids are outdated against the current voids API
-# (accessors -> properties refactor) and must be rewritten. They are
-# excluded from collection until then. The rest of core/voids
-# (properties, stats, periodic) is collected normally.
+# core/voids/test_voids.py is outdated against the current voids API
+# (accessors -> properties refactor) and must be rewritten. It is excluded
+# from collection until then.
 collect_ignore = [
     "core/voids/test_voids.py",
-    "core/voids/accessors",
-    "core/voids/counters",
 ]
 
 # =============================================================================
@@ -496,7 +494,7 @@ def generic_void_builder(build_box_with_eq_voids, find_bubble_neighbors):
             centers_=centers,
             extra_={
                 "radius": rad * np.ones(len(centers)),
-                "volume": (4 / 3) * np.pi * (rad * np.ones(len(centers))) ** 3
+                "volume": (4 / 3) * np.pi * (rad * np.ones(len(centers))) ** 3,
             },
         )
         counts = vds.perform_nn_search(max_rad=20, search_type="scaled_radius")
@@ -505,35 +503,39 @@ def generic_void_builder(build_box_with_eq_voids, find_bubble_neighbors):
 
     return _generic_void_builder
 
+
 # =============================================================================
 # UTILS
 # =============================================================================
-
 
 
 @pytest.fixture(scope="session")
 def load_mock_voids_for_statistics():
 
     datapath = pathlib.Path(
-        "/home/jorgefederico/updates/vftk_app/voidFinderProject/minerva_void_catalogs/sparkling/sparkling_001_r/tracers.dat"
-        )
-    workdir = pathlib.Path("/home/jorgefederico/updates/vftk_app/voidFinderProject/minerva_void_catalogs/")
-    n = 1
-    key = "r"
+        "/home/jorgefederico/updates/vftk_app/voidFinderProject/minerva_void_catalogs/sparkling/sparkling_001_r/tracers.dat"  # noqa: E501
+    )
+    workdir = pathlib.Path(
+        "/home/jorgefederico/updates/vftk_app/voidFinderProject/minerva_void_catalogs/"  # noqa: E501
+    )
 
     # TODO : Fix this whenever posible with a dataset
     # path = MOCK_DATA / "voids_for_statistics" / "BoxSparkling.pkl"
 
-    box = read_table(datapath, usecols=[0,1,2,3,4,5], names=["x","y","z","vx","vy","vz"])
-    with tempfile.TemporaryDirectory() as tempdir:
+    box = read_table(
+        datapath,
+        usecols=[0, 1, 2, 3, 4, 5],
+        names=["x", "y", "z", "vx", "vy", "vz"],
+    )
+    with tempfile.TemporaryDirectory():
         sparkling = BoxSparkling(
-                        omp_cores=4,
-                        boxsize=box.size,
-                        maxradiussearch=200,
-                        deltathreshold=-0.8,
-                        workdir=workdir / "sparkling",
-                        run_work_dir="sparkling_001_r",
-                        )
+            omp_cores=4,
+            boxsize=box.size,
+            maxradiussearch=200,
+            deltathreshold=-0.8,
+            workdir=workdir / "sparkling",
+            run_work_dir="sparkling_001_r",
+        )
     del box
     gc.collect()
     return sparkling.build_from_existing_files(to_pickle=False)

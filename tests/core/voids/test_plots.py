@@ -21,30 +21,29 @@
 # =============================================================================
 
 import matplotlib
+import matplotlib.pyplot as plt
 
-matplotlib.use("Agg")
+import numpy as np
 
-import matplotlib.pyplot as plt  # noqa: E402
+import pytest
 
-import numpy as np  # noqa: E402
-
-import pytest  # noqa: E402
-
-from voidfindertk.core.catalogue import Box  # noqa: E402
-from voidfindertk.core.frameworks.strategies.geometry import (  # noqa: E402
+from voidfindertk.core.catalogue import Box
+from voidfindertk.core.frameworks.strategies.geometry import (
     sphere_geometry,
 )
-from voidfindertk.core.voids import VoidsPlotter  # noqa: E402
-from voidfindertk.core.voids.periodic import VoidsSingle  # noqa: E402
-from voidfindertk.core.voids.properties import (  # noqa: E402
+from voidfindertk.core.voids import VoidsPlotter
+from voidfindertk.core.voids.periodic import VoidsSingle
+from voidfindertk.core.voids.properties import (
     DeltaEnv,
     Geometry,
     GlobalProperties,
     Radius,
     Velocity,
 )
-from voidfindertk.utils.plot_utils import paper_style, slab_frame  # noqa: E402,E501
-
+from voidfindertk.utils.plot_utils import (
+    paper_style,
+    slab_frame,
+)
 
 # =============================================================================
 # FIXTURES
@@ -58,8 +57,14 @@ def voids():
     rng = np.random.default_rng(0)
     xyz = rng.uniform(0, 100, size=(50, 3))
     box = Box(
-        size=100.0, x=xyz[:, 0], y=xyz[:, 1], z=xyz[:, 2],
-        vx=None, vy=None, vz=None, mass=None,
+        size=100.0,
+        x=xyz[:, 0],
+        y=xyz[:, 1],
+        z=xyz[:, 2],
+        vx=None,
+        vy=None,
+        vz=None,
+        mass=None,
     )
     vertices, faces = sphere_geometry([5.0, 5.0, 5.0], n_points=200)
     props = GlobalProperties()
@@ -70,9 +75,7 @@ def voids():
         velocity=[[100.0, 0.0, 5.0], [np.nan] * 3, [0.0, 1.0, 0.0]]
     )
     centers = [[50.0, 50.0, 55.0], [2.0, 50.0, 54.0], [50.0, 50.0, 20.0]]
-    yield VoidsSingle(
-        method="t", box=box, centers_=centers, properties_=props
-    )
+    yield VoidsSingle(method="t", box=box, centers_=centers, properties_=props)
     plt.close("all")
 
 

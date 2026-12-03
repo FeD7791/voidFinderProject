@@ -23,7 +23,6 @@ import pytest
 
 from voidfindertk.core.catalogue.catalogue import Box
 
-
 # =============================================================================
 # HELPERS
 # =============================================================================
@@ -32,7 +31,14 @@ from voidfindertk.core.catalogue.catalogue import Box
 def make_box(xyz, size=100.0):
     x, y, z = np.asarray(xyz, dtype=float).T
     return Box(
-        size=size, x=x, y=y, z=z, vx=None, vy=None, vz=None, mass=None,
+        size=size,
+        x=x,
+        y=y,
+        z=z,
+        vx=None,
+        vy=None,
+        vz=None,
+        mass=None,
     )
 
 
@@ -51,10 +57,10 @@ def test_box_inside_range_is_valid():
 @pytest.mark.parametrize(
     "bad, expected",
     [
-        ([100.0, 1.0, 1.0], [0.0, 1.0, 1.0]),       # on the upper face
-        ([1.0, 100.03, 1.0], [1.0, 0.03, 1.0]),     # slightly beyond size
-        ([1.0, 1.0, -0.2], [1.0, 1.0, 99.8]),       # negative
-        ([1.0, 1.0, -1e-15], [1.0, 1.0, 0.0]),      # mod rounds to size itself
+        ([100.0, 1.0, 1.0], [0.0, 1.0, 1.0]),  # on the upper face
+        ([1.0, 100.03, 1.0], [1.0, 0.03, 1.0]),  # slightly beyond size
+        ([1.0, 1.0, -0.2], [1.0, 1.0, 99.8]),  # negative
+        ([1.0, 1.0, -1e-15], [1.0, 1.0, 0.0]),  # mod rounds to size itself
     ],
 )
 def test_box_outside_range_is_shifted_with_warning(bad, expected):
