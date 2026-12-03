@@ -116,13 +116,13 @@ On top of the common representation VFTK provides:
 |---|---|---|
 | ZOBOV ([Neyrinck 2008](https://arxiv.org/abs/0712.3049)) | `voidfindertk.zobov.ZobovVF` | watershed (Voronoi) |
 | Revolver ([Nadathur et al. 2019](https://github.com/seshnadathur/Revolver)) | `voidfindertk.revolver.RevolverVoxelVoidFinder`, `RevolverZobovVoidFinder` | watershed (voxels / Voronoi) |
-| Sparkling (Ruiz et al. 2015, 2019) | `voidfindertk.sparkling.BoxSparkling` | spherical |
+| Sparkling ([Ruiz et al. 2015](https://arxiv.org/abs/1501.02120)) | `voidfindertk.sparkling.BoxSparkling` | spherical |
 | Spherical Popcorn ([Paz et al. 2023](https://ui.adsabs.harvard.edu/abs/2023MNRAS.522.2553P/abstract)) | `voidfindertk.svf_popcorn.SVFPopCorn` | spherical |
 | Popcorn ([Paz et al. 2023](https://ui.adsabs.harvard.edu/abs/2023MNRAS.522.2553P/abstract)) | `voidfindertk.popcorn.PopCorn`, `spherical_to_popcorn` | unions of spheres |
 | Pylians3 ([Banerjee & Dalal 2016](https://ui.adsabs.harvard.edu/abs/2016JCAP...11..015B)) | `voidfindertk.pylians.PyliansVoidFinder` | spherical (density grid) |
 | `voidfinder` of E. Paillas ([Paillas et al. 2019](https://arxiv.org/abs/1810.02864)) | `voidfindertk.epaillasvf.EpaillasVF` | spherical |
 | AVISM ([Monllor-Berbegal et al. 2025](https://doi.org/10.1051/0004-6361/202554513)) | `voidfindertk.avism.AVISM` | velocity-field based |
-| VERSUS ([VFTK build](https://github.com/FeD7791/VFTK-VERSUS)) | `voidfindertk.versus.VersusVoidFinder` | spherical (density mesh) |
+| VERSUS ([Findlay et al. 2026](https://arxiv.org/abs/2605.03779)) | `voidfindertk.versus.VersusVoidFinder` | spherical (density mesh) |
 
 Catalogues of other finders can be used too: build a `VoidsSingle` from their
 centres (and any extra information) and take it to a framework.
