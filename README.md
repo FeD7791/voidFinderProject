@@ -1,69 +1,205 @@
-
-
 [![codecov](https://codecov.io/gh/FeD7791/voidFinderProject/graph/badge.svg?token=VYCG6SSNPA)](https://codecov.io/gh/FeD7791/voidFinderProject)
 [![Documentation Status](https://readthedocs.org/projects/voidfinderproject/badge/?version=latest)](https://voidfinderproject.readthedocs.io/en/latest/?badge=latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![https://github.com/leliel12/diseno_sci_sfw](https://img.shields.io/badge/DiSoftCompCi-FAMAF-ffda00)](https://github.com/leliel12/diseno_sci_sfw)
 [![CI](https://github.com/FeD7791/voidFinderProject/actions/workflows/ci.yml/badge.svg)](https://github.com/FeD7791/voidFinderProject/actions/workflows/ci.yml)
 
+# Void Finder Toolkit (VFTK)
 
-# Motivation
-Voids are vast underdense regions embedded within the large-scale structure of the universe. Studying these structures provides valuable insights into the history, evolution, and geometry of the cosmos. Two key statistical tools in void research — the Void-Galaxy Cross-Correlation Function (VGCF) and the Void Size Function (VSF) — enable the use of voids as powerful cosmological probes, helping to constrain models of the universe's formation and expansion.
+**Void Finder Toolkit** is a Python package whose main goal is to make the
+**comparison of cosmic void catalogues** easy. It runs several widely used void
+finders through one common interface, casts all their results into one common
+representation, and lets you describe every catalogue with the **same
+definition of a void** so that catalogues of different finders can be compared
+on equal footing.
 
-There are many methods designed to identify cosmic voids, commonly known as void finders. These algorithms are built on different assumptions about what defines a void, and they implement a variety of search strategies. As a result, different void finders often produce significantly different outcomes.
-The Void Finder Toolkit was developed to provide a unified framework for comparing void catalogs using the Void-Galaxy Cross-Correlation Function (VGCF) and the Void Size Function (VSF) as standard statistical tools. In this framework, a void is fundamentally characterized by the set of tracers it contains. The project bundles a set of tools for void finding, catalog cleaning, and statistical analysis. The toolkit currently includes three integrated void finders, all accessible through a simple, easy-to-use interface.
+## Why
 
+Cosmic voids are the vast underdense regions of the large-scale structure.
+Their abundance (the void size function), their density and velocity profiles
+and their cross-correlation with galaxies are powerful cosmological probes.
 
+Voids are identified with *void finders*, and there are many of them. They
+differ in how they estimate the density, where they put the boundary of a
+void, what they call its centre and its radius, and how they post-process the
+result. The same tracers can then give catalogues that differ in the number,
+size, shape and even the existence of individual voids. Using them
+together is also hard in practice: each finder is a separate code, with its
+own installation, input files, parameters and output formats.
 
-### Finders
+The comparison of five finders done with VFTK (Bustillos et al., see
+[Citation](#citation)) shows that many of these differences come from the
+**conventions** each finder uses (for example, its definition of the void
+radius), not from different void physics. Once the voids are described with a
+common definition, the catalogues give consistent results.
 
-The current status of VFT integrates 3 public algorithms:
+VFTK is built for this kind of analysis:
 
-- ZOBOV [(Neyrinck, 2008)](https://academic.oup.com/mnras/article/386/4/2101/1462587): ZOBOV works in analogy with a watershed method with water filling basins in a density field. It looks for voids as density minima with surrounding depressions and requires no free parameters. Each Void grows in density starting from a local minimum up to a link density where particles start falling into a deeper minimum.
-- Spherical (POPCORN)[(Paz et al., 2023)](https://arxiv.org/abs/2212.06849): This method searches regions of low density in a Voronoi tessellation. For each minimum density region the algorithm then grows a sphere around each candidate until the average density inside reaches a specific threshold.
-- POPCORN [(Paz et al., 2023)](https://arxiv.org/abs/2212.06849): The algorithm targets low-density regions by adding layers on spherical void shapes. Each layer strategically places seeds that expand while maintaining density. Only the best seed merges, and a refined process ensures full coverage. This continues until small spheres can’t be added, capturing the entire void effectively.
+* **Accessibility.** The finders run inside ready-made Apptainer images,
+  downloaded the first time they are used: no need to compile or install each
+  code. Parameters are plain Python arguments, and the files, runs and outputs
+  are managed for you.
+* **A common interface.** Every finder is used in the same way,
+  `voids = Finder(**params).find(box)`, and every search returns the same
+  kind of object, whatever algorithm produced it.
+* **A common definition of a void.** The *framework* system (below) recomputes
+  the properties of any catalogue with one explicit, recorded definition.
+* **Reproducibility.** Each processed catalogue records the strategies and the
+  settings that produced its properties.
 
-## Installation:
-Follow this steps:
+## Main ideas
+
+### One representation for every catalogue
+
+The tracers are given as a `Box` (a periodic simulation box). A search returns
+a `VoidsSingle`: the void centres, the box, the raw output of the finder (in
+`extra_`) and the void **properties** (`properties_`). Several catalogues (for
+example, many realisations of a simulation) can be treated as one sample with
+a `VoidsEnsemble`, which loads its boxes on demand. Both offer the same
+interface: filtering, plots, distributions, statistics and frameworks.
+
+### Voids as centres, then a definition: properties and frameworks
+
+The key idea of VFTK is to separate **where** the voids are from **how** they
+are described. A void is first taken as its **centre**, the most robust
+output of any finder. Its properties are then **defined** around that centre
+by an explicit rule, instead of being inherited from the conventions of each
+finder.
+
+Every sample has the same five properties:
+
+| Property   | Meaning                                                    |
+|------------|------------------------------------------------------------|
+| `radius`   | radius of each void                                        |
+| `denv`     | environment density contrast $\Delta_{\rm env}$ of each void |
+| `tracers`  | the tracers that belong to each void                       |
+| `velocity` | bulk velocity of each void                                 |
+| `geometry` | shape of each void (a closed triangle mesh)                |
+
+A **strategy** computes one property; a **framework** chooses one strategy per
+property. For example, the preset `"spherical_integrated_density"` defines
+
+* the radius as the distance at which the integrated density contrast around
+  the centre reaches $\Delta(<R) = -0.8$;
+* $\Delta_{\rm env}$ as the integrated density contrast at the scale that
+  maximises the Shannon entropy of the catalogue (a continuous measure of the
+  void-in-void / void-in-cloud evolutionary state, independent of the finder);
+* the tracers inside $R$, the velocity of a shell around $R$ and a spherical
+  geometry.
+
+```python
+voids = voids.to_framework(preset="spherical_integrated_density", r_max=50)
+voids.framework   # which strategies and settings gave the properties
+```
+
+Any property can use another strategy (for example `geometry="voronoi_hull"`,
+the hull of the Voronoi cells of the void tracers), keep the value given by the
+finder (`"from_extra"`), or be left out (`"not_available"`). New strategies are
+plain Python functions. Two catalogues taken to the same framework can be
+compared directly.
+
+### Statistics
+
+On top of the common representation VFTK provides:
+
+* distributions of the properties: the void size function (VSF), the void
+  environment function (VEF) and the joint VSF-VEF;
+* profiles of each void and stacked profiles (integrated density contrast,
+  radial velocity, ...), by bins of size, environment or both;
+* void-galaxy cross-correlation maps;
+* plots by property (slices of the box with centres, geometry, tracers and
+  velocities).
+
+## Supported void finders
+
+| Finder | Class | Kind |
+|---|---|---|
+| ZOBOV ([Neyrinck 2008](https://arxiv.org/abs/0712.3049)) | `voidfindertk.zobov.ZobovVF` | watershed (Voronoi) |
+| Revolver ([Nadathur et al. 2019](https://github.com/seshnadathur/Revolver)) | `voidfindertk.revolver.RevolverVoxelVoidFinder`, `RevolverZobovVoidFinder` | watershed (voxels / Voronoi) |
+| Sparkling (Ruiz et al. 2015, 2019) | `voidfindertk.sparkling.BoxSparkling` | spherical |
+| Spherical Popcorn ([Paz et al. 2023](https://ui.adsabs.harvard.edu/abs/2023MNRAS.522.2553P/abstract)) | `voidfindertk.svf_popcorn.SVFPopCorn` | spherical |
+| Popcorn ([Paz et al. 2023](https://ui.adsabs.harvard.edu/abs/2023MNRAS.522.2553P/abstract)) | `voidfindertk.popcorn.PopCorn`, `spherical_to_popcorn` | unions of spheres |
+| Pylians3 ([Banerjee & Dalal 2016](https://ui.adsabs.harvard.edu/abs/2016JCAP...11..015B)) | `voidfindertk.pylians.PyliansVoidFinder` | spherical (density grid) |
+| `voidfinder` of E. Paillas ([Paillas et al. 2019](https://arxiv.org/abs/1810.02864)) | `voidfindertk.epaillasvf.EpaillasVF` | spherical |
+| AVISM ([Monllor-Berbegal et al. 2025](https://doi.org/10.1051/0004-6361/202554513)) | `voidfindertk.avism.AVISM` | velocity-field based |
+| VERSUS ([VFTK build](https://github.com/FeD7791/VFTK-VERSUS)) | `voidfindertk.versus.VersusVoidFinder` | spherical (density mesh) |
+
+Catalogues of other finders can be used too: build a `VoidsSingle` from their
+centres (and any extra information) and take it to a framework.
+
+## Quick start
+
+```python
+from voidfindertk.datasets import get_dataset
+from voidfindertk.sparkling import BoxSparkling
+from voidfindertk.zobov import ZobovVF
+
+# A periodic box of 205 Mpc/h with ~430,000 tracers (positions and velocities)
+box = get_dataset().to_box(
+    size="infer", xyz=["x", "y", "z"], v_xyz=["vx", "vy", "vz"]
+)
+
+# Two finders, the same interface
+spk = BoxSparkling().find(box)
+zbv = ZobovVF(buffer_size=0.3).find(box)
+
+# The same definition of a void for both catalogues
+spk = spk.to_framework(preset="spherical_integrated_density", r_max=50)
+zbv = zbv.to_framework(preset="spherical_integrated_density", r_max=50)
+
+# Void size and environment functions
+spk.distribution.plot.preset.radius()
+zbv.distribution.plot.preset.denv()
+```
+
+The [notebooks](docs/notebooks) show each part in a few lines: the input data,
+the search, the void objects, the properties, the frameworks, the statistics,
+and one notebook per void finder (`04_finder_*.ipynb`) with its algorithm,
+parameters and outputs.
+
+## Installation
 
 ```bash
-$ pip install voidfindertk
+pip install voidfindertk
 ```
 
-### Dev Installation
+Development installation:
 
-
-Clone this repo and then inside the local directory execute
-``` bash
-$ git clone https://github.com/FeD7791/voidFinderProject.git
-$ cd voidFinderProject
-$ pip install -e .
+```bash
+git clone https://github.com/FeD7791/voidFinderProject.git
+cd voidFinderProject
+pip install -e .
 ```
 
-You can find the package here, alongside with the installing instructions:
+### Requirements
 
-### 1 Install ZOBOV
-[(ZOBOV)](http://skysrv.pha.jhu.edu/~neyrinck/voboz/zobovhelp.html)
+* Python 3.9+.
+* [Apptainer](https://apptainer.org/) to run the void finders: the image of
+  each finder is downloaded to `~/.cache/voidfindertk` the first time it is
+  used. Local installations of the finders can be used instead with the
+  `Host` environment (see the finder notebooks).
 
-### 2 Install POPCORN
-[(POPCORN)](https://gitlab.com/dante.paz/popcorn_void_finder)
+## Documentation
 
-### 3 (OPTIONAL) Install Cosmobolognia Lib
-[(CBL)](https://federicomarulli.github.io/CosmoBolognaLib/Doc/html/index.html)
+The documentation is at
+[voidfinderproject.readthedocs.io](https://voidfinderproject.readthedocs.io/en/latest/).
 
 ## About our dependencies
 
-VoidFinder Toolkit is built on top of many codes provided by the cosmological community.
+VFTK is built on top of many codes provided by the cosmological community. We
+thank and recognise the efforts and contributions of all of them. See
+[dependencies.md](dependencies.md).
 
-We thank and recognize the efforts and contributions of all of them.
+## Citation
 
-For more information check [dependencies.md](dependencies.md)
+If you use VFTK, please cite:
 
-## Requeriments
-python 3.9+
+> Bustillos, J. F., Correa, C. M., Paz, D. J., Ruiz, A. N., Schachner, A. R.,
+> Gualpa, S. R., Maiti, S., Cabral, J. B. (2026). *The importance of void
+> environment in cosmological statistics: A comparison across different void
+> definitions*. Astronomy & Astrophysics (manuscript).
 
-## DOCS!
-See the available documentation [DOCS](https://voidfinderproject.readthedocs.io/en/latest/)
+and the papers of the void finders you use (see the table above).
 
 ## Authors
 
