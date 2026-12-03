@@ -69,3 +69,28 @@ def compute_density_on_spherical_voids(tracers, radius):
     v_ = [sphere_factor * r**3 for r in radius]
 
     return np.array([n / v for n, v in zip(n_, v_)]) - 1
+
+def group_tracers_by_label(labels, void_ids):
+    """Indices of the tracers of each void from a label per tracer.
+
+    Used by grid based void finders, where each tracer takes the void ID of
+    the cell it falls in.
+
+    Parameters
+    ----------
+    labels : numpy.ndarray, shape (n,)
+        Void ID of every tracer (0 = no void).
+    void_ids : array_like of int
+        Void IDs, in the order of the output.
+
+    Returns
+    -------
+    tuple of numpy.ndarray
+        Indices of the tracers inside each void, aligned with ``void_ids``.
+    """
+    order = np.argsort(labels, kind="stable")
+    sorted_labels = labels[order]
+    void_ids = np.asarray(void_ids, dtype=labels.dtype)
+    start = np.searchsorted(sorted_labels, void_ids, side="left")
+    end = np.searchsorted(sorted_labels, void_ids, side="right")
+    return tuple(order[s:e] for s, e in zip(start, end))

@@ -165,6 +165,14 @@ class FileImages:
         container_python_path="/opt/python/bin/"
     )
 
+    versus_001 = SingleImage(
+        name="versus",
+        version="0.0.1",
+        id="PENDING_DRIVE_ID",
+        sha256="63369c5e88bdddfde1d6946abf30de1c9d0df1dd8a42b93f9eba872f9acd038f",
+        container_python_path="/opt/python/bin/"
+    )
+
     popcorn_001 = SingleImage(
         name="popcorn",
         version="0.0.1",

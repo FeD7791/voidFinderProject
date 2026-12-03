@@ -77,6 +77,7 @@ VOID_FINDER_MODELS = {
     "RevolverZobovVoidFinder":FileImages.revolver_001,
     "SurveySparkling":FileImages.sparkling_001,
     "AVISM":FileImages.avism_001,
+    "VersusVoidFinder":FileImages.versus_001,
 }
 
 # =============================================================================

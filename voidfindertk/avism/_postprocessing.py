@@ -36,6 +36,8 @@ import numpy as np
 
 import pandas as pd
 
+from ..utils.void_finder_utils import group_tracers_by_label
+
 # =============================================================================
 # CONSTANTS
 # =============================================================================
@@ -225,10 +227,4 @@ def tracers_in_voids_from_marca(xyz, marca, void_ids, lado0):
     """
     cells = tracers_cells(xyz, marca.shape, lado0)
     owner = marca[cells[:, 0], cells[:, 1], cells[:, 2]]
-
-    order = np.argsort(owner, kind="stable")
-    sorted_owner = owner[order]
-    void_ids = np.asarray(void_ids, dtype=owner.dtype)
-    start = np.searchsorted(sorted_owner, void_ids, side="left")
-    end = np.searchsorted(sorted_owner, void_ids, side="right")
-    return tuple(order[s:e] for s, e in zip(start, end))
+    return group_tracers_by_label(owner, void_ids)
