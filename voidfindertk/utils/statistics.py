@@ -16,8 +16,6 @@
 # =============================================================================
 # IMPORTS
 # =============================================================================
-import itertools
-import math
 
 import numpy as np
 
@@ -98,23 +96,6 @@ def jackknife_1d(matrix, n_batches, estimator):
     cov = (coef * theta_i_theta_dot.T) @ theta_i_theta_dot
 
     return cov
-
-
-def split_list(lst, n):
-    """
-    Split a list into n parts as evenly as possible.
-
-    Parameters:
-        lst (list): The list to split.
-        n (int): The number of parts to split into.
-
-    Returns:
-        List of lists: A list containing n sublists.
-    """
-    k, r = divmod(len(lst), n)
-    return [
-        lst[i * k + min(i, r) : (i + 1) * k + min(i + 1, r)] for i in range(n)
-    ]
 
 
 # TODO : finish this for vgcf
@@ -222,96 +203,12 @@ def _coef_block(*, n_batches):
     return coef
 
 
-def simple_1d_jackknife(matrix, n_batches, estimator=np.mean):
-    """Block Jackknife.
-
-    Parameters
-    ----------
-        matrix : numpy.ndarray, shape=(n_voids, n_bins)
-            Matrix with voids property divided by bin. In this case density.
-        n_batches : int
-            Number of batches to split the matrix into
-        estimator : function
-            Estimator desired for calculation.
-    Returns
-    -------
-        cov : numpy.ndarray, shape=(n_bins, n_bins)
-            Final covariance.
-    """
-    splits = np.array_split(matrix, n_batches, axis=0)
-
-    splits = [
-        np.vstack(comb)
-        for comb in list(itertools.combinations(splits, n_batches - 1))
-    ]
-
-    theta_i = np.array([estimator(split, axis=0) for split in splits])
-
-    theta_mean = np.mean(theta_i, axis=0)
-
-    coef = (n_batches - 1) / n_batches
-
-    jack = theta_i - theta_mean
-
-    jack2 = [np.outer(j_, j_) for j_ in jack]
-
-    cov = coef * np.sum(jack2, axis=0)
-
-    return cov
-
-
 # =============================================================================
 # LEAVE D Out
 # =============================================================================
 
 
-def _coef_remove_d(*, n_elements, d_removed):
-    """Calculates the Jackknife coefficient of the case leave d out.
-    Parameters
-    ----------
-        n_elements: int.
-            Number of total elements in the sample, wihout dividing
-            them. This is the whole sample.
-        d_removed: int.
-            Number of removed elements for the leave d out.
-
-    returns
-    -------
-        coef : float
-            Value of the coefficient
-    """
-    coef = (n_elements - d_removed) / (
-        d_removed * math.comb(n_elements, d_removed)
-    )
-    return coef
-
-
 # TODO : Terminar de separar esto y llevarlo todo a un objeto.
-
-
-def _leave_d(*, matrix, n_batches, estimator):
-
-    n = matrix.shape[0]
-    d = 2  # number of elements to leave out
-
-    # Generate all indices of length d to leave out
-    all_combinations = list(itertools.combinations(range(n), d))
-
-    theta_i = []
-    for indices_to_remove in all_combinations:
-        # Select rows NOT in indices_to_remove
-        indices_to_keep = [i for i in range(n) if i not in indices_to_remove]
-        submatrix = matrix[indices_to_keep, :]
-
-        theta_i.append(estimator(submatrix))
-
-    theta_dot = np.mean(theta_i, axis=0)
-
-    theta_i_theta_dot = np.array(
-        [ti - td for ti, td in zip(theta_i, theta_dot)]
-    )
-
-    return theta_i_theta_dot
 
 
 # =============================================================================

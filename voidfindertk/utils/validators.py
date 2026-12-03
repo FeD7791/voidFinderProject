@@ -15,8 +15,7 @@
 # =============================================================================
 # IMPORTS
 # =============================================================================
-from collections.abc import Iterable, Sequence
-import re
+from collections.abc import Iterable
 from typing import get_args, get_origin, Union
 
 import numpy as np
@@ -115,13 +114,6 @@ def attrs_validator(instance, attribute, value):
 
 
 
-def is_numpy_array_of_shape(obj, shape):
-    if not isinstance(obj, np.ndarray):
-        obj = np.array(obj)
-    if not obj.shape == shape:
-        raise ValueError("Not array of size 1")
-
-
 def isinstance_of(value, obj, name=False):
     """Raise ``TypeError`` if ``value`` is not an instance of ``obj``."""
     if not isinstance(value, obj):
@@ -156,17 +148,6 @@ def is_iterable_of_min_size(obj, min_size=2):
         raise ValueError(
             f"The input is not an iterable of at least {min_size} items"
         )
-
-
-def is_sequence(obj, length: int):
-    """Checks if the object is sequence of some specific length."""
-    if not (
-        isinstance(obj, Iterable)
-        and not isinstance(obj, (str, bytes))
-        and len(obj) == length
-    ):
-        raise ValueError(f"The input is not an sequence of len {length}")
-
 
 
 def integer_validator(value, name=False):

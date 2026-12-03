@@ -16,12 +16,10 @@
 # =============================================================================
 # IMPORTS
 # =============================================================================
-import argparse
 import configparser
 import pathlib
 
 
-import attrs 
 
 
 import numpy as np
@@ -73,14 +71,4 @@ def save_xyz(xyz, output_filename):
 
 def save_radius(radius, output_filename):
     np.savetxt(output_filename, radius)
-
-def save_files(pylians_vf_void:object, output_filename:pathlib.Path):
-
-    position = pylians_vf_void.void_pos
-    radius = pylians_vf_void.void_radius
-
-    np.savetxt(position, output_filename)
-    np.savetxt(radius, output_filename)
-
-
 

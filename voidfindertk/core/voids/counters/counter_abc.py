@@ -11,7 +11,6 @@
 # =============================================================================
 
 from abc import ABC, abstractmethod
-import copy
 import pickle
 
 

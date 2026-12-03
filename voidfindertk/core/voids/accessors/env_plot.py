@@ -25,7 +25,6 @@ import matplotlib.patches as patches
 
 import numpy as np
 
-import seaborn as sns
 
 
 # =============================================================================
@@ -128,21 +127,6 @@ def plot_single(profiles:list, radial_bins, global_cmap_bins, cmap_bins, ax):
     ax.cbar = cbar
 
     return ax
-
-
-def plot_single_2(profiles, radial_bins, cmap_bins, ax, *, norm, cmap):
-    """Used for plotting multiple colorbar profiles."""
-    ax = plt.gca() if ax is None else ax
-
-    for profile, color in zip(profiles, cmap_bins):
-        ax.plot(
-            _mids(radial_bins),
-            profile,
-            color=cmap(norm(color))
-        )
-
-    return ax
-
 
 
 @attrs.define(auto_attribs=True, slots=False)

@@ -18,13 +18,9 @@
 # =============================================================================
 
 import attrs
-from scipy.spatial import Voronoi, ConvexHull
-import pyvista as pv
 import numpy as np
 from matplotlib.patches import Polygon
 import matplotlib.pyplot as plt
-from types import SimpleNamespace
-from scipy.spatial.distance import cdist
 
 from .....utils import accabc
 

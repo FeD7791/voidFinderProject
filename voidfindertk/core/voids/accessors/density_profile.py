@@ -22,12 +22,10 @@ import attr
 
 import numpy as np
 
-from scipy.stats import entropy
 
 from . import density_plot
 from ..counters import counter_tools
 from ....utils import format_outputs, validators
-from .environment_analyzer import GridProfile
 
 # =============================================================================
 # FUNCTIONS

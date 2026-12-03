@@ -17,11 +17,9 @@
 # IMPORTS
 # =============================================================================
 
-import numpy as np
 
 import pandas as pd
 
-from ..utils.void_finder_utils import find_tracers_on_radius_based_void, compute_density_on_spherical_voids
 
 # =============================================================================
 # POSTPROCESS
@@ -39,17 +37,3 @@ def get_revolver_properties(properties_filepath):
             "delta_min", "delta_avg", "lambda_v", "dens_ratio"]
     )
 
-def compute_density(tracers_idx:list, radius:np.ndarray):
-    return compute_density_on_spherical_voids(
-        tracers=tracers_idx,
-        radius=radius
-        )
-
-
-def find_tracers(centers, radius, box):
-    return find_tracers_on_radius_based_void(
-        void_radius=radius,
-        counter_method="grispy_bubble",
-        box=box,
-        centers=centers
-    )

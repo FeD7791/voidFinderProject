@@ -19,7 +19,6 @@ import pathlib
 import shutil
 import tempfile
 
-import grispy as gsp
 
 import numpy as np
 

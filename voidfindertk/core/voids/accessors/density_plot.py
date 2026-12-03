@@ -18,17 +18,14 @@
 # =============================================================================
 # IMPORTS
 # =============================================================================
-import re
 
 import attr
 
 import matplotlib.pyplot as plt
 
-import numpy as np
 
 import seaborn as sns
 
-from .accessors_grid_utils import plot_single
 from ....utils import accabc, plot_utils
 
 
@@ -213,55 +210,4 @@ class VoidsDensityProfilePlotter(accabc.AccessorABC):
         return ax
     
 
-
-@attr.define(auto_attribs=True, slots=False)
-class GridDensityProfilePlotter:
-    _dpg: object
-    _default_kind = "density_profile_grid"
-
-    def integrated_density(
-        self,
-        mean_density_range,
-        void_radius_range,
-        n_min_elements,
-        sigma=0.6,
-        cmap_display="radius",
-        ax=None
-        ):
-
-
-
-        out = self._dpg.integrated_density(
-            mean_density_range=mean_density_range,
-            void_radius_range=void_radius_range,
-            n_min_elements=n_min_elements,
-            sigma=sigma,
-        )
-        profiles = out.profiles
-        radial_bins = out.radial_bins
-
-        if cmap_display=="radius":
-            global_cmap_bins = self._dpg._grid._void_radius_bins
-            cmap_bins = out.grid_radius_mids
-        elif cmap_display=="density":
-            global_cmap_bins = self._dpg._grid._mean_density_bins
-            cmap_bins = out.grid_mean_dens_mids
-        else: 
-            raise ValueError(
-                "cmap_display values are: { 'radius', 'density' }"
-            )
-
-        ax =  plot_single(
-            profiles=profiles,
-            radial_bins=radial_bins,
-            global_cmap_bins=global_cmap_bins,
-            cmap_bins=cmap_bins,
-            ax=ax
-        )
-        ax.set_xlabel(rf"$d [{self._dpg._distance_unit}]$")
-        ax.set_ylabel(rf"$\Delta$")
-        ax.cbar.set_label(
-            r"$R_v$" if cmap_display=="radius" else r"$\overline{\Delta}$")
-        
-        return ax
 

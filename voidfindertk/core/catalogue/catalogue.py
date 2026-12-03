@@ -16,10 +16,9 @@
 # =============================================================================
 # IMPORTS
 # =============================================================================
-from abc import ABC, abstractmethod
+from abc import ABC
 import pickle
 import warnings
-import pathlib
 
 
 import attrs

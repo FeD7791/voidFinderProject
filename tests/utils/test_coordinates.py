@@ -19,7 +19,7 @@
 
 import numpy as np
 
-from voidfindertk.utils import coordinates
+from voidfindertk.core.voids.counters import coordinates
 
 # =============================================================================
 # TESTS

@@ -200,30 +200,6 @@ class VoidVelocityProfile:
     
 
     
-    def grid_interface(self, grid, bins, rv, profile_type="velocity", **kwargs):
-
-        if profile_type=="velocity":
-            profile = self.velocity_profile(bins=bins, rv=rv, index=None)
-            return GridVoidVelocityProfiles(
-                profile=profile.single,
-                bins=bins,
-                grid=grid,
-                velocity_unit=self._velocity_unit
-            )
-        elif profile_type=="dispersion":
-            return GridVoidVelocityDispersion(
-            profile=self,
-            bins=bins,
-            grid=grid,
-            velocity_unit=self._velocity_unit,
-            radial=False,
-            rv=rv
-        )
-        else:
-            raise ValueError("Not available profile_type")
-
-
-
 @attrs.define
 class GridVoidVelocityProfiles(GridProfile):
     _velocity_unit:str = attrs.field()

@@ -19,7 +19,6 @@
 # IMPORTS
 # =============================================================================
 
-from collections.abc import Iterable
 
 
 import attrs

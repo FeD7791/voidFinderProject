@@ -3,7 +3,6 @@ from abc import ABC, abstractmethod
 
 import attrs
 
-import numpy as np
 
 
 @attrs.define

@@ -25,10 +25,9 @@ from scipy.spatial import Voronoi, ConvexHull
 import pyvista as pv
 import numpy as np
 from types import SimpleNamespace
-from scipy.spatial.distance import cdist
 
 from . import plot_voronoi
-from .....utils import format_outputs, accabc
+from .....utils import format_outputs
 
 
 # =============================================================================

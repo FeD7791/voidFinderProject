@@ -21,14 +21,11 @@ import gc
 import os
 import pathlib
 import tempfile
-from functools import reduce
 
 
-from astropy import cosmology
 
 import attr
 
-import gdown
 
 import grispy as gsp
 
@@ -42,16 +39,14 @@ import pytest
 
 from scipy.spatial.distance import cdist
 
-import sh
 
 
 from voidfindertk.core.catalogue.catalogue import Box
 from voidfindertk.core.voids.survey import Voids
 from voidfindertk import datasets
 from voidfindertk.datasets import spherical_cloud
-from voidfindertk.io import load_from_pickle, read_table
+from voidfindertk.io import read_table
 from voidfindertk.sparkling import BoxSparkling
-from voidfindertk.environments import images_manager
 from voidfindertk.zobov import ZobovVF
 from voidfindertk.zobov._zobov import _Paths
 
@@ -481,53 +476,6 @@ def zobov_model_builder():
 
 
 @pytest.fixture
-def find_tracers():
-    def _find_tracers(properties_spheres, box):
-        centers = np.array(properties_spheres[["x", "y", "z"]])
-        rad = np.array(properties_spheres["radius"])
-
-        grid = box_to_grid.get_grispy_grid_from_box(box=box)
-
-        # For each sphere that is part of a single void, search tracers by
-        # looking in sphere (bubble search)
-        dist, ind = grid.bubble_neighbors(centers, distance_upper_bound=rad)
-
-        # Map each array of tracers indexes to a set, so we don't mind
-        # repeating indexes
-        indx_set = np.array(list(map(set, ind)))
-
-        # Look for tracers index belongig to spheres that are in the same void
-        tracers_in_voids = [
-            list(
-                # 4) Perform the union of sets with tracers that belong to
-                # spheres that compose a single void
-                reduce(
-                    set.union,
-                    list(
-                        # 3) Get the set indexes of tracers belongig to each
-                        # sphere that compose a void
-                        indx_set[
-                            np.where(
-                                # 2)For each unique void index filter the
-                                # spheres with that index
-                                properties_spheres.id
-                                == idx
-                            )[0]
-                            # 1)Consider the unique indexes that link spheres
-                            # with voids
-                        ]
-                    ),
-                )
-            )
-            for idx in properties_spheres.id.unique()
-        ]
-        # Return list of indexes of tracers belonging to each void
-        return tracers_in_voids
-
-    return _find_tracers
-
-
-@pytest.fixture
 def generic_void_builder(build_box_with_eq_voids, find_bubble_neighbors):
     def _generic_void_builder(rad):
         # All voids have same radius: rad
@@ -607,11 +555,6 @@ def dataset_box():
         if dataset == "cosmicv":
             box = _build_cosmicv()
             return box
-        if dataset == "fiducial_tracers":
-            box = _get_dataset_from_drive(
-                file_id=FileIDs.fiducial_tracers
-            )
-            return box
 
     return _dataset_box
 
@@ -637,35 +580,3 @@ def get_catalogue():
 @pytest.fixture(scope="session")
 def sparkling_voids():
     return datasets.sparkling_voids
-
-
-
-
-# =============================================================================
-# ENVIRONMENTS
-# =============================================================================
-@pytest.fixture(scope="session")
-def file_in_apptainer():
-    def _file_in_apptainer(void_finder) -> bool:
-        """void_finder : str ; {"popcorn", "sparkling", "zobov"}
-        """
-        sif = "vft-1.0-amd64.sif"
-        image = images_manager._CACHE_PATH / sif
-        filepath = _sif_path(void_finder=void_finder)
-        try:
-            # Try to 'ls' the file inside the image
-            sh.apptainer.exec(
-                image, "ls", filepath, _out="/dev/null", _err="/dev/null")
-            return True
-        except sh.ErrorReturnCode:
-            return False
-    return _file_in_apptainer
-
-def _sif_path(void_finder):
-    """void_finder : str ; {"popcorn", "sparkling", "zobov"}
-    """
-
-    app_dirs = ["/app/popcorn_void_finder", "/app/sparkling", "/app/voboz1.3.2"]
-    vfinders = ["popcorn", "sparkling", "zobov"]
-    void_directory = dict(zip(vfinders, app_dirs))
-    return void_directory[void_finder]

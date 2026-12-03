@@ -17,10 +17,8 @@
 # IMPORTS
 # =============================================================================
 from abc import ABC
-import ast
 from collections.abc import Iterable
 import itertools
-from itertools import product
 
 
 
@@ -32,7 +30,7 @@ from scipy.ndimage import gaussian_filter
 
 
 from . import env_plot
-from ....utils import validators, format_outputs
+from ....utils import format_outputs
 
 
 # =============================================================================
@@ -163,12 +161,6 @@ class RadiusDensityGrid:
 
     def __repr__(self) -> str:
         return format_outputs.repr(self_class=self)
-
-
-    def _overlap(self, bin_, query):
-        a1, a2 = bin_
-        b1, b2 = sorted(query)
-        return not (a2 <= b1 or b2 <= a1)
 
 
     def get_index(self, radius_bins, delta_bins, n_min_elements=20):
@@ -554,50 +546,6 @@ def find_index(parameter_bins, parameter_values):
         index=index,
         bin_ranges=bin_ranges
     )
-
-
-def _index_postprocessing(
-        index_combinations,
-        n_min_elements,
-        void_radius_bins,
-        mean_density_bins,
-        rad_indices,
-        delta_indices
-        ):
-    # Manage index
-    # 0. Get mids
-    radius_mids=_get_mids_on_index(arr=void_radius_bins, index=rad_indices)
-    density_mids=_get_mids_on_index(arr=mean_density_bins, index=delta_indices)
-
-    # This are the arrays above but repeated several times
-    r_mids_flat = np.repeat(radius_mids, len(mean_density_bins) -1)
-    d_mids_flat = np.tile(density_mids, len(void_radius_bins) - 1)
-
-    # 1. Get lenghts from index_combinations
-    size_ = np.array(list(map(len, index_combinations)))
-
-    # 2. Find conditions for elements with n_min_elements
-    item_index = np.where(size_>=n_min_elements)[0]
-
-    # 3. Filter
-    # r_mids_flat, d_mids_flat and index_combinations have the same lenght
-    # we filter all of those based on item index.
-    filtered_index = _filter_index(
-        index=index_combinations, item_index=item_index)
-    
-    filtered_r_mids_flat = _filter_index(
-        index=r_mids_flat, item_index=item_index
-    )
-
-    filtered_d_mids_flat = _filter_index(
-        index=d_mids_flat, item_index=item_index
-    )
-    return format_outputs.Namespace(
-        index_combinations=filtered_index,
-        radius_mids=filtered_r_mids_flat,
-        density_mids=filtered_d_mids_flat
-    )
-
 
 
 def _get_mids_on_index(arr, index):

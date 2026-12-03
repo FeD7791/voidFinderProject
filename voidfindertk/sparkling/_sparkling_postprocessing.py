@@ -88,25 +88,6 @@ def read_output(path):
     return df
 
 
-def _delta(tracers, radius):
-    """Compute density in each void.
-
-    Parameters
-    ----------
-        n_tracers : list
-            list of n numpy.ndarray
-        radius : list
-            list of float
-    """
-    n_ = list(map(len, tracers))
-
-    sphere_factor = (4 / 3) * np.pi
-    v_ = [sphere_factor * r**3 for r in radius]
-
-    return [n / v for n, v in zip(n_, v_)]
-
-
-
 def _read_profile(path):
     """Return profile data in each row.
 

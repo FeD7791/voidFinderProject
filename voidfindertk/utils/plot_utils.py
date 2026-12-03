@@ -269,32 +269,6 @@ def build_grid_for_contour(matrix, n_dots):
     return X_fine, Y_fine, Z_fine  # noqa: N806
 
 
-def build_full_quadrants_shape_for_countour(matrix, n_dots):
-    X_fine, Y_fine, Z_fine = build_grid_for_contour(  # noqa: N806
-        matrix=matrix, n_dots=n_dots
-    )
-
-    Z_upper = np.concatenate(  # noqa: N806
-        [
-            np.rot90(Z_fine, k=2),  # noqa: N806
-            np.rot90(np.flip(Z_fine, axis=1), k=2),  # noqa: N806
-        ],
-        axis=1,
-    )
-    Z_lower = np.concatenate(  # noqa: N806
-        [np.rot90(np.flip(Z_fine, axis=1), k=0), Z_fine], axis=1  # noqa: N806
-    )
-    Z_full = np.concatenate([Z_upper, Z_lower], axis=0)  # noqa: N806
-
-    # Build full X and Y grids
-    n = Z_fine.shape[0]  # noqa: N806
-    x = np.linspace(-n, n, Z_full.shape[1])  # noqa: N806
-    y = np.linspace(-n, n, Z_full.shape[0])  # noqa: N806
-    X_full, Y_full = np.meshgrid(x, y)  # noqa: N806
-
-    return X_full, Y_full, Z_full  # noqa: N806
-
-
 def idx(idx):
     """Manages index for multiplots (diff profiles)."""
     if isinstance(idx, int):

@@ -21,7 +21,6 @@ import scipy
 
 from . import vgcf_plot
 from ....utils import format_outputs, validators
-from .environment_analyzer import GridProfile, apply_smoothing
 
 
 
@@ -384,59 +383,6 @@ def histogram2d(alpha, beta, alpha_bins, beta_bins, a_range, b_range, rad):
         bbins.append(bbin)
 
     return hist2d, np.array(abins), np.array(bbins)
-
-
-def volume_per_bins(map_, factor, alpha_bins, beta_bins):
-    """Calculates DR, based on bins.
-
-    Parameters
-    ----------
-        map_: str , [mu_s, sigma_pi]
-            Mapping selection
-        n_box : int
-            Number of tracers in the box (len(box))
-        box_volume : float
-            Volume of the box (box.size**3)
-        n_voids : int
-            Number of voids
-        alpha_bins : numpy.ndarray
-        beta_bins : numpy.ndarray
-    Returns
-    -------
-        dr : numpy.ndarray
-    """
-
-    if map_ == "mu_s":
-        mu = alpha_bins[1:] - alpha_bins[:-1]
-        rad3 = (beta_bins**3)[1:] - (beta_bins**3)[:-1]
-        dr = 2 * 2 * np.pi * (1 / 3) * np.outer(mu, rad3)
-
-    if map_ == "sigma_pi":
-        sigma = (alpha_bins**2)[1:] - (alpha_bins**2)[:-1]
-        pi = beta_bins[1:] - beta_bins[:-1]
-        dr = 2 * np.pi * np.outer(sigma, pi)
-
-    return factor * dr
-
-
-def dot_product_2d(arr1, arr2):
-    """Performs dot product to a list of 2D numpy.ndarray rowwise.
-    Parameters
-    ----------
-        arr1 : list
-            List of arrays of shape (n,3).
-
-        arr2 : list
-            List of arrays of shape (n,3).
-    Returns
-    -------
-        dot_product : list
-            List of arrays of shape (n,).
-    """
-
-    dot_product = [single_2d_dot_product(a1, a2) for a1, a2 in zip(arr1, arr2)]
-
-    return dot_product
 
 
 def single_2d_dot_product(arr1, arr2):

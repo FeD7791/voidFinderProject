@@ -44,11 +44,6 @@ class FILENAMES:
     params_filename = "paramfile.param"
 
 
-@attr.define(frozen=True)
-class _DefaultContainer:
-    APP_PREFIX = "/app/sparkling/build"
-
-
 @attr.define(kw_only=True)
 class BoxSparkling(FileBasedVoidFinderABC):
     """

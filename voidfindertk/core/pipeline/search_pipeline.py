@@ -15,13 +15,6 @@ from tqdm import tqdm
 from ...io import read_table
 from ...utils import format_outputs
 
-from ...sparkling import BoxSparkling
-from ...revolver import RevolverVoxelVoidFinder, RevolverZobovVoidFinder
-from ...svf_popcorn import SVFPopCorn
-from ...popcorn import PopCorn
-from ...pylians import PyliansVoidFinder
-from ...zobov import ZobovVF
-from ...environments import Host
 
 
 @attrs.define
