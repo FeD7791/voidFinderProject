@@ -27,8 +27,8 @@ size, shape and even the existence of individual voids. Using them
 together is also hard in practice: each finder is a separate code, with its
 own installation, input files, parameters and output formats.
 
-The comparison of five finders done with VFTK (Bustillos et al., see
-[Citation](#citation)) shows that many of these differences come from the
+The comparison of five finders done with VFTK
+([Bustillos et al. 2026](https://arxiv.org/abs/2612.04198)) shows that many of these differences come from the
 **conventions** each finder uses (for example, its definition of the void
 radius), not from different void physics. Once the voids are described with a
 common definition, the catalogues give consistent results.
@@ -197,7 +197,8 @@ If you use VFTK, please cite:
 > Bustillos, J. F., Correa, C. M., Paz, D. J., Ruiz, A. N., Schachner, A. R.,
 > Gualpa, S. R., Maiti, S., Cabral, J. B. (2026). *The importance of void
 > environment in cosmological statistics: A comparison across different void
-> definitions*. Astronomy & Astrophysics (manuscript).
+> definitions*. Preprint,
+> [arXiv:2612.04198](https://arxiv.org/abs/2612.04198).
 
 and the papers of the void finders you use (see the table above).
 
