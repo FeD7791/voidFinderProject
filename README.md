@@ -119,7 +119,7 @@ On top of the common representation VFTK provides:
 | Sparkling ([Ruiz et al. 2015](https://arxiv.org/abs/1501.02120)) | `voidfindertk.sparkling.BoxSparkling` | spherical |
 | Spherical Popcorn ([Paz et al. 2023](https://ui.adsabs.harvard.edu/abs/2023MNRAS.522.2553P/abstract)) | `voidfindertk.svf_popcorn.SVFPopCorn` | spherical |
 | Popcorn ([Paz et al. 2023](https://ui.adsabs.harvard.edu/abs/2023MNRAS.522.2553P/abstract)) | `voidfindertk.popcorn.PopCorn`, `spherical_to_popcorn` | unions of spheres |
-| Pylians3 ([Banerjee & Dalal 2016](https://ui.adsabs.harvard.edu/abs/2016JCAP...11..015B)) | `voidfindertk.pylians.PyliansVoidFinder` | spherical (density grid) |
+| Pylians3 ([Villaescusa-Navarro 2018](https://ui.adsabs.harvard.edu/abs/2018ascl.soft11008V)) | `voidfindertk.pylians.PyliansVoidFinder` | spherical (density grid) |
 | `voidfinder` of E. Paillas ([Paillas et al. 2019](https://arxiv.org/abs/1810.02864)) | `voidfindertk.epaillasvf.EpaillasVF` | spherical |
 | AVISM ([Monllor-Berbegal et al. 2025](https://doi.org/10.1051/0004-6361/202554513)) | `voidfindertk.avism.AVISM` | velocity-field based |
 | VERSUS ([Findlay et al. 2026](https://arxiv.org/abs/2605.03779)) | `voidfindertk.versus.VersusVoidFinder` | spherical (density mesh) |
