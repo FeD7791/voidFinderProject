@@ -30,8 +30,9 @@ import numpy as np
 import pandas as pd
 
 from . import _pc_postprocessing, _pc_wrapper
-from ..core.voids.survey import Voids
+from ..core.voids.periodic import VoidsSingle
 from ..environments import Apptainer, FileImages
+from ..io import to_pickle
 from ..svf_popcorn import FileNames, SVFPopCorn, _svf_pc_wrapper
 from ..utils import validators
 
@@ -188,26 +189,59 @@ class PopCorn(SVFPopCorn):  # TODO : Change names
 
 
 def spherical_to_popcorn(
-    voids: Voids,
+    voids: VoidsSingle,
     workdir=None,
     integrated_density=-0.8,
     shot_noise_threshold="infer",
     clean_duplicates=True,
     host=None,
 ):
+    """Grow Popcorn voids from the spheres of a spherical void catalogue.
 
-    validators.isinstance_of(value=voids, obj=Voids)
+    Parameters
+    ----------
+    voids : VoidsSingle
+        Spherical voids: their centers and ``properties_.radius`` are the
+        seed spheres of Popcorn.
+    workdir : str or pathlib.Path, optional
+        Directory for the Popcorn files (reused if they exist). If None a
+        temporary directory is used and deleted at the end.
+    integrated_density : float, default -0.8
+        Integrated density contrast of the spheres (``DensityThreshold``).
+    shot_noise_threshold : "infer" or float, default "infer"
+        Minimal radius of the member spheres (``MinRadius``). ``"infer"``
+        uses the shot-noise radius of the VSF of ``voids``.
+    clean_duplicates : bool, default True
+        Run ``pvf.cleanpop`` to remove intersecting Popcorn voids.
+    host : Apptainer or Host, optional
+        Execution environment. If None the Popcorn Apptainer image is used.
+
+    Returns
+    -------
+    VoidsSingle
+        The Popcorn voids (method ``"PopCorn"``).
+    """
+    validators.isinstance_of(value=voids, obj=VoidsSingle, name="voids")
+    if not np.all(np.isfinite(np.asarray(voids.properties_.radius))):
+        raise ValueError(
+            "voids must have a radius for every void (properties_.radius); "
+            "apply a framework that gives it first."
+        )
 
     if shot_noise_threshold == "infer":
 
-        sh_n_rad = (
-            10 ** (voids.vsf(bins=30, shot_noise_radius=True)).shot_noise_rad
-        )
+        vsf = voids.distribution.preset.radius(shot_noise=True)
+        if vsf.shot_noise_radius is None:
+            raise ValueError(
+                "The shot-noise radius of the VSF could not be inferred; "
+                "give shot_noise_threshold explicitly."
+            )
+        sh_n_rad = float(vsf.shot_noise_radius)
 
         if workdir is not None:
-            voids.plot.vsf(bins=30, shot_noise_radius=True)
-            plt.savefig(workdir / "vsf.jpg")
-            plt.close()
+            ax = voids.distribution.plot.preset.radius(shot_noise=True)
+            ax.figure.savefig(pathlib.Path(workdir) / "vsf.jpg")
+            plt.close(ax.figure)
 
     elif isinstance(shot_noise_threshold, (int, float)):
         sh_n_rad = float(shot_noise_threshold)
@@ -246,7 +280,7 @@ def spherical_to_popcorn(
         )
 
         filename = "popcorn.pkl"
-        voids.to_pickle(workdir / filename)
+        to_pickle(voids, workdir / filename)
 
     else:
         raise ValueError(
@@ -329,10 +363,9 @@ def _spherical_to_popcorn_core(
 
     extra.update({"shot_noise_threshold": shot_noise_threshold})
 
-    voids = Voids(
+    voids = VoidsSingle(
         method="PopCorn",
         box=voids.box,
-        tracers_in_voids_=None,
         centers_=popcorn_centers,
         extra_=extra,
     )
@@ -393,6 +426,7 @@ def _build_popcorn(workdir, clean_duplicates):
         "volume": voids.volume,
         "voids": voids,
         "spheres": spheres,
+        "tracers": voids.tracers,
     }
     popcorn_centers = np.array(class0_spheres[["x", "y", "z"]])
 

@@ -363,3 +363,131 @@ def test_find_returns_voids_single(tmp_path):
     assert isinstance(voids, VoidsSingle)
     assert len(voids) > 0
     assert len(voids.properties_.tracers.tracers) == len(voids)
+
+
+# =============================================================================
+# SPHERICAL TO POPCORN
+# =============================================================================
+
+
+def _spherical_voids(radius=(10.0, 12.0)):
+    """VoidsSingle with two spheres in a small random box."""
+    from voidfindertk.core.voids.periodic import VoidsSingle
+
+    rng = np.random.default_rng(0)
+    xyz = rng.uniform(0, 100, (500, 3))
+    box = Box(
+        size=100.0,
+        x=xyz[:, 0],
+        y=xyz[:, 1],
+        z=xyz[:, 2],
+        vx=None,
+        vy=None,
+        vz=None,
+        mass=None,
+    )
+    centers = np.array([[20.0, 30.0, 40.0], [60.0, 70.0, 80.0]])
+    return VoidsSingle(
+        method="Spherical",
+        box=box,
+        centers_=centers,
+        extra_={"radius": np.asarray(radius)},
+    )
+
+
+def _fake_build_popcorn(workdir, clean_duplicates):
+    """Output of ``_build_popcorn`` for two Popcorn voids."""
+    centers = np.array([[21.0, 31.0, 41.0], [61.0, 71.0, 81.0]])
+    extra = {
+        "volume": np.array([5000.0, 8000.0]),
+        "tracers": [np.array([0, 1]), np.array([2])],
+    }
+    return centers, extra
+
+
+def test_spherical_to_popcorn_rejects_non_voids_single():
+    from voidfindertk.popcorn import spherical_to_popcorn
+
+    with pytest.raises(TypeError, match="VoidsSingle"):
+        spherical_to_popcorn(voids=object(), shot_noise_threshold=5)
+
+
+def test_spherical_to_popcorn_requires_radius():
+    from voidfindertk.popcorn import spherical_to_popcorn
+
+    voids = _spherical_voids(radius=(10.0, np.nan))
+    with pytest.raises(ValueError, match="radius"):
+        spherical_to_popcorn(
+            voids=voids, shot_noise_threshold=5, host=mock.Mock()
+        )
+
+
+def test_spherical_to_popcorn_returns_voids_single(tmp_path):
+    from voidfindertk.core.voids.periodic import VoidsSingle
+    from voidfindertk.io import load_from_pickle
+    from voidfindertk.popcorn import _popcorn, spherical_to_popcorn
+    from voidfindertk.svf_popcorn import FileNames
+
+    voids = _spherical_voids()
+    with mock.patch.object(_popcorn, "_run_popcorn") as run, mock.patch.object(
+        _popcorn, "_build_popcorn", side_effect=_fake_build_popcorn
+    ):
+        pop = spherical_to_popcorn(
+            voids=voids,
+            workdir=tmp_path,
+            integrated_density=-0.8,
+            shot_noise_threshold=5,
+            host=mock.Mock(),
+        )
+
+    run.assert_called_once()
+    assert isinstance(pop, VoidsSingle)
+    assert pop.method == "PopCorn"
+    assert pop.box is voids.box
+    assert len(pop) == 2
+    assert pop.extra_.shot_noise_threshold == 5.0
+    assert [list(t) for t in pop.properties_.tracers.tracers] == [[0, 1], [2]]
+
+    # The seed spheres are the centers and radii of the input voids
+    spheres = np.loadtxt(tmp_path / FileNames.SPHFILE)
+    np.testing.assert_allclose(spheres[:, 1], [10.0, 12.0])
+    np.testing.assert_allclose(spheres[:, 2:5], np.asarray(voids.centers_))
+    np.testing.assert_allclose(spheres[:, 5], -0.8)
+
+    # The result is saved in the workdir
+    saved = load_from_pickle(tmp_path / "popcorn.pkl")
+    assert isinstance(saved, VoidsSingle)
+    assert len(saved) == 2
+
+
+def test_spherical_to_popcorn_infers_shot_noise_radius():
+    from voidfindertk.core.voids.distributions import DistributionsPreset
+    from voidfindertk.popcorn import _popcorn, spherical_to_popcorn
+    from voidfindertk.utils.format_outputs import Namespace
+
+    voids = _spherical_voids()
+    with mock.patch.object(
+        DistributionsPreset,
+        "radius",
+        return_value=Namespace(shot_noise_radius=7.5),
+    ), mock.patch.object(_popcorn, "_run_popcorn"), mock.patch.object(
+        _popcorn, "_build_popcorn", side_effect=_fake_build_popcorn
+    ):
+        pop = spherical_to_popcorn(voids=voids, host=mock.Mock())
+
+    assert pop.extra_.shot_noise_threshold == 7.5
+
+
+def test_spherical_to_popcorn_infer_without_fit_raises():
+    from voidfindertk.core.voids.distributions import DistributionsPreset
+    from voidfindertk.popcorn import spherical_to_popcorn
+    from voidfindertk.utils.format_outputs import Namespace
+
+    voids = _spherical_voids()
+    with mock.patch.object(
+        DistributionsPreset,
+        "radius",
+        return_value=Namespace(shot_noise_radius=None),
+    ):
+        with pytest.raises(ValueError, match="shot_noise_threshold"):
+            spherical_to_popcorn(voids=voids, host=mock.Mock())

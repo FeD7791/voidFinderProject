@@ -317,3 +317,37 @@ def test_get_properties():
     assert np.allclose(spheres.radius, [4.9, 5.5, 4.0])
     assert np.allclose(spheres.volume, [500.0, 700.0, 900.0])
     assert np.allclose(spheres[["x", "y", "z"]].iloc[2], [55.0, 50.0, 50.0])
+
+
+def test_build_popcorn_spheres_file_from_voids_single(tmp_path):
+    """The spheres file takes the radius from ``properties_.radius``."""
+    from voidfindertk.core.catalogue import Box
+    from voidfindertk.core.voids.periodic import VoidsSingle
+
+    xyz = np.random.default_rng(1).uniform(0, 50, (100, 3))
+    box = Box(
+        size=50.0,
+        x=xyz[:, 0],
+        y=xyz[:, 1],
+        z=xyz[:, 2],
+        vx=None,
+        vy=None,
+        vz=None,
+        mass=None,
+    )
+    voids = VoidsSingle(
+        method="Spherical",
+        box=box,
+        centers_=np.array([[1.0, 2.0, 3.0], [4.0, 5.0, 6.0]]),
+        extra_={"radius": np.array([7.0, 8.0])},
+    )
+    filename = tmp_path / "sph.dat"
+    _pc_postprocessing.build_popcorn_spheres_file_from_voids(
+        voids=voids, delta=np.array([-0.9, -0.8]), filename=filename
+    )
+
+    sph = np.loadtxt(filename)
+    np.testing.assert_array_equal(sph[:, 0], [1, 2])
+    np.testing.assert_allclose(sph[:, 1], [7.0, 8.0])
+    np.testing.assert_allclose(sph[:, 2:5], [[1, 2, 3], [4, 5, 6]])
+    np.testing.assert_allclose(sph[:, 5], [-0.9, -0.8])
