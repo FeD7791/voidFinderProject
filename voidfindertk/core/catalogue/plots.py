@@ -7,6 +7,8 @@
 # Full Text: https://github.com/FeD7791/voidFinderProject/blob/dev/LICENSE.txt
 # All rights reserved.
 
+"""Plotting accessors for catalogues and boxes."""
+
 import attrs
 
 import matplotlib.pyplot as plt
@@ -18,9 +20,30 @@ from ...utils import plot_utils
 
 @attrs.define
 class CataloguePlotter:
+    """Plotting accessor of a :class:`Catalogue`."""
+
     _catalogue: object = attrs.field()
 
     def slice(self, min, max, ax=None, direction="z", **plt_kws):  # noqa: A003
+        """Scatter plot of the tracers in a slab.
+
+        Parameters
+        ----------
+        min, max : float
+            Limits of the slab along ``direction``.
+        ax : matplotlib.axes.Axes, optional
+            Axes to draw on. Defaults to the current axes.
+        direction : str or array_like, optional
+            Normal of the slab: ``"x"``, ``"y"``, ``"z"`` (default) or a 3D
+            vector.
+        **plt_kws
+            Extra keyword arguments passed to ``ax.scatter``.
+
+        Returns
+        -------
+        matplotlib.axes.Axes
+            The axes with the plot.
+        """
         return _plot_slice(
             xyz=self._catalogue.xyz_,
             min=min,
@@ -33,9 +56,30 @@ class CataloguePlotter:
 
 @attrs.define
 class BoxPlotter:
+    """Plotting accessor of a :class:`Box`."""
+
     _box: object = attrs.field()
 
     def slice(self, min, max, ax=None, direction="z", **plt_kws):  # noqa: A003
+        """Scatter plot of the tracers in a slab.
+
+        Parameters
+        ----------
+        min, max : float
+            Limits of the slab along ``direction``.
+        ax : matplotlib.axes.Axes, optional
+            Axes to draw on. Defaults to the current axes.
+        direction : str or array_like, optional
+            Normal of the slab: ``"x"``, ``"y"``, ``"z"`` (default) or a 3D
+            vector.
+        **plt_kws
+            Extra keyword arguments passed to ``ax.scatter``.
+
+        Returns
+        -------
+        matplotlib.axes.Axes
+            The axes with the plot.
+        """
         return _plot_slice(
             xyz=self._box.xyz_,
             min=min,

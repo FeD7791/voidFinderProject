@@ -7,6 +7,8 @@
 # Full Text: https://github.com/FeD7791/voidFinderProject/blob/dev/LICENSE.txt
 # All rights reserved.
 
+"""Container images used by the Apptainer environment."""
+
 # =============================================================================
 # IMPORTS
 # =============================================================================
@@ -49,6 +51,29 @@ def sha256sum(filepath, buffer_size=65536):
 
 @attrs.define
 class SingleImage:
+    """An Apptainer image file that can be downloaded and verified.
+
+    The image is stored as ``<download_dir>/<name>_<version>.sif``.
+
+    Parameters
+    ----------
+    name : str
+        Image name.
+    version : str
+        Image version.
+    id : str
+        Google Drive file id used to download the image.
+    sha256 : str
+        Expected sha256 hex digest of the image file.
+    container_exe_path : str, optional
+        Directory of the executables inside the container.
+    container_python_path : str, optional
+        Directory of the python interpreter inside the container.
+    download_dir : str or pathlib.Path, optional
+        Directory where the image is stored. Defaults to the user cache
+        directory of ``voidfindertk``.
+    """
+
     _name: str = attrs.field()
     _version: str = attrs.field()
     _id: str = attrs.field()
@@ -64,37 +89,46 @@ class SingleImage:
 
     @property
     def name(self):
+        """Return the ``name`` attribute."""
         return self._name
 
     @property
     def version(self):
+        """Return the ``version`` attribute."""
         return self._version
 
     @property
     def id(self):  # noqa: A003
+        """Return the ``id`` attribute."""
         return self._id
 
     @property
     def sha256(self):
+        """Return the ``sha256`` attribute."""
         return self._sha256
 
     @property
     def download_dir(self):
+        """Return the ``download_dir`` attribute."""
         return self._download_dir
 
     @property
     def filepath(self):
+        """Return the ``filepath`` attribute."""
         return self._filepath
 
     @property
     def container_exe_path(self):
+        """Return the ``container_exe_path`` attribute."""
         return self._container_exe_path
 
     @property
     def container_python_path(self):
+        """Return the ``container_python_path`` attribute."""
         return self._container_python_path
 
     def __attrs_post_init__(self):
+        """Finish the initialization after the attrs ``__init__``."""
         self._filepath = (
             self._download_dir / f"{self._name}_{self._version}.sif"
         )
@@ -114,6 +148,17 @@ class SingleImage:
         google_download(output_filepath=self._filepath, file_id=self._id)
 
     def get_image(self):
+        """Make sure the image file is available locally.
+
+        If the file exists, its sha256 is checked and a warning is issued
+        on mismatch. Otherwise the image is downloaded and its sha256 is
+        checked.
+
+        Raises
+        ------
+        RuntimeError
+            If a downloaded image fails the sha256 check.
+        """
         if self._filepath.is_file():
             print(f"Found {self._filepath.name} existing image")
 
@@ -129,6 +174,8 @@ class SingleImage:
 
 @attrs.define
 class FileImages:
+    """Catalogue of the available void finder images."""
+
     revolver_001 = SingleImage(
         name="revolver",
         version="0.0.1",

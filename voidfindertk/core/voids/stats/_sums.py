@@ -56,12 +56,15 @@ class VoidSums:
     data: dict = attrs.field()
 
     def __len__(self):
+        """Return the number of elements."""
         return len(next(iter(self.data.values()))) if self.data else 0
 
     def __getitem__(self, key):
+        """Return the sums of the quantity ``key``."""
         return self.data[key]
 
     def __contains__(self, key):
+        """Return whether the quantity ``key`` is present."""
         return key in self.data
 
     @classmethod

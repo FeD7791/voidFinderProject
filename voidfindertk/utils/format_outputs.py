@@ -49,11 +49,26 @@ def kwargs_filter(kwargs, filter_values: list):
 
 
 class Namespace(types.SimpleNamespace):
+    """``types.SimpleNamespace`` used to group outputs."""
+
     def __repr__(self):
+        """Return the string representation."""
         names = ", ".join(vars(self).keys())
         return f"<Outputs: {names}>"
 
     def copy(self, deep=False):
+        """Return a copy of the namespace.
+
+        Parameters
+        ----------
+        deep : bool, default False
+            If True, copy the attribute values with ``copy.deepcopy``;
+            otherwise the new namespace shares them.
+
+        Returns
+        -------
+        Namespace
+        """
         if deep:
             return Namespace(**copy.deepcopy(self.__dict__))
         else:
@@ -61,6 +76,7 @@ class Namespace(types.SimpleNamespace):
 
     @property
     def to_dict(self):
+        """Attributes of the namespace as a dict (``vars(self)``)."""
         return vars(self)
 
     def save_to_txt(self, filename="namespace.txt", fmt="%.6f"):
@@ -94,6 +110,19 @@ class Namespace(types.SimpleNamespace):
 
 
 def repr(self_class):
+    """Short representation listing the public properties and methods.
+
+    Parameters
+    ----------
+    self_class : object
+        Instance to represent.
+
+    Returns
+    -------
+    str
+        ``<ClassName properties=[...] methods=[...]>``; methods whose name
+        starts with ``_`` are omitted.
+    """
     cls_name = self_class.__class__.__name__
 
     # collect properties

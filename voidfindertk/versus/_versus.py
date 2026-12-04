@@ -103,38 +103,47 @@ class VersusVoidFinder(FileBasedVoidFinderABC):
 
     @property
     def radii(self):
+        """Return the ``radii`` attribute."""
         return self._radii
 
     @property
     def cellsize(self):
+        """Return the ``cellsize`` attribute."""
         return self._cellsize
 
     @property
     def void_delta(self):
+        """Return the ``void_delta`` attribute."""
         return self._void_delta
 
     @property
     def void_overlap(self):
+        """Return the ``void_overlap`` attribute."""
         return self._void_overlap
 
     @property
     def void_merge(self):
+        """Return the ``void_merge`` attribute."""
         return self._void_merge
 
     @property
     def config_space_resizing(self):
+        """Return the ``config_space_resizing`` attribute."""
         return self._config_space_resizing
 
     @property
     def threads(self):
+        """Return the ``threads`` attribute."""
         return self._threads
 
     @property
     def boxsize(self):
+        """Return the ``boxsize`` attribute."""
         return self._boxsize
 
     @property
     def boxcenter(self):
+        """Return the centre of the box (``origin + boxsize / 2``)."""
         return self._origin + self._boxsize / 2.0
 
     def __attrs_post_init__(self):
@@ -143,6 +152,7 @@ class VersusVoidFinder(FileBasedVoidFinderABC):
         super().__attrs_post_init__()
 
     def __del__(self):
+        """Clean up resources when the object is deleted."""
         return super().__del__()
 
     # -------------------------------------------------------------------------

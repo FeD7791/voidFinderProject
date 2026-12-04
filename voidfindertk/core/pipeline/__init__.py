@@ -7,6 +7,8 @@
 # Full Text: https://github.com/FeD7791/voidFinderProject/blob/dev/LICENSE.txt
 # All rights reserved.
 
+"""Void search pipeline."""
+
 from .search_pipeline import SearchPipeline
 
 __all__ = ["SearchPipeline"]

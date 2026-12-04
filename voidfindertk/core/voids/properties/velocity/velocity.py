@@ -55,7 +55,9 @@ class Velocity(VectorPropertiesABC):
 
     @property
     def velocity(self):
+        """Velocity of each void, shape (n_voids, 3)."""
         return self._property
 
     def __repr__(self) -> str:
+        """Return the string representation."""
         return super().__repr__()

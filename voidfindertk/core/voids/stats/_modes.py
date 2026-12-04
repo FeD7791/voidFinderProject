@@ -92,6 +92,7 @@ class VoidStatistics:
 
     @property
     def bins_scheeme(self):
+        """Return the ``bins_scheeme`` attribute."""
         return self._bins_scheeme
 
     @property
@@ -113,6 +114,7 @@ class VoidStatistics:
         return float(max(scales))
 
     def __repr__(self):
+        """Return the string representation."""
         return format_outputs.repr(self_class=self)
 
     def __call__(self, voids, batches=1, progress=False, **nn_search_kwargs):
@@ -288,6 +290,7 @@ class VoidStatisticsResult:
     properties_: GlobalProperties = attrs.field()
 
     def __attrs_post_init__(self):
+        """Finish the initialization after the attrs ``__init__``."""
         if len(self.catalogue_id) != len(self.sums):
             raise ValueError(
                 f"catalogue_id has {len(self.catalogue_id)} entries but "
@@ -295,9 +298,11 @@ class VoidStatisticsResult:
             )
 
     def __len__(self):
+        """Return the number of elements."""
         return len(self.sums)
 
     def __repr__(self):
+        """Return the string representation."""
         return (
             f"<VoidStatisticsResult {len(self)}V, "
             f"quantities={sorted(self.sums.data)}>"
@@ -305,6 +310,7 @@ class VoidStatisticsResult:
 
     @property
     def n_voids(self):
+        """Number of voids in the sample."""
         return len(self)
 
     @property

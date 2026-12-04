@@ -64,25 +64,32 @@ class BinArray:
 
     @property
     def mids(self):
+        """Midpoints of the bins."""
         return 0.5 * (self.values[1:] + self.values[:-1])
 
     @property
     def diff(self):
+        """Widths of the bins."""
         return np.diff(self.values)
 
     def __array__(self, dtype=None):
+        """Return the edges as a numpy array."""
         return np.asarray(self.values, dtype=dtype)
 
     def __getitem__(self, item):
+        """Return the edge(s) at ``item``."""
         return self.values[item]
 
     def __len__(self):
+        """Return the number of elements."""
         return len(self.values) if self.values is not None else 0
 
     def __repr__(self):
+        """Return the string representation."""
         return repr(self.values)
 
     def __eq__(self, other):
+        """Compare the edges with those of another ``BinArray``."""
         if not isinstance(other, BinArray):
             return NotImplemented
         if self.values is None or other.values is None:
@@ -120,6 +127,21 @@ _optional_bin_pair = attrs.validators.optional(
 
 @attrs.define
 class BinsScheeme:
+    """Collection of the bins used by the void statistics.
+
+    Parameters
+    ----------
+    radial_bins : array_like, optional
+        Radial bin edges (spherical shells).
+    mu_s_bins : tuple or list of two array_like, optional
+        Bin edges in (mu, s).
+    sigma_pi_bins : tuple or list of two array_like, optional
+        Bin edges in (sigma, pi).
+    vsf_bins : array_like, optional
+        Bin edges for the void size function.
+    vef_bins : array_like, optional
+        Bin edges for the void environment function.
+    """
 
     _radial_bins: BinArray | None = attrs.field(
         default=None,
@@ -149,22 +171,27 @@ class BinsScheeme:
 
     @property
     def radial_bins(self):
+        """Return the ``radial_bins`` attribute."""
         return self._radial_bins
 
     @property
     def mu_s_bins(self):
+        """Return the ``mu_s_bins`` attribute."""
         return self._mu_s_bins
 
     @property
     def sigma_pi_bins(self):
+        """Return the ``sigma_pi_bins`` attribute."""
         return self._sigma_pi_bins
 
     @property
     def vsf_bins(self):
+        """Return the ``vsf_bins`` attribute."""
         return self._vsf_bins
 
     @property
     def vef_bins(self):
+        """Return the ``vef_bins`` attribute."""
         return self._vef_bins
 
     # ── radial: spherical shells ─────────────────────────────────────────────
@@ -226,4 +253,5 @@ class BinsScheeme:
         )
 
     def __repr__(self):
+        """Return the string representation."""
         return format_outputs.repr(self_class=self)

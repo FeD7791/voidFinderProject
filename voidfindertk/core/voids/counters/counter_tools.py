@@ -31,7 +31,20 @@ import numpy as np
 
 
 def void_radius_dist(counts, radius):
+    """Distances of the tracers to each void center in units of its radius.
 
+    Parameters
+    ----------
+    counts : CountsWrapper
+        Counts with the per void distances ``dist``.
+    radius : array_like
+        Radius of each void.
+
+    Returns
+    -------
+    list of numpy.ndarray
+        Per void, ``dist`` divided by the void radius.
+    """
     rv_dist = [d / r for d, r in zip(counts.dist, radius)]
     return rv_dist
 

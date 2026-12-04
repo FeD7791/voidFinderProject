@@ -17,11 +17,9 @@
 # IMPORTS
 # =============================================================================
 
-import gc
 import io
 import os
 import pathlib
-import tempfile
 
 import attr
 
@@ -41,10 +39,9 @@ from scipy.spatial.distance import cdist
 
 from voidfindertk import datasets
 from voidfindertk.core.catalogue.catalogue import Box
-from voidfindertk.core.voids.survey import Voids
+from voidfindertk.core.catalogue.cosmology import VFTKCosmology
 from voidfindertk.datasets import spherical_cloud
 from voidfindertk.io import read_table
-from voidfindertk.sparkling import BoxSparkling
 from voidfindertk.zobov import ZobovVF
 from voidfindertk.zobov._zobov import _Paths
 
@@ -153,7 +150,7 @@ def mkbox_params():  # aca vas a retornar la funcion maker que la podes
             "vx": rng.uniform(0, velocity_scale, size=size),
             "vy": rng.uniform(0, velocity_scale, size=size),
             "vz": rng.uniform(0, velocity_scale, size=size),
-            "m": rng.uniform(0, mass_scale, size=size),
+            "mass": rng.uniform(0, mass_scale, size=size),
         }
         return params
 
@@ -164,7 +161,8 @@ def mkbox_params():  # aca vas a retornar la funcion maker que la podes
 def mkbox(mkbox_params):
     def _maker(**kwargs):
         params = mkbox_params(**kwargs)
-        return Box(**params)
+        coordinates_scale = kwargs.get("coordinates_scale", 500)
+        return Box(size=float(coordinates_scale), **params)
 
     return _maker
 
@@ -469,86 +467,6 @@ def zobov_model_builder():
 
 
 # =============================================================================
-# POPCORN
-# =============================================================================
-
-
-@pytest.fixture
-def generic_void_builder(build_box_with_eq_voids, find_bubble_neighbors):
-    def _generic_void_builder(rad):
-        # All voids have same radius: rad
-        cloud = spherical_cloud.build_cloud()
-        box, threshold, centers, cloud_with_voids = build_box_with_eq_voids(
-            cloud=cloud, rad=rad
-        )
-        dist, idx = find_bubble_neighbors(
-            box=box,
-            cloud_with_voids=cloud_with_voids,
-            centers=centers,
-            rad=rad * np.ones(len(centers)),
-        )
-        vds = Voids(
-            method="VoidFinderMethod",
-            box=box,
-            tracers_in_voids_=tuple(idx),
-            centers_=centers,
-            extra_={
-                "radius": rad * np.ones(len(centers)),
-                "volume": (4 / 3) * np.pi * (rad * np.ones(len(centers))) ** 3,
-            },
-        )
-        counts = vds.perform_nn_search(max_rad=20, search_type="scaled_radius")
-        voids = vds.copy(counts_=counts)
-        return voids
-
-    return _generic_void_builder
-
-
-# =============================================================================
-# UTILS
-# =============================================================================
-
-
-@pytest.fixture(scope="session")
-def load_mock_voids_for_statistics():
-
-    datapath = pathlib.Path(
-        "/home/jorgefederico/updates/vftk_app/voidFinderProject/minerva_void_catalogs/sparkling/sparkling_001_r/tracers.dat"  # noqa: E501
-    )
-    workdir = pathlib.Path(
-        "/home/jorgefederico/updates/vftk_app/voidFinderProject/minerva_void_catalogs/"  # noqa: E501
-    )
-
-    # TODO : Fix this whenever posible with a dataset
-    # path = MOCK_DATA / "voids_for_statistics" / "BoxSparkling.pkl"
-
-    box = read_table(
-        datapath,
-        usecols=[0, 1, 2, 3, 4, 5],
-        names=["x", "y", "z", "vx", "vy", "vz"],
-    )
-    with tempfile.TemporaryDirectory():
-        sparkling = BoxSparkling(
-            omp_cores=4,
-            boxsize=box.size,
-            maxradiussearch=200,
-            deltathreshold=-0.8,
-            workdir=workdir / "sparkling",
-            run_work_dir="sparkling_001_r",
-        )
-    del box
-    gc.collect()
-    return sparkling.build_from_existing_files(to_pickle=False)
-
-
-@pytest.fixture(scope="session")
-def load_xi_sigma_pi():
-
-    xi = np.loadtxt(MOCK_DATA / "voids_for_statistics" / "xi_sigma_pi.txt")
-    return xi
-
-
-# =============================================================================
 # DATASETS
 # =============================================================================
 @pytest.fixture(scope="session")
@@ -566,12 +484,30 @@ datasets_path = (
 )
 
 
+def _test_cosmology():
+    return VFTKCosmology.from_dict(
+        {
+            "Om0": 0.285,
+            "Ode0": 0.715,
+            "H0": 69.5,
+            "sigma8": 0.828,
+            "ns": 0.9632,
+            "Ob0": 0.045,
+        }
+    )
+
+
 def _build_cosmicv():
     path = datasets_path / "cosmicv.dat"
-    box = read_table(
-        path, usecols=[1, 2, 3], names=["x", "y", "z"], sep=r"\s+"
+    catalogue = read_table(
+        path,
+        name="cosmicv",
+        cosmo=_test_cosmology(),
+        usecols=[1, 2, 3],
+        names=["x", "y", "z"],
+        sep=r"\s+",
     )
-    return box
+    return catalogue.to_box(size="infer", xyz=["x", "y", "z"])
 
 
 @pytest.fixture(scope="session")
@@ -582,3 +518,9 @@ def get_catalogue():
 @pytest.fixture(scope="session")
 def sparkling_voids():
     return datasets.sparkling_voids
+
+
+@pytest.fixture(scope="session")
+def sparkling_box_voids():
+    """Sparkling dataset as a VoidsSingle, downloaded once per session."""
+    return datasets.sparkling_voids()

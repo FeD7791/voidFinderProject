@@ -29,6 +29,7 @@ from ..environments import environment_abc
 
 
 def string_options_validator(str_value, str_options: list | tuple):
+    """Raise ``ValueError`` if ``str_value`` is not in ``str_options``."""
     if str_value not in str_options:
         raise ValueError(
             f"Unexpected input variable, allowed values are: {str_options}"
@@ -36,12 +37,32 @@ def string_options_validator(str_value, str_options: list | tuple):
 
 
 def input_params_validator(params: list, required_params: list):
+    """Raise ``ValueError`` if a required parameter is missing.
+
+    Parameters
+    ----------
+    params : list
+        Given parameter names.
+    required_params : list
+        Parameter names that must be in ``params``.
+    """
     for param in required_params:
         if param not in params:
             raise ValueError(f"Missing required parameter: {param}")
 
 
 def array_dtype_validator(array, dtype=np.integer, name=False):
+    """Raise ``ValueError`` if ``array`` is not of type ``dtype``.
+
+    Parameters
+    ----------
+    array : array_like
+        Array to check (converted with ``numpy.array``).
+    dtype : type, default numpy.integer
+        Expected type, checked with ``numpy.issubdtype``.
+    name : str or bool, default False
+        Name of the array, used in the error message.
+    """
     array_ = np.array(array)
     if not np.issubdtype(array_.dtype, dtype):
         raise ValueError(
@@ -78,6 +99,25 @@ def array_dtype_validator(array, dtype=np.integer, name=False):
 
 # Después: directamente la función con la firma correcta
 def attrs_validator(instance, attribute, value):
+    """Check ``value`` against the type annotation of an ``attrs`` field.
+
+    Meant to be used as an ``attrs`` validator.
+
+    Parameters
+    ----------
+    instance : object
+        Instance being validated (not used).
+    attribute : attrs.Attribute
+        Field being validated; its ``type`` is the expected type. For a
+        ``Union`` annotation any of its members is accepted.
+    value : object
+        Value to check.
+
+    Raises
+    ------
+    TypeError
+        If ``value`` is not an instance of the annotated type.
+    """
     type_hint = attribute.type
     origin = get_origin(type_hint)
 

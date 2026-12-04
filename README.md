@@ -173,7 +173,7 @@ pip install -e .
 
 ### Requirements
 
-* Python 3.9+.
+* Python 3.13+.
 * [Apptainer](https://apptainer.org/) to run the void finders: the image of
   each finder is downloaded to `~/.cache/voidfindertk` the first time it is
   used. Local installations of the finders can be used instead with the

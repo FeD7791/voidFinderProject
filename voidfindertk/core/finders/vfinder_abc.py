@@ -36,7 +36,6 @@ import numpy as np
 
 from ..catalogue import Box, Catalogue
 from ..voids.periodic import VoidsSingle
-from ..voids.survey import SurveyVoids
 from ...environments import Apptainer, FileImages, Host
 from ...utils import validators
 
@@ -112,6 +111,7 @@ class VoidFinderABC(ABC):
 
     @property
     def env(self):
+        """Return the ``env`` attribute."""
         return self._env
 
     def __init_subclass__(cls, **kwargs):
@@ -178,7 +178,7 @@ class VoidFinderABC(ABC):
                 setattr(cls, name, deepcopy_args(method))
 
     def __attrs_post_init__(self):
-
+        """Finish the initialization after the attrs ``__init__``."""
         if self._env is None:
             class_name = type(self).__name__
             if class_name in VOID_FINDER_MODELS:
@@ -602,9 +602,35 @@ class FileBasedVoidFinderABC(VoidFinderABC):
 
 @attr.define
 class SurveyVoidFinder(FileBasedVoidFinderABC):
+    """Base class for file based void finders that run on surveys."""
 
     def find(self, catalogue, randoms, to_pickle=True):
+        """Find voids in a survey catalogue with its randoms.
 
+        Positions are displaced so that catalogue, randoms and void
+        centers are non-negative, and both catalogues are turned into
+        boxes that contain all of them.
+
+        Parameters
+        ----------
+        catalogue : Catalogue
+            Survey tracers.
+        randoms : Catalogue
+            Random points of the survey.
+        to_pickle : bool, optional
+            If True (default), save the result as a pickle in the run
+            workdir.
+
+        Returns
+        -------
+        SurveyVoids
+            The voids found.
+
+        Raises
+        ------
+        ValueError
+            If ``catalogue`` or ``randoms`` is not a ``Catalogue``.
+        """
         if not (
             isinstance(catalogue, Catalogue) and isinstance(randoms, Catalogue)
         ):
@@ -634,6 +660,9 @@ class SurveyVoidFinder(FileBasedVoidFinderABC):
 
         box = catalogue_.to_box(size=boxsize, xyz=["x", "y", "z"])
         box_randoms = randoms_.to_box(size=boxsize, xyz=["x", "y", "z"])
+
+        # Imported here so that the package does not depend on survey
+        from ..voids.survey import SurveyVoids
 
         voids = SurveyVoids(
             catalogue=catalogue_,

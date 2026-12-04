@@ -260,6 +260,7 @@ class VoidsDistributions:
     _bins: dict = attrs.field(factory=dict, init=False)
 
     def __repr__(self):
+        """Return the string representation."""
         return format_outputs.repr(self_class=self)
 
     # PROPERTIES ==============================================================
@@ -460,6 +461,7 @@ class DistributionsPreset:
     _distributions: VoidsDistributions = attrs.field()
 
     def __repr__(self):
+        """Return the string representation."""
         return format_outputs.repr(self_class=self)
 
     def radius(self, bins=None, n_bins=30, **kwargs):
@@ -548,6 +550,7 @@ class DistributionsPlotter:
     _distributions: VoidsDistributions = attrs.field()
 
     def __repr__(self):
+        """Return the string representation."""
         return format_outputs.repr(self_class=self)
 
     @property
@@ -609,6 +612,7 @@ class PresetPlotter:
     _distributions: VoidsDistributions = attrs.field()
 
     def __repr__(self):
+        """Return the string representation."""
         return format_outputs.repr(self_class=self)
 
     def radius(

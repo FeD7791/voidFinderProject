@@ -19,7 +19,6 @@
 
 import os
 import pathlib
-from unittest import mock
 
 
 import numpy as np
@@ -96,44 +95,17 @@ def test_config_file_maker():
     assert readed_parameters == expected
 
 
-def test_popcorn_svf_input_data_builder(mkbox):
-
+def test_popcorn_svf_input_data_builder(mkbox, tmp_path):
     box = mkbox(seed=42)
+    file_path = tmp_path / "trsfile.dat"
 
-    # Mocking the DataFrame constructor to return a mock dataframe
-    mock_df_instance = mock.MagicMock()
-
-    with mock.patch(
-        "pandas.DataFrame", return_value=mock_df_instance
-    ) as mock_dataframe:
-        # Mock file path
-        mock_file_path = mock.MagicMock(spec=pathlib.Path)
-
-        # Call the function to test
-        _svf_pc_wrapper.popcorn_svf_input_data_builder(
-            box=box, file_path=mock_file_path
-        )
-
-        # Expected data that would be passed to the DataFrame constructor
-        expected_data = np.array(
-            [
-                np.ravel(box.m),
-                np.ravel(box.arr_.x),
-                np.ravel(box.arr_.y),
-                np.ravel(box.arr_.z),
-                np.ravel(box.arr_.vx),
-                np.ravel(box.arr_.vy),
-                np.ravel(box.arr_.vz),
-            ]
-        ).T
-
-    # Verify that DataFrame was created once with the expected data
-    mock_dataframe.assert_called_once()
-
-    args, kwargs = mock_dataframe.call_args
-    assert np.array_equal(args[0], expected_data)  # Check data equality
-
-    # Verify that the to_csv method was called once with the correct arguments
-    mock_df_instance.to_csv.assert_called_once_with(
-        mock_file_path, sep=" ", index=False, header=False
+    _svf_pc_wrapper.popcorn_svf_input_data_builder(
+        box=box, file_path=file_path
     )
+
+    # Columns: unit mass, x, y, z and null velocities
+    data = np.loadtxt(file_path)
+    assert data.shape == (len(box), 7)
+    np.testing.assert_array_equal(data[:, 0], 1.0)
+    np.testing.assert_allclose(data[:, 1:4], box.xyz_, atol=1e-5)
+    np.testing.assert_array_equal(data[:, 4:], 0.0)

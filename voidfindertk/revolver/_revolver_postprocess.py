@@ -26,6 +26,19 @@ import pandas as pd
 
 
 def get_revolver_properties(properties_filepath):
+    """Read a Revolver void catalogue into a DataFrame.
+
+    Parameters
+    ----------
+    properties_filepath : str or pathlib.Path
+        Path to the Revolver void catalogue file.
+
+    Returns
+    -------
+    pandas.DataFrame
+        Void properties: ``id``, ``x``, ``y``, ``z``, ``radius``,
+        ``delta_min``, ``delta_avg``, ``lambda_v`` and ``dens_ratio``.
+    """
     return pd.read_csv(
         properties_filepath,
         sep=r"\s+",

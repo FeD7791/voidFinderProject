@@ -11,6 +11,7 @@
 # DOCS
 # =============================================================================
 
+"""Example datasets downloaded from Google Drive."""
 
 # =============================================================================
 # IMPORTS
@@ -50,6 +51,19 @@ def sparkling_voids(
 
 
 def get_dataset(file_id=FileIDs.fiducial_tracers_r, extract=False):
+    """Download a dataset and read it as a ``Catalogue``.
+
+    Parameters
+    ----------
+    file_id : str, default FileIDs.fiducial_tracers_r
+        Google Drive ID of the dataset (see :class:`FileIDs`).
+    extract : bool, default False
+        Not used.
+
+    Returns
+    -------
+    Catalogue
+    """
     with tempfile.TemporaryDirectory() as tempdir:
         output = pathlib.Path(tempdir)
         google_download(output_filepath=output, file_id=file_id)

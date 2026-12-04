@@ -17,7 +17,6 @@
 # IMPORTS
 # =============================================================================
 
-import pathlib
 import shutil
 import tempfile
 from unittest import mock
@@ -40,7 +39,9 @@ from voidfindertk.svf_popcorn import SVFPopCorn
 def test_popcorn_initialization(mkbox):
     box = mkbox(seed=60)
     with tempfile.TemporaryDirectory() as tempdir:
-        popcorn = PopCorn(boxsize=box, workdir=tempdir)
+        popcorn = PopCorn(workdir=tempdir)
+        popcorn.preprocess(box)
+        assert popcorn.boxsize == box.size
         shutil.rmtree(popcorn._run_work_dir)
         shutil.rmtree(popcorn._workdir)
     assert popcorn._run_work_dir.parent == popcorn._workdir
@@ -50,7 +51,6 @@ def test_popcorn_run(dataset_box):
     box = dataset_box("cosmicv")
     with tempfile.TemporaryDirectory() as tempdir:
         popcorn = PopCorn(
-            boxsize=box.size,
             workdir=tempdir,
             densth=-0.8,
             minradius=1,
@@ -64,25 +64,35 @@ def test_popcorn_run(dataset_box):
         popcorn.find(box=box)
 
 
-def test_popcorn_model_find(mkbox):
+def test_popcorn_model_find(mkbox, tmp_path):
+    from voidfindertk.popcorn import _pc_wrapper, _popcorn
 
     params = {
-        "boxsize": 1000.0,
         "densth": -0.9,
         "minradius": 5,
         "maxradius": 100,
-        "workdir": pathlib.Path("."),
+        "workdir": tmp_path,
         "workdir_clean": False,
         "shot_noise_threshold": 20,
     }
     box_ = mkbox(seed=42)
 
-    with mock.patch.object(SVFPopCorn, "model_find") as svf_popcorn_mock:
-        # model_find_parameters = PopCorn(**params).model_find(box=box_)
-        PopCorn(**params).model_find(box=box_)
+    with (
+        mock.patch.object(SVFPopCorn, "model_find") as svf_popcorn_mock,
+        mock.patch.object(_pc_wrapper, "read_and_modify_config") as config,
+        mock.patch.object(_popcorn, "_run_popcorn") as run,
+    ):
+        model = PopCorn(**params)
+        result = model.model_find(box=box_)
 
-    svf_popcorn_mock.assert_called_once()
     svf_popcorn_mock.assert_called_once_with(box=box_)
+    assert result is svf_popcorn_mock.return_value
+    config.assert_called_once_with(
+        config_file_path=model._full_run_workdir / "vars.conf",
+        parameter="MINRADIUS",
+        new_value="20",
+    )
+    run.assert_called_once()
     # model_find_parameters.__setitem__.assert_called_once_with(
     #     "build_popcorn", True
     # )
@@ -306,7 +316,7 @@ def test_popcorn_apptainer(tmp_path, clean_duplicates):
 
     voids = model.find(box=box)
 
-    popcorn_voids = voids.extra_["voids"]
+    popcorn_voids = voids.extra_.voids
     biggest = np.argmax(popcorn_voids.volume.to_numpy())
     radius = (3 * popcorn_voids.volume.iloc[biggest] / (4 * np.pi)) ** (1 / 3)
     np.testing.assert_allclose(voids.centers_[biggest], centre, atol=5)
@@ -429,8 +439,11 @@ def test_spherical_to_popcorn_returns_voids_single(tmp_path):
     from voidfindertk.svf_popcorn import FileNames
 
     voids = _spherical_voids()
-    with mock.patch.object(_popcorn, "_run_popcorn") as run, mock.patch.object(
-        _popcorn, "_build_popcorn", side_effect=_fake_build_popcorn
+    with (
+        mock.patch.object(_popcorn, "_run_popcorn") as run,
+        mock.patch.object(
+            _popcorn, "_build_popcorn", side_effect=_fake_build_popcorn
+        ),
     ):
         pop = spherical_to_popcorn(
             voids=voids,
@@ -466,12 +479,16 @@ def test_spherical_to_popcorn_infers_shot_noise_radius():
     from voidfindertk.utils.format_outputs import Namespace
 
     voids = _spherical_voids()
-    with mock.patch.object(
-        DistributionsPreset,
-        "radius",
-        return_value=Namespace(shot_noise_radius=7.5),
-    ), mock.patch.object(_popcorn, "_run_popcorn"), mock.patch.object(
-        _popcorn, "_build_popcorn", side_effect=_fake_build_popcorn
+    with (
+        mock.patch.object(
+            DistributionsPreset,
+            "radius",
+            return_value=Namespace(shot_noise_radius=7.5),
+        ),
+        mock.patch.object(_popcorn, "_run_popcorn"),
+        mock.patch.object(
+            _popcorn, "_build_popcorn", side_effect=_fake_build_popcorn
+        ),
     ):
         pop = spherical_to_popcorn(voids=voids, host=mock.Mock())
 

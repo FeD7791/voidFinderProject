@@ -51,10 +51,12 @@ class MuS(mapping_abc.Mapping):
 
     @property
     def mu(self):
+        """μ = z / s of each tracer, per void."""
         return self._alpha_mapping
 
     @property
     def s(self):
+        """Distance s = sqrt(x**2 + y**2 + z**2) of each tracer, per void."""
         return self._beta_mapping
 
     @property
@@ -82,15 +84,34 @@ class MuS(mapping_abc.Mapping):
         return s
 
     def __repr__(self):
+        """Return the string representation."""
         return "<MuS>"
 
 
 @attrs.define
 class SurveyMuS(MuS):
+    """Mapping to (μ, s) with μ taken along a line of sight.
+
+    μ is the projection of each tracer vector on the line of sight of its
+    void, divided by s.
+
+    Parameters
+    ----------
+    xyz : list of numpy.ndarray
+        Per void, the (n_i, 3) tracer vectors relative to the void center.
+    los : numpy.ndarray, shape (n_voids, 3) or (1, 3)
+        Line of sight of each void, or a single one for all of them.
+
+    Raises
+    ------
+    ValueError
+        If ``los`` does not have 3 columns.
+    """
 
     _los = attrs.field()
 
     def __attrs_post_init__(self):
+        """Finish the initialization after the attrs ``__init__``."""
         if isinstance(self._los, np.ndarray):
             if self._los.shape[1] != 3:
                 raise ValueError(
@@ -102,6 +123,7 @@ class SurveyMuS(MuS):
                 )
 
     def __repr__(self):
+        """Return the string representation."""
         return super().__repr__()
 
     @property
@@ -119,6 +141,7 @@ class SurveyMuS(MuS):
 
     @property
     def mu(self):
+        """μ = π / s, with π the projection on the line of sight."""
         pi = self._pi
         mu = [pi_ / s_ for pi_, s_ in zip(pi, self.s)]
         return mu
@@ -149,10 +172,12 @@ class SigmaPi(mapping_abc.Mapping):
 
     @property
     def sigma(self):
+        """σ = sqrt(x**2 + y**2) of each tracer, per void."""
         return self._alpha_mapping
 
     @property
     def pi(self):
+        """π = |z| of each tracer, per void."""
         return self._beta_mapping
 
     @property
@@ -170,4 +195,5 @@ class SigmaPi(mapping_abc.Mapping):
         return pi
 
     def __repr__(self):
+        """Return the string representation."""
         return "<SigmaPi>"

@@ -44,10 +44,12 @@ MOCK_DATA_PATH = (
 # =============================================================================
 
 
-def test_svf_popcorn_initialization(generic_void_builder):
-    voids = generic_void_builder(rad=30)
+def test_svf_popcorn_initialization(mkbox):
+    box = mkbox(seed=30)
     with tempfile.TemporaryDirectory() as tempdir:
-        svf = SVFPopCorn(boxsize=voids.box.size, workdir=tempdir, densth=-0.8)
+        svf = SVFPopCorn(workdir=tempdir, densth=-0.8)
+        svf.preprocess(box)
+        assert svf.boxsize == box.size
         shutil.rmtree(svf._run_work_dir)
         shutil.rmtree(svf._workdir)
     assert svf._run_work_dir.parent == svf._workdir
@@ -57,7 +59,6 @@ def test_svf_popcorn_run(dataset_box):
     box = dataset_box("cosmicv")
     with tempfile.TemporaryDirectory() as tempdir:
         svf = SVFPopCorn(
-            boxsize=box.size,
             workdir=tempdir,
             densth=-0.8,
             minradius=1,
@@ -141,9 +142,9 @@ def test_svf_popcorn_apptainer(tmp_path):
 
     voids = model.find(box=box)
 
-    biggest = np.argmax(voids.extra_["radius"])
+    biggest = np.argmax(voids.extra_.radius)
     np.testing.assert_allclose(voids.centers_[biggest], centre, atol=5)
-    np.testing.assert_allclose(voids.extra_["radius"][biggest], 25, atol=5)
+    np.testing.assert_allclose(voids.extra_.radius[biggest], 25, atol=5)
 
 
 # Fails with popcorn v0.0.1 (vftk-popcorn-void-finder): pvf.svf returns
@@ -179,7 +180,7 @@ def test_svf_popcorn_radius_below_maxradius(tmp_path):
     )
     voids = model.find(box=box)
 
-    radius = voids.extra_["radius"]
+    radius = voids.extra_.radius
     assert len(radius) > 0
     assert np.all(
         radius <= maxradius

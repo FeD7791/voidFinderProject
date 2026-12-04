@@ -32,6 +32,8 @@ from ..core.catalogue.cosmology import VFTKCosmology
 
 @attrs.define
 class FileIDs:
+    """Google Drive file IDs of the available datasets."""
+
     fiducial_tracers_r = "1s0WNZfMtpQh8MfgPpoTRKdKERKb2MnQO"
     tracers_sparkling_s = "1YAmgBWU4Yyb2S8iU2P17RPQOKsYRkG3B"
     voids_sparkling_s = "1TQv_hwDH6Hi5Qi3a4tCMGEvBzyEC6jdT"
@@ -47,6 +49,24 @@ def _filenames(file_id):
 
 
 def file_kwargs(file_id):
+    """Reading options of a dataset.
+
+    Parameters
+    ----------
+    file_id : str
+        One of the :class:`FileIDs`.
+
+    Returns
+    -------
+    dict
+        Keyword arguments to read the file (e.g. with ``read_table``) or, for
+        the Sparkling void table, Sparkling options.
+
+    Raises
+    ------
+    KeyError
+        If ``file_id`` is unknown.
+    """
     files_kwargs = {
         # fiducial_tracers.csv
         FileIDs.fiducial_tracers_r: {

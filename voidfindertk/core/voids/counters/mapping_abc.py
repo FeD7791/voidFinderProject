@@ -7,6 +7,8 @@
 # Full Text: https://github.com/FeD7791/voidFinderProject/blob/dev/LICENSE.txt
 # All rights reserved.
 
+"""Abstract base class of the coordinate mappings of counts."""
+
 from abc import ABC, abstractmethod
 
 
@@ -15,6 +17,17 @@ import attrs
 
 @attrs.define
 class Mapping(ABC):
+    """Base class of the maps of tracer vectors to two coordinates.
+
+    Subclasses implement ``_alpha_mapping`` and ``_beta_mapping``, the two
+    coordinates of the map.
+
+    Parameters
+    ----------
+    xyz : list of numpy.ndarray
+        Per void, the (n_i, 3) tracer vectors.
+    """
+
     _xyz = attrs.field()
 
     @abstractmethod

@@ -28,6 +28,17 @@ import pandas as pd
 
 
 def build_tracers_file_from_voids(voids, filename):
+    """Write the tracers of a void catalogue in the PopCorn input format.
+
+    Each row holds a zero mass, the position and zero velocities.
+
+    Parameters
+    ----------
+    voids : Voids
+        Void catalogue whose ``box`` holds the tracers.
+    filename : str or pathlib.Path
+        Output file path.
+    """
     xyz = voids.box.xyz_
     mxyz = np.column_stack((np.zeros(len(xyz)), xyz))
     n_xyz_v_xyz = np.column_stack((mxyz, np.zeros((len(xyz), 3))))
@@ -35,7 +46,20 @@ def build_tracers_file_from_voids(voids, filename):
 
 
 def build_popcorn_spheres_file_from_voids(voids, delta, filename):
+    """Write the voids of a catalogue as a PopCorn spheres file.
 
+    Each row holds an id (starting at 1), the radius, the centre and
+    ``delta``.
+
+    Parameters
+    ----------
+    voids : Voids
+        Void catalogue with ``radius`` in its properties and centres.
+    delta : float
+        Density contrast assigned to every sphere.
+    filename : str or pathlib.Path
+        Output file path.
+    """
     radius = np.asarray(voids.properties_.radius, dtype=float)
     centers = np.asarray(voids.centers_, dtype=float)
     id = np.arange(1, len(voids) + 1, 1)

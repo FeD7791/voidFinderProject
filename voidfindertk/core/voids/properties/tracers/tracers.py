@@ -38,7 +38,9 @@ class Tracers(PropertiesABC):
 
     @property
     def tracers(self):
+        """Tracer indices of each void, one array per void."""
         return self._property
 
     def __repr__(self) -> str:
+        """Return the string representation."""
         return super().__repr__()

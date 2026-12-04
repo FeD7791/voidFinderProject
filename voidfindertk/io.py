@@ -102,7 +102,30 @@ def read_table(
     cosmo: catalogue.cosmology.VFTKCosmology,
     **kwargs,
 ):
+    """Read a tracer table into a ``Catalogue``.
 
+    Parameters
+    ----------
+    path_or_buffer : pathlib.Path, str or pandas.DataFrame
+        File read with ``pandas.read_table`` (``header=None``), or a
+        DataFrame, which is copied.
+    name : str
+        Name of the catalogue.
+    cosmo : VFTKCosmology
+        Cosmology of the catalogue.
+    **kwargs
+        Passed to ``pandas.read_table`` (``sep`` defaults to whitespace).
+        Not used for a DataFrame.
+
+    Returns
+    -------
+    Catalogue
+
+    Raises
+    ------
+    TypeError
+        If an argument has the wrong type.
+    """
     kwargs.setdefault("sep", r"\s+")
     validators.isinstance_of(
         value=path_or_buffer,
@@ -351,6 +374,24 @@ class RawSource:
 
     @classmethod
     def from_manifest(cls, data, cosmo):
+        """Build a ``RawSource`` from the output of :meth:`to_manifest`.
+
+        Parameters
+        ----------
+        data : dict
+            Manifest entry; its ``kind`` must be ``"raw"``.
+        cosmo : VFTKCosmology
+            Cosmology (not stored in the manifest).
+
+        Returns
+        -------
+        RawSource
+
+        Raises
+        ------
+        ValueError
+            If ``kind`` is not ``"raw"``.
+        """
         data = dict(data)
         kind = data.pop("kind")
         if kind != "raw":

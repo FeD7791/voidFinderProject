@@ -67,6 +67,14 @@ def select_counter(name: str):
 
 @attrs.define
 class GrispyShellCounter(counter_abc.Counter):
+    """Shell counter based on GriSPy ``shell_neighbors``.
+
+    Finds the tracers at distances between ``r_min`` and ``r_max`` from each
+    void center. ``get_counts`` takes ``r_min``, ``r_max``,
+    ``min_image_conv`` (apply the minimum image convention to the positions),
+    ``radial`` (return the positions relative to the void center) and extra
+    keyword arguments for the GriSPy grid.
+    """
 
     def _perform_counts(
         self, *, r_min, r_max, min_image_conv, radial, **grispy_kwargs
@@ -120,6 +128,15 @@ def _grispy_shell_counter(*, box, r_min, r_max, centers, **grispy_kwargs):
 # =============================================================================
 @attrs.define
 class KDTreePointCounter(counter_abc.Counter):
+    """Bubble counter based on ``cKDTree.query_ball_point``.
+
+    Finds the tracers within ``max_rad`` of each void center.
+
+    ``get_counts`` takes ``max_rad``, ``min_image_conv`` (apply the minimum
+    image convention to the positions), ``radial`` (return the positions
+    relative to the void center), ``filter_unique`` (drop the tracers counted
+    more than once) and extra keyword arguments for the query.
+    """
 
     def _perform_counts(
         self,
@@ -160,6 +177,15 @@ class KDTreePointCounter(counter_abc.Counter):
 
 @attrs.define
 class KDTreeTreeCounter(counter_abc.Counter):
+    """Bubble counter based on ``cKDTree.query_ball_tree``.
+
+    Finds the tracers within ``max_rad`` of each void center.
+
+    ``get_counts`` takes ``max_rad``, ``min_image_conv`` (apply the minimum
+    image convention to the positions), ``radial`` (return the positions
+    relative to the void center), ``filter_unique`` (drop the tracers counted
+    more than once) and extra keyword arguments for the query.
+    """
 
     def _perform_counts(
         self,
@@ -200,6 +226,15 @@ class KDTreeTreeCounter(counter_abc.Counter):
 
 @attrs.define
 class GrispyBubbleCounter(counter_abc.Counter):
+    """Bubble counter based on GriSPy ``bubble_neighbors``.
+
+    Finds the tracers within ``max_rad`` of each void center.
+
+    ``get_counts`` takes ``max_rad``, ``min_image_conv`` (apply the minimum
+    image convention to the positions), ``radial`` (return the positions
+    relative to the void center), ``filter_unique`` (drop the tracers counted
+    more than once) and extra keyword arguments for the GriSPy grid.
+    """
 
     def _perform_counts(
         self,

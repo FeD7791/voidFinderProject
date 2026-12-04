@@ -209,106 +209,132 @@ class AVISM(FileBasedVoidFinderABC):
 
     @property
     def first(self) -> int:
+        """Return the ``first`` attribute."""
         return self._first
 
     @property
     def last(self) -> int:
+        """Return the ``last`` attribute."""
         return self._last
 
     @property
     def every(self) -> int:
+        """Return the ``every`` attribute."""
         return self._every
 
     @property
     def ncx(self) -> int:
+        """Return the ``ncx`` attribute."""
         return self._ncx
 
     @property
     def ncy(self) -> int:
+        """Return the ``ncy`` attribute."""
         return self._ncy
 
     @property
     def ncz(self) -> int:
+        """Return the ``ncz`` attribute."""
         return self._ncz
 
     @property
     def levmin(self) -> int:
+        """Return the ``levmin`` attribute."""
         return self._levmin
 
     @property
     def levmax(self) -> int:
+        """Return the ``levmax`` attribute."""
         return self._levmax
 
     @property
     def flag_period(self) -> int:
+        """Return the ``flag_period`` attribute."""
         return self._flag_period
 
     @property
     def zeta(self) -> float:
+        """Return the ``zeta`` attribute."""
         return self._zeta
 
     @property
     def h(self) -> float:
+        """Return the ``h`` attribute."""
         return self._h
 
     @property
     def omega_m(self) -> float:
+        """Return the ``omega_m`` attribute."""
         return self._omega_m
 
     @property
     def nvoid_max(self) -> int:
+        """Return the ``nvoid_max`` attribute."""
         return self._nvoid_max
 
     @property
     def dens_thre(self) -> float:
+        """Return the ``dens_thre`` attribute."""
         return self._dens_thre
 
     @property
     def dens_thre2(self) -> float:
+        """Return the ``dens_thre2`` attribute."""
         return self._dens_thre2
 
     @property
     def grad_thre(self) -> float:
+        """Return the ``grad_thre`` attribute."""
         return self._grad_thre
 
     @property
     def div_thre(self) -> float:
+        """Return the ``div_thre`` attribute."""
         return self._div_thre
 
     @property
     def rmin(self) -> float:
+        """Return the ``rmin`` attribute."""
         return self._rmin
 
     @property
     def rmin_sub(self) -> float:
+        """Return the ``rmin_sub`` attribute."""
         return self._rmin_sub
 
     @property
     def flag_vel_interp(self) -> int:
+        """Return the ``flag_vel_interp`` attribute."""
         return self._flag_vel_interp
 
     @property
     def flag_dens_interp(self) -> int:
+        """Return the ``flag_dens_interp`` attribute."""
         return self._flag_dens_interp
 
     @property
     def kneighbours(self) -> int:
+        """Return the ``kneighbours`` attribute."""
         return self._kneighbours
 
     @property
     def partired(self) -> int:
+        """Return the ``partired`` attribute."""
         return self._partired
 
     @property
     def flag_write_cubes(self) -> int:
+        """Return the ``flag_write_cubes`` attribute."""
         return self._flag_write_cubes
 
     @property
     def omp_cores(self) -> int:
+        """Return the ``omp_cores`` attribute."""
         return self._omp_cores
 
     @property
     def omp_stacksize(self) -> str:
+        """Return the ``omp_stacksize`` attribute."""
         return self._omp_stacksize
 
     @property
@@ -320,18 +346,22 @@ class AVISM(FileBasedVoidFinderABC):
 
     @property
     def lado0(self) -> float:
+        """Return the ``lado0`` attribute."""
         return self._lado0
 
     @property
     def flag_vel_available(self) -> int:
+        """Return the ``flag_vel_available`` attribute."""
         return self._flag_vel_available
 
     @property
     def flag_data(self) -> int:
+        """Return the ``flag_data`` attribute."""
         return self._flag_data
 
     @property
     def flag_survey(self) -> int:
+        """Return the ``flag_survey`` attribute."""
         return self._flag_survey
 
     # Paths -------------------------------------------------------------------

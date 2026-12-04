@@ -33,9 +33,12 @@ from .....utils import format_outputs
 
 @attrs.define
 class DeltaEnvPlotter:
+    """Plotting accessor of the delta environment method results."""
+
     _denv: object = attrs.field()
 
     def __repr__(self) -> str:
+        """Return the string representation."""
         return format_outputs.repr(self_class=self)
 
     def normalized_delta_profiles(
@@ -60,6 +63,20 @@ class DeltaEnvPlotter:
         return ax
 
     def entropy(self, ax=None, **plt_kws):
+        """Plot the entropy ``H(k)`` against ``k``.
+
+        Parameters
+        ----------
+        ax : matplotlib.axes.Axes, optional
+            Axes to draw on. Defaults to the current axes.
+        **plt_kws
+            Extra keyword arguments passed to ``ax.plot``.
+
+        Returns
+        -------
+        matplotlib.axes.Axes
+            The axes with the plot.
+        """
         ax = plt.gca() if ax is None else ax
 
         ax.plot(self._denv.k_bins, self._denv.entropy, **plt_kws)

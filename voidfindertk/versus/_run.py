@@ -50,6 +50,18 @@ FILENAMES = {
 
 
 def run_versus(input_dir):
+    """Run VERSUS spherical void finding on the files of a directory.
+
+    Reads the parameters (JSON) and the tracer positions from
+    ``input_dir``, runs VERSUS in box mode (periodic boundaries) and saves
+    the voids (id, position, radius), the void size function and the cell
+    membership in the same directory.
+
+    Parameters
+    ----------
+    input_dir : str or pathlib.Path
+        Directory with the input files, also used for the outputs.
+    """
     input_dir = pathlib.Path(input_dir)
     params = json.loads((input_dir / FILENAMES["params"]).read_text())
     positions = np.load(input_dir / FILENAMES["positions"])
@@ -80,6 +92,7 @@ def run_versus(input_dir):
 
 
 def main():
+    """Parse ``--input-dir`` and run VERSUS."""
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "--input-dir",

@@ -55,6 +55,7 @@ class DeltaEnv(NumericPropertiesABC):
 
     @property
     def denv(self):
+        """Environment density contrast of each void."""
         return self._property
 
     def update(self, new_property):
@@ -63,4 +64,5 @@ class DeltaEnv(NumericPropertiesABC):
         self.entropy_analysis = None
 
     def __repr__(self) -> str:
+        """Return the string representation."""
         return super().__repr__()

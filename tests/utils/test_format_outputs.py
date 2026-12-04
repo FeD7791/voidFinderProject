@@ -17,25 +17,27 @@
 # IMPORTS
 # =============================================================================
 
-import pathlib
-import tempfile
-
 import numpy as np
+
+from voidfindertk.utils.format_outputs import Namespace
 
 # =============================================================================
 # TESTS
 # =============================================================================
 
 
-def test_save_to_txt(generic_void_builder):
-    voids = generic_void_builder(rad=30)
-    vdp = voids.void_density_profile(profile_type="fixed_scale")
-    out = vdp.stacked_profile(bins=30, n_batches=10, range=[0, 100])
-    with tempfile.TemporaryDirectory() as tempdir:
-        path = pathlib.Path(tempdir)
+def test_save_to_txt(tmp_path):
+    rng = np.random.default_rng(0)
+    out = Namespace(
+        radius=np.linspace(0, 100, 30),
+        stacked=rng.normal(size=30),
+        single=rng.normal(size=(5, 30)),
+    )
+    path = tmp_path / "namespace.txt"
 
-        out.save_to_txt(filename=path / "namespace.txt", fmt="%.6f")
-        arr = np.loadtxt(path / "namespace.txt", delimiter=",")
-        assert np.allclose(arr[:, 0], out.radius)
-        assert np.allclose(arr[:, 1], out.profile, atol=1e-1)
-        assert np.allclose(arr[:, 2], out.std, atol=1e-1)
+    # Only the 1D attributes (radius, stacked) are saved; single is 2D
+    out.save_to_txt(filename=path, fmt="%.6f")
+    arr = np.loadtxt(path, delimiter=",")
+    assert arr.shape == (30, 2)
+    assert np.allclose(arr[:, 0], out.radius)
+    assert np.allclose(arr[:, 1], out.stacked, atol=1e-5)

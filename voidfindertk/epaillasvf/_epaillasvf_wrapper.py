@@ -11,7 +11,19 @@ import pathlib
 
 
 def build_params(input_params: dict):
+    """Select the Epaillas finder parameters from a dictionary.
 
+    Parameters
+    ----------
+    input_params : dict
+        Finder attributes, possibly with leading underscores in the keys.
+
+    Returns
+    -------
+    dict
+        Only the Epaillas parameters, with the leading underscores
+        stripped from the keys and paths converted to strings.
+    """
     param_keys = [
         "tracers_filename",
         "tracers_fileformat",

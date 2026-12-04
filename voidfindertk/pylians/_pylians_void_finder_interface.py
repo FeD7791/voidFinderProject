@@ -37,6 +37,8 @@ from ..utils import validators
 
 @attrs.define
 class Filenames:
+    """Names of the files used and produced by the Pylians finder."""
+
     void_positions = "void_positions.txt"
     void_input_radius = "void_input_radius.txt"
     void_output_radius = "void_output_radius.txt"
@@ -106,34 +108,42 @@ class PyliansVoidFinder(FileBasedVoidFinderABC):
 
     @property
     def radius_array(self):
+        """Return the ``radius_array`` attribute."""
         return self._radius_array
 
     @property
     def workdir(self):
+        """Return the ``workdir`` attribute."""
         return self._workdir
 
     @property
     def grid(self):
+        """Return the ``grid`` attribute."""
         return self._grid
 
     @property
     def mas(self):
+        """Return the ``mas`` attribute."""
         return self._mas
 
     @property
     def threshold(self):
+        """Return the ``threshold`` attribute."""
         return self._threshold
 
     @property
     def threads1(self):
+        """Return the ``threads1`` attribute."""
         return self._threads1
 
     @property
     def threads2(self):
+        """Return the ``threads2`` attribute."""
         return self._threads2
 
     @property
     def void_field(self):
+        """Return the ``void_field`` attribute."""
         return self._void_field
 
     def __attrs_post_init__(self):
@@ -142,14 +152,16 @@ class PyliansVoidFinder(FileBasedVoidFinderABC):
         super().__attrs_post_init__()
 
     def __del__(self):
+        """Clean up resources when the object is deleted."""
         return super().__del__()
 
     def preprocess(self, box):
+        """Save the tracer positions to a file."""
         np.savetxt(self._full_run_workdir / Filenames.box, box.xyz_)
         return box
 
     def model_find(self, box):
-
+        """Write the input files and run ``_run_pylians.py``."""
         wrapper.build_configuration_file(
             boxsize=box.size,
             grid_voxels=self._grid,
@@ -193,7 +205,17 @@ class PyliansVoidFinder(FileBasedVoidFinderABC):
         return {"box": box}
 
     def build_voids(self, model_find_parameters):
+        """Read the void positions and radii found by Pylians.
 
+        Returns
+        -------
+        tracers_in_voids : None
+            Tracer membership is not computed.
+        centers : numpy.ndarray
+            Void centres.
+        extra : dict
+            ``radius`` of each void.
+        """
         tracers_index, centers, extra, _ = self._recover_files(
             box=model_find_parameters["box"]
         )

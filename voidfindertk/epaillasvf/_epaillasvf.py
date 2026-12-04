@@ -31,6 +31,7 @@ from ..utils import validators
 # =============================================================================
 @attrs.define
 class Filenames:
+    """Names of the files used and produced by the Epaillas finder."""
 
     tracers_filename = "tracers.dat"
     params_filename = "params.yaml"
@@ -161,54 +162,67 @@ class EpaillasVF(FileBasedVoidFinderABC):
 
     @property
     def tracers_filename(self):
+        """Return the ``tracers_filename`` attribute."""
         return self._tracers_filename
 
     @property
     def tracers_fileformat(self):
+        """Return the ``tracers_fileformat`` attribute."""
         return self._tracers_fileformat
 
     @property
     def handle(self):
+        """Return the ``handle`` attribute."""
         return self._handle
 
     @property
     def density_threshold(self):
+        """Return the ``density_threshold`` attribute."""
         return self._density_threshold
 
     @property
     def boxsize(self):
+        """Return the box size set during preprocessing."""
         return self._box_size
 
     @property
     def seeds_method(self):
+        """Return the ``seeds_method`` attribute."""
         return self._seeds_method
 
     @property
     def nseeds(self):
+        """Return the ``nseeds`` attribute."""
         return self._nseeds
 
     @property
     def rvoid_max(self):
+        """Return the ``rvoid_max`` attribute."""
         return self._rvoid_max
 
     @property
     def nthreads(self):
+        """Return the ``nthreads`` attribute."""
         return self._nthreads
 
     @property
     def use_weights(self):
+        """Return the ``use_weights`` attribute."""
         return self._use_weights
 
     @property
     def nshifts(self):
+        """Return the ``nshifts`` attribute."""
         return self._nshifts
 
     @property
     def overlap_factor(self):
+        """Return the ``overlap_factor`` attribute."""
         return self._overlap_factor
 
     @property
     def ngrid(self):
+        """Return the ``ngrid`` attribute."""
         return self._ngrid
 
     def __attrs_post_init__(self):
@@ -217,9 +231,15 @@ class EpaillasVF(FileBasedVoidFinderABC):
         super().__attrs_post_init__()
 
     def __del__(self):
+        """Clean up resources when the object is deleted."""
         return super().__del__()
 
     def preprocess(self, box):
+        """Save the tracer positions (and weights, if any) to a file.
+
+        Also stores the box size and sets ``tracers_filename`` to the
+        written file.
+        """
         self._box_size = box.size
 
         if box.extra is not None:
@@ -242,7 +262,7 @@ class EpaillasVF(FileBasedVoidFinderABC):
         return box
 
     def model_find(self, box):
-
+        """Copy ``_run.py`` to the work directory and run the finder."""
         params = build_params(input_params=attrs.asdict(self))
 
         args = [
@@ -295,6 +315,17 @@ class EpaillasVF(FileBasedVoidFinderABC):
         return [], centers, extra, box
 
     def build_voids(self, model_find_parameters):
+        """Read the Epaillas void catalogue.
+
+        Returns
+        -------
+        tracers_in_voids : list
+            Empty list (tracer membership is not computed).
+        centers : numpy.ndarray
+            Void centres.
+        extra : dict
+            ``properties`` (void catalogue) and ``radius``.
+        """
         tracers, centers, extra, _ = self._recover_files(box=None)
 
         return tracers, centers, extra

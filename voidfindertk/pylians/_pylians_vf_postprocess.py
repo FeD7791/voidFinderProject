@@ -28,8 +28,10 @@ import numpy as np
 
 
 def load_radius(input_file_name: pathlib.Path):
+    """Load the void radii as a 1D array."""
     return np.loadtxt(input_file_name, ndmin=1)
 
 
 def load_positions(input_file_name: pathlib.Path):
+    """Load the void positions as a 2D array."""
     return np.loadtxt(input_file_name, ndmin=2)

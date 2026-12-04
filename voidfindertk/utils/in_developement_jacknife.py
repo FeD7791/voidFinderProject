@@ -214,4 +214,5 @@ def _coef_block(*, n_batches):
 
 
 def std(cov: np.ndarray):
+    """Standard deviations from a covariance matrix (sqrt of diagonal)."""
     return np.sqrt(np.diag(cov))

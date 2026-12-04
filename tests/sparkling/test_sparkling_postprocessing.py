@@ -16,56 +16,104 @@
 # =============================================================================
 # IMPORTS
 # =============================================================================
-import os
-import pathlib
 
 import numpy as np
 
-from voidfindertk.io import load_from_pickle
 from voidfindertk.sparkling import _sparkling_postprocessing
+
+# =============================================================================
+# HELPERS
+# =============================================================================
+
+_VOID_COLUMNS = [
+    "radius",
+    "x",
+    "y",
+    "z",
+    "vx",
+    "vy",
+    "vz",
+    "delta",
+    "delta_r_2_3",
+    "poisson_prob",
+    "sigma",
+]
+
+
+def _write_tracers(path, n=200, seed=0):
+    """Tab separated tracers file: x y z vx vy vz."""
+    rng = np.random.default_rng(seed)
+    data = np.column_stack(
+        (rng.uniform(0, 100, (n, 3)), rng.normal(0, 200, (n, 3)))
+    )
+    np.savetxt(path, data, delimiter="\t", fmt="%.6f")
+    return data
+
+
+def _write_voids(path, n=4, seed=1):
+    """Whitespace separated Sparkling void table (11 columns)."""
+    rng = np.random.default_rng(seed)
+    data = rng.uniform(0, 1, (n, len(_VOID_COLUMNS)))
+    np.savetxt(path, data, fmt="%.6f")
+    return data
+
 
 # =============================================================================
 # TESTS
 # =============================================================================
 
-FILE_PATH = (
-    pathlib.Path(os.path.abspath(__file__)).parent.parent
-    / "mock_data"
-    / "sparkling"
-)
+
+def test_tracers_to_box(tmp_path):
+    path = tmp_path / "tracers.dat"
+    data = _write_tracers(path)
+
+    box = _sparkling_postprocessing.tracers_to_box(path)
+
+    assert len(box) == len(data)
+    np.testing.assert_allclose(box.xyz_, data[:, :3], atol=1e-6)
+    np.testing.assert_allclose(box.vx.value, data[:, 3], atol=1e-6)
+    np.testing.assert_allclose(box.vy.value, data[:, 4], atol=1e-6)
+    np.testing.assert_allclose(box.vz.value, data[:, 5], atol=1e-6)
 
 
-def test_find_tracers_in_voids():
-    file_path = FILE_PATH / "voids.dat"
-    df = _sparkling_postprocessing.read_output(path=file_path)
-    box = _sparkling_postprocessing.read_sparkling_tracers(
-        path=FILE_PATH / "tracers.dat"
+def test_read_output(tmp_path):
+    path = tmp_path / "voids.dat"
+    data = _write_voids(path)
+
+    df = _sparkling_postprocessing.read_output(path=path)
+
+    assert list(df.columns) == _VOID_COLUMNS
+    assert df.shape == data.shape
+    np.testing.assert_allclose(df.to_numpy(), data, atol=1e-6)
+
+
+def test_build_profiles(tmp_path):
+    n_voids, n_bins = 3, 30
+    rng = np.random.default_rng(2)
+    files = []
+    for i in range(n_voids):
+        data = rng.uniform(0, 1, (n_bins, 6))
+        np.savetxt(tmp_path / f"profile_void_{i}.dat", data)
+        files.append(data)
+
+    rho_diff, rho_cum, vel = _sparkling_postprocessing.build_profiles(
+        path=tmp_path, n_voids=n_voids
     )
 
-    centers = df[["x", "y", "z"]].to_numpy()
-    radius = df.radius.to_numpy()
+    assert rho_diff.rho_diff.shape == (n_voids, n_bins)
+    assert rho_cum.rho_cum.shape == (n_voids, n_bins)
+    assert vel.velocity_profile.shape == (n_voids, n_bins)
+    # Columns 1, 3, 4 and 5 are mids, rho_diff, rho_cum and velocity
+    for i, data in enumerate(files):
+        np.testing.assert_allclose(rho_diff.radius[i], data[:, 1])
+        np.testing.assert_allclose(rho_diff.rho_diff[i], data[:, 3])
+        np.testing.assert_allclose(rho_cum.rho_cum[i], data[:, 4])
+        np.testing.assert_allclose(vel.velocity_profile[i], data[:, 5])
 
-    out1, rho = _sparkling_postprocessing.find_tracers_in_voids(
-        box=box, centers=centers, radius=radius
+
+def test_volume():
+    radius = np.array([1.0, 2.0])
+    np.testing.assert_allclose(
+        _sparkling_postprocessing.volume(radius),
+        (4 / 3) * np.pi * radius**3,
     )
-    rho_ = rho / box.rho_med_
-    rho_ = rho_ - 1
-
-    # Check the delta integrated valu es are the same
-    np.testing.assert_allclose(rho_, df.delta.to_numpy(), rtol=1e-5, atol=1e-8)
-
-
-def test_read_sparkling_tracers():
-    box = _sparkling_postprocessing.read_sparkling_tracers(
-        path=FILE_PATH / "tracers.dat"
-    )
-    voids = load_from_pickle(filename=FILE_PATH / "BoxSparkling.pkl")
-
-    assert np.allclose(box.xyz_, voids.box.xyz_)
-
-
-def test_read_output():
-    file_path = FILE_PATH / "voids.dat"
-    df = _sparkling_postprocessing.read_output(path=file_path)
-    voids = load_from_pickle(filename=FILE_PATH / "BoxSparkling.pkl")
-    assert df.shape == voids.extra_.properties.shape

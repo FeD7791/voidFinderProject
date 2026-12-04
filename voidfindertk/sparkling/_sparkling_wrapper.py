@@ -367,6 +367,17 @@ def build_tracers_file(box, path):
 
 
 def build_survey_param_file(input_values: dict, filepath):
+    """Write the Sparkling survey parameters file.
+
+    Parameters
+    ----------
+    input_values : dict
+        Parameter values keyed by lowercase Sparkling parameter name
+        (e.g. ``ompcores``, ``filegalaxies``). Must contain every survey
+        parameter; extra keys are ignored.
+    filepath : str or pathlib.Path
+        Path of the parameters file to write.
+    """
     vars = [
         "OMPcores",
         "MaxRadiusSearch",
@@ -405,6 +416,14 @@ def build_survey_param_file(input_values: dict, filepath):
 
 
 def available_survey_vars():
+    """Return the input columns required by each survey type.
+
+    Returns
+    -------
+    dict
+        Maps ``GENERIC``, ``SDSS``, ``BOSS`` and ``PATCHY`` to the list of
+        lowercase column names Sparkling reads for that survey.
+    """
     survey_columns = {
         "GENERIC": [
             "RA",
@@ -443,7 +462,25 @@ def available_survey_vars():
 
 
 def check_survey_vars(tracers, surveyname):
+    """Check that a catalogue has the columns required by a survey type.
 
+    Parameters
+    ----------
+    tracers : object
+        Catalogue with a ``data`` DataFrame.
+    surveyname : str
+        Survey type, one of the keys of :func:`available_survey_vars`.
+
+    Returns
+    -------
+    object
+        The same ``tracers`` object.
+
+    Raises
+    ------
+    ValueError
+        If a required column is missing.
+    """
     survey_vars = available_survey_vars()[surveyname]
 
     if not (set(survey_vars) <= set(tracers.data.columns)):
@@ -454,7 +491,21 @@ def check_survey_vars(tracers, surveyname):
 
 
 def save_survey(survey_df, survey_name, filepath):
+    """Save survey data in the input format Sparkling expects.
 
+    ``BOSS`` writes a text file with the number of rows as header,
+    ``GENERIC`` and ``SDSS`` write a plain text file, and ``PATCHY``
+    writes a Fortran-style binary file. Other names write nothing.
+
+    Parameters
+    ----------
+    survey_df : pandas.DataFrame
+        Survey data containing the columns required by ``survey_name``.
+    survey_name : str
+        Survey type: ``GENERIC``, ``SDSS``, ``BOSS`` or ``PATCHY``.
+    filepath : str or pathlib.Path
+        Output file path.
+    """
     if survey_name == "BOSS":
         survey_vars = available_survey_vars()[survey_name]
         with open(filepath, "w") as f:
@@ -501,6 +552,19 @@ def _save_patchy(survey_df, filepath):
 
 
 def read_survey_voids(filepath):
+    """Read a Sparkling survey void catalogue into a DataFrame.
+
+    Parameters
+    ----------
+    filepath : str or pathlib.Path
+        Path to the Sparkling survey voids file.
+
+    Returns
+    -------
+    pandas.DataFrame
+        Columns ``Rad``, ``RA``, ``DEC``, ``Redshift``, ``X``, ``Y``,
+        ``Z``, ``Delta``, ``Dtype``, ``Poisson``, ``Offset`` and ``Class``.
+    """
     voids_variables = [
         "Rad",
         "RA",

@@ -7,6 +7,8 @@
 # Full Text: https://github.com/FeD7791/voidFinderProject/blob/dev/LICENSE.txt
 # All rights reserved.
 
+"""Pipeline to run several void finders over several catalogues."""
+
 import gc
 import os
 import pathlib
@@ -26,6 +28,11 @@ from ...utils import format_outputs
 
 @attrs.define
 class VoidFindersParameters:
+    """Default parameters of each supported void finder.
+
+    Each attribute is a namespace with the keyword arguments of one
+    finder. Assigning a dict to an attribute updates its namespace.
+    """
 
     _revolver_zobov: format_outputs.Namespace = attrs.field(
         default=format_outputs.Namespace(
@@ -107,26 +114,32 @@ class VoidFindersParameters:
 
     @property
     def revolver_zobov(self):
+        """Return the ``revolver_zobov`` attribute."""
         return self._revolver_zobov
 
     @property
     def svf(self):
+        """Return the ``svf`` attribute."""
         return self._svf
 
     @property
     def revolver_voxel(self):
+        """Return the ``revolver_voxel`` attribute."""
         return self._revolver_voxel
 
     @property
     def popcorn(self):
+        """Return the ``popcorn`` attribute."""
         return self._popcorn
 
     @property
     def sparkling(self):
+        """Return the ``sparkling`` attribute."""
         return self._sparkling
 
     @property
     def pylians(self):
+        """Return the ``pylians`` attribute."""
         return self._pylians
 
     def _update_namespace(self, attr, value):
@@ -160,6 +173,10 @@ class VoidFindersParameters:
 
     @property
     def to_dict(self):
+        """Parameters of every finder as a dict of dicts.
+
+        Keys are the finder names without the leading underscore.
+        """
         vfparams = attrs.asdict(self)
 
         new_vfparams = {}
@@ -170,6 +187,23 @@ class VoidFindersParameters:
 
 @attrs.define
 class SearchPipeline:
+    """Run a list of void finder models over a set of catalogues.
+
+    Parameters
+    ----------
+    models : list
+        Void finder classes to run.
+    workdir : pathlib.Path or str
+        Output directory; created if it does not exist.
+    catalogue_load_buffer : dict
+        Mapping of catalogue name to a path or a DataFrame.
+    catalogue_load_kwargs : dict, optional
+        Keyword arguments passed to ``read_table`` when loading from a
+        path.
+    to_box_kwargs : dict or list of dict
+        Keyword arguments passed to ``Catalogue.to_box``, either shared
+        by all catalogues (dict) or one per catalogue (list).
+    """
 
     # A list of void finder models to search in
     _models: list = attrs.field()
@@ -205,37 +239,46 @@ class SearchPipeline:
 
     @property
     def models(self):
+        """Return the ``models`` attribute."""
         return self._models
 
     @property
     def workdir(self):
+        """Return the ``workdir`` attribute."""
         return self._workdir
 
     @property
     def catalogue_load_buffer(self):
+        """Return the ``catalogue_load_buffer`` attribute."""
         return self._catalogue_load_buffer
 
     @property
     def catalogue_load_kwargs(self):
+        """Return the ``catalogue_load_kwargs`` attribute."""
         return self._catalogue_load_kwargs
 
     @property
     def to_box_kwargs(self):
+        """Return the ``to_box_kwargs`` attribute."""
         return self._to_box_kwargs
 
     @property
     def class_models(self):
+        """Return the ``class_models`` attribute."""
         return self._class_models
 
     @property
     def models_parameters(self):
+        """Return the ``models_parameters`` attribute."""
         return self._models_parameters
 
     def __attrs_post_init__(self):
+        """Finish the initialization after the attrs ``__init__``."""
         workdir = pathlib.Path(self._workdir)
         workdir.mkdir(exist_ok=True, parents=True)
 
     def __repr__(self):
+        """Return the string representation."""
         return format_outputs.repr(self_class=self)
 
     def _load_catalogue(self, buffer, name):
@@ -276,7 +319,7 @@ class SearchPipeline:
                 yield box
 
     def box_series_search(self):
-
+        """Run every model on every box, one after the other."""
         for model in tqdm(self._models, desc="Processing a new model ..."):
             print(model.__name__)
             for box in tqdm(
@@ -291,7 +334,20 @@ class SearchPipeline:
                 gc.collect()
 
     def box_paralell_search(self, workers, box):
+        """Run every model on one box in parallel processes.
 
+        Parameters
+        ----------
+        workers : int
+            Maximum number of worker processes.
+        box : Box
+            Box on which every model is run.
+
+        Raises
+        ------
+        Exception
+            Re-raises the first exception raised by a model.
+        """
         print(f"Main process PID={os.getpid()}")
 
         # Crear instancias de los modelos
@@ -356,6 +412,18 @@ class SearchPipeline:
     #                 raise
 
     def pipeline_search(self, workers):
+        """Load each catalogue, build its box and search it.
+
+        Parameters
+        ----------
+        workers : int
+            Number of workers passed to ``perform_box_search``.
+
+        Notes
+        -----
+        This method calls ``self.perform_box_search``, which is currently
+        commented out in this class.
+        """
         for buffer in self._catalogue_load_buffer:
             catalogue = self._load_catalogue(
                 buffer=buffer, **self._catalogue_load_kwargs
@@ -365,6 +433,23 @@ class SearchPipeline:
             self.perform_box_search(workers=workers, box=box)
 
     def get_model_kwargs(self, name, catalog_name):
+        """Return the keyword arguments of a finder for one catalogue.
+
+        The finder parameters are updated with ``workdir`` and a
+        ``run_work_dir`` named ``"{name}_{catalog_name}"``.
+
+        Parameters
+        ----------
+        name : str
+            Finder parameters name (e.g. ``"popcorn"``).
+        catalog_name : str
+            Name of the catalogue.
+
+        Returns
+        -------
+        dict
+            Keyword arguments for the finder.
+        """
         self._models_parameters.to_dict[name].update(
             {
                 "workdir": self._workdir,
@@ -374,6 +459,20 @@ class SearchPipeline:
         return self._models_parameters.to_dict[name]
 
     def get_model(self, model, catalog_name):
+        """Instantiate a finder model for one catalogue.
+
+        Parameters
+        ----------
+        model : type
+            Void finder class, one of the keys of ``class_models``.
+        catalog_name : str
+            Name of the catalogue.
+
+        Returns
+        -------
+        object
+            The finder instance.
+        """
         kwargs = self.get_model_kwargs(
             name=self._class_models[model.__name__], catalog_name=catalog_name
         )

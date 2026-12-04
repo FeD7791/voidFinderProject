@@ -348,18 +348,22 @@ class VFTKCosmology:
 
     @property
     def Om0(self):  # noqa: N802
+        """Matter density parameter at redshift zero."""
         return self._backend.Om0
 
     @property
     def Omrad(self):  # noqa: N802
+        """Radiation density parameter at redshift zero."""
         return self._backend.Omrad
 
     @property
     def Oml(self):  # noqa: N802
+        """Dark energy density parameter at redshift zero."""
         return self._backend.Oml
 
     @property
     def h(self):
+        """Dimensionless Hubble parameter, ``H0 / 100``."""
         return self._backend.h
 
     # ------------------------------------------------------------------
@@ -367,32 +371,101 @@ class VFTKCosmology:
     # ------------------------------------------------------------------
 
     def omega_matter(self):
+        """Return the matter density parameter at redshift zero."""
         return self._backend.omega_matter()
 
     def omega_rad(self):
+        """Return the radiation density parameter at redshift zero."""
         return self._backend.omega_rad()
 
     def omega_lambda(self):
+        """Return the dark energy density parameter at redshift zero."""
         return self._backend.omega_lambda()
 
     def big_h(self, redshift):
+        """Return the Hubble parameter at the given redshift.
+
+        Parameters
+        ----------
+        redshift : float or array_like
+            Redshift at which to evaluate the Hubble parameter.
+
+        Returns
+        -------
+        float or numpy.ndarray
+            Hubble parameter H(z) in km/s/Mpc.
+        """
         return self._backend.big_h(redshift)
 
     H = big_h
 
     def little_h(self):
+        """Return the dimensionless Hubble parameter, ``H0 / 100``."""
         return self._backend.little_h()
 
     def rsd_factor(self, redshift):
+        """Return the redshift-space distortion factor ``1 / (a H(z))``.
+
+        Multiplying a line-of-sight peculiar velocity by this factor gives
+        the corresponding displacement in redshift space.
+
+        Parameters
+        ----------
+        redshift : float or array_like
+            Redshift at which to evaluate the factor.
+
+        Returns
+        -------
+        float or numpy.ndarray
+            The factor ``1 / (a(z) H(z))``.
+        """
         return self._backend.rsd_factor(redshift)
 
     def rsd_factor_mpc_h(self, redshift):
+        """Return the redshift-space distortion factor in Mpc/h units.
+
+        Same as :meth:`rsd_factor` multiplied by ``h``.
+
+        Parameters
+        ----------
+        redshift : float or array_like
+            Redshift at which to evaluate the factor.
+
+        Returns
+        -------
+        float or numpy.ndarray
+            The factor ``h / (a(z) H(z))``.
+        """
         return self._backend.rsd_factor_mpc_h(redshift)
 
     def a(self, redshift):
+        """Return the scale factor ``1 / (1 + z)``.
+
+        Parameters
+        ----------
+        redshift : float or array_like
+            Redshift.
+
+        Returns
+        -------
+        float or numpy.ndarray
+            Scale factor at the given redshift.
+        """
         return self._backend.a(redshift)
 
     def comoving_distance(self, redshift):
+        """Return the comoving distance to the given redshift.
+
+        Parameters
+        ----------
+        redshift : float or array_like
+            Redshift.
+
+        Returns
+        -------
+        float or numpy.ndarray
+            Comoving distance as returned by the active backend (in Mpc/h).
+        """
         return self._backend.comoving_distance(redshift)
 
     # ------------------------------------------------------------------
@@ -400,9 +473,11 @@ class VFTKCosmology:
     # ------------------------------------------------------------------
 
     def __getattr__(self, name):
+        """Delegate unknown attributes to the backend."""
         # Only called when normal lookup fails (i.e. not Om0, h, etc.)
         # Delegates extras like sigma8, ns, Ob0 to the Colossus backend.
         return getattr(self._backend, name)
 
     def __repr__(self):
+        """Return the string representation."""
         return format_outputs.repr(self_class=self)

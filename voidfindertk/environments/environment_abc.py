@@ -55,4 +55,17 @@ class EnvironmentABC(ABC):
 
     @abstractmethod
     def python(self, exe, *, args=None, env=None, working_dir=None):
+        """Run a python script with the environment python interpreter.
+
+        Parameters
+        ----------
+        exe : str
+            Path of the python script.
+        args : List[str], optional
+            Zero or more arguments for the script.
+        env : Map[str, str], optional
+            Mapping of environment variables to bind prior to execution.
+        working_dir : pathlike, optional
+            Working directory to run the process.
+        """
         raise NotImplementedError()

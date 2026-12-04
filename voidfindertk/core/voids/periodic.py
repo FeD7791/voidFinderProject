@@ -276,6 +276,7 @@ class VoidsSingle(VoidsABC):
     )
 
     def __attrs_post_init__(self):
+        """Finish the initialization after the attrs ``__init__``."""
         centers = _check_centers_range(
             np.asarray(self.centers_), self.box, self.method
         )
@@ -287,12 +288,15 @@ class VoidsSingle(VoidsABC):
     # ---- data -----------------------------------------------------------
     @property
     def catalogue_id(self):
+        """Catalogue index of each void (all zeros for a single box)."""
         return np.zeros(len(self), dtype=int)
 
     def __len__(self):
+        """Return the number of elements."""
         return len(self.centers_)
 
     def __repr__(self):
+        """Return the string representation."""
         return (
             f"<VoidsSingle '{self.method}' {len(self)}V, "
             f"{len(self.box)}T, L={self.box.size}>"
@@ -301,14 +305,17 @@ class VoidsSingle(VoidsABC):
     # ---- normalisation context -----------------------------------------
     @property
     def volume(self):
+        """Volume of the periodic box, ``box.size**3``."""
         return self.box.size**3
 
     @property
     def n_tracers(self):
+        """Number of tracers in the box."""
         return len(self.box)
 
     @property
     def n_catalogues(self):
+        """Number of catalogues, always 1 for a single box."""
         return 1
 
     # ---- operations -----------------------------------------------------
@@ -322,6 +329,25 @@ class VoidsSingle(VoidsABC):
         return attrs.evolve(self, **kwargs)
 
     def filter_by_index(self, index):
+        """Return a new ``VoidsSingle`` with only the selected voids.
+
+        Parameters
+        ----------
+        index : array_like of int or bool
+            Integer indices of the voids to keep, or a boolean mask of length
+            ``len(self)``.
+
+        Returns
+        -------
+        VoidsSingle
+            New catalogue with the same ``box`` and with the centers,
+            ``extra_`` and ``properties_`` restricted to ``index``.
+
+        Raises
+        ------
+        IndexError
+            If a boolean mask does not have shape ``(len(self),)``.
+        """
         index = _as_index(index)
         if index.dtype == bool:
             if index.shape != (len(self),):
@@ -411,6 +437,7 @@ class MemberInfo:
 
     @classmethod
     def from_single(cls, voids):
+        """Build the description of a ``VoidsSingle`` member."""
         return cls(
             n_voids=len(voids),
             volume=voids.volume,
@@ -471,6 +498,7 @@ class VoidsEnsemble(VoidsABC):  # Voids SET
     )
 
     def __attrs_post_init__(self):
+        """Finish the initialization after the attrs ``__init__``."""
         n = len(self.sources)
         if n == 0:
             raise ValueError("An ensemble needs at least one member.")
@@ -549,6 +577,7 @@ class VoidsEnsemble(VoidsABC):  # Voids SET
 
     @property
     def catalogue_id(self):
+        """Member index of each void, in the order of the voids."""
         return np.repeat(np.arange(self.n_catalogues), self._lengths)
 
     @property
@@ -560,9 +589,11 @@ class VoidsEnsemble(VoidsABC):  # Voids SET
         return np.concatenate(([0], np.cumsum(self._lengths)))
 
     def __len__(self):
+        """Return the number of elements."""
         return int(self._lengths.sum())
 
     def __repr__(self):
+        """Return the string representation."""
         return (
             f"<VoidsEnsemble {self.n_catalogues} catalogues, "
             f"{len(self)}V, {self.n_tracers}T>"
@@ -576,14 +607,17 @@ class VoidsEnsemble(VoidsABC):  # Voids SET
     # ---- normalisation context -----------------------------------------
     @property
     def volume(self):
+        """Total volume, the sum of the member volumes."""
         return sum(inf.volume for inf in self.info)
 
     @property
     def n_tracers(self):
+        """Total number of tracers, summed over the members."""
         return sum(inf.n_tracers for inf in self.info)
 
     @property
     def n_catalogues(self):
+        """Number of members (sources) in the ensemble."""
         return len(self.sources)
 
     # ---- loading --------------------------------------------------------

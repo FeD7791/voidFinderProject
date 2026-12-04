@@ -181,6 +181,7 @@ class BoxSparkling(FileBasedVoidFinderABC):
 
     @property
     def mpi_tasks(self):
+        """Return the ``mpi_tasks`` attribute."""
         return self._mpi_tasks
 
     @property
@@ -507,6 +508,14 @@ class BoxSparkling(FileBasedVoidFinderABC):
 
 @attr.define
 class SurveySparkling(SurveyVoidFinder):
+    """Sparkling spherical void finder for surveys.
+
+    Runs the ``sparkling_survey`` executable on a survey catalogue
+    (angular positions and redshifts) and a random catalogue. The
+    attributes map to the Sparkling survey parameters file; the input,
+    output and profile paths, the redshift limits and the cosmology are
+    set automatically from the working directory and the input catalogues.
+    """
 
     _ompcores = attr.field(default=4)
     _mpi_tasks = attr.field(default=None)
@@ -546,7 +555,7 @@ class SurveySparkling(SurveyVoidFinder):
     _outershell = attr.field(default=1.2)
 
     def __attrs_post_init__(self):
-
+        """Finish the initialization after the attrs ``__init__``."""
         super().__attrs_post_init__()
 
         self._filegalaxies = (
@@ -565,7 +574,28 @@ class SurveySparkling(SurveyVoidFinder):
         return super().__del__()
 
     def preprocess(self, catalogue, randoms):
+        """Save the survey and random catalogues in the Sparkling format.
 
+        Also sets the redshift limits from both catalogues and the
+        cosmological parameters from the catalogue cosmology.
+
+        Parameters
+        ----------
+        catalogue : object
+            Survey catalogue with the columns required by ``surveyname``.
+        randoms : object
+            Random catalogue with the columns required by ``surveyname``.
+
+        Returns
+        -------
+        tuple
+            The validated ``(catalogue, randoms)``.
+
+        Raises
+        ------
+        ValueError
+            If a catalogue lacks the columns required by ``surveyname``.
+        """
         catalogue_ = wrapper.check_survey_vars(
             tracers=catalogue, surveyname=self._surveyname
         )
@@ -606,7 +636,16 @@ class SurveySparkling(SurveyVoidFinder):
         return catalogue_, randoms_
 
     def model_find(self, catalogue=None, randoms=None):
+        """Write the parameters file and run ``sparkling_survey``.
 
+        Uses ``mpirun`` when ``mpi_tasks`` is set. A failure of the
+        executable is reported but does not raise.
+
+        Returns
+        -------
+        dict
+            The ``catalogue`` and ``randoms`` passed in.
+        """
         paramfile = self._full_run_workdir / FILENAMES.params_filename
 
         wrapper.build_survey_param_file(
@@ -640,7 +679,17 @@ class SurveySparkling(SurveyVoidFinder):
         return {"catalogue": catalogue, "randoms": randoms}
 
     def build_voids(self, **kwargs):
+        """Read the Sparkling survey void catalogue.
 
+        Returns
+        -------
+        tracers_in_voids : list
+            Empty list (tracer membership is not computed).
+        centers : numpy.ndarray
+            Cartesian void centres (``X``, ``Y``, ``Z``).
+        extra : dict
+            ``properties`` (void catalogue) and ``radius``.
+        """
         voids_df = wrapper.read_survey_voids(filepath=self._filevoids)
 
         centers = voids_df[["X", "Y", "Z"]].to_numpy()

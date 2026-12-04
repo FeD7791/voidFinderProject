@@ -7,6 +7,8 @@
 # Full Text: https://github.com/FeD7791/voidFinderProject/blob/dev/LICENSE.txt
 # All rights reserved.
 
+"""Void properties."""
+
 from .centers import Centers
 from .denv import DeltaEnv
 from .geometry import Geometry

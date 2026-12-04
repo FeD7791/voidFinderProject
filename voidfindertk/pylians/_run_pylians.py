@@ -52,7 +52,16 @@ FILENAMES = {
 
 
 def save_files(pylians_vf_void: object, output_dir: pathlib.Path):
+    """Save the void positions and radii found by Pylians to text files.
 
+    Parameters
+    ----------
+    pylians_vf_void : object
+        Result of ``void_library.void_finder`` (with ``void_pos`` and
+        ``void_radius`` attributes).
+    output_dir : pathlib.Path
+        Directory where the files are written.
+    """
     position = pylians_vf_void.void_pos
     radius = pylians_vf_void.void_radius
 
@@ -67,7 +76,26 @@ def build_grid(
     grid_voxels=int,
     mass_assigment_scheme: str,
 ):
+    """Build the density contrast field of the tracers on a regular grid.
 
+    Parameters
+    ----------
+    xyz : numpy.ndarray
+        Tracer positions, shape ``(n, 3)``.
+    boxsize : float
+        Size of the periodic box.
+    grid_voxels : int
+        Number of grid cells per side.
+    mass_assigment_scheme : str
+        Mass assignment scheme passed to ``MAS_library.MA`` (e.g.
+        ``"CIC"``).
+
+    Returns
+    -------
+    numpy.ndarray
+        Density contrast ``delta``, shape
+        ``(grid_voxels, grid_voxels, grid_voxels)``.
+    """
     # define 3D density field
     delta = np.zeros((grid_voxels, grid_voxels, grid_voxels), dtype=np.float32)
 
@@ -89,7 +117,19 @@ def build_grid(
 
 
 def run_pylians_void_finder(input_files_dir):
+    """Run the Pylians void finder on the files of a directory.
 
+    Reads the configuration file, the tracer positions and the input radii
+    from ``input_files_dir``, builds the density field, runs
+    ``void_library.void_finder`` and saves the void positions and radii in
+    the same directory. If ``void_field`` is set, the full result is also
+    pickled.
+
+    Parameters
+    ----------
+    input_files_dir : str or pathlib.Path
+        Directory with the input files, also used for the outputs.
+    """
     # Read configuration file
     config = configparser.ConfigParser()
     input_files_dir = pathlib.Path(input_files_dir)
@@ -134,7 +174,7 @@ def run_pylians_void_finder(input_files_dir):
 
 
 def main():
-
+    """Parse ``--input-dir`` and run the Pylians void finder."""
     # This object is used to read arguments passed by terminal like:
     # python script.py --input-dir /data/files
     parser = argparse.ArgumentParser()

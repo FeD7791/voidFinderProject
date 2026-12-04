@@ -60,19 +60,23 @@ class Geometry(PropertiesABC):
 
     @property
     def vertices(self):
+        """Surface points of each void, one ``(k, 3)`` array per void."""
         return self._property
 
     def __repr__(self) -> str:
+        """Return the string representation."""
         return super().__repr__()
 
     # ---- filtering (vertices and faces together) --------------------------
     def filter_by_index(self, index):
+        """Return a ``Geometry`` with the vertices and faces at ``index``."""
         return Geometry(
             vertices=_take(self._property, index),
             faces=_take(self.faces, index),
         )
 
     def update(self, new_property):
+        """Append the vertices and faces of another ``Geometry``."""
         self._property = self._property + new_property.vertices
         self.faces = self.faces + new_property.faces
 

@@ -57,6 +57,7 @@ class FrameworkInfo:
         json.dumps(value)
 
     def to_dict(self):
+        """Return the name and a copy of the parameters as a dict."""
         return {"name": self.name, "parameters": dict(self.parameters)}
 
 

@@ -50,16 +50,20 @@ class PropertiesABC(ABC):
 
     @property
     def property(self):  # noqa: A003
+        """Return the stored values of the property."""
         return self._property
 
     def __len__(self):
+        """Return the number of elements."""
         return len(self._property)
 
     def __getitem__(self, index):
+        """Return the value(s) of the property at ``index``."""
         result = _index_value(value=self._property, index=index)
         return result if result is not _SENTINEL else self._property[index]
 
     def __repr__(self) -> str:
+        """Return the string representation."""
         return format_outputs.repr(self_class=self)
 
     def _filtered_copy(self, filtered_property):
@@ -83,6 +87,18 @@ class PropertiesABC(ABC):
         return self._filtered_copy(filtered_property=result)
 
     def update(self, new_property):
+        """Append the values of another property in place.
+
+        Parameters
+        ----------
+        new_property : PropertiesABC
+            Property whose values are concatenated after the current ones.
+
+        Raises
+        ------
+        TypeError
+            If the type of the stored values is not supported.
+        """
         self._property = _update(
             property1=self._property, property2=new_property._property
         )
@@ -97,6 +113,7 @@ class ArrayPropertiesABC(PropertiesABC):
     """
 
     def __attrs_post_init__(self):
+        """Finish the initialization after the attrs ``__init__``."""
         object.__setattr__(self, "_property", np.asarray(self._property))
 
     def __getattr__(self, name: str):
@@ -143,6 +160,7 @@ class NumericPropertiesABC(ArrayPropertiesABC):
         return _indices_by_bins(self._property, bins)
 
     def __repr__(self) -> np.ndarray:
+        """Return the string representation."""
         return repr(self._property)
 
 
@@ -240,12 +258,14 @@ class GlobalProperties:
     _properties: dict = attrs.field(factory=dict, alias="properties")
 
     def __attrs_post_init__(self):
+        """Finish the initialization after the attrs ``__init__``."""
         given = self._properties
         object.__setattr__(self, "_properties", {})
         for name, value in given.items():
             setattr(self, name, value)
 
     def __getattr__(self, name):
+        """Return the registered property ``name``."""
         # Only called when the normal lookup fails: registered properties.
         if name.startswith("_"):
             raise AttributeError(name)
@@ -257,6 +277,13 @@ class GlobalProperties:
         return props[name]
 
     def __setattr__(self, name, value):
+        """Register a property, or set a private attribute.
+
+        Raises
+        ------
+        ValueError
+            If the property length differs from the registered ones.
+        """
         if name.startswith("_"):
             object.__setattr__(self, name, value)
             return
@@ -271,10 +298,12 @@ class GlobalProperties:
         self._properties[name] = value
 
     def __len__(self):
+        """Return the number of elements."""
         values = list(self._properties.values())
         return len(values[0]) if values else 0
 
     def __repr__(self):
+        """Return the string representation."""
         names = ", ".join(self._properties)
         return f"<GlobalProperties: {names}>"
 

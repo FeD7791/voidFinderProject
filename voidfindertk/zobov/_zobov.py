@@ -483,6 +483,7 @@ class ZobovVF(FileBasedVoidFinderABC):
         return tracers_in_voids, centers, extra, box
 
     def run_jozov(self):
+        """Run ``jozov`` on the adjacency and volume files."""
         jozov_params = [
             f"adj{Names.OUTPUT_VOZINIT}.dat",
             f"vol{Names.OUTPUT_VOZINIT}.dat",

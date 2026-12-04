@@ -7,6 +7,8 @@
 # Full Text: https://github.com/FeD7791/voidFinderProject/blob/dev/LICENSE.txt
 # All rights reserved.
 
+"""Epaillas spherical void finder."""
+
 from ._epaillasvf import EpaillasVF
 
 __all__ = ["EpaillasVF"]

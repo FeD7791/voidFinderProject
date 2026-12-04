@@ -26,7 +26,19 @@ import attrs
 
 
 def write_revolver_config(cfg, filename):
+    """Write a Revolver parameters file from a finder instance.
 
+    The attrs fields of ``cfg`` are written as ``key = value`` Python
+    assignments (leading underscores stripped, paths converted to
+    strings), skipping the fields that are not Revolver parameters.
+
+    Parameters
+    ----------
+    cfg : RevolverVoxelVoidFinder
+        Finder instance whose attributes hold the Revolver parameters.
+    filename : str or pathlib.Path
+        Path of the parameters file to write.
+    """
     data = attrs.asdict(cfg)
 
     # Process keys

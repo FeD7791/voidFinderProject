@@ -43,7 +43,9 @@ class Radius(NumericPropertiesABC):
 
     @property
     def radius(self):
+        """Radius of each void."""
         return self._property
 
     def __repr__(self) -> str:
+        """Return the string representation."""
         return super().__repr__()

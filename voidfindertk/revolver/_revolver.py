@@ -35,6 +35,8 @@ from ..utils import validators
 
 @attrs.define(frozen=True)
 class Filenames:
+    """Names of the files used and produced by Revolver."""
+
     params_filename = "params.py"
     void_prefix = "voids"
     box = "box.txt"
@@ -42,20 +44,24 @@ class Filenames:
 
     @property
     def voxel_voids_filename(self):
+        """Return the name of the voxel voids catalogue file."""
         # Prefix could be either: voxel / zobov
         return f"voxel-{self.void_prefix}_cat.txt"
 
     @property
     def voxel_voids_barycenter_filename(self):
+        """Return the name of the voxel voids barycentre catalogue."""
         return f"voxel-{self.void_prefix}_baryC_cat.txt"
 
     @property
     def zobov_voids_filename(self):
+        """Return the name of the ZOBOV voids catalogue file."""
         # Prefix could be either: voxel / zobov
         return f"zobov-{self.void_prefix}_cat.txt"
 
     @property
     def zobov_voids_barycenter_filename(self):
+        """Return the name of the ZOBOV voids barycentre catalogue."""
         return f"zobov-{self.void_prefix}_baryC_cat.txt"
 
 
@@ -327,214 +333,267 @@ class RevolverVoxelVoidFinder(FileBasedVoidFinderABC):
 
     @property
     def verbose(self):
+        """Return the ``verbose`` attribute."""
         return self._verbose
 
     @property
     def debug(self):
+        """Return the ``debug`` attribute."""
         return self._debug
 
     @property
     def nthreads(self):
+        """Return the ``nthreads`` attribute."""
         return self._nthreads
 
     @property
     def handle(self):
+        """Return the ``handle`` attribute."""
         return self._handle
 
     @property
     def output_folder(self):
+        """Return the ``output_folder`` attribute."""
         return self._output_folder
 
     @property
     def omega_m(self):
+        """Return the ``omega_m`` attribute."""
         return self._omega_m
 
     @property
     def do_recon(self):
+        """Return the ``do_recon`` attribute."""
         return self._do_recon
 
     @property
     def nbins(self):
+        """Return the ``nbins`` attribute."""
         return self._nbins
 
     @property
     def padding(self):
+        """Return the ``padding`` attribute."""
         return self._padding
 
     @property
     def smooth(self):
+        """Return the ``smooth`` attribute."""
         return self._smooth
 
     @property
     def bias(self):
+        """Return the ``bias`` attribute."""
         return self._bias
 
     @property
     def f(self):
+        """Return the ``f`` attribute."""
         return self._f
 
     @property
     def niter(self):
+        """Return the ``niter`` attribute."""
         return self._niter
 
     @property
     def tracer_file(self):
+        """Return the ``tracer_file`` attribute."""
         return self._tracer_file
 
     @property
     def tracer_file_type(self):
+        """Return the ``tracer_file_type`` attribute."""
         return self._tracer_file_type
 
     @property
     def tracer_posn_cols(self):
+        """Return the ``tracer_posn_cols`` attribute."""
         return self._tracer_posn_cols
 
     @property
     def is_box(self):
+        """Return the ``is_box`` attribute."""
         return self._is_box
 
     @property
     def box_length(self):
+        """Return the ``box_length`` attribute."""
         return self._box_length
 
     @property
     def z_low_cut(self):
+        """Return the ``z_low_cut`` attribute."""
         return self._z_low_cut
 
     @property
     def z_high_cut(self):
+        """Return the ``z_high_cut`` attribute."""
         return self._z_high_cut
 
     @property
     def weights_model(self):
+        """Return the ``weights_model`` attribute."""
         return self._weights_model
 
     @property
     def fkp(self):
+        """Return the ``fkp`` attribute."""
         return self._fkp
 
     @property
     def cp(self):
+        """Return the ``cp`` attribute."""
         return self._cp
 
     @property
     def noz(self):
+        """Return the ``noz`` attribute."""
         return self._noz
 
     @property
     def systot(self):
+        """Return the ``systot`` attribute."""
         return self._systot
 
     @property
     def veto(self):
+        """Return the ``veto`` attribute."""
         return self._veto
 
     @property
     def comp(self):
+        """Return the ``comp`` attribute."""
         return self._comp
 
     @property
     def random_file(self):
+        """Return the ``random_file`` attribute."""
         return self._random_file
 
     @property
     def random_file_type(self):
+        """Return the ``random_file_type`` attribute."""
         return self._random_file_type
 
     @property
     def random_posn_cols(self):
+        """Return the ``random_posn_cols`` attribute."""
         return self._random_posn_cols
 
     @property
     def run_voxelvoids(self):
+        """Return the ``run_voxelvoids`` attribute."""
         return self._run_voxelvoids
 
     @property
     def run_zobov(self):
+        """Return the ``run_zobov`` attribute."""
         return self._run_zobov
 
     @property
     def z_min(self):
+        """Return the ``z_min`` attribute."""
         return self._z_min
 
     @property
     def z_max(self):
+        """Return the ``z_max`` attribute."""
         return self._z_max
 
     @property
     def void_prefix(self):
+        """Return the ``void_prefix`` attribute."""
         return self._void_prefix
 
     @property
     def min_dens_cut(self):
+        """Return the ``min_dens_cut`` attribute."""
         return self._min_dens_cut
 
     @property
     def use_barycentres(self):
+        """Return the ``use_barycentres`` attribute."""
         return self._use_barycentres
 
     @property
     def do_tessellation(self):
+        """Return the ``do_tessellation`` attribute."""
         return self._do_tessellation
 
     @property
     def guard_nums(self):
+        """Return the ``guard_nums`` attribute."""
         return self._guard_nums
 
     @property
     def use_mpi(self):
+        """Return the ``use_mpi`` attribute."""
         return self._use_mpi
 
     @property
     def zobov_box_div(self):
+        """Return the ``zobov_box_div`` attribute."""
         return self._zobov_box_div
 
     @property
     def zobov_buffer(self):
+        """Return the ``zobov_buffer`` attribute."""
         return self._zobov_buffer
 
     @property
     def mask_file(self):
+        """Return the ``mask_file`` attribute."""
         return self._mask_file
 
     @property
     def use_z_wts(self):
+        """Return the ``use_z_wts`` attribute."""
         return self._use_z_wts
 
     @property
     def use_syst_wts(self):
+        """Return the ``use_syst_wts`` attribute."""
         return self._use_syst_wts
 
     @property
     def use_completeness_wts(self):
+        """Return the ``use_completeness_wts`` attribute."""
         return self._use_completeness_wts
 
     @property
     def mock_file(self):
+        """Return the ``mock_file`` attribute."""
         return self._mock_file
 
     @property
     def mock_dens_ratio(self):
+        """Return the ``mock_dens_ratio`` attribute."""
         return self._mock_dens_ratio
 
     @property
     def void_min_num(self):
+        """Return the ``void_min_num`` attribute."""
         return self._void_min_num
 
     @property
     def cluster_min_num(self):
+        """Return the ``cluster_min_num`` attribute."""
         return self._cluster_min_num
 
     @property
     def max_dens_cut(self):
+        """Return the ``max_dens_cut`` attribute."""
         return self._max_dens_cut
 
     @property
     def find_clusters(self):
+        """Return the ``find_clusters`` attribute."""
         return self._find_clusters
 
     @property
     def cluster_prefix(self):
+        """Return the ``cluster_prefix`` attribute."""
         return self._cluster_prefix
 
     def __attrs_post_init__(self):
@@ -547,15 +606,18 @@ class RevolverVoxelVoidFinder(FileBasedVoidFinderABC):
         self._tracer_file = self._full_run_workdir / Filenames.box
 
     def __del__(self):
+        """Clean up resources when the object is deleted."""
         return super().__del__()
 
     def preprocess(self, box):
+        """Save the tracer positions to a file and store the box size."""
         np.savetxt(self._tracer_file, box.xyz_)
         self._box_length = float(box.size)
 
         return box
 
     def model_find(self, box):
+        """Write the Revolver parameters file and run ``revolver.py``."""
         wrapper.write_revolver_config(
             cfg=self,
             filename=self._full_run_workdir / Filenames.params_filename,
@@ -619,7 +681,18 @@ class RevolverVoxelVoidFinder(FileBasedVoidFinderABC):
         return None, centers, extra, box
 
     def build_voids(self, model_find_parameters):
+        """Read the Revolver voxel void catalogues.
 
+        Returns
+        -------
+        tracers_in_voids : None
+            Revolver does not provide tracer membership.
+        centers : numpy.ndarray
+            Void centres.
+        extra : dict
+            ``radius``, ``properties``, ``properties_barc`` (barycentre
+            catalogue) and ``barycentres``.
+        """
         _, centers, extra, _ = self._recover_files(
             box=model_find_parameters["box"]
         )
@@ -629,6 +702,13 @@ class RevolverVoxelVoidFinder(FileBasedVoidFinderABC):
 
 @attrs.define
 class RevolverZobovVoidFinder(RevolverVoxelVoidFinder):
+    """Revolver void finder running the ZOBOV algorithm.
+
+    Same as :class:`RevolverVoxelVoidFinder`, but with ``run_zobov``
+    enabled and ``run_voxelvoids`` disabled, reading the ZOBOV void
+    catalogues.
+    """
+
     _run_voxelvoids = attrs.field(default=False)
     _run_zobov = attrs.field(default=True)
 

@@ -17,7 +17,6 @@
 from .binning import BinArray, BinsScheeme
 from .finders import FileBasedVoidFinderABC, SurveyVoidFinder, VoidFinderABC
 from .voids import VoidsDistributions, VoidsEnsemble, VoidsPlotter, VoidsSingle
-from .voids.accessors.radius_finder import spherical_density_mapping
 
 # =============================================================================
 # ALL
@@ -29,7 +28,6 @@ __all__ = [
     "VoidsDistributions",
     "VoidsPlotter",
     "VoidsSingle",
-    "spherical_density_mapping",
     "SurveyVoidFinder",
     "BinArray",
     "BinsScheeme",

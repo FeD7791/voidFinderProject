@@ -70,7 +70,7 @@ debug.py
 
 # Sphinx documentation
 
-pipeline/
+# pipeline/
 popcorn2/
 popcornvf/
 sparklingvf/

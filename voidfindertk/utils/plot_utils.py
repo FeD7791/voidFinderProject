@@ -165,7 +165,29 @@ def kwargs_manager(plot_kws: dict, removed_keywords: list):
 
 
 def vgcf_xi_map_plot_input_handler(plot_kws: dict):
+    """Split ``plot_kws`` into the arguments of a contour plot.
 
+    Sets defaults in ``plot_kws`` (``levels=10``, ``flevels=50`` and
+    ``center``, ``vmin``, ``vmax`` to None) and builds the keyword arguments
+    of the line contours and of the filled contours.
+
+    Parameters
+    ----------
+    plot_kws : dict
+        Plot keyword arguments; it is modified in place.
+
+    Returns
+    -------
+    contour_kws : dict
+        ``colors`` (default ``"black"``), ``linestyles`` (default ``"--"``)
+        and ``levels`` for the line contours, plus ``vmin`` and ``vmax`` set
+        to None.
+    fcontour_kws : dict
+        ``cmap`` (default ``"RdBu_r"``), ``alpha`` and ``norm`` for the
+        filled contours.
+    cbar_levels : Namespace
+        Output of :func:`colorbar_levels` (``norm`` and ``levels``).
+    """
     plot_kws.setdefault("levels", 10)
     plot_kws.setdefault("flevels", 50)
     plot_kws.setdefault("center", None)
@@ -273,7 +295,23 @@ def plot_sphere(x, y, z, r, alpha=0.5, ax=None, color="blue"):
 
 
 def build_grid_for_contour(matrix, n_dots):
+    """Interpolate a matrix onto a finer regular grid.
 
+    The matrix is taken as the values on the grid of its column (x) and row
+    (y) indices and interpolated with cubic ``scipy.interpolate.griddata``.
+
+    Parameters
+    ----------
+    matrix : numpy.ndarray, shape (ny, nx)
+        Values to interpolate.
+    n_dots : int
+        Number of points of the fine grid along each axis.
+
+    Returns
+    -------
+    X_fine, Y_fine, Z_fine : numpy.ndarray, shape (n_dots, n_dots)
+        Coordinates of the fine grid and the interpolated values.
+    """
     # Grid of original data
     x = np.arange(matrix.shape[1])
     y = np.arange(matrix.shape[0])

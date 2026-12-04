@@ -30,6 +30,21 @@ from .environment_abc import EnvironmentABC
 
 
 def process_log(environment_fn):
+    """Redirect stdout and stderr of an environment call to a log file.
+
+    The decorated function must be called with a ``working_dir`` keyword
+    argument; the output is written to ``working_dir/log.txt``.
+
+    Parameters
+    ----------
+    environment_fn : callable
+        Function to decorate.
+
+    Returns
+    -------
+    callable
+        Wrapped function.
+    """
 
     @wraps(environment_fn)
     def wrapper(*args, **kwargs):
@@ -169,6 +184,19 @@ class Host(EnvironmentABC):
 
     # @process_log
     def python(self, exe, *, args=None, env=None, working_dir=None):
+        """Run a python script with the python of ``python_env``.
+
+        Parameters
+        ----------
+        exe : str
+            Script to run, relative to ``prefix`` if set.
+        args : list of str, optional
+            Command-line arguments to pass to the script.
+        env : dict, optional
+            Environment variables to set for the subprocess.
+        working_dir : pathlike, optional
+            Working directory from which to execute the command.
+        """
         exe_realpath = str(self._base / exe) if self._base is not None else exe
         args = args if args else []
         subprocess.run(

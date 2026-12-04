@@ -105,6 +105,7 @@ class SVFPopCorn(FileBasedVoidFinderABC):
         super().__attrs_post_init__()
 
     def __del__(self):
+        """Clean up resources when the object is deleted."""
         return super().__del__()
 
     # PROPERTIES ==============================================================

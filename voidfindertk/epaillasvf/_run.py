@@ -34,6 +34,12 @@ def _run_epaillasvf(parameter_file_path, params):
 
 
 def main():
+    """Run the Epaillas finder from the command line.
+
+    Writes the YAML parameters file given by ``--path`` from the JSON
+    ``--params``, runs the full pipeline and saves the voids next to the
+    parameters file with the name ``--voids_filename``.
+    """
     parser = argparse.ArgumentParser()
 
     parser.add_argument("--path", required=True, help="Paramfile path")

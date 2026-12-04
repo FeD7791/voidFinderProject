@@ -30,6 +30,19 @@ from ..utils import format_outputs
 
 
 def tracers_to_box(path):
+    """Load a tab-separated tracer file into a Box.
+
+    Parameters
+    ----------
+    path : str or pathlib.Path
+        File with columns ``x, y, z, vx, vy, vz``.
+
+    Returns
+    -------
+    Box
+        Box with the tracer positions and velocities, no mass and the
+        size inferred from the data.
+    """
     data = np.loadtxt(path, delimiter="\t")
 
     return Box(

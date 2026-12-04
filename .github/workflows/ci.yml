@@ -12,7 +12,7 @@ on:
     branches: [ "main", "dev" ]
 
 env:
-  default-python: '3.11'
+  default-python: '3.13'
 
 jobs:
   tox:
@@ -21,14 +21,14 @@ jobs:
 
     strategy:
       matrix:
-        python-version: ['3.9', '3.10', '3.11', '3.12', '3.13']
+        python-version: ['3.13', '3.14']
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v2
+        uses: actions/checkout@v4
 
       - name: Set up Python ${{ matrix.python-version }}
-        uses: actions/setup-python@v2
+        uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
 
@@ -62,7 +62,7 @@ jobs:
           wget https://iate.oac.uncor.edu/~aschachner/vft-images/vft-1.0-zobov.sif
 
       - name: Run tox
-        run: tox  # Run tox with the environments from tox.ini
+        run: tox -e style,docstyle,check-headers,check-testdir,check-manifest,py,coverage
 
 
       - name: Upload coverage reports to Codecov

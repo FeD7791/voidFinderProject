@@ -168,6 +168,7 @@ class EntropyAnalysis:
         )
 
     def __repr__(self) -> str:
+        """Return the string representation."""
         return format_outputs.repr(self_class=self)
 
 

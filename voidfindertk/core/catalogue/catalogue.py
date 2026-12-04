@@ -41,6 +41,19 @@ from ...utils import format_outputs
 
 @attrs.define
 class Catalogue(ABC):
+    """Tracer catalogue backed by a pandas DataFrame.
+
+    Parameters
+    ----------
+    data : pandas.DataFrame
+        Tracer data. Positions may be given as ``x``, ``y``, ``z`` columns
+        or as ``ra``, ``dec``, ``redshift`` columns.
+    name : str
+        Name of the catalogue.
+    cosmo : VFTKCosmology
+        Cosmology used for coordinate conversions.
+    """
+
     _data: pd.DataFrame = attrs.field()
 
     _name: str = attrs.field()
@@ -52,6 +65,7 @@ class Catalogue(ABC):
     )
 
     def __repr__(self):
+        """Return the string representation."""
         return format_outputs.repr(self_class=self)
 
     def __len__(self):
@@ -66,18 +80,33 @@ class Catalogue(ABC):
 
     @property
     def data(self):
+        """Return a copy of the underlying DataFrame."""
         return self._data.copy()
 
     @property
     def cosmo(self):
+        """Return the ``cosmo`` attribute."""
         return self._cosmo
 
     @property
     def name(self):
+        """Return the ``name`` attribute."""
         return self._name
 
     def copy(self, **kwargs):
+        """Return a new instance, optionally overriding some fields.
 
+        Parameters
+        ----------
+        **kwargs
+            Field values (without leading underscore) that replace those
+            of the current instance.
+
+        Returns
+        -------
+        Catalogue
+            A new instance of the same class.
+        """
         class_dict = attrs.asdict(self, recurse=False)
         class_dict = {
             key.strip("_"): value for key, value in class_dict.items()
@@ -91,7 +120,22 @@ class Catalogue(ABC):
 
     @property
     def xyz_(self):
+        """Cartesian (x, y, z) positions of the tracers.
 
+        If the data has no ``x``, ``y``, ``z`` columns, positions are
+        computed from ``ra``, ``dec`` and ``redshift`` using the cosmology.
+
+        Returns
+        -------
+        numpy.ndarray, shape (n, 3)
+            Cartesian positions.
+
+        Raises
+        ------
+        ValueError
+            If neither cartesian nor ``ra``, ``dec``, ``redshift`` columns
+            are present.
+        """
         variables = ["ra", "dec", "redshift"]
         conversion_variables = ["x", "y", "z"]
 
@@ -112,7 +156,28 @@ class Catalogue(ABC):
         return data_
 
     def ra_dec_redshift_(self, redshift_max=1.0):
+        """Return (ra, dec, redshift) coordinates of the tracers.
 
+        If the data has no ``ra``, ``dec``, ``redshift`` columns, they are
+        computed from ``x``, ``y``, ``z`` using the cosmology.
+
+        Parameters
+        ----------
+        redshift_max : float, optional
+            Maximum redshift used when converting comoving distances to
+            redshifts. Defaults to 1.0.
+
+        Returns
+        -------
+        numpy.ndarray, shape (n, 3)
+            The (ra, dec, redshift) coordinates.
+
+        Raises
+        ------
+        ValueError
+            If neither ``ra``, ``dec``, ``redshift`` nor cartesian columns
+            are present.
+        """
         variables = ["x", "y", "z"]
         conversion_variables = ["ra", "dec", "redshift"]
 
@@ -141,7 +206,33 @@ class Catalogue(ABC):
         mass: list = None,
         **extra_kwargs,
     ):
+        """Build a :class:`Box` from the catalogue columns.
 
+        Parameters
+        ----------
+        size : float or str
+            Side of the box, or ``"infer"`` to take it from the data.
+        xyz : list
+            Names of the three position columns.
+        v_xyz : list, optional
+            Names of the three velocity columns.
+        mass : str or list, optional
+            Name of the mass column.
+        **extra_kwargs
+            Names of additional columns to store in ``Box.extra``. Only
+            the keys are used.
+
+        Returns
+        -------
+        Box
+            Box built from the catalogue data, cosmology and name.
+
+        Raises
+        ------
+        ValueError
+            If ``size`` is a str other than ``"infer"`` or an extra key is
+            not a column of the data.
+        """
         if isinstance(size, str):
             if size != "infer":
                 raise ValueError("Not valid size attribute")
@@ -248,6 +339,30 @@ def _array_with_unit(unit):
 
 @attrs.define
 class Box:
+    """Box of tracers with positions, velocities and masses.
+
+    Positions are stored in Mpc, velocities in km/s and masses in Msun as
+    astropy quantities. If ``size`` is a float, positions outside
+    ``[0, size)`` are wrapped periodically into the box.
+
+    Parameters
+    ----------
+    size : float or str
+        Side of the box. If not a float, the size is inferred from the
+        extent of the positions.
+    x, y, z : array_like
+        Tracer positions.
+    vx, vy, vz : array_like or None
+        Tracer velocities.
+    mass : array_like or None
+        Tracer masses.
+    cosmo : VFTKCosmology, optional
+        Cosmology associated with the box.
+    name : str, optional
+        Name of the box.
+    extra : format_outputs.Namespace, optional
+        Arbitrary extra properties.
+    """
 
     _size: float | str = attrs.field()
 
@@ -277,6 +392,7 @@ class Box:
     def __attrs_post_init__(self):
         # Only a box with a declared side can be checked: with a str size
         # the side is taken from the data itself.
+        """Finish the initialization after the attrs ``__init__``."""
         if not isinstance(self._size, float) or len(self) == 0:
             return
         xyz = self.xyz_
@@ -288,6 +404,7 @@ class Box:
 
     @property
     def size(self):
+        """Side of the box, declared or inferred from the positions."""
         return (
             self._size
             if isinstance(self._size, float)
@@ -296,45 +413,56 @@ class Box:
 
     @property
     def x(self):
+        """Return the ``x`` attribute."""
         return self._x
 
     @property
     def y(self):
+        """Return the ``y`` attribute."""
         return self._y
 
     @property
     def z(self):
+        """Return the ``z`` attribute."""
         return self._z
 
     @property
     def vx(self):
+        """Return the ``vx`` attribute."""
         return self._vx
 
     @property
     def vy(self):
+        """Return the ``vy`` attribute."""
         return self._vy
 
     @property
     def vz(self):
+        """Return the ``vz`` attribute."""
         return self._vz
 
     @property
     def mass(self):
+        """Return the ``mass`` attribute."""
         return self._mass
 
     @property
     def extra(self):
+        """Return the ``extra`` attribute."""
         return self._extra
 
     @property
     def cosmo(self):
+        """Return the ``cosmo`` attribute."""
         return self._cosmo
 
     @property
     def name(self):
+        """Return the ``name`` attribute."""
         return self._name
 
     def __repr__(self):
+        """Return the string representation."""
         return format_outputs.repr(self_class=self)
 
     def __len__(self):
@@ -528,7 +656,24 @@ class Box:
         return self.copy(**params)
 
     def rsd(self, redshift, mpc_h=True):
+        """Return a copy of the box with redshift-space distortions.
 
+        The z coordinate is shifted by the z velocity times the cosmology
+        RSD factor (plane-parallel approximation) and wrapped periodically
+        into the box.
+
+        Parameters
+        ----------
+        redshift : float
+            Redshift at which the RSD factor is evaluated.
+        mpc_h : bool, optional
+            If True (default) use the factor in Mpc/h units.
+
+        Returns
+        -------
+        Box
+            A copy of the box named ``"box_rsd"`` with shifted z positions.
+        """
         if mpc_h:
             z_ = (
                 self.arr_.z

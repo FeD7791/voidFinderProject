@@ -26,11 +26,13 @@ from voidfindertk.core.voids.counters import counters
 # =============================================================================
 
 
-def test_count_wrapper(sparkling_voids):
+def test_count_wrapper(sparkling_box_voids):
+    sparkling_voids = sparkling_box_voids
     max_rad = 50
     nn_search_method_ = counters.select_counter(name="kdtree_point_bubble")
     counter = nn_search_method_(
-        tracers=sparkling_voids.box, centers=sparkling_voids.centers
+        tracers=sparkling_voids.box,
+        centers=np.asarray(sparkling_voids.centers_),
     )
 
     cw = counter.get_counts(
@@ -41,14 +43,16 @@ def test_count_wrapper(sparkling_voids):
         workers=8,
     )
 
-    n_voids = len(sparkling_voids.tracers)
+    n_voids = len(sparkling_voids)
 
     mu = cw.mu
     s = cw.s
     sigma = cw.sigma
     pi = cw.pi
 
-    cw_rv = cw.to_rv_dist(radius=sparkling_voids.extra_.radius)
+    cw_rv = cw.to_rv_dist(
+        radius=np.asarray(sparkling_voids.properties_.radius)
+    )
 
     rv_mu = cw_rv.mu
     rv_s = cw_rv.s
@@ -56,7 +60,7 @@ def test_count_wrapper(sparkling_voids):
     rv_pi = cw_rv.pi
 
     # max_rad for rv_dist
-    min_rad = sparkling_voids.extra_.radius.min()
+    min_rad = np.asarray(sparkling_voids.properties_.radius).min()
     rv_max_rad = np.ceil(max_rad / min_rad)
 
     assert len(mu) == n_voids

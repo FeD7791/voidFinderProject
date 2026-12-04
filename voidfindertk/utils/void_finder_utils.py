@@ -33,6 +33,28 @@ from voidfindertk.core.voids.counters import select_counter
 def find_tracers_on_radius_based_void(
     *, void_radius, counter_method, box, centers
 ):
+    """Indices of the tracers within ``void_radius`` of each void center.
+
+    Runs a bubble counter with the minimum image convention and without
+    counting a tracer twice.
+
+    Parameters
+    ----------
+    void_radius : float or array_like
+        Search radius (``max_rad`` of the counter).
+    counter_method : str
+        Name of a bubble counter (see ``select_counter``), e.g.
+        ``"grispy_bubble"``.
+    box : Box
+        Box with the tracers.
+    centers : numpy.ndarray, shape (n_voids, 3)
+        Coordinates of the void centers.
+
+    Returns
+    -------
+    list of numpy.ndarray
+        Per void, the indices of its tracers in the box.
+    """
     method = select_counter(name=counter_method)
     counter = method(tracers=box, centers=centers)
 

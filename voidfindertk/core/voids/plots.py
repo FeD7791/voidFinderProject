@@ -63,6 +63,7 @@ class VoidsPlotter:
     _voids: object = attrs.field()
 
     def __repr__(self):
+        """Return the string representation."""
         return format_outputs.repr(self_class=self)
 
     @property

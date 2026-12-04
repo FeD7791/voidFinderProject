@@ -118,20 +118,12 @@ def _empty_sphere_box():
     )
 
 
-@pytest.mark.xfail(
-    reason="sparkling_0.0.1 image aborts: 'SeedingMethod' not defined in "
-    "the paramfile written by the toolkit",
-    strict=True,
-)
 def test_find_returns_voids_single(tmp_path):
     """The search returns a VoidsSingle, the toolkit voids class."""
     import shutil
 
-    import pytest
-
     from voidfindertk.core.voids.periodic import VoidsSingle
     from voidfindertk.environments import FileImages
-    from voidfindertk.sparkling import BoxSparkling
 
     if shutil.which("apptainer") is None:
         pytest.skip("Apptainer not available")
