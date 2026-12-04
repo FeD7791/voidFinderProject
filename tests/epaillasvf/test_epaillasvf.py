@@ -12,7 +12,6 @@
 # =============================================================================
 
 import shutil
-import tempfile
 
 import numpy as np
 
@@ -20,51 +19,12 @@ import pytest
 
 from voidfindertk.core.catalogue import Box
 from voidfindertk.core.voids.periodic import VoidsSingle
-from voidfindertk.environments import Apptainer, FileImages, Host
+from voidfindertk.environments import Apptainer, FileImages
 from voidfindertk.epaillasvf import EpaillasVF
 
 # =============================================================================
 # TEST
 # =============================================================================
-
-
-def test_epaillasvf(get_catalogue):
-
-    catalogue = get_catalogue()
-    box = catalogue.to_box(
-        size="infer", xyz=["x", "y", "z"], v_xyz=["vx", "vy", "vz"]
-    )
-
-    with tempfile.TemporaryDirectory() as tempdir:
-
-        model = EpaillasVF(
-            workdir=tempdir,
-            run_work_dir="working_dir",
-            environment=Host(python_env="/u/jobus/conda-envs/epailasvf/bin"),
-            seeds_method="uniform",
-            rvoid_max=30.0,
-            nshifts=5,
-            nthreads=1,
-            nseeds=10,
-        )
-        try:
-            voids = model.find(box=box)  # noqa: F841
-        except FileNotFoundError:
-            import ipdb
-
-            ipdb.set_trace()
-            import os
-            import shutil
-            import pathlib
-
-            os.listdir(pathlib.Path(tempdir) / "working_dir")
-            shutil.copy(
-                str(pathlib.Path(tempdir) / "working_dir" / "log.txt"), "./"
-            )
-
-        import ipdb
-
-        ipdb.set_trace()
 
 
 @pytest.mark.skipif(

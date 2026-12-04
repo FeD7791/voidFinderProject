@@ -47,23 +47,6 @@ def test_popcorn_initialization(mkbox):
     assert popcorn._run_work_dir.parent == popcorn._workdir
 
 
-def test_popcorn_run(dataset_box):
-    box = dataset_box("cosmicv")
-    with tempfile.TemporaryDirectory() as tempdir:
-        popcorn = PopCorn(
-            workdir=tempdir,
-            densth=-0.8,
-            minradius=1,
-            maxradius=5,
-            omp_threads=4,
-            num_procs=4,
-            shot_noise_threshold=10.0,
-            # look_for_superpositions=True,
-            # clean_duplicates=True
-        )
-        popcorn.find(box=box)
-
-
 def test_popcorn_model_find(mkbox, tmp_path):
     from voidfindertk.popcorn import _pc_wrapper, _popcorn
 

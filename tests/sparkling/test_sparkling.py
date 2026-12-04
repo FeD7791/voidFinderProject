@@ -16,12 +16,11 @@
 # =============================================================================
 # IMPORTS
 # =============================================================================
-import pathlib
 import tempfile
 
 import pytest
 
-from voidfindertk.sparkling import BoxSparkling, SurveySparkling
+from voidfindertk.sparkling import BoxSparkling
 
 # =============================================================================
 # TESTS
@@ -39,57 +38,6 @@ def test_box_sparkling_apptainer(get_catalogue):
             workdir=tempdir, run_work_dir="sparkling", omp_cores=4
         )
         voids = model.find(box=box)  # noqa: F841
-
-
-def test_survey_sparkling_apptainer():
-    # PATH_BOSS = pathlib.Path("/ptmp/jobus/datasets/boss")
-
-    # cosmo = FlatLambdaCDM(
-    #     H0=100.0,       # km/s/Mpc
-    #     Om0=0.318584094,
-    # )
-
-    # cat_north_name = "cmasslowztot_dr12v5_S_form.dat"
-    # ran_north_name = "cmasslowztot_dr12v5_S_form_40x.ran"
-    # cat_colnames = [
-    # "RA",
-    # "DEC",
-    # "Redshift",
-    # "Nz",
-    # "Completness",
-    # "W1",
-    # "W2"
-    # ]
-    # cat_colnames = list(map(lambda x: x.lower(), cat_colnames))
-
-    # cat_df = pd.read_table(PATH_BOSS / cat_north_name, names=cat_colnames, skiprows=1, sep=r"\s+")  # noqa: E501
-
-    # ran_df = pd.read_table(PATH_BOSS / ran_north_name, names=cat_colnames, skiprows=1, sep=r"\s+")  # noqa: E501
-
-    # cat = read_table(cat_df, name="boss_cmass_lowz_north", signature_cosmo=cosmo)  # noqa: E501
-
-    # ran = read_table(ran_df, name="boss_cmass_lowz_north_randoms", signature_cosmo=cosmo)  # noqa: E501
-
-    # with tempfile.TemporaryDirectory() as tempdir:
-    tempdir = pathlib.Path("/u/jobus/voidFinderProject/survey_sparkling")
-    model = SurveySparkling(
-        workdir=tempdir,
-        run_work_dir="sparkling",
-        deltathreshold=-0.8,
-        ompcores=8,
-        maxradiussearch=100,
-    )
-    try:
-        model.find(catalogue=cat, randoms=ran)  # noqa: F821
-        # model.model_find()
-    except FileNotFoundError:
-        import ipdb
-
-        ipdb.set_trace()
-
-    import ipdb
-
-    ipdb.set_trace()
 
 
 # =============================================================================
