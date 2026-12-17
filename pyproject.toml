@@ -16,7 +16,7 @@ license-files = []
 [project]
 name = "voidfindertk"
 description = "A package to compare void finders"
-version = "0.0.1"
+version = "0.0.2"
 readme = "README.md"
 authors = [
     { name = "Federico Bustillos", email = "jorgefedericobustillosrava@gmail.com" },
